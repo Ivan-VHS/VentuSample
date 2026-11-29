@@ -1,5 +1,17 @@
 # 🎛️ VentuSample — робоча станція процедурного аудіо
 
+
+## 🧸 Дитячий куточок
+
+**Що це?** VentuSample — невелика звукова майстерня. Вона створює аудіосемпли з налаштувань та обробляє звук на комп’ютері без живого аудіорушія.
+
+**Як почати?** Почни з розділу **Build and try** вище й дотримуйся описаних кроків. Зберігай seed і налаштування, якщо хочеш повторити той самий результат.
+
+**Важливо пам’ятати:** Це інструмент для офлайн-створення семплів, а не DAW реального часу, не хост плагінів і не аудіодрайвер. Пресет — це рецепт, а не готовий запис.
+
+**Маленький словничок:** семпл — короткий шматочок звуку; seed — початкове число для повторюваного результату; offline — створення файла на комп’ютері.
+
+
 <p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)

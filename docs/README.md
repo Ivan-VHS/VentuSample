@@ -1,5 +1,17 @@
 # VentuSample documentation
 
+
+## 🧸 Kids’ Corner
+
+**What is this?** This page is a map of VentuSample’s guides. It points to the generator, audio processing, desktop app and preset instructions.
+
+**How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
+
+**Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
+
+**Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
+
+
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
 Start with the [project README](../README.md) for build options, offline-only processing scope and pack contracts. The [documentation map](INFORMATION_ARCHITECTURE.md) links the full catalogue.

@@ -1,5 +1,17 @@
 # 🎛️ VentuSample — 程序化音频工作站
 
+
+## 🧸 儿童小课堂
+
+**这是什么？** VentuSample 是一个小型声音工作室。它根据参数生成音频采样，并在电脑上离线处理声音，不需要实时音频引擎。
+
+**怎样开始？** 先阅读上面的 **Build and try** 并按步骤操作。想再次得到相同结果，请保存 seed 和参数。
+
+**请记住：** 这是离线采样生成器，不是实时 DAW、插件主机或硬件音频驱动。预设是一份配方，不是一段录音。
+
+**小词典：** sample = 一小段声音；seed = 用来重复生成的起始数字；offline = 在电脑上生成文件。
+
+
 <p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
 
 [![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
