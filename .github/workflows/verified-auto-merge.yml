@@ -2,13 +2,14 @@ name: Verified Mainline Auto-Merge
 
 on:
   workflow_run:
-    workflows: ["VentuSample CI"]
+    workflows: ["VentuSample CI", "Independent Review Gate"]
     types: [completed]
 
 permissions:
   actions: read
   contents: write
   pull-requests: write
+  checks: read
 
 concurrency:
   group: ventusample-verified-auto-merge-${{ github.event.workflow_run.id }}
@@ -16,7 +17,7 @@ concurrency:
 
 jobs:
   enable-auto-merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.head_repository.full_name == github.repository
+    if: github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review') && github.event.workflow_run.head_repository.full_name == github.repository
     name: Enable squash auto-merge after complete CI
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -32,7 +33,10 @@ jobs:
 
           numbers="$(jq -r '.[].number // empty' <<< "$PULL_REQUESTS_JSON")"
           if [[ -z "$numbers" ]]; then
-            echo "No associated pull request; nothing to merge."
+            numbers="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TESTED_HEAD_SHA/pulls?per_page=100" --jq '.[].number')"
+          fi
+          if [[ -z "$numbers" ]]; then
+            echo "No open pull request for this exact workflow head; nothing to merge."
             exit 0
           fi
 
@@ -61,7 +65,7 @@ jobs:
 
             # Do not enable auto-merge until every independent PR workflow has
             # completed successfully for this exact head SHA.
-            required_workflows='["CodeQL","Beelzebul security gate","Repository completeness gate"]'
+            required_workflows='["CodeQL","Beelzebul security gate","Repository completeness gate","Independent Review Gate"]'
             assurance_ready=false
             for check_attempt in $(seq 1 54); do
               runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TESTED_HEAD_SHA&per_page=100")"
@@ -69,7 +73,7 @@ jobs:
                 --arg sha "$TESTED_HEAD_SHA" \
                 --argjson required "$required_workflows" '
                   [.workflow_runs[]
-                    | select(.event == "pull_request" and .head_sha == $sha)]
+                    | select((.event == "pull_request" or .event == "pull_request_review") and .head_sha == $sha)]
                   | sort_by(.updated_at)
                   | group_by(.name)
                   | map(.[-1]) as $latest
@@ -100,6 +104,32 @@ jobs:
             done
             if [[ "$assurance_ready" != true ]]; then
               echo "::error::Timed out waiting for all pull-request assurance workflows."
+              exit 1
+            fi
+
+            # Require the dedicated PNO check run for this exact commit.
+            pno_ready=false
+            for pno_attempt in $(seq 1 54); do
+              check_runs="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TESTED_HEAD_SHA/check-runs?per_page=100")"
+              pno_state="$(jq -r --arg sha "$TESTED_HEAD_SHA" '
+                [.check_runs[] | select(.name == "PNO / independent-review" and .head_sha == $sha)]
+                | sort_by(.completed_at // .started_at // .created_at)
+                | last as $pno
+                | if $pno == null then "missing"
+                  elif $pno.status != "completed" then "pending"
+                  elif $pno.conclusion == "success" then "ready"
+                  else "failed:" + ($pno.conclusion // "unknown")
+                  end
+              ' <<< "$check_runs")"
+              echo "PR #$number PNO attempt $pno_attempt/54: $pno_state"
+              case "$pno_state" in
+                ready) pno_ready=true; break ;;
+                failed:*) echo "::error::Independent PNO review failed: $pno_state"; exit 1 ;;
+                *) sleep 10 ;;
+              esac
+            done
+            if [[ "$pno_ready" != true ]]; then
+              echo "::error::Timed out waiting for a successful PNO check on the exact tested SHA."
               exit 1
             fi
 
