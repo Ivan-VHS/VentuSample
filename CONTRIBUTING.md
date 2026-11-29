@@ -27,3 +27,7 @@ Describe changes to sound, parameter ranges, file formats and reproducibility. I
 ## Shared report format
 
 To wrap an existing JSON result in the common report metadata contract, run python tools/report_envelope.py --tool ventusample --version VERSION < result.json. Keep the tool-specific payload unchanged. Tests live in tests/test_report_envelope.py.
+
+## Independent approval
+
+All non-trivial changes follow the [PNO independent approval protocol](docs/INDEPENDENT_APPROVAL_PROTOCOL.md). Automated CI success is not independent approval. Reviews count only when they attest the exact current head SHA, declare conflicts and identify concrete evidence. VentuSample changes affecting DSP, buffer safety, native engine, pack schemas or federation use the high-assurance path. Numerical checks and acoustic listening evidence are recorded separately.
