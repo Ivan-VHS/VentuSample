@@ -1,1 +1,56 @@
-![VentuSample procedural audio visual atlas](assets/readme/visual-atlas.svg)
+# VentuSample
+
+**Shape the sound. Control the signal. Keep the process reproducible.**
+
+VentuSample is a procedural audio workstation for building and refining samples through deterministic generation and offline DSP. A modern C++20 audio core, a C11 DSP layer and an optional Qt 6 desktop interface bring sound design into a clear, controllable workflow—from a seed and a sonic profile to a finished WAV asset.
+
+It is designed for deliberate creation, not for pretending to be a live DAW. Every render is an offline operation with bounded processing and explicit output.
+
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
+## From an idea to a finished sample
+
+- **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles.
+- **Crate-inspired construction.** Reassemble golden-era sample textures, shape weighted drum voicing and create controlled variations.
+- **Hands-on sample editing.** Import and export bounded PCM16 WAV assets, place four slices and resample by semitone.
+- **Offline DSP.** Route processing through a graph with bounded wet and feedback levels, RMS matching and a sample-peak guard.
+- **Portable sound packs.** Exchange versioned manifests and WAV assets through the ventusample.pack formats.
+- **Optional desktop workflow.** Use a Qt 6 Widgets application when the Qt SDK is available, or build the portable core without it.
+
+## Sound design with a predictable signal path
+
+A seed, profile and parameter set feed the deterministic generator. The C11 DSP layer and C++20 core shape the result, then write bounded PCM16 WAV assets and a versioned pack manifest. The desktop interface configures the process; it does not turn the engine into a real-time audio host.
+
+VentuSample is not a real-time DAW, VST/AU host, cloud service or hardware audio driver. Rendering is offline. No background audio capture, network telemetry or implicit native-library loading is part of the audio pipeline.
+
+## Build the workstation
+
+**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
+
+~~~sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+~~~
+
+Build the portable core without Qt:
+
+~~~sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build-core --parallel
+ctest --test-dir build-core --output-on-failure
+~~~
+
+The desktop target is generated when Qt 6 Widgets is found; otherwise use the portable core build.
+
+## Explore the sound engine
+
+[Features](docs/FEATURES.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
+
+For formats and extension points, see [source integration and licensing](docs/SOURCE_INTEGRATION.md).
+
+## The creative contract
+
+Deterministic inputs. Bounded processing. Explicit file formats. Offline rendering. No hidden capture, implicit device control or background network behavior.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the engine or pack formats. VentuSample is distributed under the [Apache-2.0 License](LICENSE).
