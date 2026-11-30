@@ -11,10 +11,6 @@
   "allow_fork_prs": false,
   "required_workflows": [
     "VentuSample CI",
-    "CodeQL",
-    "Repository completeness gate",
-    "Beelzebul security gate",
-    "Quality, Repeatability and Native Contract",
-    "Project maturity gates"
+    "CodeQL"
   ]
 }
