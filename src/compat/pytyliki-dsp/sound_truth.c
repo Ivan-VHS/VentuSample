@@ -352,6 +352,8 @@ static int fade_in_place(pl_audio_buffer *audio,
 
 static int profile_valid(const pl_audio_buffer *audio,
                          const pl_sound_profile *profile) {
+    unsigned effective_rate;
+
     if (pl_sound_validate_buffer(audio) != 0 || profile == NULL ||
         !pl_sound_purpose_valid(profile->purpose)) {
         return 0;
@@ -361,12 +363,14 @@ static int profile_valid(const pl_audio_buffer *audio,
          profile->target_sample_rate > PL_SOUND_MAX_RATE)) {
         return 0;
     }
+    effective_rate = profile->target_sample_rate != 0u
+        ? profile->target_sample_rate : audio->sample_rate;
     if (!isfinite(profile->gain_db) ||
         profile->gain_db < -60.0 || profile->gain_db > 24.0 ||
         !isfinite(profile->dc_cutoff_hz) ||
         profile->dc_cutoff_hz < 0.0 || profile->dc_cutoff_hz > 60.0 ||
         (profile->dc_cutoff_hz > 0.0 &&
-         profile->dc_cutoff_hz >= (double)audio->sample_rate * 0.1) ||
+         profile->dc_cutoff_hz >= (double)effective_rate * 0.1) ||
         !isfinite(profile->left_gain_db) ||
         !isfinite(profile->right_gain_db) ||
         profile->left_gain_db < -24.0 || profile->left_gain_db > 24.0 ||
@@ -376,7 +380,7 @@ static int profile_valid(const pl_audio_buffer *audio,
         !isfinite(profile->lowpass_hz) || profile->lowpass_hz < 0.0 ||
         (profile->lowpass_hz > 0.0 &&
          (profile->lowpass_hz < 10.0 ||
-          profile->lowpass_hz >= (double)audio->sample_rate * 0.49)) ||
+          profile->lowpass_hz >= (double)effective_rate * 0.49)) ||
         !isfinite(profile->resonance_q) ||
         profile->resonance_q < 0.5 || profile->resonance_q > 20.0 ||
         !isfinite(profile->vocal_threshold_db) ||
