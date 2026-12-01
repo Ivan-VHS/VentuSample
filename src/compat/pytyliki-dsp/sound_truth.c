@@ -808,12 +808,19 @@ int pl_sound_process_ordered_chain(pl_audio_buffer *audio,
         return -1;
     }
 
+    if (profile->target_sample_rate != 0u &&
+        steps[0] != PL_SOUND_STEP_SINC_RESAMPLE) {
+        return -1;
+    }
     for (size_t index = 0u; index < step_count; ++index) {
         const pl_sound_step step = steps[index];
-        const unsigned bit = 1u << (unsigned)step;
+        unsigned bit;
 
-        if (!step_known(step) || (seen_steps & bit) != 0u ||
-            output_ceiling_seen) {
+        if (!step_known(step)) {
+            return -1;
+        }
+        bit = 1u << (unsigned)step;
+        if ((seen_steps & bit) != 0u || output_ceiling_seen) {
             return -1;
         }
         if (step == PL_SOUND_STEP_SINC_RESAMPLE && transform_seen) {
