@@ -10,7 +10,7 @@ It is designed for deliberate creation, not for pretending to be a live DAW. Eve
 
 ## From an idea to a finished sample
 
-- **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles.
+- **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles. Six independent seed domains keep pattern, pitch, envelope, noise, modulation and timing draws isolated.
 - **Crate-inspired construction.** Reassemble golden-era sample textures, shape weighted drum voicing and create controlled variations.
 - **Hands-on sample editing.** Import and export bounded PCM16 WAV assets, place four slices and resample by semitone.
 - **Offline DSP.** Route processing through a graph with bounded wet and feedback levels, RMS matching and a sample-peak guard.
