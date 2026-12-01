@@ -428,6 +428,18 @@ void addOneShot(AudioBuffer& audio, const Parameters& p, const std::string& name
     }
 }
 
+void appendSeedStreams(std::ostream& output, const Parameters& p, int variation) {
+    const auto masterSeed = static_cast<std::uint32_t>(p.seed);
+    output << ", \"seed_streams\": {\"algorithm\": \"vhs-domain-mix32-v1\""
+           << ", \"pattern\": " << deriveSeed(masterSeed, variation, SeedDomain::Pattern)
+           << ", \"pitch\": " << deriveSeed(masterSeed, variation, SeedDomain::Pitch)
+           << ", \"envelope\": " << deriveSeed(masterSeed, variation, SeedDomain::Envelope)
+           << ", \"noise\": " << deriveSeed(masterSeed, variation, SeedDomain::Noise)
+           << ", \"modulation\": " << deriveSeed(masterSeed, variation, SeedDomain::Modulation)
+           << ", \"jitter\": " << deriveSeed(masterSeed, variation, SeedDomain::Jitter)
+           << "}";
+}
+
 } // namespace
 
 std::string toString(Style value) {
@@ -1149,6 +1161,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                              << ", \"input_dc_offset\": " << master.inputDcOffset
                              << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
                 }
+                appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
                 for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                     if (route != 0u) manifest << ", ";
@@ -1208,7 +1221,8 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                          << ", \"input_dc_offset\": " << master.inputDcOffset
                          << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
             }
-            manifest << ", \"stochastic_routes\": [";
+            appendSeedStreams(manifest, p, variation);
+                manifest << ", \"stochastic_routes\": [";
             for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                 if (route != 0u) manifest << ", ";
                 manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
