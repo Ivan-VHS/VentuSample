@@ -1,0 +1,62 @@
+name: GENREFLOW MIDI interoperability
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tests/fixtures/genref/**'
+      - 'tests/genreflow/**'
+      - 'src/compat/pytyliki-dsp/midi_file.*'
+      - '.github/workflows/genreflow-midi-interop.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tests/fixtures/genref/**'
+      - 'tests/genreflow/**'
+      - 'src/compat/pytyliki-dsp/midi_file.*'
+      - '.github/workflows/genreflow-midi-interop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-genref-midi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  midi-import:
+    name: C11 GENREFLOW Standard MIDI File import
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check out the pinned GENREFLOW bootstrap source
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 5477d685f969959278c2d380713917078c65b09a
+          path: Reaper
+          persist-credentials: false
+      - name: Extract verified compiler sources
+        run: |
+          set -euo pipefail
+          cd Reaper
+          echo "55f09e9619928490c8a9fc6587360e9fa20139ec0eacf85e655f5f1958bc5207  domains/genreflow/bootstrap-c17/source.tar.gz" | sha256sum --check
+          tar -xzf domains/genreflow/bootstrap-c17/source.tar.gz -C "$RUNNER_TEMP"
+      - name: Build GENREFLOW C17 bootstrap
+        run: |
+          cmake -S "$RUNNER_TEMP/genref-bootstrap" -B "$RUNNER_TEMP/genref-build" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+          cmake --build "$RUNNER_TEMP/genref-build" --parallel 2
+          ctest --test-dir "$RUNNER_TEMP/genref-build" --output-on-failure
+      - name: Compile the versioned GENREFLOW golden source
+        run: |
+          "$RUNNER_TEMP/genref-build/genref" compile tests/fixtures/genref/harlem_after_dark.gen --emit midi --out tests/fixtures/genref/harlem_after_dark.mid
+      - name: Configure isolated VentuSample MIDI test
+        run: cmake -S tests/genreflow -B build-genref -DCMAKE_BUILD_TYPE=Release
+      - name: Build existing bounded MIDI parser test
+        run: cmake --build build-genref --parallel 2
+      - name: Validate compiler output with the VentuSample parser
+        run: ctest --test-dir build-genref --output-on-failure
