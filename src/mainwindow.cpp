@@ -421,6 +421,13 @@ void MainWindow::buildUi() {
     masteringHighPassSpin_->setSingleStep(5);
     masteringHighPassSpin_->setSuffix(" Hz");
     masteringHighPassSpin_->setAccessibleName("Частота high-pass мастеринга");
+    masteringInputGainSpin_ = new QDoubleSpinBox();
+    masteringInputGainSpin_->setRange(-24.0, 24.0);
+    masteringInputGainSpin_->setDecimals(1);
+    masteringInputGainSpin_->setSingleStep(0.5);
+    masteringInputGainSpin_->setValue(0.0);
+    masteringInputGainSpin_->setSuffix(" dB");
+    masteringInputGainSpin_->setAccessibleName("Входное усиление мастеринга");
     masteringCeilingSpin_ = new QDoubleSpinBox();
     masteringCeilingSpin_->setRange(-12.0, -0.1);
     masteringCeilingSpin_->setDecimals(1);
@@ -448,16 +455,19 @@ void MainWindow::buildUi() {
     masteringGrid->addWidget(masteringRemoveDcCheck_, 1, 0, 1, 2);
     masteringGrid->addWidget(new QLabel("High-pass"), 1, 2);
     masteringGrid->addWidget(masteringHighPassSpin_, 1, 3);
-    masteringGrid->addWidget(new QLabel("Ceiling"), 2, 0);
-    masteringGrid->addWidget(masteringCeilingSpin_, 2, 1);
-    masteringGrid->addWidget(new QLabel("Lookahead"), 2, 2);
-    masteringGrid->addWidget(masteringLookaheadSpin_, 2, 3);
-    masteringGrid->addWidget(new QLabel("Release"), 3, 0);
-    masteringGrid->addWidget(masteringReleaseSpin_, 3, 1);
-    masteringGrid->addWidget(new QLabel("Oversampling"), 3, 2);
-    masteringGrid->addWidget(masteringOversamplingBox_, 3, 3);
+    masteringGrid->addWidget(new QLabel("Input gain"), 2, 0);
+    masteringGrid->addWidget(masteringInputGainSpin_, 2, 1);
+    masteringGrid->addWidget(new QLabel("Ceiling"), 2, 2);
+    masteringGrid->addWidget(masteringCeilingSpin_, 2, 3);
+    masteringGrid->addWidget(new QLabel("Lookahead"), 3, 0);
+    masteringGrid->addWidget(masteringLookaheadSpin_, 3, 1);
+    masteringGrid->addWidget(new QLabel("Release"), 3, 2);
+    masteringGrid->addWidget(masteringReleaseSpin_, 3, 3);
+    masteringGrid->addWidget(new QLabel("Oversampling"), 4, 0);
+    masteringGrid->addWidget(masteringOversamplingBox_, 4, 1);
     for (auto* control : {static_cast<QWidget*>(masteringRemoveDcCheck_),
                           static_cast<QWidget*>(masteringHighPassSpin_),
+                          static_cast<QWidget*>(masteringInputGainSpin_),
                           static_cast<QWidget*>(masteringCeilingSpin_),
                           static_cast<QWidget*>(masteringLookaheadSpin_),
                           static_cast<QWidget*>(masteringReleaseSpin_),
@@ -835,6 +845,7 @@ void MainWindow::loadSettings() {
     masteringCheck_->setChecked(settings.value("mastering_enabled", false).toBool());
     masteringRemoveDcCheck_->setChecked(settings.value("mastering_remove_dc", true).toBool());
     masteringHighPassSpin_->setValue(settings.value("mastering_high_pass_hz", 25).toInt());
+    masteringInputGainSpin_->setValue(settings.value("mastering_input_gain_db", 0.0).toDouble());
     masteringCeilingSpin_->setValue(settings.value("mastering_ceiling_dbtp", -1.0).toDouble());
     masteringLookaheadSpin_->setValue(settings.value("mastering_lookahead_ms", 5.0).toDouble());
     masteringReleaseSpin_->setValue(settings.value("mastering_release_ms", 80.0).toDouble());
@@ -902,6 +913,7 @@ void MainWindow::saveSettings() {
     settings.setValue("mastering_enabled", masteringCheck_->isChecked());
     settings.setValue("mastering_remove_dc", masteringRemoveDcCheck_->isChecked());
     settings.setValue("mastering_high_pass_hz", masteringHighPassSpin_->value());
+    settings.setValue("mastering_input_gain_db", masteringInputGainSpin_->value());
     settings.setValue("mastering_ceiling_dbtp", masteringCeilingSpin_->value());
     settings.setValue("mastering_lookahead_ms", masteringLookaheadSpin_->value());
     settings.setValue("mastering_release_ms", masteringReleaseSpin_->value());
@@ -1317,6 +1329,7 @@ void MainWindow::startGeneration() {
     mastering.enabled = masteringCheck_->isChecked();
     mastering.removeDc = masteringRemoveDcCheck_->isChecked();
     mastering.highPassHz = masteringHighPassSpin_->value();
+    mastering.inputGainDb = masteringInputGainSpin_->value();
     mastering.ceilingDbtp = masteringCeilingSpin_->value();
     mastering.lookaheadMs = masteringLookaheadSpin_->value();
     mastering.releaseMs = masteringReleaseSpin_->value();

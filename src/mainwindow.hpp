@@ -103,6 +103,7 @@ private:
     QCheckBox* masteringCheck_{};
     QCheckBox* masteringRemoveDcCheck_{};
     QSpinBox* masteringHighPassSpin_{};
+    QDoubleSpinBox* masteringInputGainSpin_{};
     QDoubleSpinBox* masteringCeilingSpin_{};
     QDoubleSpinBox* masteringLookaheadSpin_{};
     QDoubleSpinBox* masteringReleaseSpin_{};
