@@ -176,7 +176,7 @@ private:
     }
 
     void skipComment() noexcept {
-        while (!atEnd() && peek() != '\n') advance();
+        while (!atEnd() && peek() != '\n' && peek() != '\r') advance();
     }
 
     bool scanString(std::vector<Token>& output) {
