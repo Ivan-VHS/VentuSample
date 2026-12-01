@@ -139,4 +139,9 @@ A naming change is accepted only when:
 
 **Decision rule:** if the Infernal alternative is less precise than the minimalist or domain alternative, do not select it. If renaming adds no meaningful clarity, retain the existing name.
 
-%%PROJECT_GUARDRAILS%%
+## VentuSample-specific boundaries
+
+- Prefer precise DSP/audio-domain vocabulary over dramatic or generic names.
+- Put units on physical quantities and limits when the unit is not unambiguously fixed by the type or enclosing contract: `frequency_hz`, `duration_ms`, `peak_ceiling_dbtp`, `sample_count`, `buffer_frames`.
+- Keep amplitude, gain, level, peak, RMS, loudness, frequency, duration and sample position distinct; never rename them as synonyms.
+- Preserve deterministic rendering, preset/manifest field names, DSP parameter semantics, sample formats, timing and audio output. A naming-only change must not alter the signal path.
