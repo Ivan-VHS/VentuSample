@@ -110,7 +110,7 @@
       }
     }
   },
-  "$comment": "The profile definition is a vendored offline snapshot of Ivan-VHS/Reaper schemas/music-genre-profile.v1.schema.json at Reaper commit 4ea0789fd9d14a1fe0c2b2d24152b9564511f854. Reaper remains the canonical owner.",
+  "$comment": "The profile definition is a vendored offline snapshot of Ivan-VHS/Reaper schemas/music-genre-profile.v1.schema.json at Reaper commit 681a86fdd6db1b6df536ed4ce457edaceb007d69. Reaper remains the canonical owner.",
   "$defs": {
     "genreProfile": {
       "type": "object",
