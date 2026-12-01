@@ -14,6 +14,7 @@
 | Analysis | peak, RMS, crest per file; offline FFT peak, centroid and 85% rolloff | bounded in-memory analysis; no audio-device access |
 | Key labels | key/mode on pitched material; no fabricated drum key |
 | Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
+| Ventu Audio Script v1 | bounded .vas source compiler; plugin catalogue resolution; offline transactional DSP plans; no general-purpose execution or real-time callback |
 | QMR-20 | 20 quality × cohesion × rhythm controls and regression gates |
 
 Profiles are original procedural patterns, not artist or recording emulations.
