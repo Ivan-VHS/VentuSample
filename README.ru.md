@@ -45,7 +45,7 @@ Desktop-цель создаётся при обнаружении Qt 6 Widgets; 
 
 ## Исследуйте аудиодвижок
 
-[Возможности](docs/FEATURES.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хип-хоп-пресеты](examples/hip-hop-presets/README.md) · [Архитектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI и ресемплинг](docs/MIDI_AND_RESAMPLING.md) · [Плагины](docs/PLUGINS.md) · [Индекс документации](docs/README.md)
+[Возможности](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хип-хоп-пресеты](examples/hip-hop-presets/README.md) · [Архитектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI и ресемплинг](docs/MIDI_AND_RESAMPLING.md) · [Плагины](docs/PLUGINS.md) · [Индекс документации](docs/README.md)
 
 Форматы и точки расширения описаны в документе [интеграция исходников и лицензирование](docs/SOURCE_INTEGRATION.md).
 
