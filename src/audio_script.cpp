@@ -144,6 +144,13 @@ private:
         if (value == '\n') {
             ++line_;
             column_ = 1u;
+        } else if (value == '\r') {
+            if (peek() == '\n') {
+                ++column_;
+            } else {
+                ++line_;
+                column_ = 1u;
+            }
         } else {
             ++column_;
         }
@@ -158,7 +165,10 @@ private:
 
     bool addToken(std::vector<Token>& output, TokenKind kind,
                   std::string text) {
-        if (output.size() >= kAudioScriptMaxTokens - 1u) {
+        const std::size_t limit = kind == TokenKind::End
+            ? kAudioScriptMaxTokens
+            : kAudioScriptMaxTokens - 1u;
+        if (output.size() >= limit) {
             return fail("VAS-LEX-0002", "audio script exceeds the 4096-token limit");
         }
         output.push_back(Token{kind, std::move(text), index_, line_, column_});
@@ -226,8 +236,8 @@ private:
         const std::size_t startLine = line_;
         const std::size_t startColumn = column_;
         while (!atEnd() && isIdentifierContinue(peek())) advance();
-        (void)addToken(output, TokenKind::Identifier,
-                       std::string(source_.substr(start, index_ - start)));
+        if (!addToken(output, TokenKind::Identifier,
+                      std::string(source_.substr(start, index_ - start)))) return;
         Token& token = output.back();
         token.offset = start;
         token.line = startLine;
@@ -244,8 +254,8 @@ private:
             advance();
             while (!atEnd() && peek() >= '0' && peek() <= '9') advance();
         }
-        (void)addToken(output, TokenKind::Number,
-                       std::string(source_.substr(start, index_ - start)));
+        if (!addToken(output, TokenKind::Number,
+                      std::string(source_.substr(start, index_ - start)))) return;
         Token& token = output.back();
         token.offset = start;
         token.line = startLine;
