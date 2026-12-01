@@ -85,6 +85,28 @@ void testPhraseGridAndSwing() {
 }
 
 
+void testInterSamplePeakEstimate() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    constexpr std::size_t frames = 128u;
+    constexpr double pi = 3.14159265358979323846;
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const double phase = 2.0 * pi * 0.25 * static_cast<double>(frame) + pi / 4.0;
+        const float sample = static_cast<float>(0.8 * std::sin(phase));
+        audio.samples.push_back(sample);
+        audio.samples.push_back(sample);
+    }
+
+    const auto stats = ventu::measure(audio);
+    require(stats.interSamplePeakEstimate >= stats.peak,
+            "inter-sample estimate must never understate the measured sample peak");
+    require(stats.interSamplePeakEstimate > stats.peak * 1.2,
+            "four-times interpolation should reveal peaks between stored samples");
+    require(stats.interSamplePeakEstimate < 0.85,
+            "windowed-sinc interpolation should preserve the signal amplitude");
+}
+
 void testCadenceGridAudit() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
@@ -374,6 +396,8 @@ void testWaveAndPackExport() {
             "manifest must record stochastic intensity");
     require(stochasticManifest.find("\"stochastic_trigger_mode\": \"file\"") != std::string::npos,
             "manifest must record the trigger mode");
+    require(stochasticManifest.find("\"inter_sample_peak_estimate\":") != std::string::npos,
+            "manifest must record the four-times inter-sample peak estimate");
     require(stochasticManifest.find("\"stochastic_routes\": [") != std::string::npos,
             "each exported file must include its selected route list");
     std::string stochasticReadError;
@@ -436,6 +460,7 @@ int main() {
     testDeterministicRender();
     testPhraseGridAndSwing();
     testCadenceGridAudit();
+    testInterSamplePeakEstimate();
     testStereoMetering();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
