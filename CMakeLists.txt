@@ -59,6 +59,7 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/audio_evidence.cpp
     src/generator.hpp
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -197,6 +198,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
+    add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp src/audio_evidence.cpp)
+    target_include_directories(ventusample_audio_evidence_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
