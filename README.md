@@ -25,6 +25,7 @@ A native procedural sample workstation with a C++20 core, a C11 DSP compatibilit
 - Golden-era sample-crate reassembly, weighted drum voicing and deterministic variations.
 - Bounded PCM16 WAV import/export, four-slice placement and semitone resampling.
 - Offline DSP graph routing with bounded wet/feedback, RMS matching and sample-peak guard.
+- Ventu Audio Script (.vas): bounded source programs compiled into transactional offline DSP chains.
 - Versioned ventusample.pack.v1 and v2 manifests for explicit pack exchange.
 - Optional Qt 6 Widgets workstation; desktop compilation depends on Qt SDK availability.
 
@@ -74,6 +75,7 @@ The desktop target is generated only when Qt 6 Widgets is found; otherwise use t
 | Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest plus WAV assets |
 | Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
 | Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
+| Audio scripting | Ventu Audio Script v1 (.vas) | Declarative offline DSP-chain plans; no general-purpose runtime |
 
 ## Security & trust boundaries
 
