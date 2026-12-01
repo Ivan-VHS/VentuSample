@@ -33,6 +33,35 @@ void testStereoMetricsAndReadOnlyBehavior() {
     require(audio.samples == original, "analysis must not modify the input audio");
 }
 
+void testOpeningAttackWindowRms() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples.assign(4800u * 2u, 0.0F);
+    for (std::size_t frame = 0u; frame < 2400u; ++frame) {
+        audio.samples[frame * 2u] = 0.8F;
+        audio.samples[frame * 2u + 1u] = 0.8F;
+    }
+
+    const auto report = ventu::analyzeAudio(audio);
+    require(report.valid, "attack-window analysis must accept a valid sample");
+    require(report.attackWindowFrames == 2400u, "attack window must cover the first 50 ms");
+    require(std::abs(report.attackWindowRms - 0.8) < 1.0e-6,
+            "attack-window RMS must describe the opening transient");
+    require(report.rms < report.attackWindowRms,
+            "whole-file RMS must remain distinct from attack-window RMS");
+
+    ventu::AudioBuffer shortSample;
+    shortSample.sampleRate = 48000;
+    shortSample.channels = 1;
+    shortSample.samples = {0.25F, -0.25F};
+    const auto shortReport = ventu::analyzeAudio(shortSample);
+    require(shortReport.valid && shortReport.attackWindowFrames == 2u,
+            "short samples must use their complete available frame window");
+    require(std::abs(shortReport.attackWindowRms - 0.25) < 1.0e-6,
+            "short-sample attack-window RMS must remain exact");
+}
+
 void testAntiphaseAndMonoInputs() {
     ventu::AudioBuffer stereo;
     stereo.sampleRate = 44100;
@@ -94,6 +123,7 @@ void testInvalidInputIsRejected() {
 
 int main() {
     testStereoMetricsAndReadOnlyBehavior();
+    testOpeningAttackWindowRms();
     testAntiphaseAndMonoInputs();
     testInvalidInputIsRejected();
     testSilenceAndCustomThreshold();
