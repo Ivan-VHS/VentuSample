@@ -6,6 +6,7 @@ Start with the [project README](../README.md) for build options, offline-only pr
 
 ## Key references
 
+- [Genre contracts v1](GENRE_CONTRACTS.md) — style envelopes, advisory/strict checks and versioned export report.
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
