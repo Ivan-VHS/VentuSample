@@ -8,6 +8,7 @@ VentuSample is the sole owner of the migrated audio-processing code. The portabl
 |---|---|
 | `dsp.c` / `dsp.h` | bounded PCM16 WAV import/export, tone generation, gain, low-pass, compression, saturation and measurements |
 | `dsp_engine.c` / `dsp_engine.h` | scalar block processing, biquad and FIR filters, limiter and block statistics |
+| `sound_truth.c` / `sound_truth.h` | twenty named duties implemented as bounded offline buffer operations, an ordered transactional pipeline and explicit output validation |
 
 The original boundary and processing-engine tests moved with the implementation to `tests/compat/`. They are compiled and registered with CTest; they are not left as unbuilt reference copies.
 
@@ -21,7 +22,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The module remains offline and buffer-based. It does not add an audio-device host, real-time callback, plugin loader or network service.
+The module remains offline and buffer-based. It does not add an audio-device host, real-time callback, plugin loader or network service. The Sound Truth v1 catalog and Reaper control contract are documented in [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md).
 
 Audio-only diagnostics formerly in Pytyliki are now exposed through `audio_errors.h` / `audio_errors.c`, with Ventu-owned identifiers `VNT-A0107`–`VNT-A0109`. Their documentation and C tests live under `docs/audio-errors/` and `tests/compat/test_audio_errors.c`; CTest runs them as `ventusample-audio-diagnostics`.
 

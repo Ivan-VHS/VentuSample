@@ -2,6 +2,7 @@
 #include "mastering.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
+#include "genre_contract.hpp"
 
 #include <algorithm>
 #include <array>
@@ -513,6 +514,11 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.seed < 0) return "Seed должен быть неотрицательным целым числом.";
+    if (p.strictGenreContract) {
+        const auto genreIssue = validateGenreContractStrict(p);
+        if (!genreIssue.empty()) return genreIssue;
+    }
     return {};
 }
 
@@ -940,8 +946,15 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     const std::string packPrefix = basePrefix + (tonalTarget ? "_" + musicalKeyFileTag(p.rootNote, p.scale) : "");
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
+    const auto genreReportPath = outputDirectory / "ventusample_genre_report.v1.json";
+    const auto genreReportTempPath = outputDirectory / "ventusample_genre_report.v1.json.tmp";
     if (std::filesystem::exists(manifestPath, ec) || ec) {
         result.error = "В выбранной папке уже есть ventusample_manifest.json или невозможно проверить содержимое. Выбери пустую папку экспорта.";
+        return result;
+    }
+    if (std::filesystem::exists(genreReportPath, ec) || ec ||
+        std::filesystem::exists(genreReportTempPath, ec) || ec) {
+        result.error = "В выбранной папке уже есть жанровый отчёт или невозможно проверить содержимое.";
         return result;
     }
     // Preflight every destination before writing the first WAV. A collision in a
@@ -1210,6 +1223,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     json << manifest.str();
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
+    std::string genreReportError;
+    if (!writeGenreContractReport(p, outputDirectory, genreReportError)) {
+        for (const auto& file : result.files) {
+            std::error_code removeError;
+            std::filesystem::remove(file, removeError);
+        }
+        std::error_code removeError;
+        std::filesystem::remove(manifestPath, removeError);
+        std::filesystem::remove(genreReportPath, removeError);
+        result.files.clear();
+        result.cadence.clear();
+        result.error = genreReportError;
+        return result;
+    }
     return result;
 }
 
