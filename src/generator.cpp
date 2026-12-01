@@ -90,7 +90,7 @@ double uniform(std::mt19937& rng, double lo, double hi) {
 int choose(std::mt19937& rng, int lo, int hi) {
     if (hi <= lo) return lo;
     const auto range = static_cast<std::uint32_t>(hi - lo) + 1u;
-    const std::uint32_t threshold = (0u - range) % range;
+    const std::uint32_t threshold = (std::uint32_t{0} - range) % range;
     std::uint32_t value = 0u;
     do {
         value = rng();
