@@ -47,6 +47,7 @@ Each Markdown page has a direct catalog entry and a topic-hub entry. The cluster
 ### Studio, presets and plugin workflows
 
 - [CRATE PRODUCTION SUITE](CRATE_PRODUCTION_SUITE.md)
+- [SONIC LANGUAGE V1](SONIC_LANGUAGE_V1.md)
 - [CRATE PRODUCTION SUITE RU](CRATE_PRODUCTION_SUITE_RU.md)
 - [HIP-HOP PRESET CRATE](../examples/hip-hop-presets/README.md)
 - [CARE GUARD V1](CARE_GUARD_V1.md)
