@@ -100,6 +100,14 @@ private:
     QCheckBox* tpdfDitherCheck_{};
     QCheckBox* normalizePeakCheck_{};
     QDoubleSpinBox* targetPeakSpin_{};
+    QCheckBox* masteringCheck_{};
+    QCheckBox* masteringRemoveDcCheck_{};
+    QSpinBox* masteringHighPassSpin_{};
+    QDoubleSpinBox* masteringInputGainSpin_{};
+    QDoubleSpinBox* masteringCeilingSpin_{};
+    QDoubleSpinBox* masteringLookaheadSpin_{};
+    QDoubleSpinBox* masteringReleaseSpin_{};
+    QComboBox* masteringOversamplingBox_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
     QComboBox* stochasticTriggerBox_{};

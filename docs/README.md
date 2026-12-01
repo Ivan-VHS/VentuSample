@@ -7,6 +7,7 @@ Start with the [project README](../README.md) for build options, offline-only pr
 ## Key references
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
+- [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.

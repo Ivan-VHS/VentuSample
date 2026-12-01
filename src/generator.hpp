@@ -10,6 +10,8 @@ namespace ventu::diagnostics { class RenderTelemetry; }
 
 namespace ventu {
 
+struct MasteringOptions;
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -118,5 +120,7 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {});
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory,
                           diagnostics::RenderTelemetry* telemetry = nullptr);
+BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory,
+                          diagnostics::RenderTelemetry* telemetry, const MasteringOptions& mastering);
 
 } // namespace ventu
