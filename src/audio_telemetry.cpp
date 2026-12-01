@@ -135,9 +135,19 @@ void RenderTelemetry::recordBufferSamples(std::uint64_t sampleCount) noexcept {
 }
 
 void RenderTelemetry::recordFileCompleted(std::uint64_t elapsedNs) noexcept {
-    lastFileElapsedNs_.store(elapsedNs, std::memory_order_relaxed);
-    updatePeak(peakFileElapsedNs_, elapsedNs);
-    filesCompleted_.fetch_add(1u, std::memory_order_relaxed);
+    if (!active_.load(std::memory_order_acquire)) return;
+
+    auto completed = filesCompleted_.load(std::memory_order_relaxed);
+    const auto total = filesTotal_.load(std::memory_order_relaxed);
+    while (completed < total) {
+        if (filesCompleted_.compare_exchange_weak(
+                completed, completed + 1u,
+                std::memory_order_relaxed, std::memory_order_relaxed)) {
+            lastFileElapsedNs_.store(elapsedNs, std::memory_order_relaxed);
+            updatePeak(peakFileElapsedNs_, elapsedNs);
+            return;
+        }
+    }
 }
 
 void RenderTelemetry::finish(bool succeeded) noexcept {

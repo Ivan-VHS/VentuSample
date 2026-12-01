@@ -63,11 +63,33 @@ int main() {
     assert(renderState.lastFileElapsedNs == 8'000'000u);
     assert(renderState.peakFileElapsedNs == 12'000'000u);
 
+    render.recordFileCompleted(6'000'000u);
+    renderState = render.snapshot();
+    assert(renderState.filesCompleted == 3u);
+    assert(renderState.lastFileElapsedNs == 6'000'000u);
+    assert(renderState.peakFileElapsedNs == 12'000'000u);
+
+    render.recordFileCompleted(5'000'000u);
+    renderState = render.snapshot();
+    assert(renderState.filesCompleted == 3u);
+    assert(renderState.lastFileElapsedNs == 6'000'000u);
+
     render.finish(true);
     renderState = render.snapshot();
     assert(!renderState.active);
     assert(renderState.succeeded);
     assert(renderState.stage == ventu::diagnostics::RenderStage::Complete);
+    render.recordFileCompleted(4'000'000u);
+    renderState = render.snapshot();
+    assert(renderState.filesCompleted == 3u);
+    assert(renderState.lastFileElapsedNs == 6'000'000u);
+
+    render.beginJob(0u);
+    render.recordFileCompleted(1'000'000u);
+    renderState = render.snapshot();
+    assert(renderState.active);
+    assert(renderState.filesCompleted == 0u);
+    render.finish(false);
 
     render.beginJob(1u);
     render.finish(false);
