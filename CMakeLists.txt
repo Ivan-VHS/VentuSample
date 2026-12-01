@@ -71,6 +71,8 @@ add_library(ventusample_core STATIC
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
     src/audio_diagnostics.hpp
+    src/stereo_phase.cpp
+    src/stereo_phase.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/atomic_quantum.cpp
@@ -173,6 +175,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
+    add_executable(ventusample_stereo_phase_tests tests/test_stereo_phase.cpp)
+    target_link_libraries(ventusample_stereo_phase_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-stereo-phase-watch COMMAND ventusample_stereo_phase_tests)
     if(VENTU_BUILD_DESKTOP AND Qt6Widgets_FOUND)
         add_test(NAME ventusample-preset-store COMMAND ventusample_preset_tests)
         set_tests_properties(ventusample-preset-store PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
