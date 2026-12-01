@@ -1,52 +1,31 @@
-# 🎛️ VentuSample — робоча станція процедурного аудіо
+# VentuSample
 
-<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+**Формуй звук. Керуй сигналом. Зберігай відтворюваність.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+VentuSample — процедурна аудіомайстерня для створення й обробки семплів за допомогою детермінованої генерації та офлайн-DSP. Ядро на C++20, DSP-шар на C11 і необов’язковий інтерфейс Qt 6 об’єднують саунд-дизайн у зрозумілий процес: від seed і звукового профілю до готового WAV-файлу.
 
-> **Детермінована генерація семплів та offline DSP. Без імітації real-time-рушія.**
+Це інструмент для свідомого створення звуку, а не імітація повноцінної DAW. Кожен рендер виконується офлайн, з обмеженою обробкою та явно визначеним форматом результату.
 
-**Стан:** Розробка · офлайн-аудіоядро реалізовано · Qt desktop частково · **Версія:** 0.2.0 · **License:** Apache-2.0 · **Стандарт README:** Psychoporter 666 v1.0 · **Дата перевірки:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-<p align="center"><img src="assets/readme/dashboard.svg" alt="VentuSample project overview" width="100%"></p>
-<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample desktop application screenshot" width="100%"></a></p>
+## Від ідеї до готового семпла
 
-## Швидка навігація
+- **Генерація за seed.** Створюйте детермінований стереоматеріал із параметрів і документованих звукових профілів, зокрема хіп-хопу та суміжних напрямів.
+- **Естетика sample crate.** Збирайте текстури в дусі золотої ери, формуйте зважене звучання ударних і створюйте контрольовані варіації.
+- **Редагування семплів.** Імпортуйте й експортуйте обмежені PCM16 WAV-файли, розміщуйте чотири зрізи та змінюйте висоту тону з кроком у півтон.
+- **Офлайн-DSP.** Будуйте граф обробки з обмеженими рівнями wet і feedback, вирівнюванням RMS та захистом пікового рівня.
+- **Переносні звукові паки.** Обмінюйтеся версіонованими маніфестами й WAV-ресурсами через формати ventusample.pack.
+- **Необов’язковий desktop-інтерфейс.** Використовуйте застосунок на Qt 6 Widgets за наявності SDK або збирайте переносне ядро без Qt.
 
-[🚀 Demo: Studio screenshot](assets/screenshots/ventusample-studio.png) · [Documentation](docs/README.md) · [Source](https://github.com/Ivan-VHS/VentuSample) · [Issues](https://github.com/Ivan-VHS/VentuSample/issues)
+## Передбачуваний шлях сигналу
 
-## Призначення та межі
+Seed, профіль і набір параметрів надходять до детермінованого генератора. DSP-шар C11 та ядро C++20 формують результат, після чого створюються обмежені PCM16 WAV-файли й версіонований маніфест пакета. Desktop-інтерфейс задає параметри процесу, але не перетворює рушій на real-time аудіохост.
 
-Нативна робоча станція процедурних семплів із ядром C++20, сумісним DSP-шаром C11 та необов’язковим desktop-застосунком Qt 6 Widgets. Рендеринг виконується offline. Це не real-time DAW, VST/AU-хост, хмарний сервіс або аудіодрайвер.
+VentuSample — не real-time DAW, не VST/AU-хост, не хмарний сервіс і не аудіодрайвер. Рендеринг виконується офлайн. В аудіоконвеєрі немає фонового запису звуку, мережевої телеметрії чи неявного завантаження нативних бібліотек.
 
-## Можливості
+## Збирання майстерні
 
-- Детермінована процедурна генерація стерео за 14 документованими hip-hop і суміжними профілями.
-- Перезбирання golden-era sample crates, зважений добір барабанних тембрів і відтворювані варіації.
-- Обмежений імпорт/експорт PCM16 WAV, розміщення чотирьох зрізів і транспонування півтонами.
-- Offline DSP-маршрутизація з обмеженням wet/feedback, RMS matching і захистом sample peak.
-- Версіоновані маніфести ventusample.pack.v1 та v2 для явного обміну пакунками.
-- Необов’язкова робоча станція Qt 6 Widgets; desktop-збирання залежить від наявності Qt SDK.
-
-## Архітектура та потік даних
-
-~~~mermaid
-flowchart LR
-  P["Seed / profile / parameters"] --> G["Deterministic generator"]
-  G --> D["Offline C11 DSP layer"]
-  D --> X["C++20 audio core"]
-  X --> W["PCM16 WAV assets"]
-  X --> M["Versioned pack manifest"]
-  Q["Optional Qt 6 UI"] --> P
-~~~
-
-Генератор передає параметри з фіксованим seed через offline DSP-ядро, створюючи WAV-файли з визначеними обмеженнями та версіонований маніфест набору. Необов’язковий інтерфейс Qt налаштовує вхідні параметри, але не перетворює рушій на аудіохост реального часу.
-
-## Вимоги
-
-CMake 3.21+, компілятор C++20 і компілятор C для DSP-шару C11. Qt 6 Widgets необов’язковий для desktop-застосунку; переносне ядро та його тести збираються без Qt. У Linux рекомендовано Ninja.
-
-## Збирання
+**Вимоги:** CMake 3.21+, компілятор C++20 і компілятор C для DSP-шару C11. Qt 6 Widgets необов’язковий. Для Linux рекомендовано Ninja.
 
 ~~~sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
@@ -54,7 +33,7 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 
-### Переносне ядро без Qt
+Збирання переносного ядра без Qt:
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -62,67 +41,16 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-## Запуск
+Desktop-ціль створюється, якщо знайдено Qt 6 Widgets; інакше використовуйте збирання переносного ядра.
 
-Desktop-ціль створюється лише за наявності Qt 6 Widgets. В іншому разі використовуйте збирання portable core.
+## Досліджуйте аудіорушій
 
-## Інтерфейси
+[Можливості](docs/FEATURES.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
 
-| Surface | Contract | Boundary |
-|---|---|---|
-| Presets | `ventusample.preset.v1` | Schema-validated settings |
-| Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest plus WAV assets |
-| Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
-| Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
+Формати й точки розширення описані в документі [інтеграція вихідного коду та ліцензування](docs/SOURCE_INTEGRATION.md).
 
-## Безпека та межі довіри
+## Творчий контракт
 
-Рендеринг за замовчуванням виконується offline; фонове захоплення аудіо та мережева телеметрія не входять до аудіоконвеєра. Імпортовані WAV вважаються недовіреними й перевіряються за форматом, чанками, кадрами та розміром. Зовнішні нативні бібліотеки не завантажуються неявно. Керування драйверами, прошивкою та системним звуком не виконується.
+Детерміновані вхідні дані. Обмежена обробка. Явні формати файлів. Офлайн-рендеринг. Жодного прихованого запису, неявного керування пристроями або фонової мережевої активності.
 
-Імпортовані файли слід вважати недовіреними даними. Перед обробкою перевіряйте розміри файлів, межі чанків і заявлені формати.
-
-## Перевірка якості
-
-~~~sh
-ctest --test-dir build --output-on-failure
-~~~
-
-Тести перевіряють детерміновану генерацію, маршрутизацію плагінів, межі WAV, ресемплінг, MIDI-файли, offline-аналіз спектра й транзакції середовища виконання. Тести графічного інтерфейсу реєструються лише за наявності Qt Widgets. Відсотки покриття та fuzzing не заявляються без опублікованих звітів.
-
-## Докази продуктивності
-
-Тести генератора й DSP перевіряють детермінованість та обмеженість обробки, а не затримку real-time-відтворення. Тут не заявляються фіксована затримка в мікросекундах, обсяг RAM або матриця підтримуваних sample rate.
-
-## Сумісність
-
-CMake надає переносне ядро й необов’язкову desktop-ціль Qt 6 Widgets. Задокументовано шляхи збирання MSVC і GCC/Clang; доступність desktop залежить від сумісного SDK Qt 6.
-
-## Документація та екосистема
-
-- [Features](docs/FEATURES.md)
-- [CRATE Hip-Hop Production Suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Hip-Hop Preset Crate](examples/hip-hop-presets/README.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
-- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Plugins](docs/PLUGINS.md)
-- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
-- [Documentation index](docs/README.md)
-
-Документи аудіорушія, MIDI/resampling, плагінів і ліцензування вихідних матеріалів визначають межі форматів і точки розширення.
-
-Обмін наборами з Reaper використовує файли та версіонований формат. Необов’язкова інтеграція з нативними виразами Reaper вмикається лише за умови явного передавання локального дерева вихідного коду Reaper до CMake; нативні метрики Pytyliki залишаються запланованою функцією з явним увімкненням.
-
-## Участь у розробці
-
-Ознайомтеся з [CONTRIBUTING.md](CONTRIBUTING.md) перед зміною коду або форматів. Робіть зміни перевірними, додавайте детерміновані тести та використовуйте Conventional Commits, якщо цього вимагає посібник.
-
-## Ліцензія та правові умови
-
-Поширюється за Apache-2.0. Програмне забезпечення надається «ЯК Є» в межах умов ліцензії. Сторонні назви й торговельні марки належать їхнім власникам.
-
-Умови хмарного сервісу, cookies, CORS та OAuth не застосовуються до документованого локального середовища виконання.
-
----
-
-<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
+Перед зміною рушія чи форматів паків прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). Ліцензія VentuSample — [Apache-2.0](LICENSE).
