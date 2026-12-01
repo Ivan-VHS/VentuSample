@@ -122,7 +122,7 @@ void testSourceBoundsAndEncoding() {
                          "VAS-LEX-0007");
 
     std::string tokenSoup;
-    for (std::size_t index = 0u; index < 2100u; ++index) {
+    for (std::size_t index = 0u; index < 5000u; ++index) {
         tokenSoup += "name ";
     }
     expectCompileFailure(tokenSoup, "VAS-LEX-0002");
