@@ -134,7 +134,8 @@
         "src/generator.cpp",
         "tests/test_genre_contract.cpp",
         "docs/GENRE_CONTRACTS.md",
-        "schemas/ventusample.genre-report.v1.schema.json"
+        "schemas/ventusample.genre-report.v1.schema.json",
+        "schemas/music-genre-profile.v1.schema.json"
       ]
     }
   ],
@@ -154,7 +155,7 @@
     {
       "id": "reaper.music-genre-profile.v1",
       "transport": "json-profile-embedded-in-ventusample-genre-report",
-      "schema": "reaper.music-genre-profile.v1",
+      "schema": "schemas/music-genre-profile.v1.schema.json",
       "status": "partial"
     },
     {
