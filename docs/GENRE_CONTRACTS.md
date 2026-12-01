@@ -17,6 +17,8 @@ The score is a bounded descriptive similarity score over the declared dimensions
 
 A successful pack now includes `ventusample_genre_report.v1.json` alongside the existing `ventusample_manifest.json`. Its embedded `profile` object uses the shared identifier `reaper.music.genre-profile.v1` and carries tempo, meter, groove, energy, texture, role and seed data. The outer report records the actual render settings and compliance result.
 
+The profile payload is validated with the same versioned definition as Reaper. VentuSample vendors `schemas/music-genre-profile.v1.schema.json` so report validation works offline; Reaper remains the canonical schema owner. The complete report shape is defined in `schemas/ventusample.genre-report.v1.schema.json`.
+
 The report is written through a temporary file and atomically renamed. Existing report files are never overwritten. Pack v2 compatibility is preserved because the sidecar is separate from the existing pack manifest.
 
 ## Boundaries
