@@ -72,7 +72,16 @@ struct AudioBuffer {
     std::vector<float> samples;
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
     std::vector<std::size_t> eventFrames;
-    std::size_t frames() const noexcept { return samples.size() / static_cast<std::size_t>(channels); }
+
+    bool validShape() const noexcept {
+        if (channels <= 0) return false;
+        return samples.size() % static_cast<std::size_t>(channels) == 0u;
+    }
+
+    std::size_t frames() const noexcept {
+        if (!validShape()) return 0u;
+        return samples.size() / static_cast<std::size_t>(channels);
+    }
 };
 
 struct AudioStats {
