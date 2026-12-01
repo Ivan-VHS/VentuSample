@@ -827,43 +827,67 @@ AudioStats measure(const AudioBuffer& audio) {
     stats.interSamplePeakEstimate = stats.peak;
     if (audio.channels > 0) {
         const auto channelCount = static_cast<std::size_t>(audio.channels);
-        if (audio.samples.size() % channelCount == 0u) {
+        if (audio.samples.size() % channelCount == 0u && stats.peak > 0.0) {
             const auto frameCount = audio.samples.size() / channelCount;
             constexpr int oversample = 4;
-            constexpr int radius = 8;
+            constexpr int tapStart = -3;
+            constexpr int tapCount = 8;
+            constexpr int radius = 4;
             constexpr double pi = 3.14159265358979323846;
-            for (std::size_t channel = 0u; channel < channelCount; ++channel) {
-                for (std::size_t frame = 0u; frame < frameCount; ++frame) {
+            std::array<std::array<double, tapCount>, oversample - 1> weights{};
+            for (int phase = 1; phase < oversample; ++phase) {
+                const double fraction = static_cast<double>(phase) / oversample;
+                double weightSum = 0.0;
+                for (int tap = tapStart; tap < tapStart + tapCount; ++tap) {
+                    const double distance = fraction - tap;
+                    const double sinc = std::abs(distance) < 1e-12
+                        ? 1.0 : std::sin(pi * distance) / (pi * distance);
+                    const double window = 0.42
+                        + 0.5 * std::cos(pi * distance / radius)
+                        + 0.08 * std::cos(2.0 * pi * distance / radius);
+                    const auto weightIndex = static_cast<std::size_t>(tap - tapStart);
+                    weights[static_cast<std::size_t>(phase - 1)][weightIndex] = sinc * window;
+                    weightSum += sinc * window;
+                }
+                if (std::abs(weightSum) > 1e-12) {
+                    for (double& weight : weights[static_cast<std::size_t>(phase - 1)])
+                        weight /= weightSum;
+                }
+            }
+
+            const double candidateFloor = stats.peak * 0.5;
+            for (std::size_t frame = 0u; frame + 1u < frameCount; ++frame) {
+                for (std::size_t channel = 0u; channel < channelCount; ++channel) {
+                    const auto firstIndex = frame * channelCount + channel;
+                    const auto secondIndex = firstIndex + channelCount;
+                    const double first = std::isfinite(audio.samples[firstIndex])
+                        ? std::abs(static_cast<double>(audio.samples[firstIndex])) : 0.0;
+                    const double second = std::isfinite(audio.samples[secondIndex])
+                        ? std::abs(static_cast<double>(audio.samples[secondIndex])) : 0.0;
+                    if (std::max(first, second) < candidateFloor) continue;
+
                     for (int phase = 1; phase < oversample; ++phase) {
-                        const double position = static_cast<double>(frame)
-                            + static_cast<double>(phase) / oversample;
                         double interpolated = 0.0;
-                        double weightSum = 0.0;
-                        for (int tap = -radius + 1; tap <= radius; ++tap) {
+                        double usedWeight = 0.0;
+                        const auto& phaseWeights = weights[static_cast<std::size_t>(phase - 1)];
+                        for (int tap = tapStart; tap < tapStart + tapCount; ++tap) {
                             const auto sampleFrame = static_cast<std::int64_t>(frame) + tap;
                             if (sampleFrame < 0 ||
                                 sampleFrame >= static_cast<std::int64_t>(frameCount)) {
                                 continue;
                             }
-                            const double distance = position - static_cast<double>(sampleFrame);
-                            if (std::abs(distance) >= radius) continue;
-                            const double sinc = std::abs(distance) < 1e-12
-                                ? 1.0 : std::sin(pi * distance) / (pi * distance);
-                            const double window = 0.42
-                                + 0.5 * std::cos(pi * distance / radius)
-                                + 0.08 * std::cos(2.0 * pi * distance / radius);
-                            const double weight = sinc * window;
                             const auto sampleIndex =
                                 static_cast<std::size_t>(sampleFrame) * channelCount + channel;
                             const double sample = std::isfinite(audio.samples[sampleIndex])
                                 ? static_cast<double>(audio.samples[sampleIndex]) : 0.0;
+                            const double weight = phaseWeights[static_cast<std::size_t>(tap - tapStart)];
                             interpolated += sample * weight;
-                            weightSum += weight;
+                            usedWeight += weight;
                         }
-                        if (std::abs(weightSum) > 1e-12) {
+                        if (std::abs(usedWeight) > 1e-12) {
                             stats.interSamplePeakEstimate = std::max(
                                 stats.interSamplePeakEstimate,
-                                std::abs(interpolated / weightSum));
+                                std::abs(interpolated / usedWeight));
                         }
                     }
                 }
