@@ -54,6 +54,7 @@ jobs:
       - name: Configure linked C++20 + C17 build
         run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DREAPER_SOURCE_DIR="$GITHUB_WORKSPACE/_deps/Reaper" -DCMAKE_BUILD_TYPE=Release
       - name: Build the linked expression bridge
-        run: cmake --build build --parallel --target ventusample_reaper_expression_tests
+        run: cmake --build build --parallel --target ventusample_reaper_expression_tests ventusample_sound_truth_tests
       - name: Test native evaluation and exact selfhood lookup
-        run: ctest --test-dir build --output-on-failure -R '^ventusample-reaper-expression-bridge$'
+        run: ctest --test-dir build --output-on-failure -R '^(ventusample-reaper-expression-bridge|ventusample-sound-truth-duties-v1)
+
