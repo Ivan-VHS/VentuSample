@@ -8,6 +8,20 @@ VentuSample 是一款程序化音频工作站，通过确定性生成与离线 D
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+## 实现状态与证据
+
+当前项目契约将以下能力标记为已实现：带 seed 的程序化生成（14 个内置风格配置）、有界 PCM16 立体声 WAV 导入/导出、四切片放置、半音重采样、可复现变体、版本化 Reaper 音色包交换以及离线 DSP 路由。
+
+Qt 6 桌面目标和 genre-contract v1 的状态为 `PARTIAL`。桌面源代码和构建目标已经存在，但 GUI 构建仍单独受 Qt 可用性和 desktop CI 通过情况约束。风格配置提供确定性符合度评分和可选的严格渲染验证；它们不会自动识别音乐流派。渲染始终为离线处理。
+
+| 领域 | 状态 | 边界 |
+|---|---|---|
+| Seed 生成、PCM16 WAV 工作流、音色包交换和离线 DSP 图 | `DONE` | 有界离线渲染 |
+| Qt 6 Widgets 桌面端和 genre-contract v1 | `PARTIAL` | 独立桌面构建门槛及可选风格验证 |
+| 实时 DAW、VST/AU 托管和自动流派识别 | 不在范围内 / 尚未交付 | 不宣称具备实时宿主或自动识别引擎 |
+
+`DONE` 要求已有交付代码及相关验证。`PARTIAL` 表示仅交付了明确限定的部分。`STUB` 表示占位实现，`MISSING` 表示仓库中不存在，`DEPRECATED` 表示已被替代。详见[功能矩阵](docs/FEATURES.md)和[架构](docs/ARCHITECTURE.md)。
+
 ## 从灵感到成品采样
 
 - **基于种子的生成。** 根据参数和已记录的声音配置生成确定性的立体声音频，涵盖嘻哈及相关风格。
@@ -45,7 +59,7 @@ ctest --test-dir build-core --output-on-failure
 
 ## 探索音频引擎
 
-[功能](docs/FEATURES.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [嘻哈预设音色箱](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [文档索引](docs/README.md)
+[功能](docs/FEATURES.md) · [Sound Truth 职责 v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [嘻哈预设音色箱](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [文档索引](docs/README.md)
 
 格式与扩展点详见[源码集成与许可](docs/SOURCE_INTEGRATION.md)。
 

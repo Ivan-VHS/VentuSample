@@ -8,6 +8,20 @@ VentuSample — процедурна аудіомайстерня для ств�
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+## Стан реалізації та докази
+
+Поточний контракт проєкту позначає як реалізовані процедурну генерацію з seed (14 вбудованих стильових профілів), обмежений імпорт/експорт стерео WAV PCM16, розміщення чотирьох зрізів, ресемплінг за півтонами, відтворювані варіації, обмін версіонованими Reaper-паками та офлайн-маршрутизацію DSP.
+
+Ціль desktop на Qt 6 і genre-contract v1 мають статус `PARTIAL`. Вихідний код і ціль збирання desktop наявні, але збирання GUI окремо залежить від доступності Qt та успішного desktop CI. Жанрові профілі забезпечують детерміноване оцінювання відповідності й необов’язкову сувору перевірку рендерингу; автоматичного розпізнавання жанру немає. Рендеринг залишається офлайн.
+
+| Область | Статус | Межа |
+|---|---|---|
+| Генерація з seed, workflow WAV PCM16, обмін паками та офлайн DSP-граф | `DONE` | Обмежений офлайн-рендеринг |
+| Desktop на Qt 6 Widgets і genre-contract v1 | `PARTIAL` | Окремий build gate та advisory/opt-in перевірка жанрів |
+| Real-time DAW, хостинг VST/AU та автоматичне розпізнавання жанру | Поза межами / не постачається | Не заявляються realtime-хост або рушій розпізнавання |
+
+`DONE` потребує поставленого коду та відповідних перевірок. `PARTIAL` означає, що реалізовано лише зазначену частину. `STUB` — заглушка, `MISSING` — відсутнє, `DEPRECATED` — замінене. Див. [матрицю можливостей](docs/FEATURES.md) та [архітектуру](docs/ARCHITECTURE.md).
+
 ## Від ідеї до готового семпла
 
 - **Генерація за seed.** Створюйте детермінований стереоматеріал із параметрів і документованих звукових профілів, зокрема хіп-хопу та суміжних напрямів.
@@ -45,7 +59,7 @@ Desktop-ціль створюється, якщо знайдено Qt 6 Widgets;
 
 ## Досліджуйте аудіорушій
 
-[Можливості](docs/FEATURES.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
+[Можливості](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
 
 Формати й точки розширення описані в документі [інтеграція вихідного коду та ліцензування](docs/SOURCE_INTEGRATION.md).
 

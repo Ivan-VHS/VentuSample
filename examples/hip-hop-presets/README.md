@@ -2,6 +2,8 @@
 
 These four starter presets use the existing ventusample.preset.v1 contract. They are original parameter starting points for the current offline generator, not sampled recordings, artist emulations or claims about source clearance.
 
+> Documentation review: 2026-12-02 · Presets are parameter files for the offline render path. Their style labels describe starting pockets; they are not an automatic genre classifier, rights clearance or mastering target.
+
 | Preset | Lane | Starting pocket |
 |---|---|---|
 | east-coast-pocket-93.json | East Coast loop | 93 BPM, 58% swing |

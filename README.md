@@ -8,6 +8,20 @@ It is designed for deliberate creation, not for pretending to be a live DAW. Eve
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+## Implementation status and evidence
+
+The current project contract marks seeded procedural generation (14 built-in style profiles), bounded PCM16 stereo WAV import/export, four-slice placement, semitone resampling, reproducible variations, versioned Reaper pack exchange and offline DSP routing as implemented.
+
+The Qt 6 desktop target and genre-contract v1 are `PARTIAL`. The desktop source and target exist, but the GUI build remains separately gated by Qt availability and passing desktop CI. Genre envelopes provide deterministic compliance scoring and opt-in strict render validation; they do not perform automatic genre recognition. Rendering remains offline.
+
+| Area | Status | Boundary |
+|---|---|---|
+| Seeded generation, PCM16 WAV workflow, pack exchange and offline DSP graph | `DONE` | Bounded offline rendering |
+| Qt 6 Widgets desktop and genre-contract v1 | `PARTIAL` | Desktop build gate and advisory/opt-in genre validation |
+| Real-time DAW, VST/AU hosting and automatic genre recognition | Out of scope / not shipped | No realtime host or recognition engine is claimed |
+
+`DONE` requires shipped code and relevant verification. `PARTIAL` means only the stated slice is delivered. `STUB` means placeholder behavior, `MISSING` means absent, and `DEPRECATED` means superseded. See the [feature matrix](docs/FEATURES.md) and [architecture](docs/ARCHITECTURE.md).
+
 ## From an idea to a finished sample
 
 - **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles.
@@ -45,7 +59,7 @@ The desktop target is generated when Qt 6 Widgets is found; otherwise use the po
 
 ## Explore the sound engine
 
-[Features](docs/FEATURES.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
+[Features](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
 
 For formats and extension points, see [source integration and licensing](docs/SOURCE_INTEGRATION.md).
 

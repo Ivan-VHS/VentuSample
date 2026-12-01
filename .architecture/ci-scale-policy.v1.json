@@ -29,8 +29,8 @@
       "max_parallel_matrix": 1
     },
     ".github/workflows/verified-auto-merge.yml": {
-      "max_jobs": 1,
-      "max_job_timeout_minutes": 10,
+      "max_jobs": 2,
+      "max_job_timeout_minutes": 25,
       "max_parallel_matrix": 1
     },
     ".github/workflows/update-behind-pr-branches.yml": {

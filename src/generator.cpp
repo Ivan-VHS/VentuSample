@@ -1,6 +1,8 @@
 #include "generator.hpp"
+#include "mastering.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
+#include "genre_contract.hpp"
 
 #include <algorithm>
 #include <array>
@@ -512,6 +514,11 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.seed < 0) return "Seed должен быть неотрицательным целым числом.";
+    if (p.strictGenreContract) {
+        const auto genreIssue = validateGenreContractStrict(p);
+        if (!genreIssue.empty()) return genreIssue;
+    }
     return {};
 }
 
@@ -740,8 +747,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
 
 CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent, double toleranceMs) {
     CadenceStats result;
-    if (audio.sampleRate < 8000 || audio.sampleRate > 192000 || audio.channels != 2 ||
-        audio.samples.empty() || audio.samples.size() % static_cast<std::size_t>(audio.channels) != 0 ||
+    if (!audio.validShape() || audio.sampleRate < 8000 ||
+        audio.sampleRate > 192000 || audio.channels != 2 ||
+        audio.samples.empty() ||
         bpm < 60 || bpm > 190 || swingPercent < 50 || swingPercent > 68 ||
         !std::isfinite(toleranceMs) || toleranceMs <= 0.0 || toleranceMs > 50.0 ||
         audio.eventFrames.size() > 1000000u) {
@@ -798,7 +806,7 @@ CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
 
 AudioStats measure(const AudioBuffer& audio) {
     AudioStats stats;
-    if (audio.samples.empty()) return stats;
+    if (!audio.validShape() || audio.samples.empty()) return stats;
 
     double sum = 0.0;
     double square = 0.0;
@@ -842,7 +850,7 @@ AudioStats measure(const AudioBuffer& audio) {
 bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio,
                std::string& error, const WavExportOptions& options) {
     error.clear();
-    if (audio.channels != 2 || audio.samples.size() % 2u != 0u ||
+    if (!audio.validShape() || audio.channels != 2 ||
         audio.frames() == 0 || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         error = "Некорректная структура PCM-аудио.";
         return false;
@@ -912,7 +920,7 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio,
 }
 
 BatchResult generatePack(const Parameters& p, const std::filesystem::path& outputDirectory,
-                          diagnostics::RenderTelemetry* telemetry) {
+                          diagnostics::RenderTelemetry* telemetry, const MasteringOptions& mastering) {
     BatchResult result;
     if (telemetry != nullptr) {
         const std::uint64_t filesPerVariation = p.target == Target::OneShotKit ? 8u : 1u;
@@ -938,8 +946,15 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     const std::string packPrefix = basePrefix + (tonalTarget ? "_" + musicalKeyFileTag(p.rootNote, p.scale) : "");
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
+    const auto genreReportPath = outputDirectory / "ventusample_genre_report.v1.json";
+    const auto genreReportTempPath = outputDirectory / "ventusample_genre_report.v1.json.tmp";
     if (std::filesystem::exists(manifestPath, ec) || ec) {
         result.error = "В выбранной папке уже есть ventusample_manifest.json или невозможно проверить содержимое. Выбери пустую папку экспорта.";
+        return result;
+    }
+    if (std::filesystem::exists(genreReportPath, ec) || ec ||
+        std::filesystem::exists(genreReportTempPath, ec) || ec) {
+        result.error = "В выбранной папке уже есть жанровый отчёт или невозможно проверить содержимое.";
         return result;
     }
     // Preflight every destination before writing the first WAV. A collision in a
@@ -997,6 +1012,9 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
         std::uint32_t ditherSeed{0};
         bool normalized{false};
         bool normalizationSkipped{false};
+        bool valid{true};
+        bool mastered{false};
+        MasteringReport masteringReport{};
     };
     const auto prepareExport = [&](AudioBuffer& audio, int variation,
                                    const std::string& fileName) {
@@ -1019,11 +1037,32 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 metadata.normalized = true;
             }
         }
+        if (mastering.enabled) {
+            metadata.masteringReport = masterAudio(audio, mastering);
+            if (!metadata.masteringReport.valid) {
+                result.error = "Mastering failed: " + metadata.masteringReport.message;
+                metadata.valid = false;
+                return metadata;
+            }
+            metadata.mastered = true;
+        }
         return metadata;
     };
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
-    manifest << "  \"measurement_basis\": \"sample_domain\",\n";
+    manifest << "  \"measurement_basis\": \""
+             << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
+    if (mastering.enabled) {
+        manifest << "  \"mastering_algorithm\": \"linked-lookahead-true-peak-v1\",\n";
+        manifest << "  \"mastering_options\": {\"remove_dc\": "
+                 << (mastering.removeDc ? "true" : "false")
+                 << ", \"high_pass_hz\": " << mastering.highPassHz
+                 << ", \"input_gain_db\": " << mastering.inputGainDb
+                 << ", \"ceiling_dbtp\": " << mastering.ceilingDbtp
+                 << ", \"lookahead_ms\": " << mastering.lookaheadMs
+                 << ", \"release_ms\": " << mastering.releaseMs
+                 << ", \"oversampling\": " << mastering.oversampling << "},\n";
+    }
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
@@ -1073,6 +1112,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                     telemetry->setStage(diagnostics::RenderStage::Exporting,
                                          static_cast<std::uint32_t>(variation + 1));
                 const auto exportMetadata = prepareExport(audio, variation, path.filename().string());
+                if (!exportMetadata.valid) return result;
                 const WavExportOptions exportOptions{p.tpdfDither, exportMetadata.ditherSeed};
                 std::string error;
                 if (!writeWave(path, audio, error, exportOptions)) { result.error = error; return result; }
@@ -1096,8 +1136,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                          << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
                          << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
-                         << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false")
-                         << ", \"stochastic_routes\": [";
+                         << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+                if (exportMetadata.mastered) {
+                    const auto& master = exportMetadata.masteringReport;
+                    manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
+                             << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
+                             << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
+                             << ", \"input_dc_offset\": " << master.inputDcOffset
+                             << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+                }
+                manifest << ", \"stochastic_routes\": [";
                 for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                     if (route != 0u) manifest << ", ";
                     manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
@@ -1123,6 +1171,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 telemetry->setStage(diagnostics::RenderStage::Exporting,
                                      static_cast<std::uint32_t>(variation + 1));
             const auto exportMetadata = prepareExport(audio, variation, path.filename().string());
+            if (!exportMetadata.valid) return result;
             const WavExportOptions exportOptions{p.tpdfDither, exportMetadata.ditherSeed};
             std::string error;
             if (!writeWave(path, audio, error, exportOptions)) { result.error = error; return result; }
@@ -1146,8 +1195,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                      << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
                      << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
-                     << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false")
-                     << ", \"stochastic_routes\": [";
+                     << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+            if (exportMetadata.mastered) {
+                const auto& master = exportMetadata.masteringReport;
+                manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
+                         << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
+                         << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
+                         << ", \"input_dc_offset\": " << master.inputDcOffset
+                         << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+            }
+            manifest << ", \"stochastic_routes\": [";
             for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                 if (route != 0u) manifest << ", ";
                 manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
@@ -1166,7 +1223,26 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     json << manifest.str();
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
+    std::string genreReportError;
+    if (!writeGenreContractReport(p, outputDirectory, genreReportError)) {
+        for (const auto& file : result.files) {
+            std::error_code removeError;
+            std::filesystem::remove(file, removeError);
+        }
+        std::error_code removeError;
+        std::filesystem::remove(manifestPath, removeError);
+        std::filesystem::remove(genreReportPath, removeError);
+        result.files.clear();
+        result.cadence.clear();
+        result.error = genreReportError;
+        return result;
+    }
     return result;
+}
+
+BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory,
+                          diagnostics::RenderTelemetry* telemetry) {
+    return generatePack(parameters, outputDirectory, telemetry, MasteringOptions{});
 }
 
 } // namespace ventu

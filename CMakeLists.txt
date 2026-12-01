@@ -45,6 +45,8 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/resample.h
     src/compat/pytyliki-dsp/midi_file.c
     src/compat/pytyliki-dsp/midi_file.h
+    src/compat/pytyliki-dsp/sound_truth.c
+    src/compat/pytyliki-dsp/sound_truth.h
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -59,6 +61,9 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/genre_contract.cpp
+    src/genre_contract.hpp
+    src/audio_evidence.cpp
     src/generator.hpp
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -71,6 +76,8 @@ add_library(ventusample_core STATIC
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
     src/audio_diagnostics.hpp
+    src/mastering.cpp
+    src/mastering.hpp
     src/atomic_quantum.cpp
     src/atomic_quantum.hpp
     src/budget_planner.cpp
@@ -183,6 +190,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_pytyliki_dsp_engine_tests tests/compat/test_pytyliki_dsp_engine.c)
     target_link_libraries(ventusample_pytyliki_dsp_engine_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-pytyliki-dsp-engine COMMAND ventusample_pytyliki_dsp_engine_tests)
+    add_executable(ventusample_sound_truth_tests tests/compat/test_sound_truth.c)
+    target_link_libraries(ventusample_sound_truth_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-sound-truth-duties-v1 COMMAND ventusample_sound_truth_tests)
     add_executable(ventusample_audio_error_tests tests/compat/test_audio_errors.c)
     target_link_libraries(ventusample_audio_error_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-audio-diagnostics COMMAND ventusample_audio_error_tests)
@@ -195,9 +205,16 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
+    add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp src/audio_evidence.cpp)
+    target_include_directories(ventusample_audio_evidence_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+    add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
+    target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
     add_executable(ventusample_occasion_tests tests/test_occasion_planner.cpp)
     target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-occasion-planner COMMAND ventusample_occasion_tests)
@@ -255,4 +272,8 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_diagnostics_tests tests/test_audio_diagnostics.cpp)
     target_link_libraries(ventusample_audio_diagnostics_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-diagnostics-analysis COMMAND ventusample_audio_diagnostics_tests)
+
+    add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
+    target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
 endif()

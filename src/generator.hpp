@@ -10,6 +10,8 @@ namespace ventu::diagnostics { class RenderTelemetry; }
 
 namespace ventu {
 
+struct MasteringOptions;
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -51,6 +53,7 @@ struct Parameters {
     bool microHumanize{true};
     bool vinylDust{false};
     bool stochasticEnabled{false};
+    bool strictGenreContract{false};
     int stochasticIntensityPercent{45};
     // 0=file, 1=bar, 2=scheduled transient/onset.
     int stochasticTriggerMode{0};
@@ -70,7 +73,16 @@ struct AudioBuffer {
     std::vector<float> samples;
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
     std::vector<std::size_t> eventFrames;
-    std::size_t frames() const noexcept { return samples.size() / static_cast<std::size_t>(channels); }
+
+    bool validShape() const noexcept {
+        if (channels <= 0) return false;
+        return samples.size() % static_cast<std::size_t>(channels) == 0u;
+    }
+
+    std::size_t frames() const noexcept {
+        if (!validShape()) return 0u;
+        return samples.size() / static_cast<std::size_t>(channels);
+    }
 };
 
 struct AudioStats {
@@ -118,5 +130,7 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {});
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory,
                           diagnostics::RenderTelemetry* telemetry = nullptr);
+BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory,
+                          diagnostics::RenderTelemetry* telemetry, const MasteringOptions& mastering);
 
 } // namespace ventu
