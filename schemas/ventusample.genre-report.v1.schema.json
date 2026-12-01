@@ -19,7 +19,7 @@
       "const": "reaper.music.genre-profile.v1"
     },
     "profile": {
-      "$ref": "https://raw.githubusercontent.com/Ivan-VHS/Reaper/4ea0789fd9d14a1fe0c2b2d24152b9564511f854/schemas/music-genre-profile.v1.schema.json"
+      "$ref": "#/$defs/genreProfile"
     },
     "render": {
       "type": "object",
@@ -106,6 +106,120 @@
             "minLength": 1,
             "maxLength": 256
           }
+        }
+      }
+    }
+  },
+  "$comment": "The profile definition is a vendored offline snapshot of Ivan-VHS/Reaper schemas/music-genre-profile.v1.schema.json at commit 4d11d947662629561424bddd34979a42386a115f. Reaper remains the canonical owner.",
+  "$defs": {
+    "genreProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profile_id",
+        "bpm_min",
+        "bpm_max",
+        "meter_numerator",
+        "meter_denominator",
+        "swing_min",
+        "swing_max",
+        "density_min",
+        "density_max",
+        "energy_min",
+        "energy_max",
+        "aggression",
+        "brightness",
+        "sample_affinity",
+        "required_roles",
+        "optional_roles",
+        "seed"
+      ],
+      "properties": {
+        "profile_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63,
+          "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$"
+        },
+        "bpm_min": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 400
+        },
+        "bpm_max": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 400
+        },
+        "meter_numerator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "meter_denominator": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "swing_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "swing_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "density_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "density_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "energy_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "energy_max": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "aggression": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "brightness": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "sample_affinity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "required_roles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "optional_roles": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709552000
         }
       }
     }
