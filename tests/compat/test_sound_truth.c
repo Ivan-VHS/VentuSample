@@ -164,8 +164,10 @@ int main(void) {
         make_audio(&faded, 32u, 48000u, 1u, 0.5f);
         assert(pl_sound_apply_fade(&faded, 8u, 8u) == 0);
         assert(faded.samples[0] == 0.0f);
-        assert(faded.samples[31] == 0.0f);
+        assert(faded.samples[7] == 0.5f);
         assert(faded.samples[8] == 0.5f);
+        assert(faded.samples[24] == 0.5f);
+        assert(faded.samples[31] == 0.0f);
         pl_audio_free(&faded);
     }
 
@@ -223,6 +225,41 @@ int main(void) {
         assert(report.steps_processed == 10u);
         assert(report.output.peak <= pow(10.0, -0.3 / 20.0) + 1e-6);
         pl_audio_free(&process);
+    }
+
+    {
+        pl_audio_buffer process = {0};
+        pl_sound_profile resampled_profile;
+        pl_sound_report resampled_report;
+        make_audio(&process, 4800u, 48000u, 1u, 0.2f);
+        pl_sound_profile_defaults(&resampled_profile, PL_SOUND_PURPOSE_SAMPLE);
+        resampled_profile.target_sample_rate = 8000u;
+        resampled_profile.fade_in_frames = 401u;
+        resampled_profile.fade_out_frames = 400u;
+        assert(pl_sound_process_offline(
+            &process, &resampled_profile, &resampled_report
+        ) != 0);
+        assert(process.sample_rate == 48000u && process.frames == 4800u);
+        resampled_profile.fade_in_frames = 400u;
+        assert(pl_sound_process_offline(
+            &process, &resampled_profile, &resampled_report
+        ) == 0);
+        assert(process.sample_rate == 8000u && process.frames == 800u);
+        pl_audio_free(&process);
+    }
+
+    {
+        pl_audio_buffer invalid_plan = {0};
+        const pl_sound_step bad_step[] = {
+            (pl_sound_step)-1,
+            PL_SOUND_STEP_OUTPUT_CEILING
+        };
+        make_audio(&invalid_plan, 32u, 48000u, 1u, 0.2f);
+        pl_sound_profile_defaults(&profile, PL_SOUND_PURPOSE_SAMPLE);
+        assert(pl_sound_process_ordered_chain(
+            &invalid_plan, &profile, bad_step, 2u, &report
+        ) != 0);
+        pl_audio_free(&invalid_plan);
     }
 
     {
