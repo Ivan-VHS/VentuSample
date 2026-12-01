@@ -11,6 +11,7 @@
 | Quantum Audio Engine | 133 typed DSP module identities, 21 reusable processing kernels, ordered offline chain and WAV I/O |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling |
+| Sound Truth Duties v1 | twenty named C11 offline-audio duties: validation, measurement, transactional ordered processing, sinc resampling, stereo handling, vocal cleanup, WAV I/O and final sample-peak gate |
 | Manifest | generator settings, stochastic plan metadata, key/mode, peak/RMS/crest |
 | Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
 | Tests | validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
