@@ -91,13 +91,12 @@ GenreCompliance evaluateGenreContract(const Parameters& parameters)
     GenreCompliance result;
     const double swing = static_cast<double>(parameters.swingPercent) / 100.0;
     const double density = static_cast<double>(parameters.densityPercent) / 100.0;
-    const double aggression =
-        static_cast<double>(parameters.gritPercent + parameters.saturationPercent) / 200.0;
+    const double grit = clamp01(static_cast<double>(parameters.gritPercent) / 100.0);
+    const double saturation = clamp01(static_cast<double>(parameters.saturationPercent) / 100.0);
+    const double aggression = 0.5 * (grit + saturation);
     const double brightness = clamp01(static_cast<double>(parameters.lowPassHz) / 20000.0);
     const double sampleAffinity = static_cast<double>(parameters.sourceMixPercent) / 100.0;
-    const double energy = clamp01(0.60 * density +
-                                  0.20 * static_cast<double>(parameters.saturationPercent) / 100.0 +
-                                  0.20 * static_cast<double>(parameters.gritPercent) / 100.0);
+    const double energy = clamp01(0.60 * density + 0.20 * saturation + 0.20 * grit);
 
     const double bpmFit = rangeFit(static_cast<double>(parameters.bpm),
                                    contract.bpmMin, contract.bpmMax, 24.0);
