@@ -95,9 +95,9 @@ GenreCompliance evaluateGenreContract(const Parameters& parameters)
         static_cast<double>(parameters.gritPercent + parameters.saturationPercent) / 200.0;
     const double brightness = clamp01(static_cast<double>(parameters.lowPassHz) / 20000.0);
     const double sampleAffinity = static_cast<double>(parameters.sourceMixPercent) / 100.0;
-    const double energy = clamp01(0.50 * density +
-                                  0.25 * static_cast<double>(parameters.saturationPercent) / 100.0 +
-                                  0.25 * static_cast<double>(parameters.gritPercent) / 100.0);
+    const double energy = clamp01(0.60 * density +
+                                  0.20 * static_cast<double>(parameters.saturationPercent) / 100.0 +
+                                  0.20 * static_cast<double>(parameters.gritPercent) / 100.0);
 
     const double bpmFit = rangeFit(static_cast<double>(parameters.bpm),
                                    contract.bpmMin, contract.bpmMax, 24.0);
