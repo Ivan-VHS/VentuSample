@@ -106,9 +106,9 @@ int main(void) {
     assert(dry.samples[100] > tone.samples[100] * 1.9f);
     assert(pl_sound_validate_buffer(&dry) == 0);
 
-    make_audio(&wet, 2048u, 48000u, 1u, 0.25f);
+    make_audio(&wet, 4096u, 48000u, 1u, 0.25f);
     assert(pl_sound_remove_dc(&wet, 20.0) == 0);
-    assert(fabs((double)wet.samples[2047]) < 0.001);
+    assert(fabs((double)wet.samples[4095]) < 0.001);
 
     {
         pl_audio_buffer stereo = {0};
