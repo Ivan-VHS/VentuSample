@@ -321,6 +321,11 @@
             "minimum": 0,
             "maximum": 1
           },
+          "inter_sample_peak_estimate": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Four-times windowed-sinc estimate of inter-sample peak amplitude; not an ITU true-peak certification."
+          },
           "rms": {
             "type": "number",
             "minimum": 0,
@@ -419,9 +424,10 @@
     "measurement_basis": {
       "type": "string",
       "enum": [
-        "sample_domain"
+        "sample_domain",
+        "sample_and_4x_windowed_sinc_estimate"
       ],
-      "description": "Metering values are based on stored PCM samples; no LUFS or oversampled true-peak claim is implied."
+      "description": "The extended basis adds a four-times windowed-sinc inter-sample peak estimate. It is not LUFS or an ITU true-peak compliance measurement."
     }
   }
 }
