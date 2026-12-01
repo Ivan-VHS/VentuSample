@@ -8,6 +8,7 @@ Start with the [project README](../README.md) for build options, offline-only pr
 
 The current source contract marks seeded generation, the bounded PCM16 WAV workflow, Reaper pack exchange and offline DSP routing as implemented. The Qt 6 desktop target and genre-contract v1 remain partial: desktop verification is separately gated, and genre scoring does not perform automatic recognition. Keep the offline-rendering boundary explicit when describing workflows.
 
+- [Brand positioning and market communication](BRAND_POSITIONING_V1.md) — creator audience, offline product identity and source-rights boundaries.
 ## Key references
 
 - [Genre contracts v1](GENRE_CONTRACTS.md) — style envelopes, advisory/strict checks and versioned export report.
