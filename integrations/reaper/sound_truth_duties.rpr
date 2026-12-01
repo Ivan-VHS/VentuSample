@@ -278,4 +278,45 @@ assert(sound_duty_catalog_valid(
     sound_duties, "offline_worker", false, false
 ) == "REJECT_OWNER", "the VentuSample-owned API boundary must be explicit")
 
+make sample_profile := [
+    "sample", 48000, 24000, 4800, 2, 1.0, 20, 0, 0, 0, 0,
+    7000, 0.707, -18, 2.5, 32, 32, 100, -0.3
+]
+make sample_plan := sound_build_offline_plan(sample_profile)
+assert(sample_plan[0] == "OK", "valid stereo sample profile must build")
+assert(sample_plan[1][0] == "ventusample.sound-truth-plan.v1", "plan schema mismatch")
+assert(sample_plan[1][2] == "offline_worker", "plan must target offline worker")
+assert(sample_plan[1][4] == 24000, "plan output sample rate mismatch")
+assert(sample_plan[1][5] == 2400, "plan post-resample frame count mismatch")
+assert(size(sample_plan[1][6]) == 9, "sample plan stage count mismatch")
+assert(sample_plan[1][6][0] == "sinc_resample", "resampling must be first")
+assert(sample_plan[1][6][8] == "output_ceiling", "output ceiling must be last")
+
+make vocal_profile := [
+    "vocal", 48000, 24000, 4800, 2, 0, 20, 0, 0, 0, 0,
+    7000, 0.707, -18, 2.5, 32, 32, 100, -0.3
+]
+make vocal_plan := sound_build_offline_plan(vocal_profile)
+assert(vocal_plan[0] == "OK", "valid vocal profile must build")
+assert(size(vocal_plan[1][6]) == 10, "vocal plan must include vocal stage")
+assert(vocal_plan[1][6][6] == "vocal_basic", "vocal stage must precede fade")
+
+make invalid_resampled_fade := [
+    "sample", 48000, 24000, 4800, 2, 0, 0, 0, 0, 0, 0,
+    0, 0.707, -18, 2.5, 1201, 1200, 100, -0.3
+]
+assert(not sound_profile_valid(invalid_resampled_fade), "fade bounds must use post-resample frames")
+
+make invalid_mono_stereo := [
+    "sample", 48000, 48000, 4800, 1, 0, 0, 3, 0, 0, 0,
+    0, 0.707, -18, 2.5, 0, 0, 100, -0.3
+]
+assert(not sound_profile_valid(invalid_mono_stereo), "mono profile cannot carry stereo-only controls")
+
+make invalid_output_filter := [
+    "sample", 48000, 24000, 4800, 2, 0, 0, 0, 0, 0, 0,
+    11800, 0.707, -18, 2.5, 0, 0, 100, -0.3
+]
+assert(not sound_profile_valid(invalid_output_filter), "filter bounds must use target sample rate")
+
 emit "VENTUSAMPLE_SOUND_TRUTH_DUTIES:PASS"
