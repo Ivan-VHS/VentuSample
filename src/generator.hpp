@@ -75,6 +75,7 @@ struct AudioBuffer {
 
 struct AudioStats {
     double peak{0.0};
+    double interSamplePeakEstimate{0.0};
     double rms{0.0};
     double crestDb{0.0};
     double leftRms{0.0};
