@@ -1230,7 +1230,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                          << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
             }
             appendSeedStreams(manifest, p, variation);
-                            manifest << ", \"stochastic_routes\": [";
+            manifest << ", \"stochastic_routes\": [";
             for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                 if (route != 0u) manifest << ", ";
                 manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
