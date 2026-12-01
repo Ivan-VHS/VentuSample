@@ -59,7 +59,7 @@ ctest --test-dir build-core --output-on-failure
 
 ## 探索音频引擎
 
-[功能](docs/FEATURES.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [嘻哈预设音色箱](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [文档索引](docs/README.md)
+[功能](docs/FEATURES.md) · [Sound Truth 职责 v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [嘻哈预设音色箱](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [文档索引](docs/README.md)
 
 格式与扩展点详见[源码集成与许可](docs/SOURCE_INTEGRATION.md)。
 

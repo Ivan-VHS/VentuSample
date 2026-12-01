@@ -59,7 +59,7 @@ Desktop-ціль створюється, якщо знайдено Qt 6 Widgets;
 
 ## Досліджуйте аудіорушій
 
-[Можливості](docs/FEATURES.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
+[Можливості](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
 
 Формати й точки розширення описані в документі [інтеграція вихідного коду та ліцензування](docs/SOURCE_INTEGRATION.md).
 
