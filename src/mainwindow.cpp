@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "mastering.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
@@ -406,6 +407,65 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(stochasticTopologyBox_, 10, 1, 1, 2);
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
+
+    auto* masteringGroup = new QGroupBox("МАСТЕРИНГ / FINAL PRINT");
+    auto* masteringGrid = new QGridLayout(masteringGroup);
+    masteringCheck_ = new QCheckBox("Включить финальный мастеринг при экспорте");
+    masteringCheck_->setToolTip("Офлайн-обработка после генерации: DC removal, high-pass и linked true-peak limiter.");
+    masteringRemoveDcCheck_ = new QCheckBox("Удалять DC-смещение");
+    masteringRemoveDcCheck_->setChecked(true);
+    masteringRemoveDcCheck_->setToolTip("Вычитает среднее значение отдельно для каждого канала.");
+    masteringHighPassSpin_ = new QSpinBox();
+    masteringHighPassSpin_->setRange(0, 9000);
+    masteringHighPassSpin_->setValue(25);
+    masteringHighPassSpin_->setSingleStep(5);
+    masteringHighPassSpin_->setSuffix(" Hz");
+    masteringHighPassSpin_->setAccessibleName("Частота high-pass мастеринга");
+    masteringCeilingSpin_ = new QDoubleSpinBox();
+    masteringCeilingSpin_->setRange(-12.0, -0.1);
+    masteringCeilingSpin_->setDecimals(1);
+    masteringCeilingSpin_->setSingleStep(0.1);
+    masteringCeilingSpin_->setValue(-1.0);
+    masteringCeilingSpin_->setSuffix(" dBTP");
+    masteringCeilingSpin_->setAccessibleName("Потолок true peak мастеринга");
+    masteringLookaheadSpin_ = new QDoubleSpinBox();
+    masteringLookaheadSpin_->setRange(0.0, 20.0);
+    masteringLookaheadSpin_->setDecimals(1);
+    masteringLookaheadSpin_->setSingleStep(0.5);
+    masteringLookaheadSpin_->setValue(5.0);
+    masteringLookaheadSpin_->setSuffix(" ms");
+    masteringLookaheadSpin_->setAccessibleName("Lookahead лимитера мастеринга");
+    masteringReleaseSpin_ = new QDoubleSpinBox();
+    masteringReleaseSpin_->setRange(1.0, 1000.0);
+    masteringReleaseSpin_->setDecimals(0);
+    masteringReleaseSpin_->setSingleStep(5.0);
+    masteringReleaseSpin_->setValue(80.0);
+    masteringReleaseSpin_->setSuffix(" ms");
+    masteringReleaseSpin_->setAccessibleName("Release лимитера мастеринга");
+    masteringOversamplingBox_ = new QComboBox();
+    addChoice(masteringOversamplingBox_, {"2x", "4x", "8x"}, 1, "True-peak oversampling");
+    masteringGrid->addWidget(masteringCheck_, 0, 0, 1, 4);
+    masteringGrid->addWidget(masteringRemoveDcCheck_, 1, 0, 1, 2);
+    masteringGrid->addWidget(new QLabel("High-pass"), 1, 2);
+    masteringGrid->addWidget(masteringHighPassSpin_, 1, 3);
+    masteringGrid->addWidget(new QLabel("Ceiling"), 2, 0);
+    masteringGrid->addWidget(masteringCeilingSpin_, 2, 1);
+    masteringGrid->addWidget(new QLabel("Lookahead"), 2, 2);
+    masteringGrid->addWidget(masteringLookaheadSpin_, 2, 3);
+    masteringGrid->addWidget(new QLabel("Release"), 3, 0);
+    masteringGrid->addWidget(masteringReleaseSpin_, 3, 1);
+    masteringGrid->addWidget(new QLabel("Oversampling"), 3, 2);
+    masteringGrid->addWidget(masteringOversamplingBox_, 3, 3);
+    for (auto* control : {static_cast<QWidget*>(masteringRemoveDcCheck_),
+                          static_cast<QWidget*>(masteringHighPassSpin_),
+                          static_cast<QWidget*>(masteringCeilingSpin_),
+                          static_cast<QWidget*>(masteringLookaheadSpin_),
+                          static_cast<QWidget*>(masteringReleaseSpin_),
+                          static_cast<QWidget*>(masteringOversamplingBox_)}) {
+        control->setEnabled(false);
+        connect(masteringCheck_, &QCheckBox::toggled, control, &QWidget::setEnabled);
+    }
+    filterGrid->addWidget(masteringGroup, 12, 0, 1, 3);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -772,6 +832,14 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
+    masteringCheck_->setChecked(settings.value("mastering_enabled", false).toBool());
+    masteringRemoveDcCheck_->setChecked(settings.value("mastering_remove_dc", true).toBool());
+    masteringHighPassSpin_->setValue(settings.value("mastering_high_pass_hz", 25).toInt());
+    masteringCeilingSpin_->setValue(settings.value("mastering_ceiling_dbtp", -1.0).toDouble());
+    masteringLookaheadSpin_->setValue(settings.value("mastering_lookahead_ms", 5.0).toDouble());
+    masteringReleaseSpin_->setValue(settings.value("mastering_release_ms", 80.0).toDouble());
+    masteringOversamplingBox_->setCurrentIndex(std::clamp(
+        settings.value("mastering_oversampling", 1).toInt(), 0, 2));
     stochasticIntensitySlider_->setValue(settings.value("stochastic_intensity", 45).toInt());
     stochasticTriggerBox_->setCurrentIndex(std::clamp(settings.value("stochastic_trigger", 0).toInt(), 0, 2));
     const auto poolMask = static_cast<unsigned int>(settings.value("stochastic_pool_mask", 255).toUInt());
@@ -831,6 +899,13 @@ void MainWindow::saveSettings() {
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
+    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("mastering_remove_dc", masteringRemoveDcCheck_->isChecked());
+    settings.setValue("mastering_high_pass_hz", masteringHighPassSpin_->value());
+    settings.setValue("mastering_ceiling_dbtp", masteringCeilingSpin_->value());
+    settings.setValue("mastering_lookahead_ms", masteringLookaheadSpin_->value());
+    settings.setValue("mastering_release_ms", masteringReleaseSpin_->value());
+    settings.setValue("mastering_oversampling", masteringOversamplingBox_->currentIndex());
     settings.setValue("stochastic_intensity", stochasticIntensitySlider_->value());
     settings.setValue("stochastic_trigger", stochasticTriggerBox_->currentIndex());
     unsigned int poolMask = 0u;
@@ -1238,6 +1313,14 @@ void MainWindow::appendLog(const QString& message) {
 void MainWindow::startGeneration() {
     if (worker_.joinable()) worker_.join();
     const auto p = parameters();
+    ventu::MasteringOptions mastering;
+    mastering.enabled = masteringCheck_->isChecked();
+    mastering.removeDc = masteringRemoveDcCheck_->isChecked();
+    mastering.highPassHz = masteringHighPassSpin_->value();
+    mastering.ceilingDbtp = masteringCeilingSpin_->value();
+    mastering.lookaheadMs = masteringLookaheadSpin_->value();
+    mastering.releaseMs = masteringReleaseSpin_->value();
+    mastering.oversampling = static_cast<unsigned>(2 << masteringOversamplingBox_->currentIndex());
     const auto issue = ventu::validate(p);
     if (!issue.empty()) {
         QMessageBox::warning(this, "Проверь параметры", q(issue));
@@ -1267,12 +1350,17 @@ void MainWindow::startGeneration() {
         .arg(p.sampleRate));
     appendLog(QString("KEY  %1 · scale: %2")
         .arg(keyBox_->currentText(), q(ventu::toString(p.scale))));
+    appendLog(mastering.enabled
+        ? QString("MASTERING  ON · %1 dBTP · %2x oversampling")
+            .arg(mastering.ceilingDbtp, 0, 'f', 1)
+            .arg(mastering.oversampling)
+        : QString("MASTERING  OFF"));
 
     try {
-        worker_ = std::thread([this, p, canonical] {
+        worker_ = std::thread([this, p, canonical, mastering] {
             ventu::BatchResult result;
             try {
-                result = ventu::generatePack(p, pathFromQString(canonical), &renderTelemetry_);
+                result = ventu::generatePack(p, pathFromQString(canonical), &renderTelemetry_, mastering);
             } catch (const std::exception& exception) {
                 result.error = std::string("Необработанная ошибка рендеринга: ") + exception.what();
             } catch (...) {

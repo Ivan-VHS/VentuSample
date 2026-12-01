@@ -19,6 +19,8 @@ The limiter links all channels: a stereo peak reduces both channels by the same 
 The existing three-argument generatePack overload remains unchanged. To request mastering, use the new overload:
 
 ~~~cpp
+#include "mastering.hpp"
+
 ventu::MasteringOptions mastering;
 mastering.enabled = true;
 mastering.removeDc = true;
@@ -32,7 +34,7 @@ mastering.oversampling = 4;
 const auto result = ventu::generatePack(parameters, outputFolder, nullptr, mastering);
 ~~~
 
-The mastering pass is disabled by default, so existing callers and existing PCM16 render behavior remain unchanged. Invalid options or non-finite input fail the export before a mastered file is written. The source buffer is not modified on validation or processing failure.
+The mastering pass is disabled by default, so existing callers and existing PCM16 render behavior remain unchanged. The Qt desktop exposes the same settings in the processing card, and stores them as local application preferences. Presets for musical parameters remain independent of these global export preferences. Invalid options or non-finite input fail the export before a mastered file is written. The source buffer is not modified on validation or processing failure.
 
 ## Bounds
 
