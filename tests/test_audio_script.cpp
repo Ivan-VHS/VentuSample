@@ -137,6 +137,15 @@ void testSourceBoundsAndEncoding() {
     expectCompileFailure(invalidUtf8, "VAS-LEX-0009");
 }
 
+void testStepLimit() {
+    std::string source = "audio \"limit\" { chain {";
+    for (std::size_t index = 0u; index < kAudioScriptMaxSteps + 1u; ++index) {
+        source += " plugin \"strange-quark\" {}";
+    }
+    source += " } }";
+    expectCompileFailure(source, "VAS-SEM-0002");
+}
+
 void testMalformedStringAndTrailingInput() {
     expectCompileFailure(
         R"vas(audio "bad
@@ -162,6 +171,7 @@ int main() {
     testOfflineTransactionalExecution();
     testInvalidPrograms();
     testSourceBoundsAndEncoding();
+    testStepLimit();
     testMalformedStringAndTrailingInput();
     testInvalidExecutionPlanFailsClosed();
     std::cout << "Ventu Audio Script v1 tests passed\n";
