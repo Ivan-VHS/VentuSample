@@ -17,6 +17,8 @@ Start with the [project README](../README.md) for build options, offline-only pr
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
 - [NEXUS audio profile](NEXUS_AUDIO_PROFILE_V1.md) — offline processing ownership and companion-tool integration.
 
+- [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
+
 ## Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md)
