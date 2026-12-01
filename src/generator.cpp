@@ -17,6 +17,17 @@
 #include <system_error>
 
 namespace ventu {
+
+std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept {
+    std::uint32_t value = masterSeed
+        ^ ((static_cast<std::uint32_t>(variation) + 1u) * 0x9E3779B9u)
+        ^ static_cast<std::uint32_t>(domain);
+    value += 0x9E3779B9u;
+    value = (value ^ (value >> 16u)) * 0x85EBCA6Bu;
+    value = (value ^ (value >> 13u)) * 0xC2B2AE35u;
+    return value ^ (value >> 16u);
+}
+
 namespace {
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kCeiling = 0.96605087899; // -0.3 dBFS sample-peak ceiling
@@ -138,20 +149,21 @@ void addHat(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng
     }
 }
 
-void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double pan, double width) {
+void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& pitchRng,
+            std::mt19937& noiseRng, double pan, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.19);
-    const double f = uniform(rng, 620.0, 1450.0);
+    const double f = uniform(pitchRng, 620.0, 1450.0);
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
         const double t = static_cast<double>(i) / rate;
         const double tone = std::sin(2.0 * kPi * f * t) * std::exp(-t * 27.0);
-        const double tick = (i < static_cast<std::size_t>(rate * 0.003)) ? uniform(rng, -0.3, 0.3) : 0.0;
+        const double tick = (i < static_cast<std::size_t>(rate * 0.003)) ? uniform(noiseRng, -0.3, 0.3) : 0.0;
         addStereo(audio, start + i, (tone + tick) * amp, pan, width);
     }
 }
 
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
-             double amp, Timbre timbre, double pan, double width, double grit, std::mt19937& rng) {
+             double amp, Timbre timbre, double pan, double width, double grit, std::mt19937& noiseRng) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(std::max(0.02, seconds) * rate);
     const double attack = 0.008;
@@ -168,7 +180,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
         case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
         }
-        const double noise = grit > 0.0 ? uniform(rng, -1.0, 1.0) * grit * 0.035 : 0.0;
+        const double noise = grit > 0.0 ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
         addStereo(audio, start + i, (wave + noise) * env * amp, pan, width);
     }
 }
@@ -396,22 +408,23 @@ std::string musicalKeyFileTag(int rootNote, Scale scale) {
     return label;
 }
 
-void addOneShot(AudioBuffer& audio, const Parameters& p, const std::string& name, std::mt19937& rng) {
-    if (name == "kick") addKick(audio, 0, 0.88, rng, 0.0);
-    else if (name == "snare") addSnare(audio, 0, 0.76, rng, 0.0, 0.0);
-    else if (name == "hat") addHat(audio, 0, 0.62, rng, 0.0, 0.0, 0.07);
+void addOneShot(AudioBuffer& audio, const Parameters& p, const std::string& name,
+                std::mt19937& pitchRng, std::mt19937& noiseRng) {
+    if (name == "kick") addKick(audio, 0, 0.88, noiseRng, 0.0);
+    else if (name == "snare") addSnare(audio, 0, 0.76, noiseRng, 0.0, 0.0);
+    else if (name == "hat") addHat(audio, 0, 0.62, noiseRng, 0.0, 0.0, 0.07);
     else if (name == "clap") {
-        addSnare(audio, 0, 0.54, rng, 0.0, 0.0);
-        addSnare(audio, static_cast<std::size_t>(audio.sampleRate * 0.012), 0.35, rng, 0.0, 0.0);
-    } else if (name == "rim") addPerc(audio, 0, 0.82, rng, 0.0, 0.0);
+        addSnare(audio, 0, 0.54, noiseRng, 0.0, 0.0);
+        addSnare(audio, static_cast<std::size_t>(audio.sampleRate * 0.012), 0.35, noiseRng, 0.0, 0.0);
+    } else if (name == "rim") addPerc(audio, 0, 0.82, pitchRng, noiseRng, 0.0, 0.0);
     else if (name == "perc") {
-        addPerc(audio, 0, 0.68, rng, 0.0, 0.0);
-        addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.025), 0.22, rng, 0.0, 0.0, 0.025);
+        addPerc(audio, 0, 0.68, pitchRng, noiseRng, 0.0, 0.0);
+        addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.025), 0.22, noiseRng, 0.0, 0.0, 0.025);
     } else if (name == "bass") addBass(audio, 0, midiHz(36 + p.rootNote), 0.72, 0.94, 0.0, 0.0, -2.0);
-    else if (name == "pluck") addTone(audio, 0, midiHz(60 + p.rootNote), 0.82, 0.78, Timbre::Pluck, 0.0, 0.0, p.gritPercent / 100.0, rng);
+    else if (name == "pluck") addTone(audio, 0, midiHz(60 + p.rootNote), 0.82, 0.78, Timbre::Pluck, 0.0, 0.0, p.gritPercent / 100.0, noiseRng);
     else if (name == "fx") {
-        addTone(audio, 0, midiHz(72 + p.rootNote), 0.7, 0.5, Timbre::Bell, 0.0, 0.0, 0.1, rng);
-        addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.09), 0.22, rng, 0.0, 0.0, 0.23);
+        addTone(audio, 0, midiHz(72 + p.rootNote), 0.7, 0.5, Timbre::Bell, 0.0, 0.0, 0.1, noiseRng);
+        addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.09), 0.22, noiseRng, 0.0, 0.0, 0.23);
     }
 }
 
@@ -608,15 +621,19 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     const double duration = kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const auto frameCount = static_cast<std::size_t>(std::max(1.0, std::ceil(duration * p.sampleRate)));
     audio.samples.assign(frameCount * 2, 0.0F);
-    const auto seed = static_cast<std::uint32_t>(p.seed) ^ (static_cast<std::uint32_t>(variation + 1) * 0x9E3779B9u);
-    std::mt19937 rng(seed);
+    std::mt19937 patternRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Pattern));
+    std::mt19937 pitchRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Pitch));
+    std::mt19937 envelopeRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Envelope));
+    std::mt19937 noiseRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Noise));
+    std::mt19937 modulationRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Modulation));
+    std::mt19937 jitterRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Jitter));
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
-        addOneShot(audio, p, oneShot, rng);
+        addOneShot(audio, p, oneShot, pitchRng, noiseRng);
     } else {
         const auto spec = profile(p.style);
         const auto intervals = scaleIntervals(p.scale);
@@ -635,7 +652,7 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             const bool phraseTurnaround = ((bar + 1) % 4) == 0;
             for (int step = 0; step < 16; ++step) {
                 double onset = bar * barFrames + step * stepFrames + swingOffsetForStep(step);
-                if (p.microHumanize) onset += uniform(rng, -0.002, 0.002) * p.sampleRate;
+                if (p.microHumanize) onset += uniform(jitterRng, -0.002, 0.002) * p.sampleRate;
                 if (onset < 0.0) onset = 0.0;
                 const auto at = static_cast<std::size_t>(onset);
 
@@ -644,43 +661,43 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 const bool kick = baseKick || cadenceKick;
                 const bool baseSnare = step == spec.snareA || step == spec.snareB;
                 const bool ghostSnare = drumsOn && phraseTurnaround && step == 10 && density >= 0.68
-                    && uniform(rng, 0.0, 1.0) < 0.18;
+                    && uniform(patternRng, 0.0, 1.0) < 0.18;
                 const bool snare = baseSnare || ghostSnare;
 
                 if (drumsOn && kick) {
                     audio.eventFrames.push_back(at);
                     const double kickLevel = (cadenceKick && !baseKick)
-                        ? 0.58 : 0.74 + uniform(rng, -0.08, 0.08);
-                    addKick(audio, at, kickLevel * spec.kickWeight, rng, width);
+                        ? 0.58 : 0.74 + uniform(envelopeRng, -0.08, 0.08);
+                    addKick(audio, at, kickLevel * spec.kickWeight, noiseRng, width);
                 }
                 if (drumsOn && snare) {
                     audio.eventFrames.push_back(at);
                     const auto offset = static_cast<long long>(p.snareOffsetMs) * p.sampleRate / 1000;
                     const auto shifted = static_cast<std::size_t>(std::max<long long>(0, static_cast<long long>(at) + offset));
                     const double snareLevel = ghostSnare
-                        ? 0.28 : 0.64 + uniform(rng, -0.07, 0.07);
+                        ? 0.28 : 0.64 + uniform(envelopeRng, -0.07, 0.07);
                     addSnare(audio, shifted, snareLevel * spec.snareWeight,
-                             rng, uniform(rng, -0.08, 0.08), width);
+                             noiseRng, uniform(modulationRng, -0.08, 0.08), width);
                 }
 
                 const bool regularHat = drumsOn && (step % 2 == 0
-                    || uniform(rng, 0.0, 1.0) < density * spec.hatProbability);
+                    || uniform(patternRng, 0.0, 1.0) < density * spec.hatProbability);
                 const bool turnaroundHat = phraseTurnaround && step >= 13 && density >= 0.40;
                 if (drumsOn && (regularHat || turnaroundHat)) {
                     audio.eventFrames.push_back(at);
                     const double accent = ((step % 4 == 0) ? 0.52
                         : (turnaroundHat ? 0.27 : 0.34)) * spec.hatWeight;
                     const double decay = turnaroundHat ? 0.026 : (step % 4 == 0 ? 0.065 : 0.042);
-                    addHat(audio, at, accent, rng, uniform(rng, -0.78, 0.78), width, decay);
+                    addHat(audio, at, accent, noiseRng, uniform(modulationRng, -0.78, 0.78), width, decay);
                 }
-                if (drumsOn && step % 4 == 3 && uniform(rng, 0.0, 1.0) < density * 0.25) {
+                if (drumsOn && step % 4 == 3 && uniform(patternRng, 0.0, 1.0) < density * 0.25) {
                     audio.eventFrames.push_back(at);
-                    addPerc(audio, at, 0.22, rng, uniform(rng, -0.85, 0.85), width);
+                    addPerc(audio, at, 0.22, pitchRng, noiseRng, uniform(modulationRng, -0.85, 0.85), width);
                 }
                 if (drumsOn && p.tripletRolls && (p.style == Style::ModernTrap || p.style == Style::AtlantaTrap || p.style == Style::UKDrill || p.style == Style::Memphis || p.style == Style::CrippleTrill) && (step == 7 || step == 15)) {
                     for (int roll = 1; roll <= 2; ++roll) {
                         const auto rollAt = at + static_cast<std::size_t>(stepFrames * roll / 3.0);
-                        if (rollAt < audio.frames()) addHat(audio, rollAt, 0.22, rng, uniform(rng, -0.8, 0.8), width, 0.023);
+                        if (rollAt < audio.frames()) addHat(audio, rollAt, 0.22, noiseRng, uniform(modulationRng, -0.8, 0.8), width, 0.023);
                     }
                 }
             }
@@ -697,29 +714,29 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const int degree = (chordNotes[i] + chordDegree) % 12;
                     const int midi = rootMidi + degree + (i == 2 ? 12 : 0);
                     addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
-                            p.timbre, (i - 1) * 0.34, width, grit, rng);
+                            p.timbre, (i - 1) * 0.34, width, grit, noiseRng);
                 }
                 const int notesPerBar = density < 0.3 ? 2 : (density < 0.7 ? 4 : 6);
                 for (int n = 0; n < notesPerBar; ++n) {
-                    const int step = (n * 16 / notesPerBar) + choose(rng, 0, 1);
-                    const int degree = intervals[static_cast<std::size_t>(choose(rng, 0, static_cast<int>(intervals.size()) - 1))];
-                    const int octave = choose(rng, 0, 1) * 12;
+                    const int step = (n * 16 / notesPerBar) + choose(jitterRng, 0, 1);
+                    const int degree = intervals[static_cast<std::size_t>(choose(pitchRng, 0, static_cast<int>(intervals.size()) - 1))];
+                    const int octave = choose(pitchRng, 0, 1) * 12;
                     double noteOnset = bar * barFrames + step * stepFrames + swingOffsetForStep(step);
-                    if (p.microHumanize) noteOnset += uniform(rng, -0.001, 0.001) * p.sampleRate;
+                    if (p.microHumanize) noteOnset += uniform(jitterRng, -0.001, 0.001) * p.sampleRate;
                     const auto noteAt = static_cast<std::size_t>(std::max(0.0, noteOnset));
                     audio.eventFrames.push_back(noteAt);
-                    addTone(audio, noteAt, midiHz(rootMidi + degree + octave), (60.0 / p.bpm) * uniform(rng, 0.12, 0.42),
-                            uniform(rng, 0.12, 0.27), p.timbre, uniform(rng, -0.66, 0.66), width, grit, rng);
+                    addTone(audio, noteAt, midiHz(rootMidi + degree + octave), (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
+                            uniform(envelopeRng, 0.12, 0.27), p.timbre, uniform(modulationRng, -0.66, 0.66), width, grit, noiseRng);
                 }
             }
             if (bassOn) {
                 for (int step : {0, 8}) {
                     const auto bassAt = static_cast<std::size_t>(bar * barFrames + step * stepFrames);
                     audio.eventFrames.push_back(bassAt);
-                    const double slide = (p.style == Style::UKDrill || p.style == Style::ModernTrap || p.style == Style::AtlantaTrap) ? uniform(rng, -5.0, 7.0) : 0.0;
+                    const double slide = (p.style == Style::UKDrill || p.style == Style::ModernTrap || p.style == Style::AtlantaTrap) ? uniform(modulationRng, -5.0, 7.0) : 0.0;
                     const int octave = (p.style == Style::JazzRap || p.style == Style::Gfunk) ? 1 : 0;
                     addBass(audio, bassAt, midiHz(rootMidi - 12 + octave * 12), (60.0 / p.bpm) * 1.6,
-                            0.38 * spec.bassWeight, uniform(rng, -0.08, 0.08), width, slide);
+                            0.38 * spec.bassWeight, uniform(modulationRng, -0.08, 0.08), width, slide);
                 }
             }
         }
@@ -727,8 +744,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
         if (p.vinylDust && p.gritPercent > 0) {
             const auto specks = static_cast<int>(audio.frames() / static_cast<std::size_t>(p.sampleRate / 8));
             for (int i = 0; i < specks; ++i) {
-                const auto at = static_cast<std::size_t>(choose(rng, 0, static_cast<int>(audio.frames() - 1)));
-                addPerc(audio, at, grit * 0.025, rng, uniform(rng, -1.0, 1.0), width);
+                const auto at = static_cast<std::size_t>(choose(jitterRng, 0, static_cast<int>(audio.frames() - 1)));
+                addPerc(audio, at, grit * 0.025, pitchRng, noiseRng, uniform(modulationRng, -1.0, 1.0), width);
             }
         }
     }
