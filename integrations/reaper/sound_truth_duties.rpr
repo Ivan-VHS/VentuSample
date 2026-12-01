@@ -1,0 +1,133 @@
+# Sound Truth Duties v1.
+# The C11 Pytyliki-derived DSP layer owns sample processing.
+# Reaper validates this versioned offline control contract; it does not execute
+# arbitrary AST records or run work on an audio callback.
+
+craft sound_duty_record_valid(record, expected_ordinal) {
+    when kind(record) != "list" or size(record) != 5 {
+        yield false
+    }
+    when record[0] != expected_ordinal {
+        yield false
+    }
+    when kind(record[1]) != "text" or size(record[1]) == 0 {
+        yield false
+    }
+    when kind(record[2]) != "text" or size(record[2]) == 0 {
+        yield false
+    }
+    when kind(record[3]) != "text" or size(record[3]) == 0 {
+        yield false
+    }
+    yield record[4] == "offline_worker"
+}
+
+craft sound_duty_catalog_valid(schema, version, owner, catalog, context, audio_callback, network_access) {
+    when schema != "ventusample.sound-truth-duties.v1" {
+        yield "REJECT_SCHEMA"
+    }
+    when version != "1.0.0" {
+        yield "REJECT_VERSION"
+    }
+    when owner != "VentuSample" {
+        yield "REJECT_OWNER"
+    }
+    when context != "offline_worker" {
+        yield "REJECT_CONTEXT"
+    }
+    when audio_callback == true {
+        yield "REJECT_AUDIO_CALLBACK"
+    }
+    when network_access == true {
+        yield "REJECT_NETWORK_ACCESS"
+    }
+    when kind(catalog) != "list" or size(catalog) != 20 {
+        yield "REJECT_DUTY_COUNT"
+    }
+
+    vary index := 0
+    loop while index < size(catalog) {
+        make expected := index + 1
+        when not sound_duty_record_valid(catalog[index], expected) {
+            yield "REJECT_DUTY_RECORD"
+        }
+        vary previous := 0
+        loop while previous < index {
+            when catalog[previous][1] == catalog[index][1] {
+                yield "REJECT_DUPLICATE_NAME"
+            }
+            when catalog[previous][2] == catalog[index][2] {
+                yield "REJECT_DUPLICATE_API"
+            }
+            change previous := previous + 1
+        }
+        change index := index + 1
+    }
+    yield "ACCEPT_OFFLINE_DSP"
+}
+
+make sound_duties := [
+    [1, "Sound Direct Purpose", "pl_sound_purpose_name", "purpose", "offline_worker"],
+    [2, "Sonic Linear Role", "pl_sound_apply_linear_gain", "linear_transform", "offline_worker"],
+    [3, "Acoustic Upright Task", "pl_sound_remove_dc", "highpass_transform", "offline_worker"],
+    [4, "Auditory Honest Duty", "pl_sound_measure_honest", "measurement", "offline_worker"],
+    [5, "Aural Frank Responsibility", "pl_sound_validate_buffer", "validation", "offline_worker"],
+    [6, "Audio Signal Truthful Operation", "pl_sound_apply_peak_ceiling", "safety_gate", "offline_worker"],
+    [7, "Soundwave Sincere Activity", "pl_sound_resample_sinc", "sample_rate_conversion", "offline_worker"],
+    [8, "Soundtrack Genuine Process", "pl_sound_process_offline", "transactional_pipeline", "offline_worker"],
+    [9, "Recording Authentic Objective", "pl_sound_load_pcm16_wav / pl_sound_write_pcm16_wav", "bounded_pcm16_io", "offline_worker"],
+    [10, "Playback Uncurved Goal", "pl_sound_bypass_copy", "transparent_bypass", "offline_worker"],
+    [11, "Stereophonic Level Assignment", "pl_sound_apply_stereo_levels", "channel_gain", "offline_worker"],
+    [12, "Phonic Aligned Utility", "pl_sound_align_stereo", "integer_sample_alignment", "offline_worker"],
+    [13, "Acoustics Even Use", "pl_sound_mix_equal_power", "equal_power_mix", "offline_worker"],
+    [14, "Soundscape Ordered Capability", "pl_sound_process_ordered_chain", "ordered_pipeline", "offline_worker"],
+    [15, "Resonance Conventional Performance", "pl_sound_apply_resonant_lowpass", "resonant_filter", "offline_worker"],
+    [16, "Tone Traditional Procedure", "pl_sound_generate_tone", "tone_synthesis", "offline_worker"],
+    [17, "Vocal Uncomplicated Operation Mode", "pl_sound_apply_vocal_basic", "vocal_cleanup", "offline_worker"],
+    [18, "Audition Plain Mechanism", "pl_sound_audition_ab", "ab_selection", "offline_worker"],
+    [19, "Waveform Unambiguous Application", "pl_sound_apply_fade", "linear_envelope", "offline_worker"],
+    [20, "Audio Output Unwavering Activity Scope", "pl_sound_finalize_output", "output_gate", "offline_worker"]
+]
+
+make admitted := sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1",
+    "1.0.0",
+    "VentuSample",
+    sound_duties,
+    "offline_worker",
+    false,
+    false
+)
+assert(admitted == "ACCEPT_OFFLINE_DSP", "the 20-duty catalog must pass")
+
+assert(sound_duty_catalog_valid(
+    "wrong.schema", "1.0.0", "VentuSample", sound_duties,
+    "offline_worker", false, false
+) == "REJECT_SCHEMA", "unknown catalog schema must fail")
+
+assert(sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1", "2.0.0", "VentuSample",
+    sound_duties, "offline_worker", false, false
+) == "REJECT_VERSION", "unknown contract version must fail")
+
+assert(sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1", "1.0.0", "VentuSample",
+    sound_duties, "audio_callback", false, false
+) == "REJECT_CONTEXT", "real-time context must fail")
+
+assert(sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1", "1.0.0", "VentuSample",
+    sound_duties, "offline_worker", true, false
+) == "REJECT_AUDIO_CALLBACK", "audio callback execution must fail")
+
+assert(sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1", "1.0.0", "VentuSample",
+    sound_duties, "offline_worker", false, true
+) == "REJECT_NETWORK_ACCESS", "network access must fail")
+
+assert(sound_duty_catalog_valid(
+    "ventusample.sound-truth-duties.v1", "1.0.0", "Pytyliki",
+    sound_duties, "offline_worker", false, false
+) == "REJECT_OWNER", "the VentuSample-owned API boundary must be explicit")
+
+emit "VENTUSAMPLE_SOUND_TRUTH_DUTIES:PASS"
