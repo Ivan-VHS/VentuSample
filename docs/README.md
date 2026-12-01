@@ -4,6 +4,11 @@
 
 Start with the [project README](../README.md) for build options, offline-only processing scope and pack contracts. The [documentation map](INFORMATION_ARCHITECTURE.md) links the full catalogue.
 
+## Repository OS integration
+
+- [Repository OS audio adapter v1](REPOSITORY_OS_ADAPTER_V1.md) — wraps existing pack v1/v2 as offline content artifacts with byte-level provenance and explicit rights/reproducibility limits.
+- [Repository OS artifact schema](../schemas/ventusample.repository-os-artifact.v1.schema.json) — versioned audio-content artifact envelope; original pack schemas remain unchanged.
+
 ## Key references
 
 - [Genre contracts v1](GENRE_CONTRACTS.md) — style envelopes, advisory/strict checks and versioned export report.
