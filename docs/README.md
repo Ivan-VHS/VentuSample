@@ -9,6 +9,7 @@ Start with the [project README](../README.md) for build options, offline-only pr
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
 - [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
+- [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded .vas language compiled into transactional offline DSP chains.
 - [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.
 - [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
