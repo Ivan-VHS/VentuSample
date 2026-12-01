@@ -11,6 +11,7 @@ The current source contract marks seeded generation, the bounded PCM16 WAV workf
 ## Key references
 
 - [Genre contracts v1](GENRE_CONTRACTS.md) — style envelopes, advisory/strict checks and versioned export report.
+- [Sonic Language v1](SONIC_LANGUAGE_V1.md) — exact descriptive vocabulary for musical identity, palette, articulation, structure and expression.
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
