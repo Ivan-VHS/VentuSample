@@ -32,7 +32,7 @@ Sound Truth turns the twenty named duties into explicit buffer operations and pr
 | 19 | Waveform Unambiguous Application | Explicit linear fade-in/fade-out envelope | pl_sound_apply_fade |
 | 20 | Audio Output Unwavering Activity Scope | Final sample-peak ceiling and output measurement | pl_sound_finalize_output |
 
-The machine-readable Reaper catalog carries these exact names, stable ordinals, API names, duty classes and the required offline_worker context. The C test checks the corresponding C11 duty catalog and API mapping.
+The machine-readable Reaper catalog carries these exact names, stable ordinals, API names, duty classes and the required offline_worker context. Its sound_profile_valid function validates the 19-field control profile, including target-rate filter limits and the frame count after resampling. sound_build_offline_plan returns a versioned ventusample.sound-truth-plan.v1 record with the effective output rate, output frame count and ordered DSP stage names. The native host maps that validated plan to pl_sound_profile and pl_sound_step; this is an explicit integration boundary, not an implicit general-purpose Reaper-to-DSP FFI. The C test checks the corresponding C11 duty catalog and API mapping.
 
 ## Buffer and format contract
 
@@ -45,7 +45,7 @@ The C11 operations accept only interleaved float32 mono/stereo buffers with:
 
 PCM16 WAV is the explicit file interchange format for the read/write wrappers. File access is performed only when the caller explicitly invokes the WAV API with a path. The processing functions do not discover files, open devices, launch processes or access the network.
 
-The common profile uses bounded values: gain −60…+24 dB; DC cutoff 1…60 Hz when enabled; per-channel gain −24…+24 dB; stereo alignment −256…+256 samples; resonant low-pass Q 0.5…20; vocal threshold −36…−3 dB and ratio 1:1…6:1; wet mix 0…100%; final sample ceiling −24…0 dBFS. A zero target sample rate or zero filter cutoff disables that optional stage.
+The common profile uses bounded values: gain −60…+24 dB; DC cutoff 1…60 Hz when enabled; per-channel gain −24…+24 dB; stereo alignment −256…+256 samples; resonant low-pass Q 0.5…20; vocal threshold −36…−3 dB and ratio 1:1…6:1; wet mix 0…100%; final sample ceiling −24…0 dBFS. A zero target sample rate or zero filter cutoff disables that optional stage. Fade lengths are validated against the rounded output frame count when resampling is requested, not merely the input frame count.
 
 ## Ordered and transactional rendering
 
