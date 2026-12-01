@@ -322,8 +322,9 @@ private:
     }
 
     const Token& advance() noexcept {
+        const Token& current = tokens_[position_];
         if (!check(TokenKind::End)) ++position_;
-        return tokens_[position_ - (position_ > 0u ? 1u : 0u)];
+        return current;
     }
 
     bool failAt(const Token& token, std::string code, std::string message) {
