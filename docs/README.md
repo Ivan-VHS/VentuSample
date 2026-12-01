@@ -1,15 +1,23 @@
 # VentuSample documentation
 
-> **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
+> **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-12-02 (UTC)
 
 Start with the [project README](../README.md) for build options, offline-only processing scope and pack contracts. The [documentation map](INFORMATION_ARCHITECTURE.md) links the full catalogue.
 
+## Implementation maturity
+
+The current source contract marks seeded generation, the bounded PCM16 WAV workflow, Reaper pack exchange and offline DSP routing as implemented. The Qt 6 desktop target and genre-contract v1 remain partial: desktop verification is separately gated, and genre scoring does not perform automatic recognition. Keep the offline-rendering boundary explicit when describing workflows.
+
 ## Key references
 
+- [Genre contracts v1](GENRE_CONTRACTS.md) — style envelopes, advisory/strict checks and versioned export report.
+- [Sonic Language v1](SONIC_LANGUAGE_V1.md) — exact descriptive vocabulary for musical identity, palette, articulation, structure and expression.
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
+- [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
+- [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md) — twenty named audio duties mapped to bounded C11 offline DSP APIs and a Reaper control contract.
 - [Rhythmic Pattern Exploration v1](RHYTHMIC_PATTERN_EXPLORATION_V1.md) — proposed offline audio profile for repetition, grouping, pulse and duration.
 - [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
 - [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.

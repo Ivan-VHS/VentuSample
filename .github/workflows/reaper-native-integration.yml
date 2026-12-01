@@ -6,6 +6,8 @@ on:
       - "src/reaper_expression.*"
       - "tests/test_reaper_expression.cpp"
       - "integrations/reaper/**"
+      - "src/compat/pytyliki-dsp/sound_truth.*"
+      - "tests/compat/test_sound_truth.c"
       - ".github/workflows/reaper-native-integration.yml"
   push:
     branches: [main]
@@ -41,9 +43,18 @@ jobs:
           python -m reaper --check integrations/reaper/audio_contract.rpr
           python -m reaper integrations/reaper/audio_contract.rpr | tee reaper-audio-contract.txt
           grep -qx "VENTUSAMPLE_REAPER_AUDIO_CONTRACT:PASS" reaper-audio-contract.txt
+      - name: Validate and execute Sound Truth Duties v1 contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check integrations/reaper/sound_truth_duties.rpr
+          python -m reaper integrations/reaper/sound_truth_duties.rpr | tee reaper-sound-truth.txt
+          grep -qx "VENTUSAMPLE_SOUND_TRUTH_DUTIES:PASS" reaper-sound-truth.txt
       - name: Configure linked C++20 + C17 build
         run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DREAPER_SOURCE_DIR="$GITHUB_WORKSPACE/_deps/Reaper" -DCMAKE_BUILD_TYPE=Release
       - name: Build the linked expression bridge
-        run: cmake --build build --parallel --target ventusample_reaper_expression_tests
+        run: cmake --build build --parallel --target ventusample_reaper_expression_tests ventusample_sound_truth_tests
       - name: Test native evaluation and exact selfhood lookup
-        run: ctest --test-dir build --output-on-failure -R '^ventusample-reaper-expression-bridge$'
+        run: ctest --test-dir build --output-on-failure -R '^(ventusample-reaper-expression-bridge|ventusample-sound-truth-duties-v1)
+
