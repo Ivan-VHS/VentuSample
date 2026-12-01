@@ -15,8 +15,19 @@ def main() -> int:
     pack = json.loads((FIXTURE / "ventusample_manifest.json").read_text(encoding="utf-8"))
     assert pack["schema"] == schema["properties"]["schema"]["const"]
     assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
-    assert pack["measurement_basis"] == "sample_domain"
+    assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
+    assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
+    if "mastering_options" in pack:
+        option_schema = schema["properties"]["mastering_options"]
+        options = pack["mastering_options"]
+        assert pack["mastering_algorithm"] == schema["properties"]["mastering_algorithm"]["const"]
+        assert set(option_schema["required"]) == set(options)
+        for key, value in options.items():
+            rule = option_schema["properties"][key]
+            if "minimum" in rule: assert value >= rule["minimum"], (key, value)
+            if "maximum" in rule: assert value <= rule["maximum"], (key, value)
+            if "enum" in rule: assert value in rule["enum"], (key, value)
     params = pack["parameters"]
     parameter_schema = schema["properties"]["parameters"]
     parameter_properties = parameter_schema["properties"]
@@ -52,9 +63,20 @@ def main() -> int:
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
         integrated_lufs = entry["integrated_lufs"]
         if integrated_lufs is not None:
-            assert math.isfinite(integrated_lufs)
             rule = file_properties["integrated_lufs"]
+            assert isinstance(integrated_lufs, (int, float)) and not isinstance(integrated_lufs, bool)
+            assert math.isfinite(integrated_lufs)
             assert rule["minimum"] <= integrated_lufs <= rule["maximum"]
+        if "mastering" in entry:
+            mastering_schema = file_properties["mastering"]
+            mastering_report = entry["mastering"]
+            assert set(mastering_schema["required"]) == set(mastering_report)
+            for key, value in mastering_report.items():
+                rule = mastering_schema["properties"][key]
+                assert isinstance(value, (int, float)) and not isinstance(value, bool)
+                assert math.isfinite(value)
+                if "minimum" in rule: assert value >= rule["minimum"], (key, value)
+                if "maximum" in rule: assert value <= rule["maximum"], (key, value)
         assert 0 <= entry["left_rms"] <= 1 and 0 <= entry["right_rms"] <= 1
         assert -1 <= entry["stereo_correlation"] <= 1
         assert entry["dither"] == "off" and entry["dither_seed"] == 0

@@ -109,9 +109,13 @@ int main(int argc, char** argv) {
         QString loadedPresetName;
         const QString path = QStringLiteral("examples/hip-hop-presets/")
             + QString::fromLatin1(expected.file);
-        require(ventu::presets::loadFromFile(
-                    path, currentPreset, loadedPreset, loadedPresetName, error),
-                "hip-hop starter preset should validate and load");
+        const bool presetLoaded = ventu::presets::loadFromFile(
+            path, currentPreset, loadedPreset, loadedPresetName, error);
+        if (!presetLoaded) {
+            std::cerr << "Preset " << path.toStdString()
+                      << " failed to load: " << error.toStdString() << '\\n';
+        }
+        require(presetLoaded, "hip-hop starter preset should validate and load");
         require(loadedPreset.style == expected.style && loadedPreset.bpm == expected.bpm,
                 "hip-hop starter preset should preserve its style and pocket");
     }
