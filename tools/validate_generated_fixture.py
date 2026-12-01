@@ -16,6 +16,7 @@ def main() -> int:
     assert pack["schema"] == schema["properties"]["schema"]["const"]
     assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
     assert pack["measurement_basis"] == "sample_domain"
+    assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     params = pack["parameters"]
     parameter_schema = schema["properties"]["parameters"]
     parameter_properties = parameter_schema["properties"]
@@ -49,6 +50,11 @@ def main() -> int:
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
+        integrated_lufs = entry["integrated_lufs"]
+        if integrated_lufs is not None:
+            assert math.isfinite(integrated_lufs)
+            rule = file_properties["integrated_lufs"]
+            assert rule["minimum"] <= integrated_lufs <= rule["maximum"]
         assert 0 <= entry["left_rms"] <= 1 and 0 <= entry["right_rms"] <= 1
         assert -1 <= entry["stereo_correlation"] <= 1
         assert entry["dither"] == "off" and entry["dither_seed"] == 0
