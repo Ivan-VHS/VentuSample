@@ -8,6 +8,7 @@
 namespace ventu {
 namespace {
 constexpr std::size_t kMaxFrames = 20u * 1000u * 1000u;
+constexpr std::size_t kAttackWindowMs = 50u;
 constexpr double kSilenceFloor = 1.0e-12;
 }
 
@@ -39,6 +40,11 @@ AudioDiagnostics analyzeAudio(const AudioBuffer& audio, double clippingThreshold
         return report;
     }
 
+    const std::size_t attackWindowFrames = std::min(
+        frames,
+        std::max<std::size_t>(1u,
+            static_cast<std::size_t>(audio.sampleRate) * kAttackWindowMs / 1000u));
+    double attackSquareSum = 0.0;
     double totalSquareSum = 0.0;
     double totalSum = 0.0;
     double crossSum = 0.0;
@@ -61,6 +67,9 @@ AudioDiagnostics analyzeAudio(const AudioBuffer& audio, double clippingThreshold
             }
             totalSum += sample;
             totalSquareSum += sample * sample;
+            if (frame < attackWindowFrames) {
+                attackSquareSum += sample * sample;
+            }
 
             if (channel == 0u) {
                 leftSum += sample;
@@ -76,6 +85,10 @@ AudioDiagnostics analyzeAudio(const AudioBuffer& audio, double clippingThreshold
     const double sampleCount = static_cast<double>(audio.samples.size());
     report.frames = frames;
     report.sampleCount = audio.samples.size();
+    report.attackWindowFrames = attackWindowFrames;
+    report.attackWindowRms = std::sqrt(
+        attackSquareSum /
+        (static_cast<double>(attackWindowFrames) * static_cast<double>(channelCount)));
     report.rms = std::sqrt(totalSquareSum / sampleCount);
     report.dcOffset = totalSum / sampleCount;
     report.leftRms = std::sqrt(leftSquareSum / static_cast<double>(frames));
