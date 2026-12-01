@@ -122,6 +122,19 @@
         "docs/PLUGINS.md",
         "schemas/ventusample.pack.v2.schema.json"
       ]
+    },
+    {
+      "id": "music.genre-contracts.v1",
+      "status": "partial",
+      "summary": "Adds fourteen built-in style envelopes, deterministic compliance scoring, opt-in strict render validation and an atomically published versioned genre-report sidecar. It does not perform automatic genre recognition or alter the existing ventusample.pack.v2 manifest.",
+      "evidence": [
+        "src/genre_contract.hpp",
+        "src/genre_contract.cpp",
+        "src/generator.hpp",
+        "src/generator.cpp",
+        "tests/test_genre_contract.cpp",
+        "docs/GENRE_CONTRACTS.md"
+      ]
     }
   ],
   "interfaces": [
@@ -136,6 +149,18 @@
       "transport": "json-file-plus-wav-assets",
       "schema": "schemas/ventusample.pack.v2.schema.json",
       "status": "implemented"
+    },
+    {
+      "id": "reaper.music-genre-profile.v1",
+      "transport": "json-profile-embedded-in-ventusample-genre-report",
+      "schema": "reaper.music-genre-profile.v1",
+      "status": "partial"
+    },
+    {
+      "id": "ventusample.genre-report.v1",
+      "transport": "json-file-sidecar",
+      "schema": "schemas/ventusample.genre-report.v1.schema.json",
+      "status": "partial"
     }
   ],
   "integrations": [
@@ -159,6 +184,13 @@
       "transport": "none",
       "status": "not_applicable",
       "opt_in": false
+    },
+    {
+      "peer": "reaper",
+      "interface": "reaper.music-genre-profile.v1",
+      "transport": "json-file-sidecar",
+      "status": "partial",
+      "opt_in": true
     }
   ],
   "safety_boundaries": [
@@ -172,6 +204,8 @@
     "Versioned sample pack import/export adapters.",
     "Explicit opt-in Pytyliki C ABI measurements after differential tests.",
     "Additional independent style profiles and DSP kernels behind validated parameters.",
-    "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract."
+    "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract.",
+    "Versioned Reaper-compatible genre profile sidecar for deterministic offline render metadata.",
+    "Advisory or strict validation of genre-specific tempo, swing, density and derived-energy envelopes."
   ]
 }
