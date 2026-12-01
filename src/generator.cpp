@@ -740,8 +740,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
 
 CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent, double toleranceMs) {
     CadenceStats result;
-    if (audio.sampleRate < 8000 || audio.sampleRate > 192000 || audio.channels != 2 ||
-        audio.samples.empty() || audio.samples.size() % static_cast<std::size_t>(audio.channels) != 0 ||
+    if (!audio.validShape() || audio.sampleRate < 8000 ||
+        audio.sampleRate > 192000 || audio.channels != 2 ||
+        audio.samples.empty() ||
         bpm < 60 || bpm > 190 || swingPercent < 50 || swingPercent > 68 ||
         !std::isfinite(toleranceMs) || toleranceMs <= 0.0 || toleranceMs > 50.0 ||
         audio.eventFrames.size() > 1000000u) {
@@ -798,7 +799,7 @@ CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
 
 AudioStats measure(const AudioBuffer& audio) {
     AudioStats stats;
-    if (audio.samples.empty()) return stats;
+    if (!audio.validShape() || audio.samples.empty()) return stats;
 
     double sum = 0.0;
     double square = 0.0;
@@ -842,7 +843,7 @@ AudioStats measure(const AudioBuffer& audio) {
 bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio,
                std::string& error, const WavExportOptions& options) {
     error.clear();
-    if (audio.channels != 2 || audio.samples.size() % 2u != 0u ||
+    if (!audio.validShape() || audio.channels != 2 ||
         audio.frames() == 0 || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         error = "Некорректная структура PCM-аудио.";
         return false;
