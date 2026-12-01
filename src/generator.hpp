@@ -53,6 +53,7 @@ struct Parameters {
     bool microHumanize{true};
     bool vinylDust{false};
     bool stochasticEnabled{false};
+    bool strictGenreContract{false};
     int stochasticIntensityPercent{45};
     // 0=file, 1=bar, 2=scheduled transient/onset.
     int stochasticTriggerMode{0};
