@@ -186,7 +186,7 @@ int main(void) {
             PL_SOUND_STEP_OUTPUT_CEILING,
             PL_SOUND_STEP_LINEAR_GAIN
         };
-        float before[64];
+        float before[32];
 
         make_audio(&process, 32u, 48000u, 1u, 0.75f);
         memcpy(before, process.samples, sizeof(before));
