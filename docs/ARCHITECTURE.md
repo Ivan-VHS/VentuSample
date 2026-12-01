@@ -10,7 +10,7 @@
 | Stochastic Router | weighted DSP pool, deterministic topology and trigger planning, offline segment processing |
 | Quantum Audio Engine | 133 typed DSP module identities, 21 reusable processing kernels, ordered offline chain and WAV I/O |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
-| Master | sampler color, linked stereo compression, sample-peak ceiling |
+| Master | sampler color, linked stereo compression, sample-peak ceiling and integrated LUFS reporting |
 | Manifest | generator settings, stochastic plan metadata, key/mode, peak/RMS/crest |
 | Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
 | Tests | validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
@@ -32,7 +32,7 @@ CRATE (Crate, Rhythm, Arrangement, Texture, Export) maps the existing audio core
 | Mix Booth | Filters, saturation, linked bus compression and peak/RMS/crest checks |
 | Pressing Plant | PCM16 WAV output and pack manifests v1/v2 |
 
-CRATE starter presets are stored in `examples/hip-hop-presets/` and use the existing `ventusample.preset.v1` loader. The desktop preset test loads each starter file through the native parser. The suite does not claim automatic BPM/key/transient detection, live recording, VST/AU hosting, LUFS certification or a multitrack song-arrangement timeline.
+CRATE starter presets are stored in `examples/hip-hop-presets/` and use the existing `ventusample.preset.v1` loader. The desktop preset test loads each starter file through the native parser. The suite does not claim automatic BPM/key/transient detection, live recording, VST/AU hosting, loudness normalization, oversampled true-peak limiting or a multitrack song-arrangement timeline.
 
 ## Stochastic routing
 
@@ -85,4 +85,4 @@ Manifest v2 records stochastic enablement, seed, intensity, trigger, pool mask a
 
 Key labels describe generation settings, not auto-analysis of imported audio. Existing output files are not overwritten. Golden Era profile: fixed source-slice order 0–2–1–3; kick/snare-weighted voicing and restrained hats. User BPM, swing and snare offset remain authoritative.
 
-Rendering is offline on a worker thread. No real-time callback or audio-device access is provided.
+Rendering is offline on a worker thread. No real-time callback or audio-device access is provided. Pack v2 records gated integrated LUFS using ITU-R BS.1770-5 for mono/stereo buffers; values are null for signals shorter than 400 ms or with no blocks above the absolute gate. This is measurement only, not loudness normalization or true-peak limiting.

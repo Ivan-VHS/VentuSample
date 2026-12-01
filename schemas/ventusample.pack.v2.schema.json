@@ -412,6 +412,15 @@
           },
           "normalization_skipped_silence": {
             "type": "boolean"
+          },
+          "integrated_lufs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -70,
+            "maximum": 20,
+            "description": "Gated integrated loudness in LUFS; null when the signal is shorter than 400 ms or has no blocks above the absolute gate."
           }
         }
       }
@@ -421,7 +430,11 @@
       "enum": [
         "sample_domain"
       ],
-      "description": "Metering values are based on stored PCM samples; no LUFS or oversampled true-peak claim is implied."
+      "description": "Peak and RMS values are measured from the final internal PCM sample buffer before PCM16 quantization. Integrated loudness uses ITU-R BS.1770-5 K-weighting and gating. No oversampled true-peak claim is implied."
+    },
+    "loudness_standard": {
+      "const": "ITU-R BS.1770-5",
+      "description": "Standard used for the integrated loudness measurement in each file record."
     }
   }
 }

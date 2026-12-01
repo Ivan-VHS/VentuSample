@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "audio_loudness.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 
@@ -1023,8 +1024,8 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     };
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
-    manifest << "  \"measurement_basis\": \"sample_domain\",\n";
-    manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
+    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"measurement_basis\": \"sample_domain\",\n";    manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
              << "\", \"mode_family\": \"" << modeFamily(p.scale) << "\", \"bars\": " << p.bars << ", \"variations\": " << p.variations << ", \"swing_percent\": " << p.swingPercent
@@ -1080,6 +1081,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                     telemetry->setStage(diagnostics::RenderStage::Measuring,
                                          static_cast<std::uint32_t>(variation + 1));
                 const auto stats = measure(audio);
+                const auto loudness = analyzeIntegratedLoudness(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (telemetry != nullptr) {
@@ -1090,7 +1092,13 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 if (!first) manifest << ",\n";
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                manifest << ", \"integrated_lufs\": ";
+                if (loudness.integratedLufs.has_value())
+                    manifest << *loudness.integratedLufs;
+                else
+                    manifest << "null";
+                manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                          << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
@@ -1130,6 +1138,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 telemetry->setStage(diagnostics::RenderStage::Measuring,
                                      static_cast<std::uint32_t>(variation + 1));
             const auto stats = measure(audio);
+            const auto loudness = analyzeIntegratedLoudness(audio);
             result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
             result.files.push_back(path);
             if (telemetry != nullptr) {
@@ -1140,7 +1149,13 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             if (!first) manifest << ",\n";
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+            manifest << ", \"integrated_lufs\": ";
+            if (loudness.integratedLufs.has_value())
+                manifest << *loudness.integratedLufs;
+            else
+                manifest << "null";
+            manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                      << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
