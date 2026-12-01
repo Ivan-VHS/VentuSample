@@ -18,6 +18,52 @@ void require(bool condition, const char* message) {
     }
 }
 
+void testMalformedAudioBufferShape() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 0;
+    audio.samples = {0.1F, -0.1F};
+    require(!audio.validShape(), "zero-channel buffer must be invalid");
+    require(audio.frames() == 0u, "zero-channel buffer must not divide by zero");
+    require(ventu::measure(audio).peak == 0.0, "invalid buffer must not be measured");
+    const auto zeroChannelCadence = ventu::analyzeCadence(audio, 120, 58);
+    require(!zeroChannelCadence.valid, "zero-channel cadence input must be rejected");
+
+    std::string error;
+    const auto zeroChannelPath = std::filesystem::temp_directory_path()
+        / "ventusample-invalid-zero-channel.wav";
+    std::error_code ec;
+    std::filesystem::remove(zeroChannelPath, ec);
+    require(!ventu::writeWave(zeroChannelPath, audio, error),
+            "zero-channel WAV output must be rejected");
+    require(!std::filesystem::exists(zeroChannelPath),
+            "invalid zero-channel buffer must not create an output file");
+
+    audio.channels = -2;
+    require(!audio.validShape() && audio.frames() == 0u,
+            "negative channel count must be rejected safely");
+
+    audio.channels = 2;
+    audio.samples = {0.1F, -0.1F, 0.2F};
+    require(!audio.validShape(), "ragged interleaved samples must be rejected");
+    require(audio.frames() == 0u, "ragged buffer must not report truncated frames");
+    require(ventu::measure(audio).peak == 0.0,
+            "ragged buffer must not be partially measured");
+    const auto raggedCadence = ventu::analyzeCadence(audio, 120, 58);
+    require(!raggedCadence.valid, "ragged cadence input must be rejected");
+    const auto raggedPath = std::filesystem::temp_directory_path()
+        / "ventusample-invalid-ragged.wav";
+    std::filesystem::remove(raggedPath, ec);
+    require(!ventu::writeWave(raggedPath, audio, error),
+            "ragged WAV output must be rejected");
+    require(!std::filesystem::exists(raggedPath),
+            "invalid ragged buffer must not create an output file");
+
+    audio.samples = {0.1F, -0.1F};
+    require(audio.validShape() && audio.frames() == 1u,
+            "well-shaped stereo buffer must preserve its frame count");
+}
+
 void testValidation() {
     ventu::Parameters p;
     require(ventu::validate(p).empty(), "default parameters should validate");
@@ -432,6 +478,7 @@ void testWaveAndPackExport() {
 }
 
 int main() {
+    testMalformedAudioBufferShape();
     testValidation();
     testDeterministicRender();
     testPhraseGridAndSwing();
