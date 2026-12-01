@@ -113,7 +113,7 @@ void testSeedDomainsAreStableAndIndependent() {
         ventu::SeedDomain::Modulation,
         ventu::SeedDomain::Jitter,
     };
-    std::array<std::uint32_t, domains.size()> seeds{};
+    std::array<std::uint32_t, 6> seeds{};
     for (std::size_t index = 0; index < domains.size(); ++index) {
         seeds[index] = ventu::deriveSeed(master, 3, domains[index]);
         for (std::size_t previous = 0; previous < index; ++previous) {
@@ -262,7 +262,7 @@ void testBillionaireGoldenEraProfile() {
             "exported manifest must retain the shared Billionaire Golden Era profile name");
     require(manifestText.find("\"seed_streams\"") != std::string::npos,
             "each exported variation must record its derived random streams");
-    require(manifestText.find("vhs-domain-mix32-v1") != std::string::npos,
+    require(manifestText.find("vhs-domain-mix32-mt19937-v1") != std::string::npos,
             "the seed derivation algorithm must be versioned in the manifest");
     std::filesystem::remove_all(packDirectory, cleanupError);
 }
