@@ -16,7 +16,7 @@
       "const": "ventusample.genre-report.v1"
     },
     "profile_schema": {
-      "const": "reaper.music-genre-profile.v1"
+      "const": "reaper.music.genre-profile.v1"
     },
     "profile": {
       "$ref": "https://raw.githubusercontent.com/Ivan-VHS/Reaper/4ea0789fd9d14a1fe0c2b2d24152b9564511f854/schemas/music-genre-profile.v1.schema.json"
