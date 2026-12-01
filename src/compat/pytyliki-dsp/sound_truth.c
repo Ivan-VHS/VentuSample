@@ -332,11 +332,15 @@ static int fade_in_place(pl_audio_buffer *audio,
     for (size_t frame = 0u; frame < audio->frames; ++frame) {
         double gain = 1.0;
         if (fade_in_frames > 0u && frame < fade_in_frames) {
-            gain *= (double)frame / (double)fade_in_frames;
+            gain *= fade_in_frames == 1u
+                ? 0.0
+                : (double)frame / (double)(fade_in_frames - 1u);
         }
         if (fade_out_frames > 0u && frame >= audio->frames - fade_out_frames) {
-            gain *= (double)(audio->frames - 1u - frame) /
-                (double)fade_out_frames;
+            gain *= fade_out_frames == 1u
+                ? 0.0
+                : (double)(audio->frames - 1u - frame) /
+                    (double)(fade_out_frames - 1u);
         }
         for (unsigned channel = 0u; channel < audio->channels; ++channel) {
             const size_t index = frame * audio->channels + channel;
@@ -353,6 +357,7 @@ static int fade_in_place(pl_audio_buffer *audio,
 static int profile_valid(const pl_audio_buffer *audio,
                          const pl_sound_profile *profile) {
     unsigned effective_rate;
+    size_t effective_frames;
 
     if (pl_sound_validate_buffer(audio) != 0 || profile == NULL ||
         !pl_sound_purpose_valid(profile->purpose)) {
@@ -365,6 +370,18 @@ static int profile_valid(const pl_audio_buffer *audio,
     }
     effective_rate = profile->target_sample_rate != 0u
         ? profile->target_sample_rate : audio->sample_rate;
+    if (effective_rate == audio->sample_rate) {
+        effective_frames = audio->frames;
+    } else {
+        const double ratio = (double)effective_rate / (double)audio->sample_rate;
+        const double rounded_frames =
+            floor((double)audio->frames * ratio + 0.5);
+        if (!isfinite(rounded_frames) || rounded_frames < 1.0 ||
+            rounded_frames > (double)PL_AUDIO_MAX_FRAMES) {
+            return 0;
+        }
+        effective_frames = (size_t)rounded_frames;
+    }
     if (!isfinite(profile->gain_db) ||
         profile->gain_db < -60.0 || profile->gain_db > 24.0 ||
         !isfinite(profile->dc_cutoff_hz) ||
