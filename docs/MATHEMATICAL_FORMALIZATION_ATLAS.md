@@ -144,3 +144,8 @@ Render=F(seed,parameters,algorithmVersion,PRNGCallOrder,inputAssets).
 [Машиночитаемая карта](MATHEMATICAL_FORMALIZATION_COVERAGE.v1.json) назначает формальный маршрут **всем 376 tracked files**: DSP source, C/C++ modules, Python tools, MIDI, compatibility code, schemas, genre profiles, tests, UI, CI и integration contracts.
 
 Для полного математического паспорта каждого отдельного DSP processor необходимо дополнительно сверить исходную реализацию и указать точную transfer function, параметры, начальное состояние, задержку, погрешность, ресурсы и отрицательные тесты. Число модулей в каталоге не считается числом доказанных теорем.
+
+
+## Центральная интеграция Kaskad
+
+Канонический межрепозиторный математический атлас, формульный каталог и реестр утверждений находятся в [Ivan-VHS/Kaskad](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/ECOSYSTEM_FULL_FORMALIZATION_ATLAS.md). Каждая локальная формула должна иметь ссылку на исходный commit, реализацию, контракт и применимые тесты. Математическая запись не меняет права доступа, полномочия, runtime и статус реализации.
