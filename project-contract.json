@@ -133,7 +133,8 @@
         "src/generator.hpp",
         "src/generator.cpp",
         "tests/test_genre_contract.cpp",
-        "docs/GENRE_CONTRACTS.md"
+        "docs/GENRE_CONTRACTS.md",
+        "schemas/ventusample.genre-report.v1.schema.json"
       ]
     }
   ],
