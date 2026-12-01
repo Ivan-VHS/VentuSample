@@ -84,10 +84,18 @@ std::vector<int> scaleIntervals(Scale scale) {
 
 double midiHz(int midi) { return 440.0 * std::pow(2.0, (static_cast<double>(midi) - 69.0) / 12.0); }
 double uniform(std::mt19937& rng, double lo, double hi) {
-    return std::uniform_real_distribution<double>(lo, hi)(rng);
+    constexpr double scale = 1.0 / 4294967296.0;
+    return lo + (hi - lo) * (static_cast<double>(rng()) * scale);
 }
 int choose(std::mt19937& rng, int lo, int hi) {
-    return std::uniform_int_distribution<int>(lo, hi)(rng);
+    if (hi <= lo) return lo;
+    const auto range = static_cast<std::uint32_t>(hi - lo) + 1u;
+    const std::uint32_t threshold = (0u - range) % range;
+    std::uint32_t value = 0u;
+    do {
+        value = rng();
+    } while (value < threshold);
+    return lo + static_cast<int>(value % range);
 }
 
 void addStereo(AudioBuffer& audio, std::size_t frame, double value, double pan, double width) {
@@ -430,7 +438,7 @@ void addOneShot(AudioBuffer& audio, const Parameters& p, const std::string& name
 
 void appendSeedStreams(std::ostream& output, const Parameters& p, int variation) {
     const auto masterSeed = static_cast<std::uint32_t>(p.seed);
-    output << ", \"seed_streams\": {\"algorithm\": \"vhs-domain-mix32-v1\""
+    output << ", \"seed_streams\": {\"algorithm\": \"vhs-domain-mix32-mt19937-v1\""
            << ", \"pattern\": " << deriveSeed(masterSeed, variation, SeedDomain::Pattern)
            << ", \"pitch\": " << deriveSeed(masterSeed, variation, SeedDomain::Pitch)
            << ", \"envelope\": " << deriveSeed(masterSeed, variation, SeedDomain::Envelope)
