@@ -109,6 +109,8 @@ foreach(target ventusample_audio_evidence ventusample_reaper_bridge)
     endif()
 endforeach()
 
+add_subdirectory(modules/budget-planner)
+
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
@@ -127,8 +129,6 @@ add_library(ventusample_core STATIC
     src/mastering.hpp
     src/atomic_quantum.cpp
     src/atomic_quantum.hpp
-    src/budget_planner.cpp
-    src/budget_planner.hpp
     src/careguard.cpp
     src/careguard.hpp
     src/runtime_transaction.cpp
@@ -138,7 +138,7 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
@@ -205,7 +205,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge ventusample_budget_planner)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -279,7 +279,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_quantum_audio_chain_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio-chain COMMAND ventusample_quantum_audio_chain_tests)
     add_executable(ventusample_budget_tests tests/test_budget_planner.cpp)
-    target_link_libraries(ventusample_budget_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_budget_tests PRIVATE ventusample_budget_planner)
     add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
     add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
     target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_core)
