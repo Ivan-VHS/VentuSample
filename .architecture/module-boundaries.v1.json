@@ -1,0 +1,92 @@
+{
+  "schema": "ventusample.module-boundaries.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/VentuSample",
+  "status": "initial-library-extraction-staged-ci-pending",
+  "modules": [
+    {
+      "id": "pytyliki-compat-dsp",
+      "target": "ventusample_pytyliki_dsp",
+      "sources": [
+        "src/compat/pytyliki-dsp/"
+      ],
+      "role": "C11 DSP compatibility library.",
+      "depends_on": []
+    },
+    {
+      "id": "stochastic-router",
+      "target": "ventusample_stochastic_router",
+      "sources": [
+        "src/stochastic_router.cpp",
+        "src/stochastic_router.hpp"
+      ],
+      "tests": [
+        "tests/test_stochastic_router.cpp"
+      ],
+      "role": "Seeded offline route planning and audio-buffer processing.",
+      "depends_on": [
+        "generator-value-types"
+      ]
+    },
+    {
+      "id": "generator-value-types",
+      "path": "src/generator.hpp",
+      "role": "Shared public data types consumed by independently built modules.",
+      "depends_on": []
+    },
+    {
+      "id": "core",
+      "target": "ventusample_core",
+      "sources": [
+        "src/generator.cpp",
+        "src/genre_contract.cpp",
+        "src/occasion_planner.cpp",
+        "src/plugin_manager.cpp",
+        "src/builtin_plugins.cpp",
+        "src/quantum_audio.cpp",
+        "src/audio_diagnostics.cpp",
+        "src/mastering.cpp",
+        "src/atomic_quantum.cpp",
+        "src/budget_planner.cpp",
+        "src/reaper_expression.cpp",
+        "src/careguard.cpp",
+        "src/runtime_transaction.cpp",
+        "src/audio_telemetry.cpp"
+      ],
+      "role": "Aggregate generator and offline processing; retains genre contract because it currently uses generator-owned parameter validation and enum formatting.",
+      "depends_on": [
+        "pytyliki-compat-dsp",
+        "genre-contract",
+        "stochastic-router"
+      ]
+    },
+    {
+      "id": "qt-presentation",
+      "target": "VentuSample",
+      "sources": [
+        "src/main.cpp",
+        "src/mainwindow.cpp",
+        "src/quantum_audio_lab.cpp",
+        "src/budget_planner_dialog.cpp"
+      ],
+      "role": "Optional Qt 6 desktop client.",
+      "depends_on": [
+        "core"
+      ]
+    }
+  ],
+  "dependency_rules": [
+    "No Qt dependency enters DSP or generator libraries.",
+    "Audio processing remains deterministic and offline.",
+    "Reaper exchange remains a versioned pack/manifest boundary.",
+    "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency."
+  ],
+  "remaining_hotspots": [
+    "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
+    "generator.cpp",
+    "mainwindow.cpp",
+    "quantum_audio.cpp",
+    "plugin_manager.cpp",
+    "mastering and audio-evidence pipeline"
+  ]
+}

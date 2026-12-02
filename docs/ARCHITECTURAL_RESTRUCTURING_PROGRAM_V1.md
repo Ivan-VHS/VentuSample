@@ -1,6 +1,6 @@
 # VentuSample Architectural Restructuring Program v1
 
-**Status:** design baseline; implementation not yet claimed  
+**Status:** first standalone C++ library extraction staged in PR; wider audio-core decomposition remains staged (CI pending).  
 **Review basis:** C++20/Qt 6 source tree, offline audio contract and tests inspected on 2026-12-02
 
 ## Mission
@@ -19,6 +19,17 @@ Separate the deterministic audio-generation core, reusable DSP kernels, offline 
 ## Observed structural baseline
 
 The C++20 source tree is currently mostly flat and includes generator, mastering, stochastic routing, quantum/offline audio, diagnostics/evidence/telemetry, genre contracts, plugins, preset storage, Reaper expression adapters and Qt window/UI modules. Tests cover deterministic generation, DSP, mastering, plugins, presets, WAV behavior, schemas and GUI behavior.
+
+## First source-level decomposition — staged in PR
+
+The stochastic router now has an independently linkable CMake target and directly-owned test:
+
+- `ventusample_stochastic_router` owns seeded route planning and offline buffer routing.
+- `ventusample_genre_contract` deliberately remains inside `ventusample_core`: its current implementation calls `validate(Parameters)` and `toString(Style)`, both still owned by `generator.cpp`. Extracting it as a standalone target without first extracting a shared parameter-contract module would create a circular dependency or an invalid unresolved link.
+
+`ventusample_core` links the stochastic router as a public dependency to preserve existing application linkage. The router test links directly to its owning library. The genre-contract test remains linked to the aggregate core until the parameter-contract dependency is inverted in a separate slice. Sanitizer options cover the new standalone target.
+
+The main generator, genre parameter contract, quantum-audio pipeline, mastering, plugin lifecycle and Qt application remain larger components for later evidence-led extraction. No DSP algorithm, render ordering, seed handling, audio buffer layout or pack schema is changed. Windows CI had correctly exposed the original invalid genre split; the PR now records and avoids that false boundary.
 
 ## Target component boundaries
 

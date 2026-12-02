@@ -5,6 +5,7 @@
 Start with the [project README](../README.md) for build options, offline-only processing scope and pack contracts. The [documentation map](INFORMATION_ARCHITECTURE.md) links the full catalogue.
 
 - [Architectural restructuring program v1](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — repository-specific module boundaries, dependency direction, migration gates and acceptance criteria.
+- [Module-boundary registry](../.architecture/module-boundaries.v1.json) — independent genre/router libraries, aggregate core edges and remaining monoliths.
 
 ## Implementation maturity
 

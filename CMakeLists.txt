@@ -59,6 +59,24 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# These modules consume only shared value types from generator.hpp. They do not
+# call generator implementation symbols and can therefore be built/tested alone.
+add_library(ventusample_stochastic_router STATIC
+    src/stochastic_router.cpp
+    src/stochastic_router.hpp
+    src/generator.hpp
+)
+target_include_directories(ventusample_stochastic_router PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
+
+foreach(target ventusample_stochastic_router)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endforeach()
+
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
@@ -69,8 +87,6 @@ add_library(ventusample_core STATIC
     src/occasion_planner.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
-    src/stochastic_router.hpp
-    src/stochastic_router.cpp
     src/builtin_plugins.cpp
     src/quantum_audio.cpp
     src/quantum_audio.hpp
@@ -93,7 +109,7 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -167,7 +183,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core)
+    foreach(target ventusample_core ventusample_stochastic_router)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -232,7 +248,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_octa8_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-octa8-types COMMAND ventusample_octa8_tests)
     add_executable(ventusample_stochastic_tests tests/test_stochastic_router.cpp)
-    target_link_libraries(ventusample_stochastic_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_stochastic_tests PRIVATE ventusample_stochastic_router)
     add_test(NAME ventusample-stochastic-routing COMMAND ventusample_stochastic_tests)
     add_executable(ventusample_quantum_audio_tests tests/test_quantum_audio.cpp)
     target_link_libraries(ventusample_quantum_audio_tests PRIVATE ventusample_core)
