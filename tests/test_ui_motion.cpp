@@ -7,6 +7,10 @@
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
 
+    static_assert(ventu::ui_motion::draperyTimerIntervalMs == 100);
+    static_assert(ventu::ui_motion::draperyArrivalDurationMs == 3600);
+    static_assert(ventu::ui_motion::draperyArrivalTicks == 36);
+
     const ventu::ui_motion::Preferences normal{};
     assert(ventu::ui_motion::boundedDuration(normal, -1) == 0);
     assert(ventu::ui_motion::boundedDuration(normal, 0) == 0);
