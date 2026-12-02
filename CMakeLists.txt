@@ -42,6 +42,9 @@ add_library(ventusample_core STATIC
     src/budget_planner.hpp
     src/reaper_expression.cpp
     src/reaper_expression.hpp
+    src/careguard.cpp
+    src/careguard.hpp
+    src/clife.cpp
 )
 set_source_files_properties(.veelsevul/runtime/appguard.c PROPERTIES LANGUAGE CXX)
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
@@ -149,4 +152,14 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
     endif()
+endif()
+
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_careguard_tests tests/test_careguard.cpp)
+    target_link_libraries(ventusample_careguard_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-careguard-v1 COMMAND ventusample_careguard_tests)
+    add_executable(ventusample_clife_tests tests/test_clife.cpp)
+    target_link_libraries(ventusample_clife_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-clife-checkpoint-recovery COMMAND ventusample_clife_tests)
 endif()
