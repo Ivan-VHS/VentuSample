@@ -1,5 +1,7 @@
 ## VentuSample audio-change packet
 
+**Branch family:** `audio/<generator|dsp|render|meter>/<change>` / `pack/<schema>` / `plugin/<catalogue-or-lifecycle>` / `desktop/<surface>`
+
 **Change class:** recipe/generator / DSP node / graph / plugin-preset / measurement / desktop UX / pack-export / Reaper bridge  
 **Render mode:** offline only / prepared future interface (not real-time)  
 **Determinism:** exact / tolerance-bounded / intentionally stochastic with recorded seed
