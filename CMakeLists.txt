@@ -58,7 +58,10 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/pattern_cycle.cpp
+    src/genre_contract.cpp
+    src/genre_contract.hpp
+    src/creative_identity_catalog.hpp
+    src/audio_evidence.cpp
     src/generator.hpp
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -204,9 +207,13 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
-    add_executable(ventusample_pattern_cycle_tests tests/test_pattern_cycle.cpp)
-    target_link_libraries(ventusample_pattern_cycle_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-pattern-cycle-analysis COMMAND ventusample_pattern_cycle_tests)
+    add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
+    target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
+
+    add_executable(ventusample_creative_identity_tests tests/test_creative_identity_catalog.cpp)
+    target_link_libraries(ventusample_creative_identity_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-creative-identity-lexicon-v1 COMMAND ventusample_creative_identity_tests)
     add_executable(ventusample_occasion_tests tests/test_occasion_planner.cpp)
     target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-occasion-planner COMMAND ventusample_occasion_tests)
