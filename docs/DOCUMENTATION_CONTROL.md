@@ -1,45 +1,32 @@
 # Documentation control
 
-This file is the maintenance contract for the repository's human-readable and machine-readable documentation.
+**Scope:** VentuSample README family, audio/DSP documentation, manifests, schemas, screenshots and diagrams.
 
-| # | Gate | Acceptance |
-|---:|---|---|
-| 1 | Evidence | Every implemented claim links to source, tests or a reproducible workflow. |
-| 2 | Status | Separate implemented, partial, planned and unsupported behavior. |
-| 3 | Privacy | Never publish secrets, private uploads, device identifiers, local paths or personal data. |
-| 4 | Contract | State accepted formats, versions, limits, error behavior and exclusions. |
-| 5 | Compatibility | Version breaking API, schema, manifest, CLI and runtime changes; include migration notes. |
-| 6 | Visual evidence | Screenshots are genuine application captures, dated where useful, with alt text and no sensitive data. |
-| 7 | Localization | Keep language variants aligned on capabilities, warnings, commands and versioned contracts. |
-| 8 | Links | Verify relative links, anchors, commands and generated asset paths. |
-| 9 | Security | Describe trust boundaries and safe failure; never infer enforcement from a catalog entry. |
-| 10 | Release review | Re-run documented build/tests and review docs index plus root README before release. |
+## Acceptance gates
 
-## Source-of-truth order
+| Gate | Requirement | Evidence |
+|---|---|---|
+| Evidence | Feature claims link to implementation, tests or schema | Source/test/schema paths |
+| Maturity | Separate implemented, partial, planned and catalogued items | Feature matrix |
+| Audio truth | Describe objective measurements separately from subjective sound | DSP contract and UI labels |
+| Format bounds | Document PCM formats, rates, frames, sizes and numeric limits | Parser and schema |
+| Determinism | State where seed/settings reproduce output and where variation is intentional | Generator tests |
+| Plugin trust | Discovery metadata does not imply arbitrary code execution | Plugin manager source/tests |
+| Rights | Do not claim ownership or licence clearance for imported/generated audio | Contribution and user guidance |
+| Visual provenance | Real captures and authored diagrams are labelled separately | Asset review and alt text |
+| Adaptive hero | Light/dark SVGs share dimensions and accessible fallback | SVG pair and picture block |
+| Command accuracy | CMake, Qt and core-only commands match build options | CMakeLists and CI |
+| Localization | All language variants preserve the same limits and commands | README comparison |
+| Review hygiene | Links, Mermaid, images and git diff --check are checked | CI/local validation |
 
-1. Executable source and automated tests define behavior.
-2. Schemas and versioned machine-readable manifests define accepted data contracts.
-3. CI workflows define repeatable validation commands.
-4. Architecture and feature documents explain verified behavior and limitations.
-5. README files summarize the project and link to detailed documentation.
+## Maturity vocabulary
 
-If sources disagree, correct the documentation or code and tests together. Do not silently choose the more optimistic claim.
+- **Implemented:** behavior exists in current source.
+- **Partial:** only a subset exists.
+- **Specified / catalogued:** contract or registry entry exists; this does not prove runtime completion.
+- **Planned:** future work without an available implementation.
+- **Verified:** a named test/check passed on a stated revision and environment.
 
-## Required status labels
+## Publication checklist
 
-- **Implemented:** code exists and focused tests exercise it.
-- **Partial:** only the explicitly named subset exists.
-- **Planned:** design or registry entry only.
-- **Unsupported:** intentionally unavailable or outside the current product boundary.
-
-A documentation page, screenshot, registry count or passing catalog validator is not implementation evidence by itself.
-
-## Review checklist
-
-- [ ] Claims match the current source branch.
-- [ ] Numeric limits match code, schemas and tests.
-- [ ] Build and test commands were executed or clearly labelled unverified.
-- [ ] Security boundaries and failure modes are explicit.
-- [ ] Links and image paths resolve.
-- [ ] No private or sensitive data is included.
-- [ ] AppGuard states are evidence-backed; no catalog-only control is marked active.
+Update the README and the owning DSP/preset/plugin contract together when behavior changes. Keep the realtime/DAW distinction explicit. A module catalogue count is not a count of fully implemented processing kernels.
