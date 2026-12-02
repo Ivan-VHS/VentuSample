@@ -77,11 +77,42 @@ foreach(target ventusample_stochastic_router)
     endif()
 endforeach()
 
+# Independently consumable evidence contract; the core keeps a transitive
+# compatibility dependency so existing consumers retain their link surface.
+add_library(ventusample_audio_evidence STATIC
+    src/audio_evidence.cpp
+    src/audio_evidence.hpp
+)
+target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
+
+# Optional Reaper integration is an application adapter, not a DSP-core
+# dependency. It can be built without linking or discovering the Reaper runtime.
+add_library(ventusample_reaper_bridge STATIC
+    src/reaper_expression.cpp
+    src/reaper_expression.hpp
+)
+target_include_directories(ventusample_reaper_bridge PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_reaper_bridge PUBLIC cxx_std_20)
+if(REAPER_SOURCE_DIR)
+    target_link_libraries(ventusample_reaper_bridge PUBLIC reaper_ffi)
+    target_compile_definitions(ventusample_reaper_bridge PUBLIC VENTU_HAS_REAPER=1)
+    message(STATUS "VentuSample: Reaper native C17 expression bridge enabled")
+else()
+    message(STATUS "VentuSample: Reaper bridge disabled (set REAPER_SOURCE_DIR to enable)")
+endif()
+foreach(target ventusample_audio_evidence ventusample_reaper_bridge)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endforeach()
+
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
     src/genre_contract.hpp
-    src/audio_evidence.cpp
     src/generator.hpp
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -98,8 +129,6 @@ add_library(ventusample_core STATIC
     src/atomic_quantum.hpp
     src/budget_planner.cpp
     src/budget_planner.hpp
-    src/reaper_expression.cpp
-    src/reaper_expression.hpp
     src/careguard.cpp
     src/careguard.hpp
     src/runtime_transaction.cpp
@@ -109,15 +138,8 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
-if(REAPER_SOURCE_DIR)
-    target_link_libraries(ventusample_core PUBLIC reaper_ffi)
-    target_compile_definitions(ventusample_core PUBLIC VENTU_HAS_REAPER=1)
-    message(STATUS "VentuSample: Reaper native C17 expression bridge enabled")
-else()
-    message(STATUS "VentuSample: Reaper bridge disabled (set REAPER_SOURCE_DIR to enable)")
-endif()
 if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -143,7 +165,7 @@ if(VENTU_BUILD_DESKTOP)
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
         )
-        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        target_link_libraries(VentuSample PRIVATE ventusample_core ventusample_reaper_bridge Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests
@@ -183,7 +205,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -221,8 +243,8 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
-    add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp src/audio_evidence.cpp)
-    target_include_directories(ventusample_audio_evidence_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
+    target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
     add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
@@ -263,7 +285,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)
     add_executable(ventusample_reaper_expression_tests tests/test_reaper_expression.cpp)
-    target_link_libraries(ventusample_reaper_expression_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_reaper_expression_tests PRIVATE ventusample_reaper_bridge)
     add_test(NAME ventusample-reaper-expression-bridge COMMAND ventusample_reaper_expression_tests)
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
