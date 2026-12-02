@@ -1,6 +1,6 @@
 #include "budget_planner_dialog.hpp"
 
-#include "budget_planner.hpp"
+#include <ventusample/budget_planner.hpp>
 
 #include <QComboBox>
 #include <QDialog>
