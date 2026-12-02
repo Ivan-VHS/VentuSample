@@ -56,7 +56,7 @@ bool readEnum(const QJsonObject& object, const char* key, const QStringList& cho
         error = QStringLiteral("Preset field '%1' must be a string.").arg(QLatin1String(key));
         return false;
     }
-    const int index = choices.indexOf(value.toString(), Qt::CaseSensitive);
+    const int index = choices.indexOf(value.toString());
     if (index < 0) {
         error = QStringLiteral("Preset field '%1' has an unknown value: %2")
                     .arg(QLatin1String(key), value.toString());
