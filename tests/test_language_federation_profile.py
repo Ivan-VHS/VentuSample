@@ -24,6 +24,7 @@ class LanguageFederationProfileTests(unittest.TestCase):
         edges = {item["id"]: item for item in profile["interfaces"]}
         self.assertEqual(edges["ventu-export-quantum-audio-chain"]["status"], "specified_only")
         self.assertEqual(edges["ventu-native-primitives"]["status"], "planned")
+        self.assertEqual(edges["ventu-export-pack-metadata-oplage"]["status"], "specified_only")
 
     def test_safety_defaults_remain_denied(self) -> None:
         profile = json.loads((ROOT / "federation/language-profile.v1.json").read_text(encoding="utf-8"))
