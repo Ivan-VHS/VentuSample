@@ -2,6 +2,7 @@
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "budget_planner_dialog.hpp"
+#include "midi_export.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -122,10 +123,12 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
 }
 
 void MainWindow::buildUi() {
-    auto* cineforgeMenu = menuBar()->addMenu("CINEFORGE");
-    cineforgeMenu->addAction("Scene-to-Pack Studio…", this, [this] {
-        CineforgeWindow window(this);
-        window.exec();
+    auto* fileMenu = menuBar()->addMenu("Файл");
+    fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+
+    auto* pluginsMenu = menuBar()->addMenu("Плагины");
+    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
+        ventu::showQuantumAudioLab(this);
     });
     auto* planningMenu = menuBar()->addMenu("Планирование");
     planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
@@ -474,6 +477,175 @@ void MainWindow::buildUi() {
     });
     connect(atmosphereBox_, &QComboBox::currentTextChanged, this, [this](const QString&) { applyTheme(); saveSettings(); });
     connect(swingSlider_, &QSlider::valueChanged, this, [this](int) { saveSettings(); });
+}
+
+void MainWindow::exportMidi() {
+    if (generateButton_ && !generateButton_->isEnabled()) {
+        QMessageBox::information(this, "Экспорт MIDI",
+            "Дождитесь завершения текущей генерации аудиопака.");
+        return;
+    }
+
+    const QString filename = QFileDialog::getSaveFileName(
+        this, "Экспортировать MIDI",
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation)
+            + QStringLiteral("/VentuSample.mid"),
+        "Standard MIDI File (*.mid *.midi)");
+    if (filename.isEmpty()) return;
+
+    const ventu::Parameters current = parameters();
+    if (const auto issue = ventu::validate(current); !issue.empty()) {
+        QMessageBox::warning(this, "Параметры генератора", q(issue));
+        return;
+    }
+
+    ventu::AudioBuffer audio;
+    if (current.target != ventu::Target::OneShotKit)
+        audio = ventu::render(current, 0);
+
+    std::string error;
+    if (!ventu::writeMidiFile(pathFromQString(filename), current, audio, error)) {
+        statusLabel_->setText("Не удалось экспортировать MIDI");
+        QMessageBox::warning(this, "Экспорт MIDI", q(error));
+        return;
+    }
+
+    const QString message = "MIDI экспортирован: " + QFileInfo(filename).fileName();
+    appendLog(message);
+    statusLabel_->setText(message + " · 480 PPQ · 4 дорожки");
+    QMessageBox::information(this, "Экспорт MIDI",
+        message + "\nФайл содержит отдельные дорожки ударных, баса и мелодии.");
+}
+
+void MainWindow::showPlugins(const QString& selected) {
+    QDialog dialog(this);
+    dialog.setWindowTitle("VentuSample — менеджер плагинов");
+    dialog.resize(920, 590);
+    auto* root = new QVBoxLayout(&dialog);
+    auto* intro = new QLabel("19 общих внутренних модулей · встроенный C++ host · версионированный Plugin API");
+    intro->setWordWrap(true);
+    root->addWidget(intro);
+
+    auto* columns = new QHBoxLayout();
+    auto* list = new QListWidget(&dialog);
+    auto* details = new QPlainTextEdit(&dialog);
+    details->setReadOnly(true);
+    details->setMinimumWidth(440);
+    columns->addWidget(list, 1);
+    columns->addWidget(details, 2);
+    root->addLayout(columns, 1);
+
+    auto* actions = new QHBoxLayout();
+    auto* discover = new QPushButton("Обнаружить расширения…", &dialog);
+    auto* toggle = new QPushButton("Включить / отключить", &dialog);
+    auto* run = new QPushButton("Запустить плагин", &dialog);
+    auto* close = new QPushButton("Закрыть", &dialog);
+    actions->addWidget(discover);
+    actions->addWidget(toggle);
+    actions->addWidget(run);
+    actions->addStretch();
+    actions->addWidget(close);
+    root->addLayout(actions);
+
+    const auto refresh = [this, list, details, selected] {
+        const QString current = list->currentItem()
+            ? list->currentItem()->data(Qt::UserRole).toString() : selected;
+        list->clear();
+        int selectedRow = 0;
+        int row = 0;
+        for (const auto& plugin : pluginManager_.plugins()) {
+            const bool enabled = pluginManager_.isEnabled(plugin.id);
+            auto* item = new QListWidgetItem(
+                QString::fromStdString(plugin.name) + (enabled ? "   [ВКЛ]" : "   [ВЫКЛ]"), list);
+            item->setData(Qt::UserRole, QString::fromStdString(plugin.id));
+            if (QString::fromStdString(plugin.id) == current) selectedRow = row;
+            ++row;
+        }
+        if (list->count() > 0) list->setCurrentRow(selectedRow);
+        (void)details;
+    };
+    const auto updateDetails = [this, list, details, toggle, run] {
+        const auto* item = list->currentItem();
+        if (!item) {
+            details->clear();
+            toggle->setEnabled(false);
+            run->setEnabled(false);
+            return;
+        }
+        const auto id = item->data(Qt::UserRole).toString().toStdString();
+        const auto* plugin = pluginManager_.find(id);
+        if (!plugin) return;
+        const auto statuses = pluginManager_.statuses();
+        const auto status = std::find_if(statuses.begin(), statuses.end(),
+            [&id](const ventu::PluginStatus& value) { return value.descriptor.id == id; });
+        const bool hasHandler = status != statuses.end() && status->handlerAttached;
+        const bool enabled = pluginManager_.isEnabled(id);
+        QString text = QString("NAME: %1\nID: %2\nVERSION: %3\nAPI: %4\nDOMAIN: %5\nSOURCE: %6\nOPERATION: %7\n\n%8\n\nCAPABILITIES:\n")
+            .arg(QString::fromStdString(plugin->name),
+                 QString::fromStdString(plugin->id),
+                 QString::fromStdString(plugin->version),
+                 QString::number(plugin->apiVersion),
+                 QString::fromStdString(plugin->domain),
+                 QString::fromStdString(plugin->source),
+                 QString::fromStdString(plugin->operation),
+                 QString::fromStdString(plugin->description));
+        for (const auto& capability : plugin->capabilities)
+            text += " • " + QString::fromStdString(capability) + "\n";
+        text += QString("\nSTATUS: %1\nHANDLER: %2\nMANIFEST: %3")
+            .arg(enabled ? "ENABLED" : "DISABLED",
+                 hasHandler ? "ATTACHED" : "NOT ATTACHED",
+                 QString::fromStdString(plugin->manifestPath));
+        if (status != statuses.end() && !status->lastError.empty())
+            text += "\nLAST ERROR: " + QString::fromStdString(status->lastError);
+        details->setPlainText(text);
+        toggle->setEnabled(hasHandler || enabled);
+        toggle->setText(enabled ? "Отключить" : "Включить");
+        run->setEnabled(enabled && hasHandler);
+    };
+
+    refresh();
+    connect(discover, &QPushButton::clicked, &dialog, [this, &dialog, details, refresh, updateDetails] {
+        const QString directory = QFileDialog::getExistingDirectory(
+            &dialog, "Каталог расширений", QCoreApplication::applicationDirPath());
+        if (directory.isEmpty()) return;
+        std::vector<std::string> diagnostics;
+        const auto count = pluginManager_.discoverManifests(pathFromQString(directory), &diagnostics);
+        QString report = QString("Обнаружено новых манифестов: %1").arg(static_cast<qulonglong>(count));
+        for (const auto& item : diagnostics)
+            report += "\n• " + QString::fromStdString(item);
+        details->setPlainText(report);
+        refresh();
+        updateDetails();
+    });
+    connect(list, &QListWidget::currentRowChanged, &dialog, [updateDetails](int) { updateDetails(); });
+    connect(toggle, &QPushButton::clicked, &dialog, [this, list, refresh, updateDetails] {
+        const auto* item = list->currentItem();
+        if (!item) return;
+        const auto id = item->data(Qt::UserRole).toString().toStdString();
+        pluginManager_.setEnabled(id, !pluginManager_.isEnabled(id));
+        saveSettings();
+        refresh();
+        updateDetails();
+    });
+    connect(run, &QPushButton::clicked, &dialog, [this, list, details, updateDetails] {
+        const auto* item = list->currentItem();
+        if (!item) return;
+        const auto id = item->data(Qt::UserRole).toString().toStdString();
+        ventu::PluginContext context;
+        context.parameters = parameters();
+        context.workspaceRoot = pathFromQString(QCoreApplication::applicationDirPath());
+        context.outputDirectory = pathFromQString(outputPath_->text());
+        const auto result = pluginManager_.execute(id, context);
+        QString report = QString::fromStdString(result.summary);
+        for (const auto& detail : result.details)
+            report += "\n• " + QString::fromStdString(detail);
+        details->setPlainText(report);
+        appendLog(QString("PLUGIN %1  %2").arg(QString::fromStdString(id),
+                                               result.success ? "OK" : "FAILED"));
+    });
+    connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    updateDetails();
+    dialog.exec();
 }
 
 void MainWindow::loadSettings() {

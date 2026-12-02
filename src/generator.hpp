@@ -59,6 +59,16 @@ struct MidiNoteEvent {
     std::uint8_t channel{0};
 };
 
+enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
+
+struct MidiNoteEvent {
+    std::size_t startFrame{0};
+    std::size_t durationFrames{1};
+    int note{60};
+    int velocity{80};
+    MidiPart part{MidiPart::Melody};
+};
+
 struct AudioBuffer {
     int sampleRate{44100};
     int channels{2};

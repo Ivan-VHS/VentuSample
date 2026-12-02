@@ -655,6 +655,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     audio.eventFrames.push_back(at);
                     const double kickLevel = (cadenceKick && !baseKick)
                         ? 0.58 : 0.74 + uniform(rng, -0.08, 0.08);
+                    audio.midiNotes.push_back({at,
+                        static_cast<std::size_t>(p.sampleRate * 0.22), 36,
+                        static_cast<int>(std::lround(kickLevel * 110.0)), MidiPart::Drums});
                     addKick(audio, at, kickLevel * spec.kickWeight, rng, width);
                     addMidiNote(audio, at, 0.10, 36, 100, 9);
                 }
@@ -664,6 +667,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const auto shifted = static_cast<std::size_t>(std::max<long long>(0, static_cast<long long>(at) + offset));
                     const double snareLevel = ghostSnare
                         ? 0.28 : 0.64 + uniform(rng, -0.07, 0.07);
+                    audio.midiNotes.push_back({shifted,
+                        static_cast<std::size_t>(p.sampleRate * 0.16), 38,
+                        static_cast<int>(std::lround(snareLevel * 112.0)), MidiPart::Drums});
                     addSnare(audio, shifted, snareLevel * spec.snareWeight,
                              rng, uniform(rng, -0.08, 0.08), width);
                     addMidiNote(audio, shifted, 0.12, 38, ghostSnare ? 58 : 94, 9);
@@ -677,11 +683,16 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const double accent = ((step % 4 == 0) ? 0.52
                         : (turnaroundHat ? 0.27 : 0.34)) * spec.hatWeight;
                     const double decay = turnaroundHat ? 0.026 : (step % 4 == 0 ? 0.065 : 0.042);
+                    audio.midiNotes.push_back({at,
+                        static_cast<std::size_t>(p.sampleRate * std::max(0.025, decay)),
+                        42, static_cast<int>(std::lround(accent * 110.0)), MidiPart::Drums});
                     addHat(audio, at, accent, rng, uniform(rng, -0.78, 0.78), width, decay);
                     addMidiNote(audio, at, decay, 42, step % 4 == 0 ? 78 : 58, 9);
                 }
                 if (drumsOn && step % 4 == 3 && uniform(rng, 0.0, 1.0) < density * 0.25) {
                     audio.eventFrames.push_back(at);
+                    audio.midiNotes.push_back({at,
+                        static_cast<std::size_t>(p.sampleRate * 0.08), 76, 76, MidiPart::Drums});
                     addPerc(audio, at, 0.22, rng, uniform(rng, -0.85, 0.85), width);
                     addMidiNote(audio, at, 0.07, 37, 62, 9);
                 }
@@ -689,8 +700,10 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     for (int roll = 1; roll <= 2; ++roll) {
                         const auto rollAt = at + static_cast<std::size_t>(stepFrames * roll / 3.0);
                         if (rollAt < audio.frames()) {
+                            audio.midiNotes.push_back({rollAt,
+                                static_cast<std::size_t>(p.sampleRate * 0.025), 42, 56,
+                                MidiPart::Drums});
                             addHat(audio, rollAt, 0.22, rng, uniform(rng, -0.8, 0.8), width, 0.023);
-                            addMidiNote(audio, rollAt, 0.023, 42, 48, 9);
                         }
                     }
                 }
@@ -707,6 +720,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 for (int i = 0; i < 3; ++i) {
                     const int degree = (chordNotes[i] + chordDegree) % 12;
                     const int midi = rootMidi + degree + (i == 2 ? 12 : 0);
+                    audio.midiNotes.push_back({barStart,
+                        static_cast<std::size_t>(std::max(1.0, padLength * p.sampleRate)),
+                        midi, 68, MidiPart::Melody});
                     addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
                             p.timbre, (i - 1) * 0.34, width, grit, rng);
                     addMidiNote(audio, barStart, padLength, midi,
@@ -721,13 +737,15 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     if (p.microHumanize) noteOnset += uniform(rng, -0.001, 0.001) * p.sampleRate;
                     const auto noteAt = static_cast<std::size_t>(std::max(0.0, noteOnset));
                     audio.eventFrames.push_back(noteAt);
+                    const int midi = rootMidi + degree + octave;
                     const double noteLength = (60.0 / p.bpm) * uniform(rng, 0.12, 0.42);
-                    const double noteLevel = uniform(rng, 0.12, 0.27);
-                    const int noteNumber = rootMidi + degree + octave;
-                    addTone(audio, noteAt, midiHz(noteNumber), noteLength,
-                            noteLevel, p.timbre, uniform(rng, -0.66, 0.66), width, grit, rng);
-                    addMidiNote(audio, noteAt, noteLength, noteNumber,
-                                static_cast<int>(55 + noteLevel * 230.0), 0);
+                    const double noteAmplitude = uniform(rng, 0.12, 0.27);
+                    audio.midiNotes.push_back({noteAt,
+                        static_cast<std::size_t>(std::max(1.0, noteLength * p.sampleRate)),
+                        midi, std::clamp(static_cast<int>(std::lround(noteAmplitude * 150.0)) + 45,
+                                         1, 127), MidiPart::Melody});
+                    addTone(audio, noteAt, midiHz(midi), noteLength, noteAmplitude,
+                            p.timbre, uniform(rng, -0.66, 0.66), width, grit, rng);
                 }
             }
             if (bassOn) {
@@ -738,6 +756,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const int octave = (p.style == Style::JazzRap || p.style == Style::Gfunk) ? 1 : 0;
                     const int bassNote = rootMidi - 12 + octave * 12;
                     const double bassLength = (60.0 / p.bpm) * 1.6;
+                    audio.midiNotes.push_back({bassAt,
+                        static_cast<std::size_t>(std::max(1.0, bassLength * p.sampleRate)),
+                        bassNote, 88, MidiPart::Bass});
                     addBass(audio, bassAt, midiHz(bassNote), bassLength,
                             0.38 * spec.bassWeight, uniform(rng, -0.08, 0.08), width, slide);
                     addMidiNote(audio, bassAt, bassLength, bassNote, 92, 1);
