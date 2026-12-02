@@ -12,6 +12,7 @@ The supplied twenty language-oriented phrases are retained as exact labels. They
 - Vocabulary: [`vocabulary/sonic_language.v1.json`](../vocabulary/sonic_language.v1.json)
 - Schema: [`schemas/sonic-language.v1.schema.json`](../schemas/sonic-language.v1.schema.json)
 - Existing style contract: [Genre contracts v1](GENRE_CONTRACTS.md)
+- Exact hip-hop identity labels: [Anthem Identity Vocabulary v1](ANTHEM_IDENTITY_V1.md)
 - Existing production workflow: [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md)
 
 ## Language roles and audio mapping
