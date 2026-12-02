@@ -86,6 +86,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
+    if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
 
     const QString moraTheme = qEnvironmentVariable("MORA_THEME_MODE").trimmed().toLower();
     const int requestedTheme = themeBox_->findData(moraTheme);

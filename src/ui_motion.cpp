@@ -6,7 +6,6 @@
 #include <QElapsedTimer>
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
-
 #include <QLinearGradient>
 #include <QPainter>
 #include <QPainterPath>
@@ -21,10 +20,11 @@
 
 namespace ventu::ui_motion {
 
+
 DraperyBanner::DraperyBanner(QWidget* parent)
     : QWidget(parent), timer_(new QTimer(this)) {
-    setObjectName(QStringLiteral("duckDraperyBanner"));
-    setAccessibleName(QStringLiteral("DuckOS black white and yellow drapery accent"));
+    setObjectName(QStringLiteral("moraDraperyBanner"));
+    setAccessibleName(QStringLiteral("Mora amber drapery accent"));
     setMinimumHeight(52);
     setMaximumHeight(52);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -74,11 +74,11 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
     if (width <= 0.0 || height <= 0.0) return;
 
     QLinearGradient cloth(0.0, 0.0, 0.0, height);
-    cloth.setColorAt(0.0, QColor(QStringLiteral("#242424")));
-    cloth.setColorAt(0.18, QColor(QStringLiteral("#151515")));
-    cloth.setColorAt(0.52, QColor(QStringLiteral("#080808")));
-    cloth.setColorAt(0.82, QColor(QStringLiteral("#151515")));
-    cloth.setColorAt(1.0, QColor(QStringLiteral("#080808")));
+    cloth.setColorAt(0.0, QColor(QStringLiteral("#E9C58C")));
+    cloth.setColorAt(0.18, QColor(QStringLiteral("#B7773F")));
+    cloth.setColorAt(0.52, QColor(QStringLiteral("#6A3C25")));
+    cloth.setColorAt(0.82, QColor(QStringLiteral("#C28A50")));
+    cloth.setColorAt(1.0, QColor(QStringLiteral("#4B281B")));
     painter.fillRect(rect(), cloth);
 
     const int foldCount = std::clamp(static_cast<int>(width / 68.0), 8, 30);
@@ -90,14 +90,14 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
     for (int index = 0; index <= foldCount; ++index) {
         const qreal baseX = static_cast<qreal>(index) * spacing
             + std::sin(static_cast<qreal>(index) * 1.73) * spacing * 0.13;
-        const qreal offset = std::sin(phase_ + static_cast<qreal>(index) * 0.61) * amplitude;
-
+        const qreal sway = std::sin(phase_ + static_cast<qreal>(index) * 0.61);
+        const qreal offset = sway * amplitude;
         QPainterPath valley;
         valley.moveTo(baseX, -2.0);
         valley.cubicTo(baseX + offset * 0.7, height * 0.28,
                        baseX - offset * 0.55, height * 0.72,
                        baseX + offset, height + 2.0);
-        painter.setPen(QPen(QColor(0, 0, 0, 190),
+        painter.setPen(QPen(QColor(56, 27, 16, 105),
                             std::max(3.0, spacing * 0.16),
                             Qt::SolidLine, Qt::RoundCap));
         painter.drawPath(valley);
@@ -108,7 +108,7 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
         ridge.cubicTo(ridgeX + offset * 0.48, height * 0.3,
                       ridgeX - offset * 0.32, height * 0.72,
                       ridgeX + offset * 0.65, height + 2.0);
-        painter.setPen(QPen(QColor(255, 212, 0, 135),
+        painter.setPen(QPen(QColor(255, 221, 161, 115),
                             std::max(1.0, spacing * 0.035),
                             Qt::SolidLine, Qt::RoundCap));
         painter.drawPath(ridge);
@@ -118,15 +118,14 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
         softLight.cubicTo(ridgeX + spacing * 0.08, height * 0.35,
                           ridgeX + spacing * 0.08, height * 0.68,
                           ridgeX + spacing * 0.08, height + 2.0);
-        painter.setPen(QPen(QColor(255, 255, 255, 48), 1.0));
+        painter.setPen(QPen(QColor(255, 239, 204, 35), 1.0));
         painter.drawPath(softLight);
     }
 
-    painter.fillRect(QRect(0, 0, width, 2), QColor(255, 212, 0, 150));
+    painter.fillRect(QRect(0, 0, width, 2), QColor(255, 231, 190, 130));
     painter.fillRect(QRect(0, static_cast<int>(height) - 3, width, 3),
-                     QColor(0, 0, 0, 220));
+                     QColor(54, 28, 18, 190));
 }
-
 
 int boundedDuration(const Preferences& preferences, int requestedMs) {
     const int safeDuration = std::clamp(requestedMs, 0, mora::ui::contextMotionMaxMs);
