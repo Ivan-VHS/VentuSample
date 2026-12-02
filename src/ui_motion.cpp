@@ -1,4 +1,5 @@
 #include "ui_motion.hpp"
+#include "mora_theme.hpp"
 
 #include <QAbstractAnimation>
 #include <QEasingCurve>
