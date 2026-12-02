@@ -25,7 +25,7 @@ namespace ventu::ui_motion {
 DraperyBanner::DraperyBanner(QWidget* parent)
     : QWidget(parent), timer_(new QTimer(this)) {
     setObjectName(QStringLiteral("moraDraperyBanner"));
-    setAccessibleName(QStringLiteral("Mora amber drapery accent"));
+    setAccessibleName(QStringLiteral("Mora Revival golden drapery accent"));
     setMinimumHeight(52);
     setMaximumHeight(52);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);

@@ -1017,7 +1017,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 16px; margin-top: 16px; padding: 18px 15px 15px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1053,10 +1053,10 @@ void MainWindow::applyTheme() {
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
         QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
-        QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
-        QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 16px; top: -1px; }
+        QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 13px 18px; margin-right: 5px; border-top-left-radius: 12px; border-top-right-radius: 12px; }
         QTabBar::tab:hover { border-color: %10; }
-        QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
+        QTabBar::tab:selected { color: %2; background: %1; border-bottom: 2px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator { width: 20px; height: 20px; }
         QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 5px; }
