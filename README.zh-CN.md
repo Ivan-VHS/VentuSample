@@ -2,82 +2,81 @@
 
 # VentuSample
 
-**从随机种子到声音，创作过程始终由你掌控。**
+**从 seed 到声音。每次渲染都可复现。**
 
-VentuSample 是一款面向 Beatmaker、采样包创作者和声音设计师的离线程序化采样工作站。固定种子生成、制作风格配置、受限 WAV 编辑、半音重采样和离线 DSP，可将明确的参数集转化为可重复生成的立体声 PCM16 WAV 文件及带版本信息的采样包。
+VentuSample 是面向 beatmaker 和声音设计师的离线采样工作站。Seed、声音配置和显式参数驱动确定性生成、采样编辑与 DSP。输出为有界 stereo PCM16 WAV 素材和版本化 pack manifest，而不是实时音频会话。
 
-**适用场景：** 需要可控素材和可重复变化的制作人；它不是实时 DAW，也不提供自动曲风识别。
+**适合：** 需要可控起点、可重复变化和可移植 sample pack 的制作人。
 
-**标志性流程：** `种子 → 塑形 → 渲染`
+**核心流程：** `Seed → 塑形 → 渲染`
 
-- 使用明确的随机种子、参数和风格配置生成可重复的音频素材。
-- 以受限信号路径离线切片、重采样和处理音频。
-- 导出带版本化清单、可供检查的 WAV 采样包；导入素材的来源权利仍由使用者负责。
+[快速开始](#构建工作站) · [功能矩阵](docs/FEATURES.md) · [Hip-hop 预设库](examples/hip-hop-presets/README.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [架构](docs/ARCHITECTURE.md)
 
-[功能概览](docs/FEATURES.md) · [嘻哈预设采样库](examples/hip-hop-presets/README.md) · [素材来源与许可](docs/SOURCE_INTEGRATION.md)
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md)
 
 ---
 
-## 实现状态与证据
+## 可控地制作采样
 
-当前项目契约将以下能力标记为已实现：带 seed 的程序化生成（14 个内置风格配置）、有界 PCM16 立体声 WAV 导入/导出、四切片放置、半音重采样、可复现变体、版本化 Reaper 音色包交换以及离线 DSP 路由。
+- **基于 seed 生成。** 使用明确的 seed、参数和 14 种内置程序化风格配置重现生成结果。
+- **塑造源素材。** 在明确边界内导入 mono/stereo PCM16 WAV，放置四个切片并按半音重采样。
+- **构建律动。** 组合 loop、melody、drums 和 bass，使用共享时间网格、swing 和受控变化。
+- **离线处理。** 通过具有明确 wet/feedback 限制的 DSP 图处理音频，并提供 RMS 控制与 sample peak 保护。
+- **导出可移植音色包。** 输出 PCM16 WAV 素材和版本化 manifest，保留测量值和来源元数据。
+- **桌面或核心构建。** Qt 6 Widgets 界面为可选项；portable engine 可在不依赖 Qt 的情况下构建。
 
-Qt 6 桌面目标和 genre-contract v1 的状态为 `PARTIAL`。桌面源代码和构建目标已经存在，但 GUI 构建仍单独受 Qt 可用性和 desktop CI 通过情况约束。风格配置提供确定性符合度评分和可选的严格渲染验证；它们不会自动识别音乐流派。渲染始终为离线处理。
+程序化配置是原创 pattern 和声音设计起点，不是对特定艺人或录音作品的仿制。
+
+## 实现状态
 
 | 领域 | 状态 | 边界 |
 |---|---|---|
-| Seed 生成、PCM16 WAV 工作流、音色包交换和离线 DSP 图 | `DONE` | 有界离线渲染 |
-| Qt 6 Widgets 桌面端和 genre-contract v1 | `PARTIAL` | 独立桌面构建门槛及可选风格验证 |
-| 实时 DAW、VST/AU 托管和自动流派识别 | 不在范围内 / 尚未交付 | 不宣称具备实时宿主或自动识别引擎 |
+| Seeded generation、有界 PCM16 WAV 工作流、四切片编辑、半音重采样、pack 交换和离线 DSP | `DONE` | 离线渲染 |
+| Qt 6 Widgets 桌面目标和 genre-contract v1 | `PARTIAL` | 桌面构建受 Qt/CI 条件限制；genre 检查为 advisory 或 opt-in |
+| 实时 DAW、VST/AU hosting、实时录音和自动流派识别 | 尚未交付 | 不属于当前 engine |
 
-`DONE` 要求已有交付代码及相关验证。`PARTIAL` 表示仅交付了明确限定的部分。`STUB` 表示占位实现，`MISSING` 表示仓库中不存在，`DEPRECATED` 表示已被替代。详见[功能矩阵](docs/FEATURES.md)和[架构](docs/ARCHITECTURE.md)。
-
-## 从灵感到成品采样
-
-- **基于种子的生成。** 根据参数和已记录的声音配置生成确定性的立体声音频，涵盖嘻哈及相关风格。
-- **采样唱片箱式构建。** 重组黄金时代质感，塑造加权鼓组音色，并生成可控变化。
-- **采样编辑。** 导入和导出受限 PCM16 WAV 素材，放置四个切片，并按半音进行重采样。
-- **离线 DSP。** 通过有界 wet/feedback 参数、RMS 匹配和采样峰值保护构建处理图。
-- **可移植音色包。** 通过 ventusample.pack 版本化格式交换清单与 WAV 资源。
-- **可选桌面工作流。** 安装 Qt SDK 时使用 Qt 6 Widgets 应用，也可以在没有 Qt 的情况下构建可移植核心。
-
-## 可预测的信号路径
-
-种子、配置与参数进入确定性生成器。C11 DSP 层和 C++20 核心塑造结果，随后输出受限 PCM16 WAV 素材与版本化音色包清单。桌面界面用于配置流程，不会将引擎变成实时音频主机。
-
-VentuSample 不是实时 DAW、VST/AU 主机、云服务或硬件音频驱动。所有渲染均为离线处理。音频管线不包含后台录音、网络遥测或隐式原生库加载。
+Genre envelope 对声明的约束进行评分，不会自动识别流派。离线母带处理为显式可选项，不宣称符合 LUFS/EBU R128。详见[功能矩阵](docs/FEATURES.md)和[母带信号路径](docs/MASTERING.md)。
 
 ## 构建工作站
 
-**环境要求：** CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 为可选依赖。Linux 推荐使用 Ninja。
+要求：CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 为可选项。
 
-~~~sh
+在 Qt 可用时构建桌面目标：
+
+```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-~~~
+```
 
-不使用 Qt 构建可移植核心：
+不使用 Qt 构建 portable core：
 
-~~~sh
+```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
 cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
-~~~
+```
 
-只有检测到 Qt 6 Widgets 时才会生成桌面目标；否则请使用可移植核心构建。
+## 信号路径
 
-## 探索音频引擎
+`Seed + Profile + Parameters → Generator → C11 DSP / C++20 Core → PCM16 WAV + Pack Manifest`
 
-[功能](docs/FEATURES.md) · [Sound Truth 职责 v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [嘻哈预设音色箱](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [文档索引](docs/README.md)
+渲染完全离线。桌面界面负责配置和检查工作流，不会把 VentuSample 变成实时音频 host。音频链路不会进行后台录音、网络遥测或隐式原生库加载。
 
-格式与扩展点详见[源码集成与许可](docs/SOURCE_INTEGRATION.md)。
+## 常见问题
 
-## 创作准则
+**VentuSample 是 DAW 或 VST/AU host 吗？** 不是。它离线生成、编辑和处理音频。
 
-确定性的输入。有界的处理。明确的文件格式。离线渲染。不进行隐藏录音、隐式设备控制或后台网络活动。
+**能复现一次渲染吗？** 生成器使用显式 seed 和参数，相同定义输入可重现相应素材。
 
-修改引擎或音色包格式前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 采用 [Apache-2.0 License](LICENSE)。
+**Genre validation 会自动识别音乐流派吗？** 不会。Genre contract 只对声明的约束评分，并支持 advisory 或 opt-in strict 检查。
 
+**可以使用第三方采样吗？** 你需要自行确认每个导入源素材的使用权。参阅[来源集成与许可](docs/SOURCE_INTEGRATION.md)。
+
+## 文档与贡献
+
+查看[功能矩阵](docs/FEATURES.md)、[Sound Truth Duties](docs/SOUND_TRUTH_DUTIES_V1.md)、[hip-hop preset crate](examples/hip-hop-presets/README.md)、[Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)、[MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md)及[文档索引](docs/README.md)。
+
+修改 engine 或 pack 格式前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 使用 [Apache-2.0 License](LICENSE)。
+
+**创作契约：** 输入可复现、处理有边界、格式明确、离线渲染。
