@@ -1,36 +1,37 @@
-# CLife — Code Lifecycle, Recovery and Second Life
+# CLife — sample workstation savepoints
 
-CLife is a local, standard-library recovery utility shared by this repository family. It translates three lifecycle ideas into guarded operations:
+CLife v1 adds bounded savepoints for VentuSample source trees, project manifests, presets and exported sample-pack assets.
 
-1. **Savepoint** — create a timestamped content snapshot with a manifest, Git context and SHA-256 digest for every stored file.
-2. **Stitch** — restore selected source/configuration files from a verified savepoint.
-3. **Second life / Revive** — recreate missing files and restore the saved source set after a failed change or damaged working tree.
+## Software mapping
+
+| Simulation concept | VentuSample implementation |
+|---|---|
+| Cryo fault | interrupted export, missing file, inconsistent manifest or checksum mismatch |
+| Snapshot | compressed archive with per-file SHA-256 records |
+| Integrity / coherence | verified source and output-file fingerprints |
+| Stasis hold | refuse recovery when the archive is invalid or destination already exists |
+| Awakening | restore into a separate working directory for inspection |
+
+CLife does not run in the audio callback, alter the active renderer, hot-swap native code or claim to snapshot a live audio buffer. Deterministic audio generation remains governed by the generator settings and seed recorded by VentuSample's existing manifests.
 
 ## Commands
 
-Run from the repository root:
+Run from the repository root with Python 3.10+:
 
-~~~sh
-python tools/clife/clife.py savepoint --label before-refactor
-python tools/clife/clife.py list
-python tools/clife/clife.py verify
-python tools/clife/clife.py status
-python tools/clife/clife.py stitch <snapshot-id> --path src/example.c
-python tools/clife/clife.py stitch <snapshot-id> --path src/example.c --apply
-python tools/clife/clife.py revive <snapshot-id>
-python tools/clife/clife.py revive <snapshot-id> --apply
-~~~
+```sh
+python tools/clife.py snapshot .
+python tools/clife.py verify .clife/snapshots/<snapshot>.clife
+python tools/clife.py restore .clife/snapshots/<snapshot>.clife --to ../ventusample-recovered
+python -m unittest discover -s tests -p "test_clife.py" -v
+```
 
-Stitch and revive are preview-only by default. The explicit --apply flag is required to write files. Before any applied restoration, CLife creates a new pre-restore savepoint of the current eligible working tree. If the result is not wanted, verify that safety savepoint and use revive <safety-id> --apply to return to the pre-restore text-file state.
+The default archive location is .clife/snapshots/. Build, distribution, version-control, cache, dependency and previous CLife output directories are excluded.
 
-## Safety and scope
+## Safety and limits
 
-- Captures tracked and non-ignored untracked UTF-8 text source, test, documentation and configuration files.
-- Skips binary data, files above the configured size limit, build/cache directories, .clife itself and common secret-like filenames/directories (.env, private keys, credentials and similar patterns).
-- Uses repository-relative paths, rejects traversal and symlink targets, validates the manifest and all payload hashes before writing, and replaces each restored file atomically.
-- Revive restores files present in the selected manifest. It **does not delete** files created after that savepoint.
-- Snapshots remain local under .clife/snapshots/; the nested .gitignore keeps them out of commits. Copy important savepoints to a separate trusted backup location when protection against disk loss is required.
-
-The secret exclusions are conservative filename heuristics, not a secret scanner. Review what the savepoint captures and never treat CLife as a safe place to store credentials. SHA-256 checks detect accidental corruption; the local checksum file is not a digital signature and does not authenticate a snapshot against a malicious editor. Keep Git history and external backups as independent recovery layers.
-
-CLife is optional developer tooling. It does not run at application startup, alter the runtime, install packages, delete project files or automatically roll back a release. The Pytyliki C11 core, Reaper Python/C17 runtimes, OPlague Windows workbench and VentuSample C++20 DSP engine remain independent of the tool.
+- File fingerprints use SHA-256 and are verified before a restore is committed.
+- Restore writes only to a new directory. Existing directories are never overwritten or merged.
+- Maximums: 20,000 files, 128 MiB per file and 1 GiB total uncompressed data.
+- Audio and project files are copied byte-for-byte; they are not rendered, normalized, decoded or modified.
+- A restore is a filesystem copy, not a real-time session recovery or VST/AU/CLAP plugin loader.
+- No 666,666,666-character pseudocode artifact is generated; the archive contains real project files and a compact manifest.
