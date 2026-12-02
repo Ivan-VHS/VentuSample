@@ -3,7 +3,7 @@
   "project": {
     "id": "ventusample",
     "name": "VentuSample",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "repository": "Ivan-VHS/VentuSample",
     "domain": "offline sample-pack and cinematic sample-family generation",
     "default_branch": "main"
@@ -107,16 +107,15 @@
       ]
     },
     {
-      "id": "cineforge_cinematic_pack_engine",
+      "id": "audio_effect_catalog",
       "status": "implemented",
-      "summary": "Deterministic scene-tagged cinematic sample families with shared BPM/key, 24-bit PCM WAV dry/wet exports, combined preview and versioned manifest.",
+      "summary": "66 versioned deterministic stereo DSP processors, ordered offline effect chains, bounded PCM16 WAV import/export and Qt rack interface.",
       "evidence": [
-        "src/cineforge.cpp",
-        "src/cineforge.hpp",
-        "src/cineforge_window.cpp",
-        "tests/test_cineforge.cpp",
-        "docs/CINEFORGE.md",
-        "schemas/cineforge.pack.v1.schema.json"
+        "src/audio_suite.hpp",
+        "src/audio_suite.cpp",
+        "src/audio_suite_dialog.cpp",
+        "tests/test_audio_suite.cpp",
+        "docs/AUDIO_SUITE.md"
       ]
     }
   ],
@@ -175,6 +174,6 @@
     "Explicit opt-in Pytyliki C ABI measurements after differential tests.",
     "Additional independent style profiles and DSP kernels behind validated parameters.",
     "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract.",
-    "CINEFORGE dry/wet family expansion, stem deconstruction and DAW handoff."
+    "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests."
   ]
 }
