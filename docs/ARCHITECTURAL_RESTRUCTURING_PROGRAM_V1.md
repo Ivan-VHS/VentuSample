@@ -1,6 +1,6 @@
 # VentuSample Architectural Restructuring Program v1
 
-**Status:** first standalone C++ library extraction staged in PR; wider audio-core decomposition remains staged (CI pending).  
+**Status:** stochastic routing and four additional C++ domain/runtime leaf libraries staged in PR; the wider audio-core remains partially aggregated and CI is pending.  
 **Review basis:** C++20/Qt 6 source tree, offline audio contract and tests inspected on 2026-12-02
 
 ## Mission
@@ -30,6 +30,19 @@ The stochastic router now has an independently linkable CMake target and directl
 `ventusample_core` links the stochastic router as a public dependency to preserve existing application linkage. The router test links directly to its owning library. The genre-contract test remains linked to the aggregate core until the parameter-contract dependency is inverted in a separate slice. Sanitizer options cover the new standalone target.
 
 The main generator, genre parameter contract, quantum-audio pipeline, mastering, plugin lifecycle and Qt application remain larger components for later evidence-led extraction. No DSP algorithm, render ordering, seed handling, audio buffer layout or pack schema is changed. Windows CI had correctly exposed the original invalid genre split; the PR now records and avoids that false boundary.
+
+## Second source-level decomposition — staged in PR
+
+Four additional source responsibilities now have independent static-library targets and direct tests:
+
+- `ventusample_occasion_planner` — pure bounded allocation and arrangement planning.
+- `ventusample_atomic_quantum` — bounded state-vector operations and deterministic transforms.
+- `ventusample_careguard` — pure guard/policy decisions.
+- `ventusample_audio_telemetry` — independent atomic render/callback telemetry.
+
+The existing `ventusample_core` remains the compatibility aggregate and links these four modules with explicit PUBLIC edges. Their focused tests link directly to the owning targets. `audio_diagnostics` deliberately stays in core because it consumes `AudioBuffer` from `generator.hpp`. Preset storage also stays in core because it calls generator-owned parameter validation and enum formatting. Plugin manager remains with built-in plugin registration and its shared lifecycle contract.
+
+No DSP ordering, buffer layout, deterministic seed contract, preset schema, sample rate, WAV output or real-time claim is changed. The offline renderer remains offline. This is a bounded build-graph split, not a claim that the full generator/plugin/quantum/mastering system is finished.
 
 ## Target component boundaries
 
