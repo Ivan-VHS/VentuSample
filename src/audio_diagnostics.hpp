@@ -15,6 +15,8 @@ struct AudioDiagnostics {
     std::size_t clippedSamples{0};
     double peak{0.0};
     double rms{0.0};
+    double attackWindowRms{0.0};
+    std::size_t attackWindowFrames{0};
     double crestDb{0.0};
     double dcOffset{0.0};
     double leftRms{0.0};
@@ -24,6 +26,7 @@ struct AudioDiagnostics {
     bool silent{true};
 };
 
+// attackWindowRms measures the opening 50 ms (or the whole shorter buffer).
 // Read-only analysis. A sample is counted as clipped when |sample| reaches
 // the supplied linear threshold (1.0 is full scale for normalized PCM).
 AudioDiagnostics analyzeAudio(
