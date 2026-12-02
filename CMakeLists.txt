@@ -38,6 +38,8 @@ add_library(ventusample_core STATIC
     src/quantum_audio.hpp
     src/atomic_quantum.cpp
     src/atomic_quantum.hpp
+    src/budget_planner.cpp
+    src/budget_planner.hpp
     src/reaper_expression.cpp
     src/reaper_expression.hpp
 )

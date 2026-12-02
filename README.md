@@ -65,6 +65,10 @@ There are 14 procedural profiles: Boom Bap, Billionaire Golden Era, East Coast, 
 | Source WAV | PCM16 mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
 | Chop pitch / mix | −12…+12 semitones / 0–100% |
 
+## Optional Reaper C17 runtime
+
+VentuSample can optionally link Reaper's standalone C17 integer-expression ABI. See [Reaper runtime integration](docs/REAPER_RUNTIME_INTEGRATION.md). The bridge is configured explicitly at build time with `-DREAPER_SOURCE_DIR=/absolute/path/to/Reaper`; it is disabled by default, does not discover or download libraries at runtime, and does not replace the C++20 audio engine or enter the real-time DSP path.
+
 ## Internal plugin platform
 
 The native PluginManager includes 19 built-in internal tools. The **Плагины → Менеджер плагинов** view supports inspection, enable/disable and bounded dispatch. A public C++20 SDK exposes reviewed handler registration, lazy initialization, shutdown callbacks and diagnostics.
