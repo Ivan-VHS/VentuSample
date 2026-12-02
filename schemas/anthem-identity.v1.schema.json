@@ -28,7 +28,8 @@
         "path",
         "revision",
         "owner",
-        "authority"
+        "authority",
+        "blob_sha"
       ],
       "properties": {
         "repository": {
@@ -46,6 +47,10 @@
         },
         "authority": {
           "const": "canonical-terminology"
+        },
+        "blob_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
         }
       }
     },
