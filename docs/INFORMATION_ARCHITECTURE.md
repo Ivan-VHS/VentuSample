@@ -36,7 +36,7 @@ Every maintained Markdown page under docs/ is listed below. A catalog entry prov
 
 ### A
 
-- [ANATIDAE DESKTOP DESIGN SYSTEM](ANATIDAE_DESKTOP_DESIGN_SYSTEM.md)
+- [DAK DESKTOP DESIGN SYSTEM](DAK_DESKTOP_DESIGN_SYSTEM.md)
 - [ARCHITECTURE](ARCHITECTURE.md)
 - [ATOMIC QUANTUM 133](ATOMIC_QUANTUM_133.md)
 - [AUTOMATION ROADMAP](AUTOMATION_ROADMAP.md)
@@ -149,13 +149,22 @@ Every maintained Markdown page under docs/ is listed below. A catalog entry prov
 - [VNT A0107](audio-errors/VNT-A0107.md)
 - [VNT A0108](audio-errors/VNT-A0108.md)
 - [VNT A0109](audio-errors/VNT-A0109.md)
-- [architecture runtime](clusters/architecture-runtime.md)
-- [audio dsp](clusters/audio-dsp.md)
-- [integration governance](clusters/integration-governance.md)
-- [quality engineering](clusters/quality-engineering.md)
-- [studio workflows](clusters/studio-workflows.md)
-- [ui visual](clusters/ui-visual.md)
+- [AUTOMATION ROADMAP](AUTOMATION_ROADMAP.md)
+- [DAK SOVEREIGN CANON](DAK_DESIGN_CANON.md)
+- [DAKSTORY](DAKSTORY.md)
 - [COCKOS REAPER](integrations/COCKOS_REAPER.md)
+- [MARKET DEVELOPMENT STANDARD](MARKET_DEVELOPMENT_STANDARD.md)
+- [MICROBUDGET PLANNER](MICROBUDGET_PLANNER.md)
+- [REAPER RUNTIME INTEGRATION](REAPER_RUNTIME_INTEGRATION.md)
+- [REPLACEMENT TOOLS](REPLACEMENT_TOOLS.md)
+- [RESOURCE ALLOCATION 500 UAH](RESOURCE_ALLOCATION_500_UAH.md)
+- [UNIFIED DOCUMENTATION STANDARD](UNIFIED_DOCUMENTATION_STANDARD.md)
+- [DAK NAMING CANON](../federation/DAK_NAMING_CANON.md)
+- [README](../README.md)
+- [README.Ru](../README.ru.md)
+- [README.Uk](../README.uk.md)
+- [README.Zh CN](../README.zh-CN.md)
+- [SECURITY](../SECURITY.md)
 
 ## Maintenance and review
 

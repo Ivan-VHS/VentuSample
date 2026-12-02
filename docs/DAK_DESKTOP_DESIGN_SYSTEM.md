@@ -1,4 +1,4 @@
-# Anatidae desktop design — VentuSample
+# Dak desktop design — VentuSample
 
 Qt 6 light/dark theme and scrollable generator are implemented. Responsive reflow, keyboard/focus regression and physical HiDPI review remain acceptance work until tested.
 

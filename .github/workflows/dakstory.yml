@@ -1,4 +1,4 @@
-name: DAKStory
+name: DakStory
 
 on:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   quality-review:
-    name: DAKStory quality review
+    name: DakStory quality review
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -27,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check DAKStory itself
+      - name: Check DakStory itself
         run: python3 scripts/dakstory.py self-test
 
       - name: Review project quality
