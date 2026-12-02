@@ -61,14 +61,6 @@ endif()
 
 # These modules consume only shared value types from generator.hpp. They do not
 # call generator implementation symbols and can therefore be built/tested alone.
-add_library(ventusample_genre_contract STATIC
-    src/genre_contract.cpp
-    src/genre_contract.hpp
-    src/generator.hpp
-)
-target_include_directories(ventusample_genre_contract PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_genre_contract PUBLIC cxx_std_20)
-
 add_library(ventusample_stochastic_router STATIC
     src/stochastic_router.cpp
     src/stochastic_router.hpp
@@ -87,6 +79,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/genre_contract.cpp
+    src/genre_contract.hpp
     src/audio_evidence.cpp
     src/generator.hpp
     src/occasion_planner.cpp
@@ -115,7 +109,7 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_genre_contract ventusample_stochastic_router)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -189,7 +183,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_genre_contract ventusample_stochastic_router)
+    foreach(target ventusample_core ventusample_stochastic_router)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -235,7 +229,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
-    target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_genre_contract)
+    target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
     add_executable(ventusample_occasion_tests tests/test_occasion_planner.cpp)
     target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_core)
