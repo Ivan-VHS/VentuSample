@@ -1,6 +1,6 @@
 # VentuSample documentation
 
-- [Ventu DAK Audio Graph Language v1](VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md) — Proposed typed .vnt graph language for bounded deterministic offline audio workloads in DAK user space.
+- [Ventu DAK Audio Graph Language Profile v1](VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md) — proposed .vnt source profile for typed, deterministic and bounded user-space audio graphs.
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-12-02 (UTC)
 
