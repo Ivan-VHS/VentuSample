@@ -3,7 +3,7 @@
 The [root README](../README.md) is the public entry point for project purpose, current maturity, build requirements, quick start, screenshots and implementation boundaries. This index links to the deeper technical contracts.
 
 ## Key pages
-- [NEXUS system-service boundaries](NEXUS_SYSTEM_SERVICE_BOUNDARIES_V1.md) — service ownership and integration limits.
+- [NEXUS system-service boundaries](NEXUS_SYSTEM_SERVICE_BOUNDARIES_V1.md) — AudioSubsys ownership and offline-processing limits.
 
 | Hub | Scope |
 |---|---|
