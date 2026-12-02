@@ -328,6 +328,95 @@
               "pitched_note",
               null
             ]
+          },
+          "stochastic_routes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "left_rms": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "right_rms": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "stereo_correlation": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1
+          },
+          "dither": {
+            "type": "string",
+            "enum": [
+              "off",
+              "tpdf"
+            ]
+          },
+          "dither_seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "normalized": {
+            "type": "boolean"
+          },
+          "normalization_skipped_silence": {
+            "type": "boolean"
+          },
+          "integrated_lufs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": -70,
+            "maximum": 20,
+            "description": "Gated integrated loudness in LUFS; null when the signal is shorter than 400 ms or has no blocks above the absolute gate."
+          },
+          "mastering": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "input_true_peak_dbtp",
+              "true_peak_dbtp",
+              "max_gain_reduction_db",
+              "input_dc_offset",
+              "output_dc_offset"
+            ],
+            "properties": {
+              "input_true_peak_dbtp": {
+                "type": "number",
+                "minimum": -300,
+                "maximum": 100
+              },
+              "true_peak_dbtp": {
+                "type": "number",
+                "minimum": -300,
+                "maximum": 100
+              },
+              "max_gain_reduction_db": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 300
+              },
+              "input_dc_offset": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "output_dc_offset": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              }
+            }
           }
         }
       }
@@ -336,9 +425,68 @@
       "type": "string",
       "enum": [
         "sample_domain",
-        "sample_and_4x_windowed_sinc_estimate"
+        "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "The extended basis adds a four-times windowed-sinc inter-sample peak estimate. It is not LUFS or an ITU true-peak compliance measurement."
+      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+    },
+    "loudness_standard": {
+      "const": "ITU-R BS.1770-5",
+      "description": "Standard used for the gated integrated loudness value in each file record."
+    },
+    "mastering_algorithm": {
+      "const": "linked-lookahead-true-peak-v1",
+      "description": "Optional offline mastering algorithm identifier."
+    },
+    "mastering_options": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "remove_dc",
+        "high_pass_hz",
+        "input_gain_db",
+        "ceiling_dbtp",
+        "lookahead_ms",
+        "release_ms",
+        "oversampling"
+      ],
+      "properties": {
+        "remove_dc": {
+          "type": "boolean"
+        },
+        "high_pass_hz": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 86400
+        },
+        "input_gain_db": {
+          "type": "number",
+          "minimum": -24,
+          "maximum": 24
+        },
+        "ceiling_dbtp": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": -0.1
+        },
+        "lookahead_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "release_ms": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "oversampling": {
+          "type": "integer",
+          "enum": [
+            2,
+            4,
+            8
+          ]
+        }
+      }
     }
   }
 }

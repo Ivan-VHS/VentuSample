@@ -129,6 +129,10 @@ void testPackExportRecordsMastering() {
             "each mastered output should include its estimated true peak");
     require(manifest.find("\"max_gain_reduction_db\"") != std::string::npos,
             "each mastered output should include limiter gain reduction");
+    require(manifest.find("\"loudness_standard\": \"ITU-R BS.1770-5\"") != std::string::npos,
+            "mastered exports should declare the integrated loudness standard");
+    require(manifest.find("\"integrated_lufs\": null") == std::string::npos,
+            "multi-second mastered output should include an integrated LUFS value");
 
     std::filesystem::remove_all(output, ec);
 }

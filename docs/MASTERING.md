@@ -52,4 +52,4 @@ Each mastered file receives an additional manifest object with input/output esti
 
 ## Explicitly not included
 
-This first mastering slice does not implement LUFS/EBU R128 loudness targeting, loudness-range gating, reference matching, multiband compression, dynamic EQ, stereo widening or noise shaping. The existing PCM16 TPDF export option remains a final quantization step and is not replaced by the mastering limiter.
+This mastering slice records gated integrated LUFS (BS.1770-5) in the pack manifest after the mastering pass. It does not implement LUFS targeting/normalization, loudness-range gating, reference matching, multiband compression, dynamic EQ, stereo widening or noise shaping. The separate mastering report carries the interpolated true-peak estimate. The existing PCM16 TPDF export option remains a final quantization step and is not replaced by the mastering limiter.

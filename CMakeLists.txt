@@ -74,8 +74,8 @@ add_library(ventusample_core STATIC
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
     src/audio_diagnostics.hpp
-    src/stereo_phase.cpp
-    src/stereo_phase.hpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/atomic_quantum.cpp
@@ -260,4 +260,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_diagnostics_tests tests/test_audio_diagnostics.cpp)
     target_link_libraries(ventusample_audio_diagnostics_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-diagnostics-analysis COMMAND ventusample_audio_diagnostics_tests)
+
+    add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
+    target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
+    add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
+    target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
 endif()

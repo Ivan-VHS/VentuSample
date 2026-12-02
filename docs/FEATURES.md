@@ -11,11 +11,12 @@
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
 | Export | PCM16 WAV + manifest v2; v1 compatibility retained |
-| MIDI | Standard MIDI File type 1, 480 PPQ, conductor + separate drums/bass/melody tracks; notes from the local renderer |
-| Analysis | peak, RMS, crest per file |
+| Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | bounded in-memory analysis; no audio-device access |
 | Key labels | key/mode on pitched material; no fabricated drum key |
 | Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
 | QMR-20 | 20 quality × cohesion × rhythm controls and regression gates |
+
+Integrated LUFS is reported for outputs at least 400 ms long. The opt-in mastering pass does not apply LUFS targets or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md) for its exact signal path and bounds.
 
 Profiles are original procedural patterns, not artist or recording emulations.
 

@@ -10,13 +10,10 @@
 | Parameters | typed settings, validation, seed, limits |
 | Renderer | pattern scheduler, synthesis, stereo float buffers |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
-| Master | sampler color, linked stereo compression, sample-peak ceiling |
-| Manifest | settings snapshot, key/mode, peak/RMS/crest |
-| Plugin host | versioned built-in registry, enable/disable lifecycle, bounded handlers and public registration API |
-| Audio Suite | 66-ID effect catalogue, deterministic stereo float DSP, ordered offline chains and bounded PCM16 WAV I/O |
-| CINEFORGE | Seeded cinematic sample families, Dry/Wet, Attack/Body/Tail, 24-bit PCM / Float32 WAV, preview and pack manifest |
-| Stochastic router | Seeded Micro-Variation, Round-Robin, Chaos One-Shot, locked slots, 2–4 offline parallel branches, RMS/DC/peak safety |
-| Tests | validation, repeatability, variations, WAV round-trip, schemas, plugin lifecycle and all 66 effect processors |
+| Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
+| Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |
+| Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
+| Tests | validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
 
 ## CRATE hip-hop production route
 
@@ -35,7 +32,7 @@ CRATE (Crate, Rhythm, Arrangement, Texture, Export) maps the existing audio core
 | Mix Booth | Filters, saturation, linked bus compression and peak/RMS/crest checks |
 | Pressing Plant | PCM16 WAV output and pack manifests v1/v2 |
 
-CRATE starter presets are stored in `examples/hip-hop-presets/` and use the existing `ventusample.preset.v1` loader. The desktop preset test loads each starter file through the native parser. The suite does not claim automatic BPM/key/transient detection, live recording, VST/AU hosting, LUFS certification or a multitrack song-arrangement timeline.
+CRATE starter presets are stored in `examples/hip-hop-presets/` and use the existing `ventusample.preset.v1` loader. The desktop preset test loads each starter file through the native parser. The suite does not claim automatic BPM/key/transient detection, live recording, VST/AU hosting, LUFS targeting or EBU R128 programme compliance, or a multitrack song-arrangement timeline.
 
 ## Stochastic routing
 

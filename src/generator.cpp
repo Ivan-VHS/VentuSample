@@ -1,4 +1,9 @@
 #include "generator.hpp"
+#include "audio_loudness.hpp"
+#include "mastering.hpp"
+#include "stochastic_router.hpp"
+#include "audio_telemetry.hpp"
+#include "genre_contract.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1151,7 +1156,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     }
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
-    manifest << "  \"measurement_basis\": \"sample_and_4x_windowed_sinc_estimate\",\n";
+    manifest << "  \"measurement_basis\": \""
+             << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
+    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    if (mastering.enabled) {
+        manifest << "  \"mastering_algorithm\": \"linked-lookahead-true-peak-v1\",\n";
+        manifest << "  \"mastering_options\": {\"remove_dc\": "
+                 << (mastering.removeDc ? "true" : "false")
+                 << ", \"high_pass_hz\": " << mastering.highPassHz
+                 << ", \"input_gain_db\": " << mastering.inputGainDb
+                 << ", \"ceiling_dbtp\": " << mastering.ceilingDbtp
+                 << ", \"lookahead_ms\": " << mastering.lookaheadMs
+                 << ", \"release_ms\": " << mastering.releaseMs
+                 << ", \"oversampling\": " << mastering.oversampling << "},\n";
+    }
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
@@ -1178,13 +1196,19 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 std::string error;
                 if (!writeWave(path, audio, error)) { result.error = error; return result; }
                 const auto stats = measure(audio);
+                const auto loudness = analyzeIntegratedLoudness(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (!first) manifest << ",\n";
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                         << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
-                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                manifest << ", \"integrated_lufs\": ";
+                if (loudness.integratedLufs.has_value())
+                    manifest << *loudness.integratedLufs;
+                else
+                    manifest << "null";
+                manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                          << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
@@ -1223,13 +1247,19 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 result.midiFiles.push_back(midiPath);
             }
             const auto stats = measure(audio);
+            const auto loudness = analyzeIntegratedLoudness(audio);
             result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
             result.files.push_back(path);
             if (!first) manifest << ",\n";
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                     << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
-                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+            manifest << ", \"integrated_lufs\": ";
+            if (loudness.integratedLufs.has_value())
+                manifest << *loudness.integratedLufs;
+            else
+                manifest << "null";
+            manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                      << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
