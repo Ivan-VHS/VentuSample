@@ -22,14 +22,14 @@ The C++20 source tree is currently mostly flat and includes generator, mastering
 
 ## First source-level decomposition — staged in PR
 
-Two implementation units now have standalone CMake libraries and direct test ownership:
+The stochastic router now has an independently linkable CMake target and directly-owned test:
 
-- `ventusample_genre_contract` owns the deterministic style-envelope validation and report contract.
 - `ventusample_stochastic_router` owns seeded route planning and offline buffer routing.
+- `ventusample_genre_contract` deliberately remains inside `ventusample_core`: its current implementation calls `validate(Parameters)` and `toString(Style)`, both still owned by `generator.cpp`. Extracting it as a standalone target without first extracting a shared parameter-contract module would create a circular dependency or an invalid unresolved link.
 
-Both consume the shared value types declared by `generator.hpp`, but neither calls generator implementation symbols. `ventusample_core` links them as public dependencies to preserve existing application linkage. Their focused tests now link directly to the owning libraries. Sanitizer options cover the new targets as well.
+`ventusample_core` links the stochastic router as a public dependency to preserve existing application linkage. The router test links directly to its owning library. The genre-contract test remains linked to the aggregate core until the parameter-contract dependency is inverted in a separate slice. Sanitizer options cover the new standalone target.
 
-The main generator, quantum-audio pipeline, mastering, plugin lifecycle and Qt application remain larger components for later evidence-led extraction. No DSP algorithm, render ordering, seed handling, audio buffer layout or pack schema is changed. CI is pending for this branch.
+The main generator, genre parameter contract, quantum-audio pipeline, mastering, plugin lifecycle and Qt application remain larger components for later evidence-led extraction. No DSP algorithm, render ordering, seed handling, audio buffer layout or pack schema is changed. Windows CI had correctly exposed the original invalid genre split; the PR now records and avoids that false boundary.
 
 ## Target component boundaries
 
