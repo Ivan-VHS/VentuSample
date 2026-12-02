@@ -1,43 +1,62 @@
-# VentuSample
+# 🎛️ VentuSample — Procedural Audio Workstation
 
-VentuSample is a native C++20 workstation for procedural hip-hop sample-pack generation and offline WAV processing, with an optional Qt 6 desktop interface.
+<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-banner-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-banner-light.svg"><img src="assets/readme/hero-banner-light.svg" alt="VentuSample procedural sample workstation" width="880"></picture></p>
-<h1 align="center">VentuSample — Procedural Sample Workstation</h1>
-<p align="center"><strong>An offline C++20 workstation for deterministic sample generation, validated WAV import, creative DSP processing and PCM16 export.</strong></p>
-<p align="center"><a href="https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=CI"></a> <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square"></a></p>
+[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.svg"><img src="assets/readme/dashboard-light.svg" alt="VentuSample overview: parameter-driven C++20 rendering, offline DSP and local sample-pack export" width="100%"></picture>
+> **Deterministic sample generation and offline DSP. No pretend real-time engine.**
 
-[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Last commit](https://img.shields.io/github/last-commit/Ivan-VHS/VentuSample?style=flat-square)](https://github.com/Ivan-VHS/VentuSample/commits/main) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square)](LICENSE)
+**State:** Development · offline audio core implemented · Qt desktop partial · **Version:** 0.2.0 · **License:** Apache-2.0 · **README standard:** Psychoporter 666 v1.0 · **Last reviewed:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
 
-[Quick Start](#quick-start) · [Screenshots](#screenshots) · [Architecture](#architecture) · [Roadmap](#roadmap) · [Docs](docs/README.md) · [Commits](https://github.com/Ivan-VHS/VentuSample/commits/main)
+<p align="center"><img src="assets/readme/dashboard.svg" alt="VentuSample project overview" width="100%"></p>
+<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample desktop application screenshot" width="100%"></a></p>
+
+## Quick navigation
+
+[🚀 Demo: Studio screenshot](assets/screenshots/ventusample-studio.png) · [Documentation](docs/README.md) · [Source](https://github.com/Ivan-VHS/VentuSample) · [Issues](https://github.com/Ivan-VHS/VentuSample/issues)
+
+## Mission & scope
+
+A native procedural sample workstation with a C++20 core, a C11 DSP compatibility layer and an optional Qt 6 Widgets desktop application. Rendering is offline. It is not a real-time DAW, VST/AU host, cloud service or hardware audio driver.
 
 > **Status:** Active development. Native C++20 generation core, C11 DSP support library, deterministic tests and optional Qt 6 desktop application are in the repository. CI builds Linux core/Qt and Windows desktop targets.
 >
 > **Requirements:** CMake 3.21+, C++20 compiler, C11 compiler and Git. Qt 6 Widgets is required for the desktop interface; disable the desktop target for a portable core build without Qt.
 
-## Reaper integration
+- Seeded procedural stereo generation across 14 documented hip-hop and adjacent profiles.
+- Golden-era sample-crate reassembly, weighted drum voicing and deterministic variations.
+- Bounded PCM16 WAV import/export, four-slice placement and semitone resampling.
+- Offline DSP graph routing with bounded wet/feedback, RMS matching and sample-peak guard.
+- Versioned ventusample.pack.v1 and v2 manifests for explicit pack exchange.
+- Optional Qt 6 Widgets workstation; desktop compilation depends on Qt SDK availability.
 
-VentuSample optionally links Reaper's versioned C17 ABI for bounded integer-expression evaluation and exact selfhood lookup. This integration is control-language infrastructure only: waveform generation, sample placement, stochastic routing, offline DSP, audio buffers, Qt and export remain native C++20. Reaper is not executed on a real-time audio path and is not a general-purpose plugin loader. See [Reaper runtime integration](docs/REAPER_RUNTIME_INTEGRATION.md).
+## Architecture & data flow
 
-## Plugin execution policy
+~~~mermaid
+flowchart LR
+  P["Seed / profile / parameters"] --> G["Deterministic generator"]
+  G --> D["Offline C11 DSP layer"]
+  D --> X["C++20 audio core"]
+  X --> W["PCM16 WAV assets"]
+  X --> M["Versioned pack manifest"]
+  Q["Optional Qt 6 UI"] --> P
+~~~
 
-The native plugin host now validates render parameters and applies a per-request output budget, execution correlation and operational health metrics. See [Plugin execution policy](docs/PLUGIN_EXECUTION_POLICY.md). The soft deadline is observed after handler return; it is not forceful cancellation.
+The generator sends seeded settings through the offline DSP core into bounded WAV assets and a versioned pack manifest. The optional Qt interface configures inputs; it does not turn the engine into a real-time audio host.
 
-## Quick Start
+## Requirements
 
-Linux with Qt 6:
+CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional for the desktop app; the portable core and tests can be built without Qt. Ninja is recommended on Linux.
+
+## Build
 
 ~~~sh
-sudo apt-get update
-sudo apt-get install -y cmake ninja-build g++ qt6-base-dev
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 
-Portable DSP/core build without Qt:
+### Portable core without Qt
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -45,106 +64,65 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-Windows with Visual Studio 2022 and Qt 6 configured:
+## Run
 
-~~~powershell
-cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --config Release --parallel 2
-ctest --test-dir build -C Release --output-on-failure
+The desktop target is generated only when Qt 6 Widgets is found; otherwise use the portable core build.
+
+## Interfaces
+
+| Surface | Contract | Boundary |
+|---|---|---|
+| Presets | `ventusample.preset.v1` | Schema-validated settings |
+| Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest plus WAV assets |
+| Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
+| Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
+
+## Security & trust boundaries
+
+Rendering is offline by default; no background audio capture or network telemetry is part of the audio pipeline. Imported WAV files are untrusted and bounded by format, chunk, frame and size checks. External native libraries are not loaded implicitly. No driver, firmware or system-audio control is performed.
+
+Imported assets must be treated as untrusted data. Validate file sizes, chunk boundaries and declared formats before consuming them.
+
+## Verification
+
+~~~sh
+ctest --test-dir build --output-on-failure
 ~~~
 
-## What it does
+The test targets exercise deterministic generation, plugin routing, WAV boundaries, resampling, MIDI files, offline spectrum analysis and runtime transactions. Desktop UI tests are registered only when Qt Widgets is available. Coverage and fuzzing percentages are not claimed without published reports.
 
-- Preset format: [ventusample.preset.v1 schema](schemas/ventusample.preset.v1.schema.json).
-- [Documentation index](docs/README.md) · [Reaper pack audit](docs/REAPER_PACK_AUDIT.md) · [Release process](docs/RELEASE.md).
-- [Shared ecosystem standards](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/SHARED_STANDARDS.md)
-- [Project Evolution Ladder](docs/PROJECT_LADDER.md) · [Machine-readable rung](.github/project-ladder.v1.json).
+## Performance evidence
 
-VentuSample is **not** a DAW, real-time audio engine, audio-device host, browser sandbox or hosted service. Rendering and DSP operate on local buffers and files. Atomic-Quantum is a classical simulation feature, not quantum hardware.
-
-## Why VentuSample
-
-- Deterministic, seed-aware sample generation with local, inspectable manifests.
-- A C++20 product core and separately testable C11 DSP support library.
-- Offline processing avoids hidden audio-device dependencies and real-time scheduling claims.
-- Versioned presets support A/B comparison while omitting machine-specific source paths.
-- Optional integrations are explicitly gated; no arbitrary native plugin binary is loaded.
-
-## Screenshots
-
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/workflow-dark.svg"><img src="assets/readme/workflow.svg" alt="VentuSample data path from parameters through C++20 rendering and offline processing to a WAV pack and manifest" width="100%"></picture>
-
-<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="Real Windows capture of the VentuSample Qt sample workstation" width="100%"></a></p>
-<sub>1920×1080 Windows desktop capture created by the native CI workflow. The diagram above is a vector architecture illustration, not a screenshot.</sub>
-
-## Architecture
-
-~~~mermaid
-flowchart LR
- A[Parameters and seed] --> B[C++20 generator]
- B --> C[Stereo float buffer]
- C --> D[Offline C11 DSP]
- D --> E[PCM16 WAV and JSON manifest]
- F[Optional Qt 6 desktop] --> A
- G[Optional Reaper C17 bridge] --> B
-~~~
-
-| Path | Responsibility |
-|---|---|
-| src/ | C++20 generator, DSP integration, presets and Qt desktop |
-| src/compat/pytyliki-dsp/ | C11 DSP support library |
-| tests/ | Generator, DSP, preset and contract tests |
-| schemas/ | Versioned pack and preset JSON schemas |
-| docs/ | Audio, architecture, UI, quality and integration contracts |
-| assets/screenshots/ | Captured Qt desktop evidence |
-| .github/workflows/ | Python contract checks, native tests and Qt desktop builds |
-
-## Presets and A/B
-
-Presets use the versioned local JSON format. They store the sound profile and generation/DSP settings; the random seed is omitted by default unless the user explicitly includes it. The two in-session A/B slots switch between parameter snapshots without writing files. Source sample paths are excluded because they are machine-specific.
-
-Schema: [Preset v1](schemas/ventusample.preset.v1.schema.json). Presets are local files; there is no cloud sync or claim of ownership over imported or generated audio.
+Generator and DSP tests validate deterministic and bounded behavior, not real-time playback latency. No fixed microsecond latency, RAM footprint or supported sample-rate matrix is claimed here.
 
 ## Compatibility
 
-| Target | Requirements | CI / scope |
-|---|---|---|
-| Linux core and desktop | CMake 3.21+, C++20/C11 toolchains, Qt 6 Widgets for UI | Ubuntu 24.04, Qt 6 |
-| Windows desktop | Visual Studio 2022, CMake 3.21+, Qt 6 Widgets | Windows Server 2022 runner, Qt 6.8.3 |
-| Portable core | CMake 3.21+, C++20/C11 toolchains | Set VENTU_BUILD_DESKTOP=OFF |
-| Python tooling | Python 3.10–3.12 | Engineering and contract checks only |
-| Reaper bridge | Optional local Reaper source tree | Set REAPER_SOURCE_DIR explicitly |
+CMake exposes a portable core and an optional Qt 6 Widgets desktop target. MSVC and GCC/Clang build routes are documented; desktop availability depends on a compatible Qt 6 SDK.
 
-The desktop target is optional. If Qt 6 Widgets is not available, configure with VENTU_BUILD_DESKTOP=OFF to build the portable core and tests.
+## Documentation & ecosystem
 
-## Revival highlights
+- [Features](docs/FEATURES.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
+- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Plugins](docs/PLUGINS.md)
+- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
+- [Documentation index](docs/README.md)
 
-- First-screen summary now gives the product, maturity, toolchain and exact build/test path.
-- The live Windows capture is distinct from the two-mode architecture artwork.
-- Local light/dark SVG pairs have equal canvas dimensions and descriptive alt text.
-- Offline scope, optional desktop dependency, preset behavior and native plugin limits are stated directly.
+The audio-engine, MIDI/resampling, plugin and source-licensing documents define format boundaries and extension points.
 
-| Previous README flow | Updated README flow |
-|---|---|
-| Overview and preset notes before build instructions | Working build/test command in the opening section |
-| Visuals concentrated in one theme | Adaptive, local SVG artwork |
-| Optional dependencies discovered late | Qt and Reaper bridge called out up front |
-| Feature descriptions without boundary table | Implementation and limits side by side |
+Reaper pack exchange is file-based and versioned. Optional Reaper native expression integration is enabled only when a local Reaper source tree is explicitly supplied to CMake; Pytyliki native metrics remain a planned opt-in path.
 
-## Roadmap
+## Contributing
 
-- [x] C++20 generator core and C11 DSP support library.
-- [x] Offline WAV export, JSON manifests and source-WAV validation.
-- [x] Qt 6 desktop workflow and deterministic native test targets.
-- [x] Versioned local presets and in-session A/B slots.
-- [ ] Expand rendering/DSP modules with deterministic reference fixtures and numerical regression checks.
-- [ ] Add additional formats only with versioned schemas, bounded parsers and compatibility tests.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code or format contracts. Keep changes reviewable, add deterministic tests and use Conventional Commits where required.
 
-## Ecosystem
+## License & legal
 
-- [DuckOS](https://github.com/Ivan-VHS/DuckOS) — operating-system project and Mora workspace.
-- [Reaper](https://github.com/Ivan-VHS/Reaper) — systems language and optional native expression bridge.
-- [Pytyliki](https://github.com/Ivan-VHS/Pytyliki) — processor inspection and systems utilities.
-- [OPlague](https://github.com/Ivan-VHS/OPlague) — device and driver evidence workbench.
+Distributed under Apache-2.0. The software is provided “AS IS” under the license terms. Third-party names and marks remain with their owners.
 
-See [documentation](docs/README.md), [architecture](docs/ARCHITECTURE.md), [visual publishing standard](docs/README_VISUAL_STANDARD.md), [contribution guide](CONTRIBUTING.md) and [issues](https://github.com/Ivan-VHS/VentuSample/issues). License: [Apache-2.0](LICENSE).
+Hosted-service terms, cookies, CORS and OAuth are not applicable to the documented local runtime.
+
+---
+
+<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
