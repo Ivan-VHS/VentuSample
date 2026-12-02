@@ -13,11 +13,11 @@ The proposed .vnt source profile uses one canonical ASCII spelling suitable for 
 
 - Keywords are lower-case English ASCII words.
 - Identifiers match [A-Za-z_][A-Za-z0-9_]*.
-- Operators use ordinary ASCII forms such as =, ->, <=, <, +, -, *, / and % where defined by the grammar.
+- Use ordinary assignment and arithmetic characters such as `=`, `+`, `-`, `*`, `/` and `%`. Prefer the words `maps_to`, `at_most`, `less_than`, `greater_than` and named graph calls over arrow/comparison operators when they make source easier to enter on a phone.
 - Named calls express specialized operations; source does not require Greek letters, mathematical glyphs, typographic arrows, subscripts, combining marks, emoji or decorative sigils.
 - UTF-8 remains allowed inside strings, comments, localized UI labels and documentation. Rendered mathematical notation is a presentation layer, not a required source spelling.
 
-The sample syntax already uses ordinary words and ASCII punctuation. The final lexer must enforce the same rule and reject non-ASCII syntax tokens rather than silently normalize them. No .vnt parser is currently claimed.
+The sample syntax already uses ordinary words and ASCII punctuation. The final lexer must enforce the same rule and reject non-ASCII syntax tokens rather than silently normalize them. Canonical source uses words such as `maps_to`, `at_most` and `less_than` instead of arrows or comparison glyphs. No .vnt parser is currently claimed. Follow the shared [Mobile-Keyboard Source Standard v1](https://github.com/Ivan-VHS/Reaper/blob/feat/mobile-first-source-syntax-2026-12-02/docs/MOBILE_KEYBOARD_SOURCE_STANDARD_V1.md).
 
 ## 1. Purpose
 
@@ -233,15 +233,15 @@ clock sample_rate 48000 Hz
 format pcm16 stereo
 
 budget {
-  input_bytes <= 16 MiB
-  output_bytes <= 32 MiB
-  max_frames <= 960000
-  working_set <= 64 MiB
-  max_nodes <= 64
-  max_parallel_branches <= 4
+  input_bytes at_most 16 MiB
+  output_bytes at_most 32 MiB
+  max_frames at_most 960000
+  working_set at_most 64 MiB
+  max_nodes at_most 64
+  max_parallel_branches at_most 4
 }
 
-seed algorithm splitmix64 version 1 value 0x000000000000002A
+seed algorithm splitmix64 version 1 value 42
 
 graph notification {
   source tone = oscillator(frequency: 880 Hz, frames: 9600)
@@ -324,7 +324,7 @@ FormatDecl        = "format", SampleFormat, ChannelLayout ;
 
 BudgetBlock       = "budget", "{", BudgetField, { BudgetField }, "}" ;
 BudgetField       = Identifier, Comparison, Quantity ;
-Comparison       = "<=" | "<" | "=" ;
+Comparison       = "at_most" | "less_than" | "equals" ;
 
 SeedDecl          = "seed", "algorithm", Identifier, "version", Integer,
                     "value", Integer ;
