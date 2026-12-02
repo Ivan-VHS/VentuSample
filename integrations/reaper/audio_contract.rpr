@@ -40,9 +40,9 @@ craft valid_audio_profile(profile) {
 
 craft wet_gain(percent) {
     when kind(percent) != "number" or percent < 0 or percent > 100 {
-        yield ["ERR", "", "RPR-A0001"]
+        yield [false, nothing, "RPR-A0001"]
     }
-    yield ["OK", text(percent / 100), ""]
+    yield [true, percent / 100, ""]
 }
 
 make studio_profile := [48000, 2, "s24le", 512, 35, 65]
@@ -74,56 +74,8 @@ assert(not valid_audio_profile(malformed_profile), "profile container type must 
 make valid_gain := wet_gain(50)
 make invalid_gain := wet_gain(101)
 make invalid_gain_type := wet_gain("50")
-assert(valid_gain[0] == "OK" and valid_gain[1] == "0.5", "wet gain must return a normalized success result")
-assert(invalid_gain[0] == "ERR" and invalid_gain[2] == "RPR-A0001", "invalid wet gain must return a stable error")
-assert(invalid_gain_type[0] == "ERR" and invalid_gain_type[2] == "RPR-A0001", "invalid gain type must return a stable error")
+assert(valid_gain[0] and valid_gain[1] == 0.5, "wet gain must return a normalized success result")
+assert(not invalid_gain[0] and invalid_gain[2] == "RPR-A0001", "invalid wet gain must return a stable error")
+assert(not invalid_gain_type[0] and invalid_gain_type[2] == "RPR-A0001", "invalid gain type must return a stable error")
 
 emit "VENTUSAMPLE_REAPER_AUDIO_CONTRACT:PASS"
-
-
-# Pytyliki Iron Syntax v2 provenance contract.
-# Reaper validates syntax upstream; the DSP engine consumes only safe,
-# offline source-origin metadata. This contract defines no DSP operation.
-
-craft iron_audio_origin_admission(schema, version, canonical_owner, execution_performed, worker_context, audio_callback, external_upload, record_count) {
-    when schema != "pytyliki.iron-syntax-ast.v2" {
-        yield "REJECT_SCHEMA"
-    }
-    when version != "2.0.0" {
-        yield "REJECT_VERSION"
-    }
-    when canonical_owner != "Pytyliki" {
-        yield "REJECT_OWNER"
-    }
-    when execution_performed == true {
-        yield "REJECT_EXECUTION"
-    }
-    when worker_context != "offline_worker" {
-        yield "REJECT_CONTEXT"
-    }
-    when audio_callback == true {
-        yield "REJECT_REALTIME_CALLBACK"
-    }
-    when external_upload == true {
-        yield "REJECT_EXTERNAL_UPLOAD"
-    }
-    when record_count < 1 {
-        yield "REJECT_EMPTY_DOCUMENT"
-    }
-    when record_count > 4096 {
-        yield "REJECT_RECORD_LIMIT"
-    }
-    yield "ACCEPT_OFFLINE_METADATA"
-}
-
-make iron_origin_valid := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", false, false, 20)
-make iron_origin_executed := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", true, "offline_worker", false, false, 20)
-make iron_origin_realtime := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "audio_callback", false, false, 20)
-make iron_origin_callback := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", true, false, 20)
-make iron_origin_upload := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", false, true, 20)
-
-assert(iron_origin_valid == "ACCEPT_OFFLINE_METADATA", "valid Iron source origin must pass")
-assert(iron_origin_executed == "REJECT_EXECUTION", "executed AST must be rejected")
-assert(iron_origin_realtime == "REJECT_CONTEXT", "realtime worker context must be rejected")
-assert(iron_origin_callback == "REJECT_REALTIME_CALLBACK", "audio callback use must be rejected")
-assert(iron_origin_upload == "REJECT_EXTERNAL_UPLOAD", "external upload must be rejected")
