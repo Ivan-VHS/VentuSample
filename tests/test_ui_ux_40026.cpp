@@ -27,9 +27,11 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
     const auto moraDark = mora::ui::palette(true);
     const auto moraLight = mora::ui::palette(false);
-    assert(moraDark.page == moraLight.page);
-    assert(moraDark.accent == moraLight.accent);
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.ink), QColor(moraDark.page)));
+    assert(QColor(moraDark.page) == QColor("#050505"));
+    assert(QColor(moraDark.surface) == QColor("#101010"));
+    assert(QColor(moraDark.ink) == QColor("#FFFFFF"));
+    assert(QColor(moraDark.accent) == QColor("#A78BFA"));
+    assert(QColor(moraDark.signal) == QColor("#FF8EAC"));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onAccent), QColor(moraDark.accent)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onSignal), QColor(moraDark.signal)));
     assert(ventu::ui_ux::contrastRatio(QColor(moraDark.focus), QColor(moraDark.page)) >= 3.0);

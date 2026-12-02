@@ -27,9 +27,13 @@ struct Palette {
 };
 
 inline Palette palette(bool dark) noexcept {
-    // Retain the public parameter for source compatibility; Mora now uses one
-    // coherent Imperial Noir & Glass profile across the workstation.
-    (void)dark;
+    if (dark) {
+        return {
+            "#050505", "#101010", "#FFFFFF", "#E5E5E5", "#A6A6A6",
+            "#3A3A3A", "#A78BFA", "#C1AEFF", "#1D1730",
+            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2"
+        };
+    }
     return {
         "#050505", "#101010", "#FFFFFF", "#D8D8D8", "#A3A3A3",
         "#343434", "#FFD700", "#FFE36E", "#070707",

@@ -4,20 +4,14 @@ Qt 6 light/dark theme and scrollable generator are implemented. Responsive reflo
 
 ## Semantic palette
 
-| Token | Light | Dark |
-|---|---|---|
-| Workspace | #F4F8FD | #071A2D |
-| Surface | #FFFFFF | #0F2A45 |
-| Controls | #EAF1FA | #173A5E |
-| Primary text | #122C45 | #E8EDF2 |
-| Secondary | #314B66 | #D0DCE8 |
-| Muted | #4D6177 | #B3C4D6 |
-| Blue | #004E98 | #70A5FF |
-| Blue focus | #1A5FDB | #8AB6FF |
-| Red | #B5122D | #FF7B86 |
-| Red hover | #9C1026 | #FF9AA2 |
-| Border | #CAD8E8 | #31516F |
-| Selection | #D9E8FF | #244F82 |
+- Semantic light/dark tokens replace saturated full-blue work surfaces.
+- Purple represents primary actions and navigation; mint/teal remains the visible keyboard-focus accent.
+- Magenta is reserved for audio-domain signal emphasis; critical/destructive controls remain explicitly labelled and visually separate.
+- Opaque, clearly separated cards keep parameter groups and values legible. Glass effects are subtle chrome only and never cover waveform/parameter data.
+- Inputs expose accessible names; field labels are linked to controls.
+- Preferred target sizes: 40–44 px actions, 38–44 px inputs; numeric sliders remain readable.
+- Generator stays scrollable; logs/results and status remain distinct.
+- The render worker, DSP callbacks and audio buffers remain independent from all UI animation.
 
 No teal/amber/green/violet brand accents. Status is text/icon plus color; target WCAG AA for actionable controls and AAA for body text where achievable.
 
@@ -31,3 +25,12 @@ The normative shared motion, layout and telemetry contract is [Motion Constituti
 Shared tokens: `--ease-spring`, `--ease-snappy`, `--motion-scale` (0.4–2.2) and normalized `--spring-stiffness` (0.7–1.4). Operating-system reduced-motion and `UI_REDUCED_MOTION` take precedence; nonessential spatial/ambient motion is removed and the underlying state change is retained. Light/dark parity, keyboard focus and high-DPI readability apply to every supported visual state.
 
 The 2×2 overview and focus scene are showcase layout targets. SVG/Canvas or native-paint graphics must be driven by real model values, expose units and textual equivalents, and distinguish unknown, stale and error states. Product-specific `docs/UI_MOTION.md` remains authoritative for shipped native behavior and safety boundaries.
+
+
+## Shared desktop foundation
+
+The dark variant uses `#050505` canvas and `#101010` work surfaces with white
+content and graphite separators. VentuSample keeps its purple action identity,
+magenta audio-signal emphasis and mint focus ring. The light variant remains
+available for user preference. The shared shell foundation does not recolor
+waveforms, meters, plugin artwork or sample content.

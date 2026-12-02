@@ -61,6 +61,9 @@ VentuSample is a Qt 6 audio-pack workstation. Keep the generator workflow and sc
 These are targets; this page does not claim manual acceptance checks have already passed.
 
 
-## Mora Amber profile
+## VentuSample brand-preserving adoption
 
-The native Qt workstation uses the shared [Mora Amber profile](MORA_AMBER_DESIGN_SYSTEM.md) by default, with Light and Dark retained as alternatives. The profile changes presentation only. Reduced Motion and Eco preferences continue to override nonessential effects, and audio rendering remains isolated from GUI animation.
+The dark workbench base is `#050505` / `#101010` with neutral white/grey content.
+Purple remains the product action color, magenta is reserved for audio-domain
+signals, and mint is used for keyboard focus. Do not recolor waveform data,
+meters, plugin artwork or sample content to match shell tokens.
