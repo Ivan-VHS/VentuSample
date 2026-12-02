@@ -122,6 +122,15 @@
       "status": "planned",
       "contract": "pytyliki.native-primitives.v1",
       "evidence": "docs/PYTYLIKI_DSP_MIGRATION.md"
+    },
+    {
+      "id": "ventu-export-pack-metadata-oplage",
+      "peer_project": "oplague",
+      "direction": "export",
+      "transport": "file",
+      "status": "specified_only",
+      "contract": "ventusample.pack.v2",
+      "evidence": "schemas/ventusample.pack.v2.schema.json"
     }
   ],
   "safety": {
