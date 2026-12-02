@@ -13,6 +13,8 @@ Start with the [project README](../README.md) for build options, offline-only pr
 - [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
 - [NEXUS audio profile](NEXUS_AUDIO_PROFILE_V1.md) — offline processing ownership and companion-tool integration.
+- [Reaper offline-render policy](REAPER_OFFLINE_RENDER_POLICY.md) — bounded render descriptors, deterministic pack metadata and explicit offline-only scope.
+- [Source and licensing rules](SOURCE_INTEGRATION.md)
 
 ## Core documents
 
