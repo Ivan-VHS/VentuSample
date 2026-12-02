@@ -87,3 +87,14 @@ Manifest v2 records stochastic enablement, seed, intensity, trigger, pool mask a
 Key labels describe generation settings, not auto-analysis of imported audio. Existing output files are not overwritten. Golden Era profile: fixed source-slice order 0–2–1–3; kick/snare-weighted voicing and restrained hats. User BPM, swing and snare offset remain authoritative.
 
 Rendering is offline on a worker thread. No real-time callback or audio-device access is provided.
+
+
+## Independent budget-planning module
+
+The bounded UAH budget planner is isolated in `modules/budget-planner/` and
+built as `ventusample_budget_planner` (C++20). Its public contract is
+`<ventusample/budget_planner.hpp>`. The module uses only the C++ standard
+library and has no dependency on the audio renderer, DSP, plugins, Qt or the
+Reaper bridge. The `ventusample_core` aggregate keeps a public compatibility
+link; the focused budget test links directly to the standalone target. The
+former source-tree header remains a compatibility shim for existing includes.
