@@ -1,6 +1,6 @@
 # VentuSample Architectural Restructuring Program v1
 
-**Status:** design baseline; implementation not yet claimed  
+**Status:** first standalone C++ library extraction staged in PR; wider audio-core decomposition remains staged (CI pending).  
 **Review basis:** C++20/Qt 6 source tree, offline audio contract and tests inspected on 2026-12-02
 
 ## Mission
