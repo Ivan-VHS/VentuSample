@@ -1,3 +1,11 @@
-# Repository-level ownership.
-# Changes across the repository are reviewed by its maintainer.
+# Verified ownership map; current maintainer owns each listed subsystem.
+/src/ @Ivan-VHS
+/src/compat/ @Ivan-VHS
+/tests/ @Ivan-VHS
+/schemas/ @Ivan-VHS
+/examples/ @Ivan-VHS
+/federation/ @Ivan-VHS
+/docs/ @Ivan-VHS
+/assets/ @Ivan-VHS
+/.github/ @Ivan-VHS
 * @Ivan-VHS
