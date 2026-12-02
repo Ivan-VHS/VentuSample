@@ -1,28 +1,25 @@
 name: Verified Mainline Auto-Merge
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
-  pull_request_review:
-    types: [submitted, edited, dismissed]
+  workflow_run:
+    workflows: ["VentuSample CI", "Independent Review Gate"]
+    types: [completed]
 
 permissions:
   actions: read
   checks: read
   contents: write
   pull-requests: write
+  checks: read
 
 concurrency:
   group: verified-mainline-auto-merge-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  verify-and-enable:
-    name: Verify CI, independent review and merge eligibility
-    if: >
-      github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+  enable-auto-merge:
+    if: github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review')
+    name: Enable squash auto-merge after complete CI
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -41,9 +38,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          ready_streak=0
-          last_fingerprint=""
-          ready=false
+          numbers="$(jq -r '.[].number // empty' <<< "$PULL_REQUESTS_JSON")"
+          if [[ -z "$numbers" ]]; then
+            numbers="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TESTED_HEAD_SHA/pulls?per_page=100" --jq '.[].number')"
+          fi
+          if [[ -z "$numbers" ]]; then
+            echo "No open pull request for this exact workflow head; nothing to merge."
+            exit 0
+          fi
 
           for attempt in $(seq 1 90); do
             pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")"
@@ -62,32 +64,105 @@ jobs:
               echo "::notice::PR is already merged."
               exit 0
             fi
-            if [[ "$current_head" != "$EXPECTED_HEAD_SHA" || "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "main" || "$draft" != "false" ]]; then
-              echo "::error::PR eligibility or exact head SHA changed during validation."
+            if [[ "$auto_merge" == "true" ]]; then
+              echo "OK PR #$number: native auto-merge is already enabled."
+              continue
+            fi
+
+            # Do not enable auto-merge until every independent PR workflow has
+            # completed successfully for this exact head SHA.
+            required_workflows='["CodeQL","Beelzebul security gate","Repository completeness gate","Independent Review Gate"]'
+            assurance_ready=false
+            for check_attempt in $(seq 1 54); do
+              runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$TESTED_HEAD_SHA&per_page=100")"
+              assurance_state="$(jq -r \
+                --arg sha "$TESTED_HEAD_SHA" \
+                --argjson required "$required_workflows" '
+                  [.workflow_runs[]
+                    | select((.event == "pull_request" or .event == "pull_request_review") and .head_sha == $sha)]
+                  | sort_by(.updated_at)
+                  | group_by(.name)
+                  | map(.[-1]) as $latest
+                  | [$required[] as $name | select(([ $latest[].name ] | index($name)) == null)] as $missing
+                  | [$required[] as $name
+                      | select(([ $latest[] | select(.name == $name and .status == "completed" and .conclusion == "success") ] | length) == 0
+                          and ([ $latest[] | select(.name == $name and .status == "completed") ] | length) > 0)] as $required_failed
+                  | [$latest[] | select(.status == "completed"
+                      and (.conclusion != "success" and .conclusion != "skipped" and .conclusion != "neutral"))] as $failed
+                  | [$latest[] | select(.status != "completed")] as $pending
+                  | if ($missing | length) > 0 then
+                      "missing:" + ($missing | join(","))
+                    elif ($required_failed | length) > 0 then
+                      "required-failed:" + ($required_failed | join(","))
+                    elif ($failed | length) > 0 then
+                      "failed:" + ([ $failed[] | "\(.name)=\(.conclusion)" ] | join(","))
+                    elif ($pending | length) > 0 then
+                      "pending:" + ([ $pending[] | "\(.name)=\(.status)" ] | join(","))
+                    else "ready"
+                    end
+                ' <<< "$runs")"
+              echo "PR #$number assurance attempt $check_attempt/54: $assurance_state"
+              case "$assurance_state" in
+                ready) assurance_ready=true; break ;;
+                failed:*) echo "::error::A pull-request workflow failed: $assurance_state"; exit 1 ;;
+                *) sleep 10 ;;
+              esac
+            done
+            if [[ "$assurance_ready" != true ]]; then
+              echo "::error::Timed out waiting for all pull-request assurance workflows."
               exit 1
             fi
 
-            runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$EXPECTED_HEAD_SHA&per_page=100")"
-            state="$(jq -r \
-              --arg self "$GITHUB_WORKFLOW" \
-              --arg sha "$EXPECTED_HEAD_SHA" \
-              --argjson required "$REQUIRED_WORKFLOWS" '
-                [.workflow_runs[]
-                  | select((.event == "pull_request" or .event == "pull_request_review")
-                    and .head_sha == $sha and .name != $self)] as $current
-                | ($current | sort_by(.updated_at) | group_by(.name) | map(.[-1])) as $latest
-                | [$required[] as $name | select(([$latest[] | select(.name == $name)] | length) == 0)] as $missing
-                | [$latest[] | select(.status == "completed" and .conclusion != "success")] as $failed
-                | [$latest[] | select(.status != "completed")] as $pending
-                | if ($failed | length) > 0 then
-                    "failed:" + ([$failed[] | "\(.name)=\(.conclusion)"] | join(","))
-                  elif ($missing | length) > 0 then
-                    "missing:" + ($missing | join(","))
-                  elif ($pending | length) > 0 then
-                    "pending:" + ([$pending[] | "\(.name)=\(.status)"] | join(","))
-                  else "ready"
+            # Require the dedicated PNO check run for this exact commit.
+            pno_ready=false
+            for pno_attempt in $(seq 1 54); do
+              check_runs="$(gh api "repos/$GITHUB_REPOSITORY/commits/$TESTED_HEAD_SHA/check-runs?per_page=100")"
+              pno_state="$(jq -r --arg sha "$TESTED_HEAD_SHA" '
+                [.check_runs[] | select(.name == "PNO / independent-review" and .head_sha == $sha)]
+                | sort_by(.completed_at // .started_at // .created_at)
+                | last as $pno
+                | if $pno == null then "missing"
+                  elif $pno.status != "completed" then "pending"
+                  elif $pno.conclusion == "success" then "ready"
+                  else "failed:" + ($pno.conclusion // "unknown")
                   end
-              ' <<< "$runs")"
+              ' <<< "$check_runs")"
+              echo "PR #$number PNO attempt $pno_attempt/54: $pno_state"
+              case "$pno_state" in
+                ready) pno_ready=true; break ;;
+                failed:*) echo "::error::Independent PNO review failed: $pno_state"; exit 1 ;;
+                *) sleep 10 ;;
+              esac
+            done
+            if [[ "$pno_ready" != true ]]; then
+              echo "::error::Timed out waiting for a successful PNO check on the exact tested SHA."
+              exit 1
+            fi
+
+            attempt=1
+            while (( attempt <= 5 )); do
+              # Revalidate immediately before every attempt; CI only authorizes this exact SHA.
+              latest_pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number")"
+              latest_head="$(jq -r '.head.sha' <<< "$latest_pr")"
+              latest_repo="$(jq -r '.head.repo.full_name // ""' <<< "$latest_pr")"
+              latest_base="$(jq -r '.base.ref' <<< "$latest_pr")"
+              latest_draft="$(jq -r '.draft' <<< "$latest_pr")"
+              latest_auto="$(jq -r 'if .auto_merge == null then "false" else "true" end' <<< "$latest_pr")"
+              latest_merged="$(jq -r '.merged' <<< "$latest_pr")"
+              if [[ "$latest_head" != "$TESTED_HEAD_SHA" || "$latest_repo" != "$GITHUB_REPOSITORY" || "$latest_base" != "main" || "$latest_draft" != "false" ]]; then
+                echo "SKIP PR #$number: eligibility changed; refusing to retry."
+                break
+              fi
+              if [[ "$latest_auto" == "true" || "$latest_merged" == "true" ]]; then
+                echo "OK PR #$number: auto-merge is already enabled or the PR is merged."
+                break
+              fi
+              set +e
+              output="$(gh pr merge "$url" --auto --squash --delete-branch 2>&1)"
+              status=$?
+              set -e
+              printf '%s\n' "$output"
+              if [[ "$status" -eq 0 ]]; then break; fi
 
             echo "PR assurance attempt $attempt/90: $state"
             case "$state" in
