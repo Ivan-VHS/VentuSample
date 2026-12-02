@@ -1,22 +1,14 @@
 #pragma once
 
 #include "generator.hpp"
-#include "audio_telemetry.hpp"
-#include "plugin_manager.hpp"
-#include "preset_store.hpp"
-#include "ui_motion.hpp"
 
 #include <QMainWindow>
-
-#include <array>
-#include <optional>
 #include <QSettings>
 #include <QString>
 #include <thread>
 #include <vector>
 
 class QCloseEvent;
-class QDockWidget;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -29,8 +21,6 @@ class QPushButton;
 class QSpinBox;
 class QSlider;
 class QPlainTextEdit;
-class QTabWidget;
-class QTimer;
 
 class MainWindow final : public QMainWindow {
     Q_OBJECT
@@ -43,26 +33,14 @@ protected:
 
 private:
     void buildUi();
-    void showPlugins(const QString& selected = {});
     void loadSettings();
     void saveSettings();
     void applyTheme();
-    void showMotionSettings();
-    void adjustInterfaceFont(int delta);
-    void resetInterfaceFont();
-    void updateXRayHud();
-    void updateBeatSync();
     ventu::Parameters parameters() const;
-    void applyParameters(const ventu::Parameters& parameters);
-    void savePreset();
-    void loadPreset();
-    void capturePresetA();
-    void capturePresetB();
-    void switchPresetSlots();
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
-    void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0, const QString& accessibleName = {});
+    void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0);
     QSlider* addSliderRow(class QGridLayout* grid, int row, const QString& label,
                           int min, int max, int value, QLabel** valueLabel);
 
@@ -96,23 +74,6 @@ private:
     QCheckBox* tripletCheck_{};
     QCheckBox* humanizeCheck_{};
     QCheckBox* dustCheck_{};
-    QCheckBox* stochasticCheck_{};
-    QCheckBox* tpdfDitherCheck_{};
-    QCheckBox* normalizePeakCheck_{};
-    QDoubleSpinBox* targetPeakSpin_{};
-    QCheckBox* masteringCheck_{};
-    QCheckBox* masteringRemoveDcCheck_{};
-    QSpinBox* masteringHighPassSpin_{};
-    QDoubleSpinBox* masteringInputGainSpin_{};
-    QDoubleSpinBox* masteringCeilingSpin_{};
-    QDoubleSpinBox* masteringLookaheadSpin_{};
-    QDoubleSpinBox* masteringReleaseSpin_{};
-    QComboBox* masteringOversamplingBox_{};
-    QSlider* stochasticIntensitySlider_{};
-    QLabel* stochasticIntensityValue_{};
-    QComboBox* stochasticTriggerBox_{};
-    QComboBox* stochasticTopologyBox_{};
-    std::array<QCheckBox*, 8> stochasticPoolChecks_{};
     QCheckBox* darkThemeCheck_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
@@ -124,26 +85,8 @@ private:
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
     QLabel* summaryLabel_{};
-    QLabel* beatIndicator_{};
-    QTabWidget* tabs_{};
-    ventu::ui_motion::DraperyBanner* draperyBanner_{};
-    QTimer* beatTimer_{};
-    QDockWidget* xrayDock_{};
-    QTimer* xrayTimer_{};
-    QLabel* xrayStatusLabel_{};
-    QLabel* xrayStageLabel_{};
-    QLabel* xrayFilesLabel_{};
-    QLabel* xrayBufferLabel_{};
-    QLabel* xrayLatencyLabel_{};
-    ventu::diagnostics::RenderTelemetry renderTelemetry_{};
-    ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{10};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_;
     std::thread worker_;
-    std::optional<ventu::Parameters> presetA_;
-    std::optional<ventu::Parameters> presetB_;
-    bool presetShowsA_{true};
     QString lastOutputDirectory_;
 };
