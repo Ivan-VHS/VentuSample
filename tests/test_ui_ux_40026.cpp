@@ -20,16 +20,21 @@ int main() {
     assert(ventu::ui_ux::contrastRatio(QColor(), white) == 0.0);
     assert(std::isfinite(ventu::ui_ux::contrastRatio(white, navy)));
 
-    const auto duck = mora::ui::palette();
-    assert(std::string(duck.page) == "#080808");
-    assert(std::string(duck.surface) == "#151515");
-    assert(std::string(duck.ink) == "#FFFFFF");
-    assert(std::string(duck.accent) == "#FFD400");
-    assert(std::string(duck.onAccent) == "#080808");
-    assert(std::string(duck.signal) == "#FFD400");
-    assert(std::string(duck.onSignal) == "#080808");
-    assert(ventu::ui_ux::meetsTextContrast(QColor(duck.onAccent), QColor(duck.accent)));
-    assert(ventu::ui_ux::meetsTextContrast(QColor(duck.onSignal), QColor(duck.signal)));
-    assert(ventu::ui_ux::contrastRatio(QColor(duck.focus), QColor(duck.page)) >= 3.0);
+    const auto moraAmber = mora::ui::palette(mora::ui::Theme::Amber);
+    assert(QString::fromLatin1(moraAmber.page) == QStringLiteral("#211913"));
+    assert(QString::fromLatin1(moraAmber.accent) == QStringLiteral("#D58B3D"));
+    assert(QString::fromLatin1(moraAmber.signal) == QStringLiteral("#B64A40"));
+    assert(ventu::ui_ux::contrastRatio(QColor(moraAmber.ink), QColor(moraAmber.page)) >= 7.0);
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
+    const auto moraDark = mora::ui::palette(true);
+    const auto moraLight = mora::ui::palette(false);
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onAccent), QColor(moraDark.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onSignal), QColor(moraDark.signal)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraLight.onAccent), QColor(moraLight.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraLight.onSignal), QColor(moraLight.signal)));
+    assert(ventu::ui_ux::contrastRatio(QColor(moraDark.focus), QColor(moraDark.page)) >= 3.0);
+    assert(ventu::ui_ux::contrastRatio(QColor(moraLight.focus), QColor(moraLight.page)) >= 3.0);
     return 0;
 }

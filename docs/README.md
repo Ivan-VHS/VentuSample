@@ -6,12 +6,26 @@ The [root README](../README.md) is the public entry point for project purpose, c
 
 | Hub | Scope |
 |---|---|
-| [Audio pipeline and DSP](clusters/audio-dsp.md) | Rendering, numerical processing, MIDI, resampling, spectrum and audio-format contracts |
-| [Studio, presets and plugin workflows](clusters/studio-workflows.md) | Generator, Qt workstation, preset lifecycle, plugin interfaces and operator workflows |
-| [Architecture and runtime contracts](clusters/architecture-runtime.md) | Application layers, typed-value model, offline processing and system integration |
-| [UI, accessibility and visual system](clusters/ui-visual.md) | Native desktop interaction, keyboard use, reduced motion, theme and assets |
-| [Quality, validation and evidence](clusters/quality-engineering.md) | Determinism, numerical bounds, test coverage and trustworthy status reporting |
-| [Integration, governance and planning](clusters/integration-governance.md) | Reaper bridge, DuckOS federation, ownership, roadmap and reference material |
+| [OCTA8.md](OCTA8.md) | OCTA-8 native C++20 typed-value contract and adapter |
+| [FEATURES.md](FEATURES.md) | generator, pack, plugin and DSP capability matrix |
+| [MIDI_AND_RESAMPLING.md](MIDI_AND_RESAMPLING.md) | bounded MIDI parser and offline sample-rate conversion |
+| [OFFLINE_SPECTRUM_ANALYSIS.md](OFFLINE_SPECTRUM_ANALYSIS.md) | bounded C11 FFT and spectral descriptors |
+| [PROGRAM_CATALOG_1000.md](PROGRAM_CATALOG_1000.md) | sound-project adoption map for the 1,000-item catalogue |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | audio pipeline, renderer and parameter boundaries |
+| [RESILIENCE_POLICY.md](RESILIENCE_POLICY.md) | offline trust, bounded recovery policy and contract-only maturity |
+| [PLUGINS.md](PLUGINS.md) | built-in tools, C++20 plugin SDK, metadata-only manifest discovery and lifecycle |
+| [QUANTUM_AUDIO_ENGINE.md](QUANTUM_AUDIO_ENGINE.md) | 133 DSP module catalogue, 21 reusable kernels and offline WAV contract |
+| [USER_GUIDE_RU.md](USER_GUIDE_RU.md) | operation, profile selection and Russian UI labels |
+| [QUALITY_MONOLITH_RHYTHM.md](QUALITY_MONOLITH_RHYTHM.md) | 20×3 quality/cohesion/rhythm acceptance matrix |
+| [SOURCE_INTEGRATION.md](SOURCE_INTEGRATION.md) | WAV constraints and source-rights requirements |
+| [REAPER_PACK_AUDIT.md](REAPER_PACK_AUDIT.md) | manifest-only interoperability with Reaper |
+| [UI_MOTION.md](UI_MOTION.md) | persisted Qt motion preferences, project-BPM indicator and accessibility limits |
+| [ANATIDAE_DESKTOP_DESIGN_SYSTEM.md](ANATIDAE_DESKTOP_DESIGN_SYSTEM.md) | visual tokens and workbench UX |
+| [MORA_AMBER_DESIGN_SYSTEM.md](MORA_AMBER_DESIGN_SYSTEM.md) | default amber profile and native theme integration |
+| [PROJECT_STEWARDSHIP_STANDARD.md](PROJECT_STEWARDSHIP_STANDARD.md) | release, privacy and communication rules |
+| [schemas/ventusample.pack.v1.schema.json](../schemas/ventusample.pack.v1.schema.json) | pack schema v1 |
+| [schemas/ventusample.pack.v2.schema.json](../schemas/ventusample.pack.v2.schema.json) | tonal metadata schema v2 |
+| [../schemas/ivan-vhs.plugin.v1.schema.json](../schemas/ivan-vhs.plugin.v1.schema.json) | shared plugin manifest schema |
 
 ## Core documents
 
