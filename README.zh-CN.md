@@ -50,6 +50,14 @@ ctest --test-dir build-core --output-on-failure
 
 只有检测到 Qt 6 Widgets 时才会生成桌面目标。core-only 构建是可移植的基线配置。标准开发流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
+## VentuSample Studio 界面
+
+下图是 VentuSample Studio 界面的实际截图。工作流图仅作为辅助示意，不代表支持实时播放或外部插件托管。
+
+![VentuSample Studio UI 截图](assets/screenshots/ventusample-studio.png)
+
+![VentuSample 离线制作工作流](assets/readme/workflow.svg)
+
 ## 架构与证据
 
 处理路径明确且可检查：

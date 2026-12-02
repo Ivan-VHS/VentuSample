@@ -50,6 +50,14 @@ ctest --test-dir build-core --output-on-failure
 
 Цель desktop создаётся только при обнаружении Qt 6 Widgets. Сборка core-only является переносимой базовой конфигурацией. Канонический процесс разработки описан в [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Интерфейс VentuSample Studio
+
+Изображение — снимок интерфейса VentuSample Studio. Схема рабочего процесса приведена как дополнительный визуальный материал; она не означает наличия realtime-воспроизведения или хостинга внешних плагинов.
+
+![Снимок интерфейса VentuSample Studio](assets/screenshots/ventusample-studio.png)
+
+![Рабочий процесс офлайн-производства VentuSample](assets/readme/workflow.svg)
+
 ## Архитектура и свидетельства
 
 Путь обработки данных фиксирован и прозрачен:

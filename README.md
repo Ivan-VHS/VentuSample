@@ -50,6 +50,14 @@ ctest --test-dir build-core --output-on-failure
 
 The desktop target is generated only when Qt 6 Widgets is found. The core-only build is the portable baseline. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the canonical development workflow.
 
+## VentuSample Studio UI
+
+The image is a captured view of the VentuSample Studio interface. The workflow visual is a supporting diagram; it does not imply real-time playback or external plugin hosting.
+
+![VentuSample Studio UI screenshot](assets/screenshots/ventusample-studio.png)
+
+![VentuSample offline production workflow](assets/readme/workflow.svg)
+
 ## Architecture and evidence
 
 The processing path is explicit:

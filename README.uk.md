@@ -50,6 +50,14 @@ ctest --test-dir build-core --output-on-failure
 
 Ціль desktop створюється лише за наявності Qt 6 Widgets. Збирання core-only є переносною базовою конфігурацією. Канонічний процес розробки описано в [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Інтерфейс VentuSample Studio
+
+Зображення — знімок інтерфейсу VentuSample Studio. Схему робочого процесу наведено як додатковий візуальний матеріал; вона не означає наявності realtime-відтворення чи хостингу зовнішніх плагінів.
+
+![Знімок інтерфейсу VentuSample Studio](assets/screenshots/ventusample-studio.png)
+
+![Робочий процес офлайн-виробництва VentuSample](assets/readme/workflow.svg)
+
 ## Архітектура та свідчення
 
 Шлях обробки даних фіксований і прозорий:
