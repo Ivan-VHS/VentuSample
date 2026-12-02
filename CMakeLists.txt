@@ -92,6 +92,8 @@ add_library(ventusample_core STATIC
     src/audio_telemetry.hpp
     src/realtime_spsc_queue.hpp
     src/octa8.hpp
+    src/verse_product_catalog.cpp
+    src/verse_product_catalog.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_budget_planner)
@@ -206,6 +208,14 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
+    add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
+    target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
+    add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
+    add_executable(ventusample_verse_product_catalog_tests tests/test_verse_product_catalog.cpp src/verse_product_catalog.cpp src/verse_product_catalog.hpp)
+    target_include_directories(ventusample_verse_product_catalog_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    add_test(NAME ventusample-verse-product-catalog COMMAND ventusample_verse_product_catalog_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
