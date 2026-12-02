@@ -1,5 +1,12 @@
 # Architecture and audio contract
 
+## Engineering entry points
+
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — CMake SSOT, file policy, test and release evidence.
+- [Architecture Decision Records](adr/README.md) — offline core, Qt separation and deterministic DSP decisions.
+- [Mathematical traceability](../math/README.md) — selected numeric and signal-processing invariants.
+- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration stages.
+
 **Baseline:** C++20 scalar offline renderer · Qt 6 Widgets · PCM16 WAV · manifest v2.
 
 | Layer | Responsibility |
