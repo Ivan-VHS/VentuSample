@@ -7,6 +7,13 @@ Start with the [project README](../README.md) for build options, offline-only pr
 - [Architectural restructuring program v1](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — repository-specific module boundaries, dependency direction, migration gates and acceptance criteria.
 - [Module-boundary registry](../.architecture/module-boundaries.v1.json) — independent genre/router libraries, aggregate core edges and remaining monoliths.
 
+## Engineering governance
+
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md)
+- [Architecture Decision Records](adr/README.md)
+- [Mathematical traceability](../math/README.md)
+- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
+
 ## Implementation maturity
 
 The current source contract marks seeded generation, the bounded PCM16 WAV workflow, Reaper pack exchange and offline DSP routing as implemented. The Qt 6 desktop target and genre-contract v1 remain partial: desktop verification is separately gated, and genre scoring does not perform automatic recognition. Keep the offline-rendering boundary explicit when describing workflows.
