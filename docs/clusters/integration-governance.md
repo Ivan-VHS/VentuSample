@@ -13,7 +13,7 @@ This hub groups the related contracts for the audio workstation. Use each target
 - [VNT A0108](../audio-errors/VNT-A0108.md)
 - [VNT A0109](../audio-errors/VNT-A0109.md)
 - [AUTOMATION ROADMAP](../AUTOMATION_ROADMAP.md)
-- [DAK SOVEREIGN CANON](../DAK_DESIGN_CANON.md)
+- [DAK SOVEREIGN CANON](../DAK_SOVEREIGN_CANON.md)
 - [DAKSTORY](../DAKSTORY.md)
 - [COCKOS REAPER](../integrations/COCKOS_REAPER.md)
 - [MARKET DEVELOPMENT STANDARD](../MARKET_DEVELOPMENT_STANDARD.md)
