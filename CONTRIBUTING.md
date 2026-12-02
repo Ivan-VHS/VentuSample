@@ -1,33 +1,33 @@
 # Contributing to VentuSample
 
-VentuSample is a local, offline sample-generation workstation. Preserve deterministic rendering, bounded output sizes, honest audio metadata and the separation between the DSP core and the optional Qt desktop shell.
+Thank you for helping improve VentuSample. The project is an offline C++20 sample workstation with a deterministic renderer, bounded WAV processing, and an optional Qt 6 desktop interface.
+
+## Preserve the project boundary
+
+The renderer must remain offline and reproducible for fixed inputs and seed. Do not add network calls, telemetry, audio-device playback, DAW hosting, or hidden background services. Preview renders must remain clearly distinct from final renders. Any option that changes WAV bytes, metadata, sample count, or normalization behavior must be explicit and documented.
 
 ## Before opening a pull request
 
-1. Add a deterministic core test for DSP, validation or export behaviour.
-2. Keep expensive rendering off the Qt event thread and join worker threads safely.
-3. Validate all user-controlled settings before rendering or writing files.
-4. Do not embed local source-sample paths in portable presets unless the user explicitly exports that path.
-5. Do not claim copyright, ownership or licence clearance for generated or imported audio.
+1. Read README.md and the relevant audio, format, and quality documents under docs/.
+2. Keep DSP and file parsing in the portable core where practical; keep Qt responsible for presentation.
+3. Add deterministic tests with fixed seeds and small fixtures for renderer and WAV changes.
+4. Update README.md, README.uk.md, README.ru.md, and README.zh-CN.md when user-visible controls, supported ranges, profiles, or examples change.
+5. Update the pack schema and contract when a manifest or exported format changes.
+6. Preserve input-size, frame-count, and path limits; reject malformed data rather than guessing.
 
-## Local verification
+## Local checks
 
-```sh
-cmake -S . -B build -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
-```
+    cmake -S . -B build -DBUILD_TESTING=ON
+    cmake --build build --parallel
+    ctest --test-dir build --output-on-failure
+    python .github/scripts/check_readme_parity.py
 
-The DSP core and its tests should remain buildable when Qt 6 is unavailable. When changing the Qt shell, test the desktop target on a Qt-enabled host.
+Run the Python contract validators and test scripts used by the CI workflow when schemas, manifests, or documentation contracts change. Use the same Qt availability assumptions as CI when checking the desktop application.
 
 ## Pull request expectations
 
-Describe changes to sound, parameter ranges, file formats and reproducibility. Include a sample manifest or screenshot when it improves review, but do not commit large rendered audio packs. Avoid issue-closing keywords in PR descriptions; maintainers close issues after review.
+Explain the creative or engineering task, the exact parameters affected, deterministic behavior, file-format compatibility, tests run, and any known limitations. Include before/after evidence only when it can be reproduced from fixed inputs.
 
-## Shared report format
+## Security and review
 
-To wrap an existing JSON result in the common report metadata contract, run python tools/report_envelope.py --tool ventusample --version VERSION < result.json. Keep the tool-specific payload unchanged. Tests live in tests/test_report_envelope.py.
-
-## Naming review
-
-For a naming change, follow [the Infernal naming standard](docs/INFERNAL_NAMING_STANDARD.md). Include the current name, A/B/C alternatives, selected canonical name (or a reason to retain the existing name), semantic rationale, compatibility impact and exact verification evidence in the PR. Keep naming-only changes focused and do not silently break public, persisted or cross-repository contracts.
+Treat presets, manifests, WAV chunks, paths, and imported files as untrusted input. Keep parsers bounded. Do not claim that a hash proves authorship or rights to source material. Keep changes focused and avoid unrelated generated audio or binary artifacts.
