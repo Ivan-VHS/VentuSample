@@ -1,6 +1,18 @@
 # VentuSample
 
-**Shape the sound. Control the signal. Keep the process reproducible.**
+
+## 🧸 Kids’ Corner
+
+**What is this?** VentuSample is a small sound workshop. It creates audio samples from settings and processes them on your computer without needing a live audio engine.
+
+**How do I use it?** Start with **Build and try** above and follow the documented steps. Keep the seed and settings when you want to make the same result again.
+
+**Remember:** This is an offline sample maker, not a real-time DAW, plugin host or hardware audio driver. A preset is a recipe, not a recording.
+
+**Little dictionary:** sample = a small piece of sound; seed = the starting number for a repeatable result; offline = make a file on the computer.
+
+
+<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
 
 VentuSample is a procedural audio workstation for building and refining samples through deterministic generation and offline DSP. A modern C++20 audio core, a C11 DSP layer and an optional Qt 6 desktop interface bring sound design into a clear, controllable workflow—from a seed and a sonic profile to a finished WAV asset.
 

@@ -1,7 +1,15 @@
 # VentuSample documentation
 
-> **Editorial revision · 2026-11-28:** Documentation navigation and editorial presentation refreshed; existing authorship, licenses and upstream notices remain unchanged.
-> **Shared editorial profile:** [Psychoporter 666 Documentation Style v1.1](https://github.com/Ivan-VHS/DAK/blob/main/docs/PSYCHOPORTER_DOCUMENTATION_STYLE_V1.md) — presentation is shared; VentuSample's audio and DSP contracts remain specific to this repository.
+
+## 🧸 Kids’ Corner
+
+**What is this?** This page is a map of VentuSample’s guides. It points to the generator, audio processing, desktop app and preset instructions.
+
+**How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
+
+**Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
+
+**Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
 
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
