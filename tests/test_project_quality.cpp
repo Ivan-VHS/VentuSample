@@ -57,7 +57,7 @@ void profile_requires_scope_policy_and_evidence() {
     require(!ventu::validateProjectQualityProfile(value, error), "explicit exclusions are required");
 
     value = profile();
-    value.exclusions = {"offline processing"};
+    value.exclusions = {"seeded procedural audio generation"};
     require(!ventu::validateProjectQualityProfile(value, error), "scope and exclusions must be disjoint");
 
     value = profile();
