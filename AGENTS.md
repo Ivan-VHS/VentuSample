@@ -16,3 +16,7 @@ Write code that reads like careful, idiomatic work maintained by a person.
 - Format changed files with the repository's formatter; apply repository-wide formatting only in reviewed batches with a clean baseline and test coverage.
 
 See `docs/HUMAN_CODE_STYLE.md` for the repository's full style and safety rules.
+
+## Architectural naming
+
+Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code and repository structure. For every candidate rename, record the A/B/C alternatives, selected name, rationale, compatibility impact and verification. Preserve established language conventions, public contracts and repository-specific boundaries; do not rename for decoration.
