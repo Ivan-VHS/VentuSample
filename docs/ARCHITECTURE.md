@@ -72,10 +72,12 @@ Golden Era profile: fixed source-slice order 0–2–1–3; kick/snare-weighted 
 Rendering is offline on a worker thread. No real-time callback or audio-device access is provided.
 
 
-## CINEFORGE and stochastic routing
+## Independent budget-planning module
 
-CINEFORGE creates 8–12 seeded scene-labelled procedural assets. Each asset exports Dry, Wet and synthesis-time Attack/Body/Tail layers. The prompt is stored as metadata; the generator currently uses explicit procedural sound-family models rather than neural text-to-audio. cineforge.pack.v1 records the render settings and output paths.
-
-The stochastic router builds deterministic chains using an explicit seed. Micro-Variation preserves locked slots, Round-Robin precomputes 4–8 chains and Chaos One-Shot builds one new chain. Optional 2–4-way parallel branches are rendered offline from a shared source buffer. An output safety pass can match RMS within a bounded gain range, remove DC and enforce a sample-peak ceiling. It is not a real-time host: PDC, real-time feedback, live crossfades and a true-peak limiter are not claimed.
-
-The product concept describes 199 processor slots, but only the current 66 Audio Suite processors are implemented as DSP. The additional 133 quantum/quark-themed concepts are not registered as available processors until implemented and tested.
+The bounded UAH budget planner is isolated in `modules/budget-planner/` and
+built as `ventusample_budget_planner` (C++20). Its public contract is
+`<ventusample/budget_planner.hpp>`. The module uses only the C++ standard
+library and has no dependency on the audio renderer, DSP, plugins, Qt or the
+Reaper bridge. The `ventusample_core` aggregate keeps a public compatibility
+link; the focused budget test links directly to the standalone target. The
+former source-tree header remains a compatibility shim for existing includes.

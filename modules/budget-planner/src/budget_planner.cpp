@@ -1,4 +1,4 @@
-#include "budget_planner.hpp"
+#include <ventusample/budget_planner.hpp>
 
 #include <algorithm>
 
