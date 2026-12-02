@@ -156,8 +156,7 @@ craft sound_profile_valid(profile) {
     when profile[6] > 0 and profile[6] >= effective_rate * 0.1 {
         yield false
     }
-    when profile[11] > 0 and
-         (profile[11] < 10 or profile[11] >= effective_rate * 0.49) {
+    when profile[11] > 0 and (profile[11] < 10 or profile[11] >= effective_rate * 0.49) {
         yield false
     }
     when profile[15] > effective_frames or profile[16] > effective_frames or
