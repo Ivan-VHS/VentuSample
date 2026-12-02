@@ -14,6 +14,13 @@
 - [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
 
+## Engineering governance
+
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — CMake SSOT, CTest, file hygiene and release evidence.
+- [Architecture Decision Records](adr/README.md) — offline-core/Qt and deterministic DSP decisions.
+- [Mathematical traceability](../math/README.md) — numeric and signal-processing contracts.
+- [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
+
 ## Implementation maturity
 
 **How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.

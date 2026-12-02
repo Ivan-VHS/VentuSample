@@ -12,6 +12,20 @@ VentuSample is an offline sample-generation workstation. Preserve deterministic 
 
 Use [engineering governance v1](docs/ENGINEERING_GOVERNANCE_V1.md) for SSOT, verification and release policy. CMake owns the actual build; documentation must not introduce parallel build commands or versions.
 
+## Source of truth
+
+- Product scope and commands: README.md.
+- Native targets, options and CTest: CMakeLists.txt.
+- Public audio/data formats: schemas and format documentation.
+- Module ownership and signal path: docs/ARCHITECTURE.md.
+- Architecture decisions: docs/adr/; numeric references: math/README.md.
+
+See [engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md). CMake owns the actual build; docs must not create parallel command definitions.
+
+## Architecture decisions and mathematical traceability
+
+Add ADRs for DSP ownership, offline-pipeline ordering, Qt/core boundaries, plugin lifecycle or pack compatibility. Use `@math-ref MATH-VENTU-<DOMAIN>-<NNN>` only for non-trivial DSP/numeric algorithms, with sample rate, channels, precision, clipping/bounds, implementation and deterministic fixtures.
+
 ## Before opening a pull request
 
 1. Add a deterministic native test for generator, DSP, validation or export behavior.
