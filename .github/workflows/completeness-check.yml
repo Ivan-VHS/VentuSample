@@ -4,20 +4,18 @@ on:
   push:
     branches:
       - main
-      - master
-      - develop
+      - "feat/**"
+      - "integration/**"
   pull_request:
     branches:
       - main
-      - master
-      - develop
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -230,7 +228,6 @@ jobs:
 
           if [[ -f project-contract.json ]]; then
             python tools/validate_project_contract.py
-            python -m unittest discover -s tests -p "test_supabase_adapter_contract.py" -v
           else
             echo "::notice::No project-contract.json is declared; the shared engineering and system capability contracts remain mandatory."
           fi

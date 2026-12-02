@@ -30,7 +30,8 @@
       "summary": "Bounded RIFF PCM16 stereo output with peak/RMS metadata.",
       "evidence": [
         "src/generator.cpp",
-        "schemas/ventusample.pack.v1.schema.json"
+        "schemas/ventusample.pack.v1.schema.json",
+        "tests/test_generator.cpp"
       ]
     },
     {
@@ -67,9 +68,9 @@
       "status": "implemented",
       "summary": "Validates bounded pack manifests, derives reproducible normalized parameter and measurement metrics, and produces read-only comparisons locally inside VentuSample. The metadata audit never opens or alters referenced media files.",
       "evidence": [
-        "tools/ventusample_pack_audit.py",
-        "tests/test_ventusample_pack_audit.py",
-        "schemas/ventusample.pack.v1.schema.json"
+        "schemas/ventusample.pack.v1.schema.json",
+        "federation/octa-pyramid.v1.json",
+        "tests/test_ventusample_pack_audit.py"
       ]
     },
     {
