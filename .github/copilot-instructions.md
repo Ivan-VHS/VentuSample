@@ -7,7 +7,7 @@ Read `AGENTS.md`, `CONTRIBUTING.md` and the relevant DSP, format and plugin cont
 - Report only concrete, actionable defects. Anchor each finding to the smallest changed line range and explain a triggering audio/configuration input, the impact, and why this diff causes it.
 - Use `[P1]`, `[P2]` or `[P3]` in finding titles. Reserve P1 for serious audio corruption, data loss, unsafe resource lifetime or compatibility failures; use P2 for normal defects and P3 only for substantive low-impact issues.
 - Do not invent listening results, benchmark outcomes, format support or test results. State uncertainty and missing evidence explicitly.
-- Avoid style-only comments, speculative refactors, duplicate findings and generic requests to add tests. Do not approve or merge a pull request.
+- Avoid style-only comments, speculative refactors, duplicate findings and generic requests to add tests. Do not bypass the repository's approval policy or complete a merge yourself.
 
 ## VentuSample-specific review
 
