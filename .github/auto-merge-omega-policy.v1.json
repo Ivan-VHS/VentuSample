@@ -11,6 +11,8 @@
   "allow_fork_prs": false,
   "required_workflows": [
     "VentuSample CI",
-    "CodeQL"
+    "CodeQL",
+    "Repository quality",
+    "Secret history scan"
   ]
 }
