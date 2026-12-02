@@ -1,12 +1,24 @@
+![Ivan-VHS / VentuSample](assets/ivan-vhs-brand.svg)
+
 # VentuSample
 
-**Shape the sound. Control the signal. Keep the process reproducible.**
+**From seed to sound. Every choice stays yours.**
 
-VentuSample is a procedural audio workstation for building and refining samples through deterministic generation and offline DSP. A modern C++20 audio core, a C11 DSP layer and an optional Qt 6 desktop interface bring sound design into a clear, controllable workflow—from a seed and a sonic profile to a finished WAV asset.
+VentuSample is an offline procedural sample workstation for beatmakers, sample creators and sound designers. Seeded generation, production profiles, bounded WAV editing, semitone resampling and offline DSP turn a defined parameter set into repeatable stereo PCM16 WAV assets and versioned sample packs.
 
-It is designed for deliberate creation, not for pretending to be a live DAW. Every render is an offline operation with bounded processing and explicit output.
+**Best for:** producers who want controllable starting material and reproducible variations—not a live DAW or an automatic genre-recognition service.
+
+**Signature workflow:** `Seed → Shape → Render`
+
+- Generate repeatable material from explicit seeds, parameters and style profiles.
+- Chop, resample and process audio offline with bounded signal paths.
+- Export inspectable WAV packs with versioned manifests; imported source rights remain your responsibility.
+
+[Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
+---
 
 ## Implementation status and evidence
 
@@ -68,3 +80,4 @@ For formats and extension points, see [source integration and licensing](docs/SO
 Deterministic inputs. Bounded processing. Explicit file formats. Offline rendering. No hidden capture, implicit device control or background network behavior.
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the engine or pack formats. VentuSample is distributed under the [Apache-2.0 License](LICENSE).
+
