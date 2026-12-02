@@ -1,7 +1,7 @@
-"""VentuSample pack v1 validation and deterministic metadata comparison.
+"""Validate and compare VentuSample pack manifests without opening media files.
 
-The adapter consumes metadata only. WAV assets remain in the pack folder and
-are never opened, executed, modified or uploaded by this module.
+The audit uses the manifest's bounded numeric metadata. It never reads,
+modifies, uploads or attempts to play the referenced assets.
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Any
 
 
 VENTUSAMPLE_PACK_SCHEMA = "ventusample.pack.v1"
-VENTUSAMPLE_COMPARISON_SCHEMA = "ventusample.pack-comparison.v1"
+VENTUSAMPLE_PACK_COMPARISON_SCHEMA = "ventusample.pack-comparison.v1"
 MAX_PACK_FILES = 256
 
 _TOP_LEVEL_FIELDS = {"schema", "generator", "audio_format", "parameters", "source_sample", "files"}
@@ -231,7 +231,7 @@ def ventusample_metrics(pack: Any) -> dict[str, float]:
 
 
 def compare_ventusample_packs(reference: Any, candidate: Any) -> dict[str, Any]:
-    """Compare two validated pack manifests without opening or altering assets."""
+    """Compare two validated pack manifests; no WAV asset is opened or altered."""
     left, left_meta = _validate_pack(reference)
     right, right_meta = _validate_pack(candidate)
     if left.keys() != right.keys():
@@ -240,10 +240,11 @@ def compare_ventusample_packs(reference: Any, candidate: Any) -> dict[str, Any]:
     dimensions = list(sorted(left))
     reference_values = [left[name] for name in dimensions]
     candidate_values = [right[name] for name in dimensions]
-    distance = math.sqrt(
-        math.fsum((left_value - right_value) ** 2
-                  for left_value, right_value in zip(reference_values, candidate_values, strict=True))
+    python_distance = math.sqrt(
+        math.fsum((right[name] - left[name]) ** 2 for name in dimensions)
     )
+    distance = python_distance
+    distance_backend = "python"
 
     components = {
         name: {
@@ -254,7 +255,7 @@ def compare_ventusample_packs(reference: Any, candidate: Any) -> dict[str, Any]:
         for name in dimensions
     }
     result: dict[str, Any] = {
-        "schema": VENTUSAMPLE_COMPARISON_SCHEMA,
+        "schema": VENTUSAMPLE_PACK_COMPARISON_SCHEMA,
         "mode": "read_only",
         "reference": left_meta,
         "candidate": right_meta,
@@ -269,7 +270,8 @@ def compare_ventusample_packs(reference: Any, candidate: Any) -> dict[str, Any]:
         "dimensions": dimensions,
         "dimension_count": len(dimensions),
         "euclidean_distance": distance,
-        "distance_backend": "python-standard-library",
+        "python_euclidean_distance": python_distance,
+        "distance_backend": distance_backend,
         "components": components,
     }
     canonical = json.dumps(

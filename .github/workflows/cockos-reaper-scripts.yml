@@ -1,34 +1,39 @@
-name: Cockos REAPER helpers
-
+name: Cockos REAPER script bundle
 on:
   push:
-    branches: [main, "feat/**", "refactor/**"]
-    paths: ["integrations/cockos-reaper/**", "tests/test_cockos_reaper_scripts.py", "docs/integrations/COCKOS_REAPER.md", ".github/workflows/cockos-reaper-scripts.yml"]
+    branches: [main, "feat/**"]
+    paths:
+      - "integrations/cockos-reaper/**"
+      - "tests/test_cockos_reascripts.py"
+      - "docs/COCKOS_REAPER_INTEGRATION.md"
+      - ".github/workflows/cockos-reaper-scripts.yml"
   pull_request:
-    paths: ["integrations/cockos-reaper/**", "tests/test_cockos_reaper_scripts.py", "docs/integrations/COCKOS_REAPER.md", ".github/workflows/cockos-reaper-scripts.yml"]
+    paths:
+      - "integrations/cockos-reaper/**"
+      - "tests/test_cockos_reascripts.py"
+      - "docs/COCKOS_REAPER_INTEGRATION.md"
+      - ".github/workflows/cockos-reaper-scripts.yml"
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
-  package:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Test script safety contract
-        run: python -m unittest discover -s tests -p test_cockos_reaper_scripts.py -v
-      - name: Package Lua actions
+      - name: Verify scripts
+        run: python -m unittest tests.test_cockos_reascripts -v
+      - name: Package REAPER actions
         run: |
-          mkdir -p dist/cockos-reaper-kora
-          cp integrations/cockos-reaper/kora/*.lua dist/cockos-reaper-kora/
-          cp docs/integrations/COCKOS_REAPER.md dist/cockos-reaper-kora/README.md
-          cd dist && zip -r cockos-reaper-kora.zip cockos-reaper-kora
-      - uses: actions/upload-artifact@v7
+          mkdir -p dist/ventusample-cockos-reaper
+          cp integrations/cockos-reaper/*.lua dist/ventusample-cockos-reaper/
+          cp docs/COCKOS_REAPER_INTEGRATION.md dist/ventusample-cockos-reaper/README.md
+          cd dist && zip -r ventusample-cockos-reaper.zip ventusample-cockos-reaper
+      - uses: actions/upload-artifact@v4
         with:
-          name: ventusample-cockos-reaper-helpers
-          path: dist/cockos-reaper-kora.zip
+          name: ventusample-cockos-reaper
+          path: dist/ventusample-cockos-reaper.zip
           if-no-files-found: error

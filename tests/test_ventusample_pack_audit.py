@@ -4,9 +4,12 @@ import json
 import unittest
 from pathlib import Path
 
-from tools import ventusample_pack_audit as ventusample_adapter
-from tools.ventusample_pack_audit import (
-    VENTUSAMPLE_COMPARISON_SCHEMA,
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import ventusample_pack_audit as ventusample_adapter
+from ventusample_pack_audit import (
+    VENTUSAMPLE_PACK_COMPARISON_SCHEMA,
     compare_ventusample_packs,
     ventusample_metrics,
 )
@@ -15,7 +18,7 @@ from tools.ventusample_pack_audit import (
 def make_pack() -> dict[str, object]:
     return {
         "schema": "ventusample.pack.v1",
-        "generator": "VentuSample native DSP 0.1.0",
+        "generator": "VentuSample generator 0.2.0",
         "audio_format": "wav_pcm16_stereo",
         "parameters": {
             "style": "East Coast",
@@ -80,9 +83,9 @@ class VentuSamplePackAuditTests(unittest.TestCase):
         pack = make_pack()
         first = compare_ventusample_packs(pack, pack)
         second = compare_ventusample_packs(pack, pack)
-        self.assertEqual(first["schema"], VENTUSAMPLE_COMPARISON_SCHEMA)
+        self.assertEqual(first["schema"], VENTUSAMPLE_PACK_COMPARISON_SCHEMA)
         self.assertEqual(first["euclidean_distance"], 0.0)
-        self.assertEqual(first["distance_backend"], "python-standard-library")
+        self.assertEqual(first["distance_backend"], "python")
         self.assertEqual(first["report_sha256"], second["report_sha256"])
         self.assertTrue(first["same_style"])
         self.assertTrue(first["same_seed"])
@@ -132,6 +135,7 @@ class VentuSamplePackAuditTests(unittest.TestCase):
         ]
         with self.assertRaisesRegex(ValueError, "exactly 8 file"):
             ventusample_metrics(pack)
+
 
 
 if __name__ == "__main__":
