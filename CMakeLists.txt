@@ -69,7 +69,7 @@ add_library(ventusample_stochastic_router STATIC
 target_include_directories(ventusample_stochastic_router PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
 
-foreach(target ventusample_genre_contract ventusample_stochastic_router)
+foreach(target ventusample_stochastic_router)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
