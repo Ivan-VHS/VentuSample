@@ -231,11 +231,11 @@ void MainWindow::buildUi() {
     auto* header = new QHBoxLayout();
     auto* brand = new QVBoxLayout();
     const QString brandFont = preferredInstalledFont(
-        {QStringLiteral("Lobster"), QStringLiteral("Pacifico")}, QStringLiteral("Georgia"));
-    const QString scriptFont = preferredInstalledFont(
-        {QStringLiteral("Caveat"), QStringLiteral("Marck Script"), QStringLiteral("Bad Script")}, QStringLiteral("Georgia"));
+        {QStringLiteral("Segoe UI Variable"), QStringLiteral("Segoe UI Semibold"), QStringLiteral("Segoe UI")},
+        QStringLiteral("Arial"));
+    const QString sectionFont = brandFont;
     auto* title = new QLabel("VENTUSAMPLE");
-    title->setFont(QFont(brandFont, 18, QFont::Normal));
+    title->setFont(QFont(brandFont, 18, QFont::DemiBold));
     title->setObjectName("brandTitle");
     auto* subtitle = new QLabel("ХИП-ХОП-СЭМПЛЫ  /  ЛОКАЛЬНАЯ DSP-СТАНЦИЯ");
     subtitle->setObjectName("brandSubtitle");
@@ -249,7 +249,6 @@ void MainWindow::buildUi() {
     beatIndicator_ = new QLabel("● BPM SYNC");
     beatIndicator_->setObjectName("beatIndicator");
     beatIndicator_->setVisible(false);
-    beatIndicator_->setStyleSheet("QLabel#beatIndicator { background: #0039A6; color: #FFFFFF; border: 1px solid #0039A6; border-radius: 5px; padding: 5px 8px; }");
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
 
@@ -259,7 +258,7 @@ void MainWindow::buildUi() {
     auto* hero = new QHBoxLayout();
     auto* heroText = new QVBoxLayout();
     auto* heroTitle = new QLabel("Собери собственный звук.");
-    heroTitle->setFont(QFont(scriptFont, 18, QFont::Normal));
+    heroTitle->setFont(QFont(sectionFont, 18, QFont::DemiBold));
     heroTitle->setObjectName("heroTitle");
     auto* heroSub = new QLabel("Создавайте лупы, мелодии, ударные паттерны, басовые партии и наборы одиночных сэмплов по точным параметрам.");
     heroSub->setObjectName("heroSubtitle");
@@ -1022,13 +1021,14 @@ void MainWindow::applyTheme() {
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
-            font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 10pt; font-weight: 700;
+            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 10pt; font-weight: 700;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px; background: %3; color: %2; border: 1px solid %4;
             border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
-        QPlainTextEdit, QListWidget { padding: 8px; }
+        QPlainTextEdit { padding: 8px; font-family: "Cascadia Mono", "Consolas", monospace; }
+        QListWidget { padding: 8px; }
         QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
         QListWidget:focus, QPlainTextEdit:focus, QPushButton:focus, QCheckBox:focus { border: 2px solid %9; }
         QPushButton {
@@ -1052,6 +1052,7 @@ void MainWindow::applyTheme() {
         QLabel#heroTitle { color: %5; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
