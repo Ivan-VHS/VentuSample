@@ -9,6 +9,10 @@ VentuSample is a native workstation for deterministic procedural hip-hop sample 
 <p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample running on Windows 11" width="100%"></p>
 <sub>Actual 1920×1080 Windows 11 desktop capture from the Qt CI build. The screenshot shows the generator workbench; plugin discovery and the DSP laboratory are separate menu actions.</sub>
 
+## UI motion and accessibility
+
+VentuSample provides **View → Motion Settings** with persisted **Reduce Motion**, **Eco / Low-CPU Visuals** and **Sync to BPM** preferences. The internal project BPM drives a restrained beat indicator; this is project-tempo feedback, not an external DAW transport link. Reduce Motion and Eco suspend that indicator and cap retained transitions at 80 ms. Qt animations and the beat timer stay on the UI thread, outside DSP callbacks, audio buffers, generator workers and stochastic-routing code. See the [UI motion contract](docs/UI_MOTION.md).
+
 ## Generator matrix
 
 | Output | Content |
