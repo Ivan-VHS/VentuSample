@@ -32,6 +32,10 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
+## Pattern and sequence tools
+
+- [Repeating pattern-cycle analysis](PATTERN_CYCLE_ANALYSIS.md) — deterministic offline comparison of scheduled event patterns.
+
 ## Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
