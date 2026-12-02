@@ -2,19 +2,19 @@
 # The host DSP remains C++/C; this file validates the shared configuration boundary.
 # Author: Ivan-VHS
 
-craft valid_sample_rate(rate) {
+export craft valid_sample_rate(rate) {
     yield kind(rate) == "number" and (rate == 48000 or rate == 96000)
 }
 
-craft valid_channel_count(channels) {
+export craft valid_channel_count(channels) {
     yield kind(channels) == "number" and (channels == 1 or channels == 2)
 }
 
-craft valid_sample_format(format_name) {
+export craft valid_sample_format(format_name) {
     yield kind(format_name) == "text" and (format_name == "s24le" or format_name == "f32le")
 }
 
-craft valid_mix(wet_percent, dry_percent) {
+export craft valid_mix(wet_percent, dry_percent) {
     yield kind(wet_percent) == "number" and
         kind(dry_percent) == "number" and
         wet_percent >= 0 and wet_percent <= 100 and
@@ -22,12 +22,12 @@ craft valid_mix(wet_percent, dry_percent) {
         wet_percent + dry_percent == 100
 }
 
-craft valid_buffer_size(frames) {
+export craft valid_buffer_size(frames) {
     yield kind(frames) == "number" and
         frames >= 64 and frames <= 8192 and frames % 16 == 0
 }
 
-craft valid_audio_profile(profile) {
+export craft valid_audio_profile(profile) {
     when kind(profile) != "list" or size(profile) != 6 {
         yield false
     }
@@ -38,18 +38,18 @@ craft valid_audio_profile(profile) {
         valid_mix(profile[4], profile[5])
 }
 
-craft wet_gain_valid(percent) {
+export craft wet_gain_valid(percent) {
     yield kind(percent) == "number" and percent >= 0 and percent <= 100
 }
 
-craft normalized_wet_gain(percent) {
+export craft normalized_wet_gain(percent) {
     when not wet_gain_valid(percent) {
         yield 0
     }
     yield percent / 100
 }
 
-craft wet_gain_error(percent) {
+export craft wet_gain_error(percent) {
     when wet_gain_valid(percent) {
         yield ""
     }
@@ -98,7 +98,7 @@ emit "VENTUSAMPLE_REAPER_AUDIO_CONTRACT:PASS"
 # Reaper validates syntax upstream; the DSP engine consumes only safe,
 # offline source-origin metadata. This contract defines no DSP operation.
 
-craft iron_audio_origin_admission(schema, version, canonical_owner, execution_performed, worker_context, audio_callback, external_upload, record_count) {
+export craft iron_audio_origin_admission(schema, version, canonical_owner, execution_performed, worker_context, audio_callback, external_upload, record_count) {
     when schema != "pytyliki.iron-syntax-ast.v1" {
         yield "REJECT_SCHEMA"
     }
