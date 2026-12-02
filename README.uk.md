@@ -1,69 +1,18 @@
+# VentuSample
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-banner-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-banner-light.svg"><img src="assets/readme/hero-banner-light.svg" alt="Процедурна робоча станція семплів VentuSample" width="880"></picture></p>
-<h1 align="center">VentuSample — процедурна робоча станція семплів</h1>
-<p align="center"><strong>Офлайн-середовище C++20 для детермінованої генерації семплів, перевіреного імпорту WAV, творчої DSP-обробки та експорту PCM16.</strong></p>
-<p align="center"><a href="https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=CI"></a> <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square"></a></p>
-
-[Швидкий старт](#швидкий-старт) · [Revival](#оновлення-документації-revival) · [Візуальний огляд](#візуальний-огляд) · [Архітектура](#архітектура) · [Документація](docs/README.md)
-
-> **Межа продукту:** VentuSample генерує та обробляє аудіо офлайн. Це не real-time audio engine, DAW, VST/AU host чи хмарний сервіс. Необов’язкова desktop-оболонка Qt 6 відокремлена від переносимого DSP/core build. Виявлення plugin manifest саме по собі не завантажує код.
-
-## Пов’язаний продукт ОС: DuckOS
+VentuSample — нативна робоча станція на C++20 для процедурної генерації hip-hop семпл-паків і offline-обробки WAV, з опційним desktop-інтерфейсом Qt 6.
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-<p align="center"><img src="assets/readme/dashboard.svg" alt="Огляд проєкту VentuSample" width="100%"></p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.svg"><img src="assets/readme/dashboard-light.svg" alt="Огляд VentuSample: генерація C++20 за параметрами, offline DSP та локальний експорт семпл-паку" width="100%"></picture>
 
-[Вихідний код](https://github.com/Ivan-VHS/VentuSample) · [CI workflow](.github/workflows/ci.yml) · [Індекс документації](docs/README.md) · [Apache-2.0](LICENSE)
+[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Останній коміт](https://img.shields.io/github/last-commit/Ivan-VHS/VentuSample?style=flat-square)](https://github.com/Ivan-VHS/VentuSample/commits/main) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square)](LICENSE)
 
-## Реальний знімок desktop-застосунку
+[Швидкий старт](#швидкий-старт) · [Знімки екрана](#знімки-екрана) · [Архітектура](#архітектура) · [План розвитку](#план-розвитку) · [Документація](docs/README.md)
 
-<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="Реальний знімок VentuSample у Windows" width="100%"></a></p>
-<p align="center"><sub>1920×1080 · Натисніть зображення, щоб відкрити оригінальний PNG.</sub></p>
-
-Справжній скріншот VentuSample, запущеного на Windows CI desktop. Зображення захоплене зібраним Qt-застосунком; банер і схема потоку даних — окремі авторські SVG-ілюстрації.
-
-### Архітектура одним поглядом
-
-<p align="center"><img src="assets/readme/workflow.svg" alt="VentuSample implemented data flow" width="100%"></p>
-
-Реальний шлях: параметри й seed → C++20 renderer → stereo buffer → необов’язковий офлайн-DSP → PCM16 WAV і JSON manifest.
-
-
-[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![Qt desktop jobs](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=Qt%20desktop%20jobs)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![License](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
-
-
-> **Призначення:** VentuSample — нативна робоча станція на C++20 для детермінованої процедурної генерації семпл-паків і офлайн-обробки WAV. За наявності Qt доступний desktop-інтерфейс Qt 6; ядро DSP можна збирати окремо. Це не hosted web demo, browser sandbox, DAW, host аудіопристроїв або production audio service. Документацію звірено з `main` **22.11.2026**.
-
-## Призначення та межі
-
-VentuSample створює локальні hip-hop sample packs на основі явних параметрів і seed. Застосунок рендерить аудіо, обробляє підтримувані WAV через офлайн-DSP та записує версійовані JSON-manifest із налаштуваннями й даними про результат. DAW, аудіоінтерфейс, мережа чи hosted backend не потрібні.
-
-Цільова аудиторія — beatmakers, sound designers, розробники аудіо, QA-інженери та рев’юери, яким потрібна детермінована й перевірювана генерація семплів та повторювана офлайн-обробка.
-
-### Реалізовані можливості
-
-| Напрям | Реалізована поведінка | Межа |
-|---|---|---|
-| Процедурний генератор | Full Loop, Melody, Drums, Bass та One-Shot Kit | локальний рендеринг; однакові seed і налаштування відтворюють той самий результат |
-| Експорт аудіо | stereo PCM16 WAV і версійований JSON-manifest | локальні файли; наявні файли не перезаписуються |
-| Імпорт WAV | підтримувані вихідні PCM16 mono/stereo файли | перевіряються розмір, кількість кадрів, sample rate і формат |
-| Quantum Audio Engine | 133 типізовані ідентифікатори модулів та 21 повторно використовуване DSP-ядро | творча офлайн-DSP, не фізичні квантові обчислення |
-| Migrated C11 processing | обмежений WAV I/O, фільтри, компресор, насичення, limiter і вимірювання | окрема C11-ціль, офлайн-буфери |
-| Offline spectrum analysis | FFT-пік, спектральний центроїд і 85% rolloff наявного буфера | обмежений FFT 256–65 536 точок; без доступу до пристроїв |
-| Ресемплінг | обмежена лінійна інтерполяція для mono/stereo буферів | якість для попереднього перегляду; без anti-alias фільтрації |
-| MIDI inspection | розбір Standard MIDI File формату 0/1, нот, темпу та розміру такту | обмежений read-only parser; без MIDI-пристроїв і відтворення |
-| Stochastic Router | необов’язкова seeded-маршрутизація через вісім вбудованих процесорів | офлайн-обробка буфера; вимкнено за замовчуванням |
-| Plugin Manager | 19 вбудованих інструментів і перевірений C++20 handler API | виявлення manifest — лише метадані; без довільного DLL/SO loading |
-| Atomic-Quantum 133 | окрема обмежена класична симуляція | без доступу до квантового обладнання |
-| Reaper bridge | необов’язковий C17 integer-expression ABI під час збірки | явний локальний шлях до source; не є частиною audio DSP |
-
-14 профілів генератора: Boom Bap, Billionaire Golden Era, East Coast, Harlem Dip-Trap, G-Unit, Modern Trap, Atlanta Trap, UK Drill, UK Grime, Memphis, Jazz Rap, G-Funk, Boom Trap і Cripple Trill.
-
-Застосунок не є real-time аудіорушієм. Рендеринг і DSP виконуються офлайн у worker threads; немає callback аудіопристрою, playback hot-swap, VST/AU host, довільного завантажувача сторонніх плагінів чи DAW automation.
-
-Скріншот Windows нижче — знімок desktop-застосунку, а не браузерне прев’ю.
-
+> **Статус:** активна розробка. У репозиторії є ядро генерації C++20, допоміжна DSP-бібліотека C11, детерміновані тести та опційний desktop-застосунок Qt 6. CI збирає Linux core/Qt і Windows desktop.
+>
+> **Вимоги:** CMake 3.21+, компілятори C++20 і C11, Git. Для desktop UI потрібен Qt 6 Widgets; без Qt можна вимкнути desktop-ціль.
 
 ## Інтеграція з Reaper
 
@@ -77,22 +26,17 @@ VentuSample може використовувати версійований C17
 
 ## Швидкий старт
 
-**Вимоги:** CMake 3.21+, компілятор C++20 (GCC, Clang або MSVC) і Git. Для desktop-застосунку потрібен Qt 6 Widgets; core можна зібрати без Qt. Ninja необов’язковий.
-
-Linux desktop build (пакети Ubuntu 24.04, що використовуються CI):
+Linux із Qt 6:
 
 ~~~sh
 sudo apt-get update
 sudo apt-get install -y cmake ninja-build g++ qt6-base-dev
-git clone https://github.com/Ivan-VHS/VentuSample.git
-cd VentuSample
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-./build/VentuSample
 ~~~
 
-Переносиме ядро без Qt:
+Переносне ядро без Qt:
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -100,98 +44,115 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-Windows: MSVC і Qt 6:
+Windows із Visual Studio 2022 та налаштованим Qt 6:
 
-~~~sh
+~~~powershell
 cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --config Release --parallel 2
 ctest --test-dir build -C Release --output-on-failure
 ~~~
 
-## Оновлення документації Revival
+## Можливості та межі
 
-| Було | Стало |
-|---|---|
-| Один статичний hero | Парні SVG для світлої й темної тем з fallback |
-| Генератор, DSP та UI описані разом | Чіткий офлайн-конвеєр і межі продукту |
-| Знімок і схема не завжди розрізнялися | Реальний знімок Studio та окремо позначена схема потоку |
-| Варіанти збирання розкидані | Linux desktop, Windows desktop і core без Qt описані окремо |
-| Статуси функцій розподілені між сторінками | Зведення з посиланнями на DSP, plugin та architecture contracts |
-
-Це оновлення документації, **не нова версія ПЗ й не оголошення релізу**. Поведінку визначають код, тести, manifest і схеми.
-
-## Реалізований функціонал
-
-| Напрям | Поточна поведінка | Межа |
+| Напрям | Реалізовано | Межа |
 |---|---|---|
-| Процедурний генератор | Loop, Melody, Drums, Bass і One-Shot Kit; 14 профілів | Повторюваність за однакових seed і налаштувань |
-| Audio I/O | PCM16 WAV import/export і версіонований JSON manifest | Перевірені локальні файли, без cloud sync |
-| Offline DSP | Фільтри, saturation, linked stereo compression, limiting і вимірювання | Офлайн-буфери, без audio-device callback |
-| Quantum Audio Engine | Каталог типізованих модулів і повторно використовувані kernels | Творчий DSP-каталог, не фізичні quantum обчислення |
-| Stochastic Router | Необов’язкова seeded-маршрутизація вбудованих processors | Офлайн-обробка, вимкнена за замовчуванням |
-| Plugin Manager | Вбудовані інструменти та reviewed C++ handler API | Metadata discovery не завантажує довільні DLL/SO |
-| MIDI / analysis | Обмежений MIDI-інспектор і offline FFT | Без MIDI-пристрою та playback |
-| Reaper bridge | Необов’язковий C17 integer-expression ABI | Явний локальний source path; не DSP engine |
+| Генератор | Full Loop, Melody, Drums, Bass, One-Shot Kit | Локальна генерація за параметрами та seed |
+| Експорт | Stereo PCM16 WAV і версіонований JSON manifest | Локальні файли; наявні файли не перезаписуються |
+| WAV input | PCM16 mono/stereo | Перевірка формату, frame count, частоти та розміру |
+| Quantum Audio Engine | 133 типізовані ідентифікатори модулів і 21 повторно використовуване ядро | Offline DSP, не фізичні квантові обчислення |
+| C11 DSP | Фільтри, компресор, сатурація, limiter, resampling і спектральні утиліти | Окрема bounded C11-бібліотека |
+| Spectrum | FFT peak, spectral centroid, 85% rolloff | Лише наявні буфери; FFT 256–65 536 точок |
+| MIDI | Читання Standard MIDI File format 0/1, нот, tempo і time signature | Read-only parser, без MIDI-пристроїв |
+| Stochastic Router | Опційна seeded variation | Повторюваність за фіксованих параметрів і seed |
+| Presets | Локальна schema v1 та A/B слоти | Шляхи локальних семплів не експортуються |
+| Plugin tooling | 19 вбудованих інструментів і metadata-only discovery | Довільні DLL/SO не завантажуються |
+| Reaper bridge | Опційний native C17 integer-expression ABI | Потрібен явний локальний checkout Reaper |
 
-## Візуальний огляд
+VentuSample — **не DAW, не real-time audio engine, не хост аудіопристроїв і не вебсервіс**. Генерація та DSP працюють із локальними буферами й файлами. Atomic-Quantum — класична симуляція, а не квантове обладнання.
 
-<table><tr><td width="50%"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="Знімок desktop-застосунку VentuSample" width="100%"></a><p><sub><strong>Реальний знімок</strong> — запущений застосунок, не mock-up.</sub></p></td><td width="50%"><img src="assets/readme/workflow.svg" alt="Потік VentuSample: параметри, генератор, аудіобуфер, offline DSP та WAV export" width="100%"><p><sub><strong>Архітектурна ілюстрація</strong> — data path, а не скриншот UI.</sub></p></td></tr></table>
+## Чим відрізняється VentuSample
+
+- Детермінована генерація семплів із локальними manifest-файлами, що зберігають параметри.
+- Ядро C++20 та окрема тестована DSP-бібліотека C11.
+- Offline-обробка не залежить від аудіопристроїв і real-time scheduler.
+- Версіоновані presets підтримують A/B і не містять машинно-залежних шляхів.
+- Опційні інтеграції ввімкнені явно; довільні native plugin binaries не завантажуються.
+
+## Знімки екрана
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/workflow-dark.svg"><img src="assets/readme/workflow.svg" alt="Потік VentuSample від параметрів через рендер C++20 та offline DSP до WAV-паку й manifest" width="100%"></picture>
+
+<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="Реальний знімок Windows-застосунку VentuSample на Qt" width="100%"></a></p>
+<sub>Знімок Windows 1920×1080 зі справжнього desktop CI workflow. Схема вище — векторна архітектурна ілюстрація.</sub>
 
 ## Архітектура
 
 ~~~mermaid
 flowchart LR
-  A[Параметри + seed] --> B[C++20 generator]
-  B --> C[Stereo float buffer]
-  C --> D[Необов’язковий offline DSP / routing]
-  D --> E[PCM16 WAV]
-  D --> F[Versioned JSON manifest]
-  G[Qt 6 desktop shell] --> A
-  H[Перевірений WAV input] --> D
-  I[Native tests] --> B
+ A[Параметри й seed] --> B[Генератор C++20]
+ B --> C[Стерео float buffer]
+ C --> D[Offline C11 DSP]
+ D --> E[PCM16 WAV і JSON manifest]
+ F[Опційний Qt 6 desktop] --> A
+ G[Опційний Reaper C17 bridge] --> B
 ~~~
-
-## Конфігурація та довіра
-
-Кореневі .env, обліковий запис, API token і мережа не потрібні. Реальні опції CMake:
-
-| Опція | Типове значення | Призначення |
-|---|---:|---|
-| VENTU_BUILD_DESKTOP | ON | Збирання desktop target із Qt 6 Widgets, коли Qt доступний |
-| VENTU_BUILD_TESTS | ON | Збирання нативних тестів |
-| VENTU_ENABLE_SANITIZERS | OFF | ASan/UBSan для підтримуваних GCC/Clang |
-| REAPER_SOURCE_DIR | порожньо | Явний локальний checkout Reaper для необов’язкового expression bridge |
-
-Plugin manifest виявляється як metadata. Плагін залишається неактивним, доки не підключено явно перевірений native C++ handler; довільні entrypoints і DLL/SO не завантажуються.
-
-## Структура репозиторію
 
 | Шлях | Призначення |
 |---|---|
-| src/ | C++20 generator, renderer, DSP kernels, plugin manager, Qt UI та bridge |
-| src/compat/pytyliki-dsp/ | Перенесена бібліотека обробки C11 |
-| integrations/cockos-reaper/ | Необов’язкові Lua actions для REAPER |
-| tests/ | Native DSP, generator, manifest, UI і regression-тести |
-| schemas/ | Версіоновані preset, plugin і report contracts |
-| docs/ | Audio pipeline, plugins, presets, architecture та UI |
-| assets/readme/ | Адаптивний hero і workflow-ілюстрація |
-| assets/screenshots/ | Знімки desktop UI |
-| .github/workflows/ | Native CI та quality checks |
+| src/ | Генератор C++20, DSP, presets та Qt desktop |
+| src/compat/pytyliki-dsp/ | DSP-бібліотека C11 |
+| tests/ | Тести генератора, DSP, presets і контрактів |
+| schemas/ | Версіоновані JSON-схеми |
+| docs/ | Audio, архітектура, UI, якість та інтеграції |
+| assets/screenshots/ | Знімки Qt desktop |
+| .github/workflows/ | Python contract checks, native tests і Qt builds |
 
-## Перевірки та поточний статус
+## Presets та A/B
 
-~~~sh
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
-git diff --check
-~~~
+Presets використовують локальний версіонований JSON формат. Вони зберігають профіль звучання та параметри генерації/DSP; random seed не додається, якщо користувач явно не обирає його збереження. Два in-session A/B слоти перемикають параметри без запису файлів. Шляхи source samples не експортуються.
 
-Див. [архітектуру](docs/ARCHITECTURE.md), [матрицю функцій](docs/FEATURES.md), [Plugin Manager](docs/PLUGINS.md), [MIDI і resampling](docs/MIDI_AND_RESAMPLING.md), [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md). CI screenshots є workflow artifacts; passing tests не означають web deployment чи tagged Windows release.
+Схема: [Preset v1](schemas/ventusample.preset.v1.schema.json). Хмарної синхронізації немає; проєкт не заявляє права власності на імпортоване чи згенероване аудіо.
 
-## Розробка
+## Сумісність
 
-Читайте [CONTRIBUTING.md](CONTRIBUTING.md), [README Visual Standard](docs/README_VISUAL_STANDARD.md) і [SECURITY.md](SECURITY.md). Зміни DSP, file bounds, manifest або plugin lifecycle потребують цільових native tests.
+| Ціль | Вимоги | CI / межі |
+|---|---|---|
+| Linux core і desktop | CMake 3.21+, C++20/C11 toolchain, Qt 6 Widgets для UI | Ubuntu 24.04, Qt 6 |
+| Windows desktop | Visual Studio 2022, CMake 3.21+, Qt 6 Widgets | Windows Server 2022 runner, Qt 6.8.3 |
+| Portable core | CMake 3.21+, компілятори C++20/C11 | VENTU_BUILD_DESKTOP=OFF |
+| Python tooling | Python 3.10–3.12 | Лише інженерні перевірки |
+| Reaper bridge | Опційне локальне дерево Reaper | REAPER_SOURCE_DIR задається явно |
 
-## Ліцензія
+Якщо Qt 6 Widgets недоступний, вимкніть desktop-ціль через VENTU_BUILD_DESKTOP=OFF і зберіть переносне ядро та тести.
 
-[Apache-2.0](LICENSE).
+## Оновлення README Revival
+
+- На першому екрані є призначення, зрілість, toolchain і точні команди збірки/тестів.
+- Реальний Windows-знімок відокремлено від архітектурної графіки.
+- Світлі/темні SVG-активи локальні та однакового розміру.
+- Offline-межі, Qt dependency, presets і plugin limits описані явно.
+
+| Було | Стало |
+|---|---|
+| Огляд перед інструкціями збірки | Робочі build/test команди на початку |
+| Графіка лише для однієї теми | Адаптивні локальні SVG |
+| Опційні залежності описані пізно | Qt і Reaper bridge пояснені одразу |
+| Опис безмежних можливостей | Таблиця реалізації та обмежень |
+
+## План розвитку
+
+- [x] Ядро генератора C++20 та DSP support library C11.
+- [x] Offline WAV export, JSON manifest і validation source WAV.
+- [x] Qt 6 desktop та детерміновані native tests.
+- [x] Версіоновані локальні presets і A/B slots.
+- [ ] Розширювати DSP із детермінованими fixtures і числовими regression tests.
+- [ ] Додавати формати лише разом зі схемами, bounded parser і тестами сумісності.
+
+## Екосистема
+
+- [DuckOS](https://github.com/Ivan-VHS/DuckOS) — операційна система та робочий простір Mora.
+- [Reaper](https://github.com/Ivan-VHS/Reaper) — системна мова й опційний native expression bridge.
+- [Pytyliki](https://github.com/Ivan-VHS/Pytyliki) — процесорні дослідження та системні утиліти.
+- [OPlague](https://github.com/Ivan-VHS/OPlague) — аналіз пристроїв і драйверів.
+
+Дивіться [документацію](docs/README.md), [архітектуру](docs/ARCHITECTURE.md), [стандарт візуальних матеріалів](docs/README_VISUAL_STANDARD.md), [CONTRIBUTING](CONTRIBUTING.md) та [issues](https://github.com/Ivan-VHS/VentuSample/issues). Ліцензія: Apache-2.0.

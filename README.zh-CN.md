@@ -1,69 +1,18 @@
+# VentuSample
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/hero-banner-dark.svg"><source media="(prefers-color-scheme: light)" srcset="assets/readme/hero-banner-light.svg"><img src="assets/readme/hero-banner-light.svg" alt="VentuSample 程序化采样工作站" width="880"></picture></p>
-<h1 align="center">VentuSample — 程序化采样工作站</h1>
-<p align="center"><strong>离线 C++20 工作站，用于确定性采样生成、经过验证的 WAV 导入、创意 DSP 处理和 PCM16 导出。</strong></p>
-<p align="center"><a href="https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=CI"></a> <a href="LICENSE"><img alt="Apache-2.0" src="https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square"></a></p>
-
-[快速开始](#快速开始) · [Revival 更新](#文档-revival-更新) · [视觉概览](#视觉概览) · [架构](#架构) · [文档索引](docs/README.md)
-
-> **产品边界：**VentuSample 离线生成和处理音频。它不是实时音频引擎、DAW、VST/AU host 或云服务。可选 Qt 6 桌面外壳与可移植 DSP/core 构建分离。发现 plugin manifest 并不意味着加载代码。
-
-## 相关操作系统产品：DuckOS
+VentuSample 是一款原生 C++20 工作站，用于程序化 hip-hop 采样包生成和离线 WAV 处理，并提供可选的 Qt 6 桌面界面。
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-<p align="center"><img src="assets/readme/dashboard.svg" alt="VentuSample 项目概览" width="100%"></p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/dashboard.svg"><img src="assets/readme/dashboard-light.svg" alt="VentuSample 概览：参数驱动的 C++20 渲染、离线 DSP 和本地采样包导出" width="100%"></picture>
 
-[源代码仓库](https://github.com/Ivan-VHS/VentuSample) · [CI 工作流](.github/workflows/ci.yml) · [文档索引](docs/README.md) · [Apache-2.0](LICENSE)
+[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&style=flat-square&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![最近提交](https://img.shields.io/github/last-commit/Ivan-VHS/VentuSample?style=flat-square)](https://github.com/Ivan-VHS/VentuSample/commits/main) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample?style=flat-square)](LICENSE)
 
-## 桌面应用实际截屏
+[快速开始](#快速开始) · [截图](#截图) · [架构](#架构) · [路线图](#路线图) · [文档](docs/README.md)
 
-<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 在 Windows 上运行的实际截屏" width="100%"></a></p>
-<p align="center"><sub>1920×1080 · 点击图片可打开原始 PNG 文件。</sub></p>
-
-这是 VentuSample 在 Windows CI 桌面上运行时的真实截图，来自构建后的 Qt 应用。横幅和数据流图是另外制作的原创 SVG 矢量插图。
-
-### 架构一览
-
-<p align="center"><img src="assets/readme/workflow.svg" alt="VentuSample implemented data flow" width="100%"></p>
-
-实际流程：参数与 seed → C++20 渲染器 → 立体声缓冲区 → 可选离线 DSP → PCM16 WAV 与 JSON manifest。
-
-
-[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![Qt desktop jobs](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=Qt%20desktop%20jobs)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![License](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
-
-
-> **项目范围：** VentuSample 是一款基于 C++20 的原生工作站，用于确定性程序化生成采样包并离线处理 WAV。安装 Qt 时可使用 Qt 6 桌面界面，也可以单独构建可移植的 DSP/核心库。它不是托管 Web Demo、浏览器 Sandbox、DAW、音频设备主机或生产音频服务。文档已于 **2026-11-22** 对照 `main` 分支核对。
-
-## 项目用途与边界
-
-VentuSample 根据明确的参数和 seed 在本地创建嘻哈采样包。它可以渲染音频、通过离线 DSP 处理受支持的 WAV 文件，并生成描述设置和输出的版本化 JSON manifest。无需 DAW、音频接口、网络连接或托管后端。
-
-目标用户包括 Beatmaker、声音设计师、音频开发者、QA 工程师和需要确定性、可检查采样生成及可重复离线处理的审查者。
-
-### 已实现的功能
-
-| 模块 | 已实现行为 | 明确边界 |
-|---|---|---|
-| 程序化生成器 | Full Loop、Melody、Drums、Bass 和 One-Shot Kit 输出 | 本地渲染；相同 seed/设置会生成相同结果 |
-| 音频导出 | 立体声 PCM16 WAV 和版本化 JSON manifest | 本地文件；不会覆盖已有输出文件 |
-| WAV 导入 | 受支持的 PCM16 mono/stereo 源文件 | 验证大小、帧数、采样率和格式 |
-| Quantum Audio Engine | 133 个类型化模块 ID 和 21 个可复用 DSP 内核 | 创意离线 DSP，不是物理量子计算 |
-| Migrated C11 processing | 有界 WAV I/O、滤波器、压缩器、饱和处理、限幅器和测量 | 独立 C11 构建目标，离线缓冲区 |
-| Offline spectrum analysis | 对现有缓冲区计算 FFT 峰值、谱质心和 85% rolloff | 有界 256–65,536 点 FFT；不访问音频设备 |
-| 采样率转换 | 对单声道/立体声缓冲区进行有界线性插值 | 预览级质量；不包含抗混叠滤波 |
-| MIDI 文件检查 | 解析 Standard MIDI File 格式 0/1、音符、速度和拍号 | 有界只读解析；不访问 MIDI 设备或播放 |
-| Stochastic Router | 可选的 seeded 路由，使用八个内置处理器 | 离线缓冲区处理；默认关闭 |
-| Plugin Manager | 19 个内置工具和经过审查的 C++20 handler API | manifest 发现仅读取元数据；不任意加载 DLL/SO |
-| Atomic-Quantum 133 | 独立的有界经典模拟子集 | 不访问量子硬件 |
-| Reaper Bridge | 构建时可选的 C17 integer-expression ABI | 显式本地源码路径；不进入音频 DSP 路径 |
-
-生成器包含 14 种配置：Boom Bap、Billionaire Golden Era、East Coast、Harlem Dip-Trap、G-Unit、Modern Trap、Atlanta Trap、UK Drill、UK Grime、Memphis、Jazz Rap、G-Funk、Boom Trap 和 Cripple Trill。
-
-该应用不是实时音频引擎。渲染和 DSP 在工作线程中离线执行；没有音频设备回调、播放热切换、VST/AU 主机、任意第三方插件加载器或 DAW 自动化。
-
-下方 Windows 图片是桌面应用截屏，不是浏览器预览。
-
+> **状态：** 活跃开发。仓库包含 C++20 生成核心、C11 DSP 支持库、确定性测试和可选 Qt 6 桌面应用。CI 构建 Linux core/Qt 与 Windows desktop。
+>
+> **要求：** CMake 3.21+、C++20/C11 编译器和 Git。桌面界面需要 Qt 6 Widgets；没有 Qt 时可关闭桌面目标。
 
 ## Reaper 集成
 
@@ -77,22 +26,17 @@ VentuSample 可使用版本化的 Reaper C17 ABI 执行确定性的控制表达�
 
 ## 快速开始
 
-**环境要求：**CMake 3.21+、C++20 编译器（GCC、Clang 或 MSVC）和 Git。桌面应用需要 Qt 6 Widgets；核心可在没有 Qt 时构建。Ninja 可选。
-
-Linux 桌面构建（CI 使用 Ubuntu 24.04 软件包）：
+Linux + Qt 6：
 
 ~~~sh
 sudo apt-get update
 sudo apt-get install -y cmake ninja-build g++ qt6-base-dev
-git clone https://github.com/Ivan-VHS/VentuSample.git
-cd VentuSample
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-./build/VentuSample
 ~~~
 
-不使用 Qt 构建可移植核心：
+不依赖 Qt 的可移植核心：
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -100,98 +44,114 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-Windows 使用 MSVC 和 Qt 6：
+Windows + Visual Studio 2022 与已配置的 Qt 6：
 
-~~~sh
+~~~powershell
 cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --config Release --parallel 2
 ctest --test-dir build -C Release --output-on-failure
 ~~~
 
-## 文档 Revival 更新
+## 功能与边界
 
-| 之前 | Revival 文档 |
-|---|---|
-| 单一静态 Hero | 浅色/深色主题配对 SVG，并提供可访问回退 |
-| 生成器、DSP 和桌面 UI 混合描述 | 明确离线渲染流程和产品边界 |
-| 截屏与流程图未明确区分 | 真实 Studio 截屏与单独标注的数据流程图 |
-| 构建方式隐藏在长说明中 | 分别说明 Linux 桌面、Windows 桌面和无 Qt 核心构建 |
-| 功能状态分散在详细页面 | 摘要链接到 DSP、插件与架构契约 |
-
-这是文档更新，**不代表软件版本升级或新 Release**。渲染行为与成熟度以代码、测试、manifest 和 schema 为准。
-
-## 已实现范围
-
-| 领域 | 当前行为 | 边界 |
+| 领域 | 已实现 | 边界 |
 |---|---|---|
-| 程序化生成器 | Loop、Melody、Drums、Bass、One-Shot Kit；14 种 profile | 固定 seed 和设置时可复现 |
-| 音频 I/O | PCM16 WAV 导入/导出和版本化 JSON manifest | 经过验证的本地文件，无云同步 |
-| 离线 DSP | 滤波、饱和、立体声联动压缩、限制器和测量 | 离线缓冲区，无音频设备回调 |
-| Quantum Audio Engine | 类型化模块目录与可复用处理 kernel | 创意 DSP 分类，不是物理量子计算 |
-| Stochastic Router | 可选 seeded 内置处理器路由 | 离线处理，默认关闭 |
-| Plugin Manager | 内置工具和经过审查的 C++ handler API | 元数据发现不会加载任意 DLL/SO |
-| MIDI / 分析 | 有界 MIDI 检查和离线 FFT 测量 | 无 MIDI 设备或播放路径 |
-| Reaper bridge | 可选 C17 整数表达式 ABI | 显式本地源码路径，不属于 DSP 引擎 |
+| 采样包生成 | Full Loop、Melody、Drums、Bass、One-Shot Kit | 使用显式设置和 seed 在本地生成 |
+| 音频导出 | 立体声 PCM16 WAV 与版本化 JSON manifest | 本地文件；不覆盖已有输出 |
+| WAV 导入 | 支持 PCM16 mono/stereo | 验证格式、帧数、采样率和大小 |
+| Quantum Audio Engine | 133 个类型化模块标识和 21 个可复用内核 | 离线 DSP，不是物理量子计算 |
+| C11 DSP | 滤波器、压缩器、饱和、限幅、重采样和频谱工具 | 独立的有界 C11 库 |
+| 频谱分析 | FFT peak、spectral centroid、85% rolloff | 仅处理已有 buffer；FFT 256–65,536 点 |
+| MIDI 检查 | 读取 Standard MIDI File 0/1、音符、速度和拍号 | 只读解析，无 MIDI 设备播放 |
+| Stochastic Router | 可选的 seed 控制变化 | 固定参数和 seed 时可复现 |
+| Presets | 本地 schema v1 和 A/B slots | 不导出机器专属源路径 |
+| Plugin tooling | 19 个内置工具和 metadata-only discovery | 不加载任意 DLL/SO |
+| Reaper bridge | 可选 native C17 integer-expression ABI | 需要显式本地 Reaper checkout |
 
-## 视觉概览
+VentuSample **不是** DAW、实时音频引擎、音频设备主机、浏览器沙箱或托管服务。渲染和 DSP 仅处理本地 buffer 与文件。Atomic-Quantum 是经典模拟功能，不是量子硬件。
 
-<table><tr><td width="50%"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 桌面工作站实际截屏" width="100%"></a><p><sub><strong>真实桌面截屏</strong> — 正在运行的应用程序，并非模型图。</sub></p></td><td width="50%"><img src="assets/readme/workflow.svg" alt="VentuSample 参数、生成器、音频缓冲区、离线 DSP 和 WAV 导出流程图" width="100%"><p><sub><strong>架构示意图</strong> — 音频数据流程，并非 UI 截图。</sub></p></td></tr></table>
+## VentuSample 的特点
+
+- 具备 seed 感知的确定性采样生成和可检查的本地 manifest。
+- C++20 产品核心与单独测试的 C11 DSP 支持库。
+- 离线处理不依赖音频设备或实时调度。
+- 版本化 presets 支持 A/B，同时排除机器专属源路径。
+- 可选集成需显式启用；不加载任意原生插件二进制文件。
+
+## 截图
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/workflow-dark.svg"><img src="assets/readme/workflow.svg" alt="VentuSample 从参数到 C++20 渲染、离线处理和 WAV/manifest 导出的数据流" width="100%"></picture>
+
+<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample Qt 采样工作站的真实 Windows 截图" width="100%"></a></p>
+<sub>由原生 CI 工作流捕获的真实 1920×1080 Windows 桌面截图。上方是矢量架构图。</sub>
 
 ## 架构
 
 ~~~mermaid
 flowchart LR
-  A[参数 + seed] --> B[C++20 generator]
-  B --> C[Stereo float buffer]
-  C --> D[可选离线 DSP / routing]
-  D --> E[PCM16 WAV]
-  D --> F[版本化 JSON manifest]
-  G[Qt 6 desktop shell] --> A
-  H[已验证 WAV 输入] --> D
-  I[Native tests] --> B
+ A[参数和 seed] --> B[C++20 generator]
+ B --> C[立体声 float buffer]
+ C --> D[Offline C11 DSP]
+ D --> E[PCM16 WAV 和 JSON manifest]
+ F[可选 Qt 6 desktop] --> A
+ G[可选 Reaper C17 bridge] --> B
 ~~~
-
-## 配置与信任
-
-项目不需要根目录 .env、账户、API Token 或网络连接。实际 CMake 选项：
-
-| 选项 | 默认值 | 用途 |
-|---|---:|---|
-| VENTU_BUILD_DESKTOP | ON | Qt 6 Widgets 可用时构建桌面目标 |
-| VENTU_BUILD_TESTS | ON | 构建原生测试 |
-| VENTU_ENABLE_SANITIZERS | OFF | 在受支持 GCC/Clang 中启用 ASan/UBSan |
-| REAPER_SOURCE_DIR | 空 | 可选表达式 bridge 的显式本地 Reaper checkout |
-
-插件 manifest 仅作为元数据发现。只有附加经过审查的原生 C++ handler 后插件才会启用；不会加载任意 entrypoint 或 DLL/SO。
-
-## 仓库结构
 
 | 路径 | 职责 |
 |---|---|
-| src/ | C++20 生成器、渲染器、DSP kernel、插件管理器、Qt UI 和可选 bridge |
-| src/compat/pytyliki-dsp/ | 迁移的 C11 缓冲区处理库 |
-| integrations/cockos-reaper/ | 可选 REAPER Lua helper actions |
-| tests/ | 原生 DSP、生成器、manifest、UI 和回归测试 |
-| schemas/ | 版本化 preset、plugin 和 report 契约 |
-| docs/ | 音频流程、插件、预设、架构和 UI 契约 |
-| assets/readme/ | 主题适配 Hero 和流程示意图 |
-| assets/screenshots/ | 桌面 UI 实际截屏 |
-| .github/workflows/ | Native CI 和项目质量检查 |
+| src/ | C++20 生成器、DSP、presets 与 Qt desktop |
+| src/compat/pytyliki-dsp/ | C11 DSP 支持库 |
+| tests/ | generator、DSP、preset 和契约测试 |
+| schemas/ | 版本化 JSON schemas |
+| docs/ | 音频、架构、UI、质量与集成契约 |
+| assets/screenshots/ | Qt 桌面截图 |
 
-## 验证与当前状态
+## Presets 和 A/B
 
-~~~sh
-cmake --build build --config Release --parallel
-ctest --test-dir build -C Release --output-on-failure
-git diff --check
-~~~
+Presets 使用本地版本化 JSON 格式，保存声音配置和生成/DSP 参数。默认不保存随机 seed，除非用户明确选择。两个会话内 A/B slots 可切换参数快照而不写入文件。源采样路径不会导出，因为它们与机器绑定。
 
-参见 [架构](docs/ARCHITECTURE.md)、[功能矩阵](docs/FEATURES.md)、[Plugin Manager](docs/PLUGINS.md)、[MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) 和 [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)。CI 截图属于 workflow artifact；测试通过不代表已部署 Web 服务或发布 Windows 安装包。
+Schema：[Preset v1](schemas/ventusample.preset.v1.schema.json)。没有云同步，也不声称拥有导入或生成音频的版权。
 
-## 参与开发
+## 兼容性
 
-请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)、[README Visual Standard](docs/README_VISUAL_STANDARD.md) 和 [SECURITY.md](SECURITY.md)。DSP、文件限制、manifest 或 plugin lifecycle 的修改需要针对性的原生测试。
+| 目标 | 要求 | CI / 范围 |
+|---|---|---|
+| Linux core 与 desktop | CMake 3.21+、C++20/C11、UI 需要 Qt 6 Widgets | Ubuntu 24.04、Qt 6 |
+| Windows desktop | Visual Studio 2022、CMake 3.21+、Qt 6 Widgets | Windows Server 2022、Qt 6.8.3 |
+| Portable core | CMake 3.21+、C++20/C11 | VENTU_BUILD_DESKTOP=OFF |
+| Python tooling | Python 3.10–3.12 | 仅工程检查 |
+| Reaper bridge | 可选本地 Reaper source tree | 显式设置 REAPER_SOURCE_DIR |
 
-## 许可证
+如果没有 Qt 6 Widgets，请设置 VENTU_BUILD_DESKTOP=OFF，以构建可移植核心和测试。
 
-[Apache-2.0](LICENSE)。
+## README Revival 更新
+
+- 首屏说明项目用途、成熟度、工具链和可复制的构建/测试路径。
+- 真实 Windows 截图与架构图分开。
+- 本地浅色/深色 SVG 尺寸一致。
+- 明确说明离线范围、Qt 依赖、preset 行为和插件限制。
+
+| 旧版流程 | 更新后 |
+|---|---|
+| 先读概览再找构建命令 | 构建和测试命令前置 |
+| 只有单一主题图像 | 自适应本地 SVG |
+| 较晚才说明可选依赖 | 提前说明 Qt 与 Reaper bridge |
+| 泛化功能描述 | 实现状态和边界表 |
+
+## 路线图
+
+- [x] C++20 生成核心和 C11 DSP 支持库。
+- [x] 离线 WAV 导出、JSON manifest 和源 WAV 验证。
+- [x] Qt 6 桌面工作流和确定性原生测试目标。
+- [x] 版本化本地 presets 和 A/B slots。
+- [ ] 通过确定性 fixture 和数值回归测试扩展渲染/DSP。
+- [ ] 仅在配套版本化 schema、有界解析器和兼容测试后增加格式。
+
+## 生态
+
+- [DuckOS](https://github.com/Ivan-VHS/DuckOS) — 操作系统项目和 Mora 工作区。
+- [Reaper](https://github.com/Ivan-VHS/Reaper) — 系统语言和可选原生表达式桥接。
+- [Pytyliki](https://github.com/Ivan-VHS/Pytyliki) — 处理器检查和系统工具。
+- [OPlague](https://github.com/Ivan-VHS/OPlague) — 设备与驱动证据工作台。
+
+参阅[文档](docs/README.md)、[架构](docs/ARCHITECTURE.md)、[视觉发布标准](docs/README_VISUAL_STANDARD.md)、[贡献指南](CONTRIBUTING.md)和 [Issues](https://github.com/Ivan-VHS/VentuSample/issues)。许可证：Apache-2.0。
