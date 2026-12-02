@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "initial-library-extraction-staged-ci-pending",
+  "status": "budget-planner-extracted-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -35,6 +35,19 @@
       "depends_on": []
     },
     {
+      "id": "budget-planner",
+      "target": "ventusample_budget_planner",
+      "sources": [
+        "modules/budget-planner/src/budget_planner.cpp",
+        "modules/budget-planner/include/ventusample/budget_planner.hpp"
+      ],
+      "tests": [
+        "tests/test_budget_planner.cpp"
+      ],
+      "role": "Deterministic bounded offline UAH budget planning; standard-library-only C++20 module.",
+      "depends_on": []
+    },
+    {
       "id": "core",
       "target": "ventusample_core",
       "sources": [
@@ -47,7 +60,6 @@
         "src/audio_diagnostics.cpp",
         "src/mastering.cpp",
         "src/atomic_quantum.cpp",
-        "src/budget_planner.cpp",
         "src/reaper_expression.cpp",
         "src/careguard.cpp",
         "src/runtime_transaction.cpp",
@@ -57,7 +69,8 @@
       "depends_on": [
         "pytyliki-compat-dsp",
         "genre-contract",
-        "stochastic-router"
+        "stochastic-router",
+        "budget-planner"
       ]
     },
     {
@@ -79,7 +92,8 @@
     "No Qt dependency enters DSP or generator libraries.",
     "Audio processing remains deterministic and offline.",
     "Reaper exchange remains a versioned pack/manifest boundary.",
-    "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency."
+    "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency.",
+    "Budget planning is isolated from generator internals, DSP, plugin hosting, Reaper integration and Qt; the core link is retained for compatibility."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
