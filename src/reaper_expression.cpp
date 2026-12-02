@@ -1,6 +1,7 @@
 #include "reaper_expression.hpp"
 
 #include <cstdint>
+#include <limits>
 
 #ifdef VENTU_HAS_REAPER
 #include "reaper/ffi.h"
@@ -20,7 +21,7 @@ bool evaluateReaperInteger(const std::string& expression,
                            std::int64_t& result,
                            std::string& error) {
 #ifdef VENTU_HAS_REAPER
-    if (expression.size() > static_cast<std::size_t>(REAPER_V1_MAX_SOURCE_BYTES)) {
+    if (expression.size() > static_cast<std::size_t>(REAPER_MAX_SOURCE_BYTES)) {
         error = "Reaper expression exceeds the 1 MiB native limit";
         return false;
     }
@@ -50,8 +51,8 @@ bool lookupReaperSelfhood(const std::string& identity,
                           std::uint64_t& ordinal,
                           std::string& error) {
 #ifdef VENTU_HAS_REAPER
-    if (identity.empty() || identity.find('\0') != std::string::npos) {
-        error = "identity must be non-empty and must not contain NUL";
+    if (identity.empty()) {
+        error = "identity must not be empty";
         return false;
     }
     std::uint64_t candidate = ordinal;
