@@ -1,31 +1,21 @@
-# Documentation control
+# Documentation Control
 
-| # | Rule |
-|---:|---|
-| 1 | implemented claims link to code/tests |
-| 2 | distinguish objective metrics from subjective sound |
-| 3 | document accepted formats and numeric limits |
-| 4 | version manifest/schema changes |
-| 5 | state unsupported formats and known limitations |
-| 6 | describe sample-rights responsibilities |
-| 7 | verify links, commands and examples before release |
+**Status:** normative  
+**Scope:** all public documentation, examples, schemas, release notes and repository metadata.
 
-## Internal information architecture
+Published documentation describes supported product behavior and stable data contracts. It is not an archive of planning sessions, private inputs or implementation history.
 
-| # | Rule | Acceptance |
-|---:|---|---|
-| 8 | Topic ownership | Every important page belongs to one primary topic hub and is listed in the central map. |
-| 9 | Navigation depth | Important audio, DSP and Studio contracts are reachable within three to four steps from the root README. |
-| 10 | No orphan pages | Each important page has at least two meaningful inbound paths, normally the central catalog and its topic hub. |
-| 11 | Contextual links | Connect pages when an audio workflow, data format, plugin lifecycle or runtime boundary actually relates them. |
-| 12 | Descriptive anchors | Name the target module or contract; avoid vague labels and keyword-stuffed repetition. |
-| 13 | Scope consistency | README, hubs and detailed documents agree on supported formats, numeric limits, sample rights, offline behavior and maturity. |
-| 14 | Canonical targets | Use direct relative links within this repository and canonical HTTPS links across repositories; avoid avoidable redirects and duplicate targets. |
-| 15 | Breadcrumbs | Topic hubs link to the documentation home and parent map; add equivalent breadcrumbs to new deep-level pages. |
-| 16 | Link density | Keep links contextual and useful; avoid repetitive link blocks and link-heavy paragraphs. |
-| 17 | New-page propagation | Update the topic hub and central catalog in the same change and link the page from relevant existing material. |
-| 18 | Link maintenance | Check changed paths and periodically audit broken or obsolete links. |
-| 19 | Measurement | Measure navigation only on supported published surfaces with privacy-respecting analytics; do not claim GitHub Markdown click telemetry. |
-| 20 | Accessibility | Use descriptive anchors, same-tab internal navigation by default and link styling that remains usable on small screens. |
+## Publication requirements
 
-The [information architecture map](INFORMATION_ARCHITECTURE.md) is the navigation source for this repository. It does not override audio-processing evidence or claim ownership of user-provided samples and generated audio.
+1. **Evidence:** claims marked as implemented MUST be supported by checked-in code and relevant tests. A proposal or schema alone does not establish implementation.
+2. **Private material:** public documentation MUST NOT identify, quote or fingerprint private attachments, local working files, Library objects, chat threads, prompts, personal notes, internal share handles or unpublished reference material. Filenames, hashes, sizes, line counts and storage identifiers MUST NOT be published.
+3. **Public surface:** document observable behavior, prerequisites, supported formats, versioned interfaces, operational limits, security boundaries and known exclusions. Internal file maps, local paths and design history MUST be omitted unless required by a supported integration.
+4. **Normative language:** use MUST, MUST NOT, SHOULD, SHOULD NOT and MAY consistently. Each requirement MUST identify its scope and a verifiable acceptance condition.
+5. **Capability status:** distinguish implemented, partial, planned and unsupported behavior. Roadmap items MUST NOT be presented as shipped features.
+6. **Data protection:** credentials, access tokens, private endpoints, personal identifiers and unredacted local paths MUST NOT appear in public documentation. Digests establish byte identity, not authenticity or safety.
+7. **Integration:** expose only versioned contracts and minimum consumer obligations. Private implementation details MUST NOT become cross-project dependencies.
+8. **Change control:** changes to public behavior MUST update affected specifications, schemas, examples and compatibility notes in the same change. Breaking changes require a new interface version or a documented migration rule.
+
+## Review gate
+
+Before publication, verify links, examples, quantitative claims and capability status. Remove private provenance and unnecessary internal detail. Tests and schemas take precedence over descriptive prose when they conflict.
