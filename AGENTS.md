@@ -16,17 +16,3 @@ Write code that reads like careful, idiomatic work maintained by a person.
 - Format changed files with the repository's formatter; apply repository-wide formatting only in reviewed batches with a clean baseline and test coverage.
 
 See `docs/HUMAN_CODE_STYLE.md` for the repository's full style and safety rules.
-
-## Architectural naming
-
-Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code and repository structure. For every candidate rename, record the A/B/C alternatives, selected name, rationale, compatibility impact and verification. Preserve established language conventions, public contracts and repository-specific boundaries; do not rename for decoration.
-
-
-## ASCII-first custom language input
-
-- All first-party custom source syntax, identifiers and keywords intended for manual entry must use lower-case ASCII words and ordinary keyboard punctuation.
-- Identifiers match [A-Za-z_][A-Za-z0-9_]*.
-- Do not require Unicode math glyphs, Greek/Cyrillic identifiers, typographic arrows, emoji, combining marks, decorative punctuation or case-only keyword distinctions.
-- UTF-8 remains valid in comments, strings, documentation and UI labels.
-- Standard C/C++ and other implementation languages retain their normal grammars; this rule governs custom DSLs and source profiles.
-- Update parser, grammar, formatter, editor highlighting, fixtures and integration contracts together when a syntax version changes.
