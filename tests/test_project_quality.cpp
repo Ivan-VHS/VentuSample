@@ -46,9 +46,19 @@ void profile_requires_scope_policy_and_evidence() {
     auto value = profile();
     std::string error;
     require(ventu::validateProjectQualityProfile(value, error), "valid profile should pass");
+    require(ventu::validateProjectQualityProfile(ventu::defaultProjectQualityProfile(), error),
+            "checked-in default profile should pass");
+    require(ventu::qualitySlugRegistryValid({"ventusample", "reaper", "oplague"}),
+            "unique project slugs should pass");
+    require(!ventu::qualitySlugRegistryValid({"ventusample", "ventusample"}),
+            "duplicate project slugs should fail");
 
     value.exclusions.clear();
     require(!ventu::validateProjectQualityProfile(value, error), "explicit exclusions are required");
+
+    value = profile();
+    value.exclusions = {"offline processing"};
+    require(!ventu::validateProjectQualityProfile(value, error), "scope and exclusions must be disjoint");
 
     value = profile();
     value.consentRequired = false;
@@ -69,6 +79,12 @@ void formula_checks_are_finite_and_bounded() {
     require(error > 0.0 && error < 1e-10, "absolute error should be reported");
     require(!ventu::formulaMatches(formula, NAN, 0.5), "NaN must be rejected");
     require(!ventu::formulaMatches(formula, INFINITY, 0.5), "infinity must be rejected");
+    formula.precision = ventu::FormulaPrecision::ExactInteger;
+    formula.absoluteTolerance = 0.0;
+    formula.relativeTolerance = 0.0;
+    require(ventu::formulaMatches(formula, 11.0, 11.0), "exact integer input is accepted");
+    require(!ventu::formulaMatches(formula, 11.5, 11.0), "fractional exact-integer input is rejected");
+    formula.precision = ventu::FormulaPrecision::Binary64;
     formula.absoluteTolerance = -1.0;
     require(!ventu::formulaMatches(formula, 0.5, 0.5), "negative tolerance must be rejected");
 }
