@@ -62,6 +62,7 @@ endif()
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
+    src/project_quality.cpp
     src/genre_contract.hpp
     src/audio_evidence.cpp
     src/generator.hpp
@@ -215,6 +216,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
+    add_executable(ventusample_project_quality_tests tests/test_project_quality.cpp)
+    target_link_libraries(ventusample_project_quality_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-project-quality-v1 COMMAND ventusample_project_quality_tests)
     add_executable(ventusample_occasion_tests tests/test_occasion_planner.cpp)
     target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-occasion-planner COMMAND ventusample_occasion_tests)
