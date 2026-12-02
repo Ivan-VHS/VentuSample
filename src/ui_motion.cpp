@@ -127,12 +127,12 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
 }
 
 int boundedDuration(const Preferences& preferences, int requestedMs) {
-    const int safeDuration = std::clamp(requestedMs, 0, 380);
+    const int safeDuration = std::clamp(requestedMs, 0, mora::ui::contextMotionMaxMs);
     if (preferences.reduceMotion || preferences.ecoVisuals) {
-        return std::min(safeDuration, 80);
+        return std::min(safeDuration, mora::ui::ecoMotionMaxMs);
     }
     if (preferences.expressiveMotion) {
-        return std::min(380, static_cast<int>(std::lround(safeDuration * 1.35)));
+        return std::min(mora::ui::contextMotionMaxMs, static_cast<int>(std::lround(safeDuration * 1.35)));
     }
     return safeDuration;
 }
