@@ -44,11 +44,8 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
-## Pattern and sequence tools
-
-- [Repeating pattern-cycle analysis](PATTERN_CYCLE_ANALYSIS.md) — deterministic offline comparison of scheduled event patterns.
-
-## Browse by topic
+- [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
+- [Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
