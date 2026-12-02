@@ -68,3 +68,12 @@ The [market-development standard](docs/MARKET_DEVELOPMENT_STANDARD.md) and [vers
 ## Improvement and conflict resolution
 
 The [20-control improvement, dissonance, and conflict standard](docs/IMPROVEMENT_CONFLICT_STANDARD.md) turns inconsistencies into evidence-led, testable changes while preserving VentuSample's offline deterministic-rendering, bounded-audio-input, source-rights, and versioned-pack boundaries. Run `python tools/improvement_conflict.py` to validate the machine-readable register. This validates the governance contract; it is not a source-code scanner and does not claim unassessed controls are resolved.
+## Correction and defect coverage
+
+The **20 × 3 correction / coverage / defect matrix** preserves all supplied terms and maps them to project-specific targets, acceptance criteria and repository-local evidence. Run `python tools/quality_remediation.py` or add `--format json`; the focused regression suite runs in CI. Evidence-path presence is a traceability check, not proof that behavior is correct or that all defects are gone. See [the remediation standard](docs/QUALITY_REMEDIATION_STANDARD.md).
+
+The repeated term «Исчерпывающесть» is intentionally retained in rows 5 and 18 as supplied; the matrix preserves the original vocabulary rather than silently normalizing it.
+
+## Tonal sample export
+
+Generated tonal loops, melodies and bass files include the selected root and mode in their WAV names (for example, `A_Minor` or `C_Major`). The `ventusample.pack.v2` manifest records the readable `musical_key`, `mode_family` and exact `scale` in the parameter snapshot and on each exported file. Drum-only files remain unlabelled; pitched bass/pluck one-shots carry only their note. Imported source WAVs are not automatically key-detected. The v1 pack schema remains available for existing packs.
