@@ -69,6 +69,7 @@ add_library(ventusample_core STATIC
     src/native_dsp/block_engine.c
     src/native_dsp/ventu_block_engine.h
     src/quantum_audio.cpp
+    src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
     src/atomic_quantum.cpp
     src/atomic_quantum.hpp
@@ -206,9 +207,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_quantum_audio_tests tests/test_quantum_audio.cpp)
     target_link_libraries(ventusample_quantum_audio_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio COMMAND ventusample_quantum_audio_tests)
-    add_executable(ventusample_quantum_audio_chain_tests tests/test_quantum_audio_chain.cpp)
-    target_link_libraries(ventusample_quantum_audio_chain_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-quantum-audio-chain COMMAND ventusample_quantum_audio_chain_tests)
+    add_executable(ventusample_gaming_audio_profile_tests tests/test_gaming_audio_profile.cpp)
+    target_link_libraries(ventusample_gaming_audio_profile_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-gaming-audio-profile COMMAND ventusample_gaming_audio_profile_tests)
     add_executable(ventusample_budget_tests tests/test_budget_planner.cpp)
     target_link_libraries(ventusample_budget_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
