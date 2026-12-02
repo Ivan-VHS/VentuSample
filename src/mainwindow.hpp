@@ -74,7 +74,13 @@ private:
     QCheckBox* tripletCheck_{};
     QCheckBox* humanizeCheck_{};
     QCheckBox* dustCheck_{};
-    QCheckBox* darkThemeCheck_{};
+    QCheckBox* stochasticCheck_{};
+    QSlider* stochasticIntensitySlider_{};
+    QLabel* stochasticIntensityValue_{};
+    QComboBox* stochasticTriggerBox_{};
+    QComboBox* stochasticTopologyBox_{};
+    std::array<QCheckBox*, 8> stochasticPoolChecks_{};
+    QComboBox* atmosphereBox_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
     QSlider* sourceMixSlider_{};
