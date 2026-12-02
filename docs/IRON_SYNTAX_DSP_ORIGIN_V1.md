@@ -1,8 +1,8 @@
-# Pytyliki Iron Syntax audio-origin contract v1
+# Pytyliki Iron Syntax audio-origin contract v1 - legacy
 
 **Canonical syntax owner:** Pytyliki  
-**AST schema:** `pytyliki.iron-syntax-ast.v1`  
-**Version:** `1.0.0`
+**Status:** DEPRECATED. The v1 schema is rejected by the current Reaper audio contract. Use [Iron Syntax audio-origin contract v2](IRON_SYNTAX_DSP_ORIGIN_V2.md).  
+**Historical version:** `1.0.0`
 
 The Reaper audio contract accepts Iron only as source-origin metadata after upstream syntax validation. The DSP engine does not parse Iron source, interpret its markers, or execute the AST.
 

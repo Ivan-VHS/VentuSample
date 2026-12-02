@@ -81,15 +81,15 @@ assert(invalid_gain_type[0] == "ERR" and invalid_gain_type[2] == "RPR-A0001", "i
 emit "VENTUSAMPLE_REAPER_AUDIO_CONTRACT:PASS"
 
 
-# Pytyliki Iron Syntax v1 provenance contract.
+# Pytyliki Iron Syntax v2 provenance contract.
 # Reaper validates syntax upstream; the DSP engine consumes only safe,
 # offline source-origin metadata. This contract defines no DSP operation.
 
 craft iron_audio_origin_admission(schema, version, canonical_owner, execution_performed, worker_context, audio_callback, external_upload, record_count) {
-    when schema != "pytyliki.iron-syntax-ast.v1" {
+    when schema != "pytyliki.iron-syntax-ast.v2" {
         yield "REJECT_SCHEMA"
     }
-    when version != "1.0.0" {
+    when version != "2.0.0" {
         yield "REJECT_VERSION"
     }
     when canonical_owner != "Pytyliki" {
@@ -116,11 +116,11 @@ craft iron_audio_origin_admission(schema, version, canonical_owner, execution_pe
     yield "ACCEPT_OFFLINE_METADATA"
 }
 
-make iron_origin_valid := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v1", "1.0.0", "Pytyliki", false, "offline_worker", false, false, 20)
-make iron_origin_executed := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v1", "1.0.0", "Pytyliki", true, "offline_worker", false, false, 20)
-make iron_origin_realtime := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v1", "1.0.0", "Pytyliki", false, "audio_callback", false, false, 20)
-make iron_origin_callback := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v1", "1.0.0", "Pytyliki", false, "offline_worker", true, false, 20)
-make iron_origin_upload := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v1", "1.0.0", "Pytyliki", false, "offline_worker", false, true, 20)
+make iron_origin_valid := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", false, false, 20)
+make iron_origin_executed := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", true, "offline_worker", false, false, 20)
+make iron_origin_realtime := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "audio_callback", false, false, 20)
+make iron_origin_callback := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", true, false, 20)
+make iron_origin_upload := iron_audio_origin_admission("pytyliki.iron-syntax-ast.v2", "2.0.0", "Pytyliki", false, "offline_worker", false, true, 20)
 
 assert(iron_origin_valid == "ACCEPT_OFFLINE_METADATA", "valid Iron source origin must pass")
 assert(iron_origin_executed == "REJECT_EXECUTION", "executed AST must be rejected")

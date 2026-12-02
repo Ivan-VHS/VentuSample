@@ -7,6 +7,18 @@
 **DAK placement:** bounded user-space audio and media workloads  
 **Native integration:** Pytyliki supplies eventual device/backend mechanisms; Reaper owns admission and service orchestration
 
+## 0. Keyboard-first source spelling
+
+The proposed .vnt source profile uses one canonical ASCII spelling suitable for desktop and phone keyboards.
+
+- Keywords are lower-case English ASCII words.
+- Identifiers match [A-Za-z_][A-Za-z0-9_]*.
+- Operators use ordinary ASCII forms such as =, ->, <=, <, +, -, *, / and % where defined by the grammar.
+- Named calls express specialized operations; source does not require Greek letters, mathematical glyphs, typographic arrows, subscripts, combining marks, emoji or decorative sigils.
+- UTF-8 remains allowed inside strings, comments, localized UI labels and documentation. Rendered mathematical notation is a presentation layer, not a required source spelling.
+
+The sample syntax already uses ordinary words and ASCII punctuation. The final lexer must enforce the same rule and reject non-ASCII syntax tokens rather than silently normalize them. No .vnt parser is currently claimed.
+
 ## 1. Purpose
 
 Ventu is the domain language for describing deterministic audio work: source assets, timing, typed DSP graphs, processing parameters, output formats, resource budgets and render provenance.
