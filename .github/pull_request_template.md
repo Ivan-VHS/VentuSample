@@ -1,23 +1,48 @@
-This PR explains one focused improvement to VentuSample's audio, DSP, plugin or desktop workflow.
+## VentuSample audio-change packet
 
-## What changed
-Describe what a user or downstream module can now do. Name the affected processing path, format or interface.
+**Branch family:** `audio/<generator|dsp|render|meter>/<change>` / `pack/<schema>` / `plugin/<catalogue-or-lifecycle>` / `desktop/<surface>`
 
-## Why
-What limitation does this change address?
+**Change class:** recipe/generator / DSP node / graph / plugin-preset / measurement / desktop UX / pack-export / Reaper bridge  
+**Render mode:** offline only / prepared future interface (not real-time)  
+**Determinism:** exact / tolerance-bounded / intentionally stochastic with recorded seed
 
-## Audio and implementation details
-- [ ] Buffer, channel, sample-rate and format assumptions are explicit.
-- [ ] Failure paths preserve the documented signal and state guarantees.
-- [ ] Plugin and preset lifecycle behavior is safe under the supported call patterns.
-- [ ] Offline processing is not described as real-time playback.
-- [ ] Any performance claim is backed by a repeatable benchmark on named conditions.
+### 1. Audible or workflow outcome
+What can a user create, process, inspect or export after this change?
 
-## Verification
-List exact CMake, CTest, format, DSP and UI checks that were run. Include relevant edge cases and mark pending work honestly.
+### 2. Signal path
+- Input assets and rights/provenance:
+- Recipe and seed derivation:
+- Graph/node order and parameter defaults:
+- Buffer/channel/sample-rate/sample-format contract:
+- Resampling, clipping, quantization and dither behavior:
+- Output pack/manifest/schema version:
 
-## Compatibility and privacy
-Explain affected project formats, APIs, sample/preset handling and migration behavior. Do not add private samples, machine-specific paths or hidden network behavior.
+### 3. DSP correctness and lifecycle
+- [ ] Buffers, channels, rates, units and finite-value rules are explicit.
+- [ ] State ownership and plugin lifecycle are safe on all supported paths.
+- [ ] Failure paths preserve transactional signal/state guarantees.
+- [ ] Real-time safety is not claimed for offline code.
+- [ ] Reaper hand-off and Pytyliki-native boundaries are versioned.
 
-## Dependencies
-Link related DSP, Reaper integration and cross-repository PRs. State merge order where work is stacked.
+### 4. Signal evidence
+| Metric | Algorithm/standard | Rate/channels | Fixture | Tolerance | Result |
+|---|---|---|---|---|---|
+| RMS | | | | | |
+| Peak / true peak | | | | | |
+| LUFS (if applicable) | | | | | |
+| Golden render | | | | | |
+
+State alignment, windowing, gating, resampling and any allowed nondeterminism. Artistic descriptors are not measured signal properties.
+
+### 5. Reproducibility
+- [ ] Source assets and licence/provenance are pinned.
+- [ ] Seed and sub-seed derivation is recorded.
+- [ ] Algorithm, plugin catalogue and parameter versions are pinned.
+- [ ] Golden fixtures and pack round-trip tests are updated.
+- [ ] No private sample, machine-local path or hidden network dependency is introduced.
+
+### 6. Product and delivery
+Desktop/accessibility evidence, compatibility/migration, pack digest, release notes, related Reaper PR and merge order:
+
+### 7. Verification status
+Exact CMake/CTest/render commands and CI links. Separate actual measurements from pending work.
