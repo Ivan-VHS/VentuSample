@@ -7,9 +7,8 @@
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
-| `ventusample_core` | Genre-envelope validation, generator and offline processing | Genre validation retains a dependency on the generator's parameter validation and enum formatting; kept inside the aggregate until that dependency is inverted |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
-| `ventusample_core` | Generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, genre and stochastic libraries for current consumers |
+| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP and stochastic libraries; keeps genre validation beside the parameter validation and enum formatting it currently consumes |
 | `VentuSample` | Optional Qt desktop and dialogs | Depends inward on `ventusample_core`; Qt does not enter DSP libraries |
 
 ## Functional layers
