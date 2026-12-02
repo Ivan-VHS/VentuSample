@@ -1,6 +1,7 @@
 #include "mainwindow.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
+#include "budget_planner_dialog.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -125,8 +126,14 @@ void MainWindow::buildUi() {
         CineforgeWindow window(this);
         window.exec();
     });
+    auto* planningMenu = menuBar()->addMenu("Планирование");
+    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
+        ventu::showBudgetPlanner(this);
+    });
 
-    auto* pluginsMenu = menuBar()->addMenu("Плагины");
+    auto* viewMenu = menuBar()->addMenu("Вид");
+    viewMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
+    pluginsMenu->addSeparator();
     pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
     pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
         CineForgeDialog dialog(this);
