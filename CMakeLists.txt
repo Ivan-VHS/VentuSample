@@ -109,13 +109,48 @@ foreach(target ventusample_audio_evidence ventusample_reaper_bridge)
     endif()
 endforeach()
 
+# Independent domain and runtime modules; none calls generator implementation symbols.
+add_library(ventusample_occasion_planner STATIC
+    src/occasion_planner.cpp
+    src/occasion_planner.hpp
+)
+target_include_directories(ventusample_occasion_planner PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_occasion_planner PUBLIC cxx_std_20)
+
+add_library(ventusample_atomic_quantum STATIC
+    src/atomic_quantum.cpp
+    src/atomic_quantum.hpp
+)
+target_include_directories(ventusample_atomic_quantum PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_atomic_quantum PUBLIC cxx_std_20)
+
+add_library(ventusample_careguard STATIC
+    src/careguard.cpp
+    src/careguard.hpp
+)
+target_include_directories(ventusample_careguard PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_careguard PUBLIC cxx_std_20)
+
+add_library(ventusample_audio_telemetry STATIC
+    src/audio_telemetry.cpp
+    src/audio_telemetry.hpp
+)
+target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endforeach()
+
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
     src/genre_contract.hpp
     src/generator.hpp
-    src/occasion_planner.cpp
-    src/occasion_planner.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
     src/builtin_plugins.cpp
@@ -125,20 +160,14 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
-    src/atomic_quantum.cpp
-    src/atomic_quantum.hpp
     src/budget_planner.cpp
     src/budget_planner.hpp
-    src/careguard.cpp
-    src/careguard.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
-    src/audio_telemetry.cpp
-    src/audio_telemetry.hpp
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
@@ -205,7 +234,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -254,7 +283,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
     add_executable(ventusample_occasion_tests tests/test_occasion_planner.cpp)
-    target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_occasion_tests PRIVATE ventusample_occasion_planner)
     add_test(NAME ventusample-occasion-planner COMMAND ventusample_occasion_tests)
     add_executable(ventusample_plugin_tests tests/test_plugins.cpp)
     target_link_libraries(ventusample_plugin_tests PRIVATE ventusample_core)
@@ -264,7 +293,7 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-runtime-transaction COMMAND ventusample_runtime_transaction_tests)
 
     add_executable(ventusample_audio_telemetry_tests tests/test_audio_telemetry.cpp)
-    target_link_libraries(ventusample_audio_telemetry_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_audio_telemetry_tests PRIVATE ventusample_audio_telemetry)
     add_test(NAME ventusample-audio-telemetry COMMAND ventusample_audio_telemetry_tests)
     add_executable(ventusample_octa8_tests tests/test_octa8.cpp)
     target_link_libraries(ventusample_octa8_tests PRIVATE ventusample_core)
@@ -282,7 +311,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_budget_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
     add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
-    target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_atomic_quantum)
     add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)
     add_executable(ventusample_reaper_expression_tests tests/test_reaper_expression.cpp)
     target_link_libraries(ventusample_reaper_expression_tests PRIVATE ventusample_reaper_bridge)
@@ -301,7 +330,7 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     add_executable(ventusample_careguard_tests tests/test_careguard.cpp)
-    target_link_libraries(ventusample_careguard_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_careguard_tests PRIVATE ventusample_careguard)
     add_test(NAME ventusample-careguard-v1 COMMAND ventusample_careguard_tests)
 endif()
 
