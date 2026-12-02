@@ -63,6 +63,24 @@ int main(int argc, char** argv) {
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
 
+    auto firstChoices = portable;
+    auto firstValues = firstChoices.value("parameters").toObject();
+    firstValues.insert("style", "Boom Bap");
+    firstValues.insert("target", "Full Loop");
+    firstValues.insert("scale", "Natural Minor");
+    firstValues.insert("sampler", "Clean");
+    firstValues.insert("timbre", "Keys");
+    firstChoices.insert("parameters", firstValues);
+    ventu::Parameters firstChoiceResult;
+    require(ventu::presets::fromJson(firstChoices, source, firstChoiceResult, name, error),
+            "first enum choices should load");
+    require(firstChoiceResult.style == ventu::Style::BoomBap
+            && firstChoiceResult.target == ventu::Target::FullLoop
+            && firstChoiceResult.scale == ventu::Scale::NaturalMinor
+            && firstChoiceResult.sampler == ventu::Sampler::Clean
+            && firstChoiceResult.timbre == ventu::Timbre::Keys,
+            "first enum choices should round trip");
+
     const auto fixed = ventu::presets::toJson(source, "Fixed seed", true);
     ventu::Parameters fixedResult;
     require(ventu::presets::fromJson(fixed, source, fixedResult, name, error),
@@ -113,13 +131,13 @@ int main(int argc, char** argv) {
             path, currentPreset, loadedPreset, loadedPresetName, error);
         if (!presetLoaded) {
             std::cerr << "Preset " << path.toStdString()
-                      << " failed to load: " << error.toStdString() << '\\n';
+                      << " failed to load: " << error.toStdString() << '\n';
         }
         require(presetLoaded, "hip-hop starter preset should validate and load");
         require(loadedPreset.style == expected.style && loadedPreset.bpm == expected.bpm,
                 "hip-hop starter preset should preserve its style and pocket");
     }
 
-    std::cout << "VentuSample preset tests passed.\\n";
+    std::cout << "VentuSample preset tests passed.\n";
     return 0;
 }
