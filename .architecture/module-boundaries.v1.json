@@ -14,21 +14,6 @@
       "depends_on": []
     },
     {
-      "id": "genre-contract",
-      "target": "ventusample_genre_contract",
-      "sources": [
-        "src/genre_contract.cpp",
-        "src/genre_contract.hpp"
-      ],
-      "tests": [
-        "tests/test_genre_contract.cpp"
-      ],
-      "role": "Deterministic style-envelope compliance and report writing.",
-      "depends_on": [
-        "generator-value-types"
-      ]
-    },
-    {
       "id": "stochastic-router",
       "target": "ventusample_stochastic_router",
       "sources": [
@@ -54,6 +39,7 @@
       "target": "ventusample_core",
       "sources": [
         "src/generator.cpp",
+        "src/genre_contract.cpp",
         "src/occasion_planner.cpp",
         "src/plugin_manager.cpp",
         "src/builtin_plugins.cpp",
@@ -67,7 +53,7 @@
         "src/runtime_transaction.cpp",
         "src/audio_telemetry.cpp"
       ],
-      "role": "Generator and offline processing aggregate.",
+      "role": "Aggregate generator and offline processing; retains genre contract because it currently uses generator-owned parameter validation and enum formatting.",
       "depends_on": [
         "pytyliki-compat-dsp",
         "genre-contract",
@@ -91,11 +77,12 @@
   ],
   "dependency_rules": [
     "No Qt dependency enters DSP or generator libraries.",
-    "Genre and stochastic modules may consume shared value types but must not depend on generator implementation symbols.",
     "Audio processing remains deterministic and offline.",
-    "Reaper exchange remains a versioned pack/manifest boundary."
+    "Reaper exchange remains a versioned pack/manifest boundary.",
+    "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency."
   ],
   "remaining_hotspots": [
+    "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
     "generator.cpp",
     "mainwindow.cpp",
     "quantum_audio.cpp",
