@@ -20,7 +20,7 @@
       "id": "boundaries-contracts",
       "title": "Module boundaries and versioned contracts",
       "status": "partial",
-      "assessment": "The independent budget-planning module now has its own C++20 library target and focused native test; the audio DSP library remains a separate target, while ventusample_core preserves aggregate compatibility.",
+      "assessment": "Native boundaries include independently built DSP, stochastic routing, audio-evidence and budget-planning libraries, with focused tests; the aggregate core keeps compatibility links.",
       "evidence": [
         "src/preset_store.hpp",
         "src/preset_store.cpp",

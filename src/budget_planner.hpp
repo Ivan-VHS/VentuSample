@@ -1,4 +1,5 @@
 #pragma once
 
-// Compatibility include for consumers of the former source-tree header.
+// Compatibility include. New consumers should use
+// <ventusample/budget_planner.hpp>.
 #include <ventusample/budget_planner.hpp>

@@ -15,13 +15,10 @@
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
+| `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
-| `ventusample_occasion_planner` | Pure bounded allocation and arrangement planning | No generator implementation dependency |
-| `ventusample_atomic_quantum` | Bounded state-vector operations | Independent numerical module; no audio buffer dependency |
-| `ventusample_careguard` | Pure guard/policy decisions | No Qt or generator dependency |
-| `ventusample_audio_telemetry` | Atomic render/callback telemetry | Independent of renderer internals |
-| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions, preset storage and audio diagnostics | Aggregates the remaining generator-dependent subsystems and independently built libraries; does not link Reaper |
+| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
 | `VentuSample` | Optional Qt desktop and dialogs | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
 
 ## Functional layers
@@ -37,7 +34,7 @@
 | Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
 | Tests | Validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
 
-The stochastic router, audio evidence contract, optional Reaper adapter, occasion planner, atomic-quantum module, careguard and audio telemetry have independently linkable targets with directly-owned tests. The Reaper bridge is isolated from the offline generator core and is disabled unless its source tree is explicitly supplied. The genre contract remains in `ventusample_core` because its current implementation calls parameter validation and enum-formatting functions still owned by `generator.cpp`; splitting it further requires extracting that shared parameter contract first. See [Source Decomposition v1](SOURCE_DECOMPOSITION_V1.md). The broader core is not yet fully decomposed: generator, genre validation, preset storage, audio diagnostics, plugin lifecycle, quantum-audio chain, mastering and UI integration remain aggregated until their shared value contracts are separated. No real-time engine or Qt dependency is implied.
+The stochastic router, audio evidence contract, budget planner and optional Reaper adapter have independently linkable targets with directly-owned tests. The budget planner is a standard-library-only C++20 leaf with no dependency on the generator, DSP, plugin host, Reaper integration or Qt; the aggregate core links it publicly only for consumer compatibility. The Reaper bridge is isolated from the offline generator core and is disabled unless its source tree is explicitly supplied. The genre contract remains in `ventusample_core` because its current implementation calls parameter validation and enum-formatting functions still owned by `generator.cpp`; splitting it further requires extracting that shared parameter contract first. See [Source Decomposition v1](SOURCE_DECOMPOSITION_V1.md). The broader core is not yet fully decomposed: generator, quantum audio, plugin lifecycle, mastering and UI integration remain separate future slices. No real-time engine or Qt dependency is implied.
 
 ## CRATE hip-hop production route
 

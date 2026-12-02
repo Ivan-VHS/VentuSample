@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "initial-library-extraction-staged-ci-pending",
+  "status": "budget-planner-extracted-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -35,6 +35,19 @@
       "depends_on": []
     },
     {
+      "id": "budget-planner",
+      "target": "ventusample_budget_planner",
+      "sources": [
+        "modules/budget-planner/src/budget_planner.cpp",
+        "modules/budget-planner/include/ventusample/budget_planner.hpp"
+      ],
+      "tests": [
+        "tests/test_budget_planner.cpp"
+      ],
+      "role": "Deterministic bounded offline UAH budget planning; standard-library-only C++20 module.",
+      "depends_on": []
+    },
+    {
       "id": "core",
       "target": "ventusample_core",
       "sources": [
@@ -45,7 +58,7 @@
         "src/quantum_audio.cpp",
         "src/audio_diagnostics.cpp",
         "src/mastering.cpp",
-        "src/budget_planner.cpp",
+        "src/atomic_quantum.cpp",
         "src/reaper_expression.cpp",
         "src/runtime_transaction.cpp"
       ],
@@ -54,10 +67,7 @@
         "pytyliki-compat-dsp",
         "genre-contract",
         "stochastic-router",
-        "occasion-planner",
-        "atomic-quantum",
-        "careguard",
-        "audio-telemetry"
+        "budget-planner"
       ]
     },
     {
@@ -132,10 +142,7 @@
     "Audio processing remains deterministic and offline.",
     "Reaper exchange remains a versioned pack/manifest boundary.",
     "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency.",
-    "Occasion planner is a pure bounded planner and does not depend on generator implementation or Qt.",
-    "Atomic-quantum operations own their size/numeric bounds and do not depend on AudioBuffer or the generator.",
-    "Careguard policies are pure decision functions; UI presentation is a consumer, not an owner.",
-    "Audio telemetry owns atomic observations and is independent of the audio renderer's internal state."
+    "Budget planning is isolated from generator internals, DSP, plugin hosting, Reaper integration and Qt; the core link is retained for compatibility."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",

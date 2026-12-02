@@ -16,7 +16,7 @@ set_target_properties(ventusample_budget_planner PROPERTIES
 )
 
 if(MSVC)
-    target_compile_options(ventusample_budget_planner PRIVATE /W4 /permissive-)
+    target_compile_options(ventusample_budget_planner PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_budget_planner PRIVATE
         -Wall -Wextra -Wpedantic -Wconversion -Wshadow

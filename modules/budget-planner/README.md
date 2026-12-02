@@ -1,31 +1,32 @@
 # VentuSample Budget Planner
 
-A deterministic, offline C++20 domain module for fixed-budget allocation plans.
+A deterministic offline C++20 module for bounded UAH allocation plans.
 
 ## Boundary
 
 - Public API: `<ventusample/budget_planner.hpp>`
 - Build target: `ventusample_budget_planner`
 - Implementation: `src/budget_planner.cpp`
-- Verification: repository target `ventusample_budget_tests`
+- Verification: `tests/test_budget_planner.cpp`
 
-The planner uses only the C++ standard library. It does not depend on the audio
-renderer, DSP, plugin host, Qt desktop, filesystem services or Reaper bridge.
+The module depends only on the C++ standard library. It does not depend on
+generator internals, DSP, plugin hosting, Reaper integration or Qt.
 
 ## Consumers and compatibility
 
-The `ventusample_core` aggregate publicly links the planner library. Existing
-consumers therefore retain the symbols when they link the aggregate target.
-The previous `src/budget_planner.hpp` include path remains as a compatibility
-shim; new code should include `<ventusample/budget_planner.hpp>`.
+The `ventusample_core` aggregate publicly links the planner to preserve the
+existing application and downstream consumer path. The previous
+`src/budget_planner.hpp` include remains a compatibility shim. New code should
+include the namespaced header and link the standalone target directly when it
+only needs budget planning.
 
-The budget planner regression executable links directly to the standalone
-library, so its verification does not require the audio core.
+The dedicated budget regression executable links to the planner itself, not
+to the aggregate audio core.
 
 ## Build
 
 ```sh
 cmake -S . -B build -DVENTU_BUILD_TESTS=ON
 cmake --build build --target ventusample_budget_planner ventusample_budget_tests
-ctest --test-dir build -R budget-planner --output-on-failure
+ctest --test-dir build -R ventusample-budget-planner --output-on-failure
 ```
