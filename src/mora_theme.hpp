@@ -1,6 +1,26 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
+
 namespace mora::ui {
+
+/* Cross-project geometry contract, in logical Qt pixels. */
+inline constexpr int spacingBasePx = 4;
+inline constexpr std::array<int, 7> spacingScalePx{4, 8, 12, 16, 24, 32, 48};
+inline constexpr int minimumTargetPx = 44;
+inline constexpr int focusRingWidthPx = 2;
+inline constexpr int feedbackMotionMinMs = 80;
+inline constexpr int feedbackMotionMaxMs = 140;
+inline constexpr int panelMotionMaxMs = 240;
+inline constexpr int contextMotionMaxMs = 380;
+inline constexpr int ecoMotionMaxMs = 80;
+
+constexpr int spacingAt(std::size_t index) noexcept {
+    return index < spacingScalePx.size()
+        ? spacingScalePx[index]
+        : spacingScalePx.back();
+}
 
 inline constexpr unsigned long nativeBackdropAttribute = 38;
 inline constexpr unsigned long nativeBackdropMainWindow = 2;

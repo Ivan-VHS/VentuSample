@@ -1,4 +1,5 @@
 #include "ui_ux.hpp"
+#include "mora_theme.hpp"
 
 #include <QAbstractButton>
 #include <QAbstractSlider>
@@ -59,27 +60,27 @@ void applyAccessibleDefaults(QWidget* root) {
         if (!widget) continue;
         if (auto* button = qobject_cast<QAbstractButton*>(widget)) {
             setNameIfMissing(button, button->text());
-            if (button->minimumHeight() < 44) button->setMinimumHeight(44);
+            if (button->minimumHeight() < mora::ui::minimumTargetPx) button->setMinimumHeight(mora::ui::minimumTargetPx);
             button->setFocusPolicy(Qt::StrongFocus);
             if (button->toolTip().isEmpty() && !button->text().isEmpty())
                 button->setToolTip(button->text());
         } else if (auto* edit = qobject_cast<QLineEdit*>(widget)) {
             setNameIfMissing(edit, edit->placeholderText());
-            if (edit->minimumHeight() < 44) edit->setMinimumHeight(44);
+            if (edit->minimumHeight() < mora::ui::minimumTargetPx) edit->setMinimumHeight(mora::ui::minimumTargetPx);
             edit->setFocusPolicy(Qt::StrongFocus);
         } else if (auto* combo = qobject_cast<QComboBox*>(widget)) {
             setNameIfMissing(combo, combo->currentText().isEmpty()
                 ? QStringLiteral("Выбор параметра")
                 : QStringLiteral("Выбор: %1").arg(combo->currentText()));
-            if (combo->minimumHeight() < 44) combo->setMinimumHeight(44);
+            if (combo->minimumHeight() < mora::ui::minimumTargetPx) combo->setMinimumHeight(mora::ui::minimumTargetPx);
             combo->setFocusPolicy(Qt::StrongFocus);
         } else if (auto* spin = qobject_cast<QAbstractSpinBox*>(widget)) {
             setNameIfMissing(spin, QStringLiteral("Числовой параметр"));
-            if (spin->minimumHeight() < 44) spin->setMinimumHeight(44);
+            if (spin->minimumHeight() < mora::ui::minimumTargetPx) spin->setMinimumHeight(mora::ui::minimumTargetPx);
             spin->setFocusPolicy(Qt::StrongFocus);
         } else if (auto* slider = qobject_cast<QAbstractSlider*>(widget)) {
             setNameIfMissing(slider, QStringLiteral("Параметр"));
-            if (slider->minimumHeight() < 44) slider->setMinimumHeight(44);
+            if (slider->minimumHeight() < mora::ui::minimumTargetPx) slider->setMinimumHeight(mora::ui::minimumTargetPx);
             slider->setFocusPolicy(Qt::StrongFocus);
         } else if (auto* progress = qobject_cast<QProgressBar*>(widget)) {
             setNameIfMissing(progress, QStringLiteral("Ход выполнения операции"));

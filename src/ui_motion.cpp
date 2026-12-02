@@ -1,4 +1,5 @@
 #include "ui_motion.hpp"
+#include "mora_theme.hpp"
 
 #include <QAbstractAnimation>
 #include <QEasingCurve>
@@ -16,6 +17,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <numbers>
 
 namespace ventu::ui_motion {
 
@@ -27,7 +29,7 @@ DraperyBanner::DraperyBanner(QWidget* parent)
     setMinimumHeight(52);
     setMaximumHeight(52);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    timer_->setInterval(100);
+    timer_->setInterval(draperyTimerIntervalMs);
     timer_->setTimerType(Qt::CoarseTimer);
     connect(timer_, &QTimer::timeout, this, [this] { advance(); });
     if (motionAllowed()) timer_->start();
@@ -35,6 +37,7 @@ DraperyBanner::DraperyBanner(QWidget* parent)
 
 void DraperyBanner::setMotionPreferences(const Preferences& preferences) {
     preferences_ = preferences;
+    remainingTicks_ = draperyArrivalTicks;
     if (motionAllowed()) {
         if (!timer_->isActive()) timer_->start();
     } else {
@@ -60,7 +63,17 @@ void DraperyBanner::advance() {
         update();
         return;
     }
-    phase_ = std::fmod(phase_ + 0.055, 2.0 * 3.14159265358979323846);
+    if (remainingTicks_ <= 0) {
+        timer_->stop();
+        return;
+    }
+    --remainingTicks_;
+    constexpr qreal twoPi = 2.0 * std::numbers::pi_v<qreal>;
+    phase_ = std::fmod(phase_ + twoPi / static_cast<qreal>(draperyArrivalTicks), twoPi);
+    if (remainingTicks_ == 0) {
+        phase_ = 0.0;
+        timer_->stop();
+    }
     update();
 }
 
@@ -127,12 +140,12 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
 }
 
 int boundedDuration(const Preferences& preferences, int requestedMs) {
-    const int safeDuration = std::clamp(requestedMs, 0, 380);
+    const int safeDuration = std::clamp(requestedMs, 0, mora::ui::contextMotionMaxMs);
     if (preferences.reduceMotion || preferences.ecoVisuals) {
-        return std::min(safeDuration, 80);
+        return std::min(safeDuration, mora::ui::ecoMotionMaxMs);
     }
     if (preferences.expressiveMotion) {
-        return std::min(380, static_cast<int>(std::lround(safeDuration * 1.35)));
+        return std::min(mora::ui::contextMotionMaxMs, static_cast<int>(std::lround(safeDuration * 1.35)));
     }
     return safeDuration;
 }

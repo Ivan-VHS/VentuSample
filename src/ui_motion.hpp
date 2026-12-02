@@ -7,6 +7,10 @@ class QTimer;
 
 namespace ventu::ui_motion {
 
+inline constexpr int draperyTimerIntervalMs = 100;
+inline constexpr int draperyArrivalDurationMs = 3600;
+inline constexpr int draperyArrivalTicks = draperyArrivalDurationMs / draperyTimerIntervalMs;
+
 struct Preferences {
     bool reduceMotion{false};
     bool ecoVisuals{false};
@@ -29,6 +33,7 @@ private:
     Preferences preferences_{};
     QTimer* timer_{};
     qreal phase_{};
+    int remainingTicks_{draperyArrivalTicks};
 };
 
 int boundedDuration(const Preferences& preferences, int requestedMs);
