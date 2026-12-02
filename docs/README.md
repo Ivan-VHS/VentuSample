@@ -7,6 +7,13 @@
 
 - [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
 
+## Engineering governance
+
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
+- [Architecture Decision Records](adr/README.md) — accepted engine, DSP and desktop boundaries.
+- [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
+- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
+
 ## Implementation maturity
 
 **How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.

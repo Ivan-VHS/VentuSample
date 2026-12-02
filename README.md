@@ -9,14 +9,7 @@
 
 **Remember:** This is an offline sample maker, not a real-time DAW, plugin host or hardware audio driver. A preset is a recipe, not a recording.
 
-**Little dictionary:** sample = a small piece of sound; seed = the starting number for a repeatable result; offline = make a file on the computer.
-
-
-<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
-
-VentuSample is a procedural audio workstation for building and refining samples through deterministic generation and offline DSP. A modern C++20 audio core, a C11 DSP layer and an optional Qt 6 desktop interface bring sound design into a clear, controllable workflow—from a seed and a sonic profile to a finished WAV asset.
-
-It is designed for deliberate creation, not for pretending to be a live DAW. Every render is an offline operation with bounded processing and explicit output.
+[Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -92,6 +85,10 @@ The desktop target is generated when Qt 6 Widgets is found; otherwise use the po
 | Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
 | Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
 | Audio scripting | Ventu Audio Script v1 (.vas) | Declarative offline DSP-chain plans; no general-purpose runtime |
+
+## Engineering and verification
+
+Build the portable core and run its registered tests with the [CMake commands above](#build-the-workstation). CMake owns the target graph, options and CTest registration. The [engineering governance standard](docs/ENGINEERING_GOVERNANCE_V1.md), [ADRs](docs/adr/README.md) and [mathematical traceability index](math/README.md) define core/DSP/UI ownership and numeric evidence. The optional Qt build is verified separately from the core-only configuration.
 
 ## The creative contract
 
