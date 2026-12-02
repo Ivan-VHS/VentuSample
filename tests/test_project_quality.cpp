@@ -79,6 +79,10 @@ void formula_checks_are_finite_and_bounded() {
     require(error > 0.0 && error < 1e-10, "absolute error should be reported");
     require(!ventu::formulaMatches(formula, NAN, 0.5), "NaN must be rejected");
     require(!ventu::formulaMatches(formula, INFINITY, 0.5), "infinity must be rejected");
+    formula.precision = ventu::FormulaPrecision::Binary32;
+    require(!ventu::formulaMatches(formula, 0.1, 0.1), "binary32 rejects a value not exactly representable as float");
+    formula.precision = ventu::FormulaPrecision::Decimal128;
+    require(!ventu::formulaMatches(formula, 0.5, 0.5), "double comparator must not claim decimal128 support");
     formula.precision = ventu::FormulaPrecision::ExactInteger;
     formula.absoluteTolerance = 0.0;
     formula.relativeTolerance = 0.0;
