@@ -1,5 +1,7 @@
 # VentuSample documentation
 
+- [Ventu DAK Audio Graph Language Profile v1](VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md) — proposed .vnt source profile for typed, deterministic and bounded user-space audio graphs.
+
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-12-02 (UTC)
 
 Start with the [project README](../README.md) for build options, offline-only processing scope and pack contracts. The [documentation map](INFORMATION_ARCHITECTURE.md) links the full catalogue.

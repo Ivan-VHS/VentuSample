@@ -11,6 +11,9 @@
   "allow_fork_prs": false,
   "required_workflows": [
     "VentuSample CI",
-    "CodeQL"
-  ]
+    "CodeQL",
+    "Workflow Static Analysis",
+    "Automatic Copilot code review"
+  ],
+  "require_copilot_review": false
 }
