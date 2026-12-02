@@ -263,6 +263,9 @@ bool formulaMatches(const FormulaContract& contract, double actual, double expec
                     double* absoluteError) noexcept {
     if (absoluteError) *absoluteError = 0.0;
     if (!formulaValid(contract) || !std::isfinite(actual) || !std::isfinite(expected)) return false;
+    if (contract.precision == FormulaPrecision::Decimal128) return false;
+    if (contract.precision == FormulaPrecision::Binary32 &&
+        static_cast<double>(static_cast<float>(actual)) != actual) return false;
     if (contract.precision == FormulaPrecision::ExactInteger) {
         constexpr double exactLimit = 9007199254740991.0;
         if (std::trunc(actual) != actual || std::trunc(expected) != expected ||
