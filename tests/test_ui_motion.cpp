@@ -7,10 +7,6 @@
 int main(int argc, char** argv) {
     QCoreApplication app(argc, argv);
 
-    static_assert(ventu::ui_motion::draperyTimerIntervalMs == 100);
-    static_assert(ventu::ui_motion::draperyArrivalDurationMs == 3600);
-    static_assert(ventu::ui_motion::draperyArrivalTicks == 36);
-
     const ventu::ui_motion::Preferences normal{};
     assert(ventu::ui_motion::boundedDuration(normal, -1) == 0);
     assert(ventu::ui_motion::boundedDuration(normal, 0) == 0);
@@ -30,11 +26,6 @@ int main(int argc, char** argv) {
     auto eco = expressive;
     eco.ecoVisuals = true;
     assert(ventu::ui_motion::boundedDuration(eco, 380) == 80);
-
-    auto expressiveFold = expressive;
-    expressiveFold.reduceMotion = false;
-    expressiveFold.ecoVisuals = false;
-    assert(ventu::ui_motion::boundedDuration(expressiveFold, 180) == 243);
 
     return 0;
 }

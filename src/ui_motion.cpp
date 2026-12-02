@@ -6,18 +6,11 @@
 #include <QElapsedTimer>
 #include <QGraphicsOpacityEffect>
 #include <QPropertyAnimation>
-#include <QLinearGradient>
-#include <QPainter>
-#include <QPainterPath>
-#include <QPaintEvent>
-#include <QPen>
-#include <QSizePolicy>
 #include <QTimer>
 
 #include <algorithm>
 #include <cmath>
 #include <memory>
-#include <numbers>
 
 namespace ventu::ui_motion {
 
@@ -146,6 +139,9 @@ int boundedDuration(const Preferences& preferences, int requestedMs) {
     }
     if (preferences.expressiveMotion) {
         return std::min(mora::ui::contextMotionMaxMs, static_cast<int>(std::lround(safeDuration * 1.35)));
+    }
+    if (preferences.expressiveMotion) {
+        return std::min(380, static_cast<int>(std::lround(safeDuration * 1.35)));
     }
     return safeDuration;
 }
