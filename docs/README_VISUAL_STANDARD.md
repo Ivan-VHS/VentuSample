@@ -1,4 +1,4 @@
-# README & Visual Documentation Standard v2026.12
+# README & Visual Documentation Standard v2026.11
 
 This is the shared publishing contract for this repository's README family, documentation index, technical Markdown, diagrams, screenshots and visual assets. Source code, tests, schemas, release artifacts and project-specific UI contracts remain authoritative for product behavior.
 
