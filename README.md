@@ -109,7 +109,15 @@ This is a DUCK CORE visual reference, **not a claim** that every theme, animatio
 <!-- VISUAL-DOCS:BEGIN -->
 ## Visual architecture map
 
-![VentuSample pipeline: seeded procedural generation, offline DSP, and WAV plus manifest export](assets/visual-documentation-map.svg)
+This repository follows the [README and visual documentation standard](docs/README_VISUAL_STANDARD.md) for Markdown/MDX structure, diagrams, screenshots, SVG and raster assets, accessibility, localization and documentation quality gates.
 
-This static diagram explains the processing pipeline; it is not a live audio waveform or a screenshot. The actual Qt desktop capture above remains the UI reference. See [Visual documentation and graphics contract](docs/VISUAL_DOCUMENTATION.md).
-<!-- VISUAL-DOCS:END -->
+
+## Motion Constitution v2026
+
+The shared interface contract is [Motion Constitution v2026](docs/MOTION_CONSTITUTION_V2026.md). It standardizes spring/snappy easing, the 0.4×–2.2× motion-scale envelope, reduced-motion precedence, light/dark parity, the 2×2/focus-scene showcase and data-bound SVG/Canvas telemetry. The [native Qt motion contract](docs/UI_MOTION.md) defines the current implementation: bounded UI-thread transitions, persisted motion preferences and the optional project-BPM indicator. VentuSample is an offline sample-generation/DSP workstation, not a real-time DAW or external mixer; meters and waveforms must be derived from actual preview/render buffers and must never run inside DSP callbacks or generator workers.
+
+## Shared motion architecture map
+
+<p align="center"><img src="assets/motion-constitution-v2026.svg" alt="Motion Constitution v2026: four-domain architecture map" width="100%"></p>
+
+This is the shared 2×2 architecture reference, not a live application screenshot. It distinguishes shipped product scope from unavailable or planned capabilities.

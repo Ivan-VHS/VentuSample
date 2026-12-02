@@ -35,11 +35,19 @@ Qt animations, spring timers and the beat timer run on the UI thread only. They 
 
 The solver uses semi-implicit Euler integration with two substeps per timer tick and clamps the frame delta to 32 ms. Its timer is parented to the animated widget, runs on the Qt UI thread, and is stopped when a newer spring replaces it or the widget is destroyed. Existing graphics effects owned by other UI subsystems are never replaced.
 
+Blue is the standard action and focus language; red is reserved for critical states. See [UI_UX_2026_CONVERGENCE.md](UI_UX_2026_CONVERGENCE.md) for canonical light/dark tokens and accessibility targets.
 
-## Anatidae / Pond Motion translation
 
-VentuSample already has a native, UI-thread spring controller. The Expressive Motion preference selects the stronger spring response (stiffness 340, damping 20, mass 0.85) instead of the default response (240 / 22 / 1.0), with the existing 1.35× duration multiplier capped at 380 ms. The supplied paddle curve `cubic-bezier(0.22, 1.18, 0.36, 1)` is the conceptual target for that bounded response; the water curve `cubic-bezier(0.37, 0, 0.63, 1)` is reserved for decorative brand surfaces.
+## Motion Constitution v2026 mapping
 
-Reduce Motion and Eco override Expressive Motion, cap retained transitions at 80 ms and suspend the BPM indicator. The indicator is driven by the current VentuSample project BPM, not an external DAW transport. No parallax, particles or permanent animated backdrops are placed behind generator controls. Qt animations and the BPM indicator remain on the UI thread and outside DSP callbacks, audio buffers and generator workers.
+The shared token, accessibility and documentation source is [Motion Constitution v2026](MOTION_CONSTITUTION_V2026.md). This native contract remains the authority for what this application actually ships.
 
-The cross-project visual and motion contract is documented in [ANATIDAE_MOTION_CONSTITUTION.md](ANATIDAE_MOTION_CONSTITUTION.md).
+- Canonical easing names: `--ease-spring` (bounded paddle response) and `--ease-snappy` (predictable state transitions); native curves are mapped in this document.
+- Canonical scale envelope: `--motion-scale` = 0.4×–2.2× and spring stiffness multiplier 0.7–1.4. These are shared design tokens; they are not exposed as user controls unless the application UI and runtime explicitly implement them.
+- Reduced Motion: OS preference and `UI_REDUCED_MOTION` take precedence; spatial/ambient motion is removed, state changes remain immediate, and only essential feedback may retain a fade of up to 80 ms.
+- Theme/layout parity: light/dark themes, keyboard focus and high-DPI layouts remain required. 2×2 overview and focus-scene are showcase layout targets, not a claim that this native product already provides those views.
+- Telemetry graphics: SVG/Canvas/native-paint charts must bind to sourced model values, show units and an accessible textual equivalent, and expose stale/error/unknown states. Demo data must be labelled.
+
+### Product-specific maturity
+
+VentuSample has native Qt motion settings, bounded spring/property transitions and an optional project-BPM beat indicator. Its generator and DSP path are offline; there is no external DAW transport or real-time mixer. Any waveform/meter must be based on an actual preview/render buffer and must not run inside DSP callbacks or generator workers.
