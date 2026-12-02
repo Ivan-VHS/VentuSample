@@ -20,6 +20,17 @@ Separate the deterministic audio-generation core, reusable DSP kernels, offline 
 
 The C++20 source tree is currently mostly flat and includes generator, mastering, stochastic routing, quantum/offline audio, diagnostics/evidence/telemetry, genre contracts, plugins, preset storage, Reaper expression adapters and Qt window/UI modules. Tests cover deterministic generation, DSP, mastering, plugins, presets, WAV behavior, schemas and GUI behavior.
 
+## First source-level decomposition — staged in PR
+
+Two implementation units now have standalone CMake libraries and direct test ownership:
+
+- `ventusample_genre_contract` owns the deterministic style-envelope validation and report contract.
+- `ventusample_stochastic_router` owns seeded route planning and offline buffer routing.
+
+Both consume the shared value types declared by `generator.hpp`, but neither calls generator implementation symbols. `ventusample_core` links them as public dependencies to preserve existing application linkage. Their focused tests now link directly to the owning libraries. Sanitizer options cover the new targets as well.
+
+The main generator, quantum-audio pipeline, mastering, plugin lifecycle and Qt application remain larger components for later evidence-led extraction. No DSP algorithm, render ordering, seed handling, audio buffer layout or pack schema is changed. CI is pending for this branch.
+
 ## Target component boundaries
 
 | Component | Candidate modules | Dependency rule |
