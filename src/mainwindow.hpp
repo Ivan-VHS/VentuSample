@@ -98,7 +98,6 @@ private:
     QComboBox* stochasticTriggerBox_{};
     QComboBox* stochasticTopologyBox_{};
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
-    QComboBox* atmosphereBox_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
     QSlider* sourceMixSlider_{};
@@ -109,6 +108,11 @@ private:
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
     QLabel* summaryLabel_{};
+    QLabel* beatIndicator_{};
+    QTabWidget* tabs_{};
+    ventu::ui_motion::DraperyBanner* draperyBanner_{};
+    QTimer* beatTimer_{};
+    ventu::ui_motion::Preferences motionPreferences_{};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
     std::thread worker_;

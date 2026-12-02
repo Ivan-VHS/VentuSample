@@ -268,3 +268,25 @@ VentuSample — офлайн-рабочая станция сэмплов, а н
 | 56–66 · эксплуатация и поддержка | указан реальный CI workflow, пределы screenshot artifact и rollback, troubleshooting, известные проблемы, вклад и лицензия |
 
 **Публичного URL VentuSample web-stand нет.** Desktop-скриншот и CI screenshot artifact не являются интерактивным браузерным демо.
+
+## Единая оболочка отчёта
+
+JSON-результат можно обернуть в общий формат метаданных ivan-vhs.report.v1:
+
+    python tools/report_envelope.py --tool ventusample --version VERSION < render-manifest.json
+
+См. docs/REPORT_ENVELOPE.md и schemas/ivan-vhs.report.v1.schema.json. Результат самого инструмента остаётся без изменений.
+
+
+## Карта документации
+
+Используйте [индекс документации](docs/README.md) как точку входа, а [карту информационной архитектуры](docs/INFORMATION_ARCHITECTURE.md) — для навигации по аудио/DSP, рабочим процессам Studio, пресетам и плагинам, архитектуре, UX и интеграциям. Хабы ведут к подробным контрактам; поддерживаемые форматы и статус реализации подтверждаются кодом, тестами, manifest-файлами и схемами.
+
+
+## Интеграция с рабочим столом Mora
+
+VentuSample доступен из общей рабочей области Mora после сборки desktop target на Qt 6. Mora предоставляет каталог и стартовую тему, а генерация сэмплов и офлайн-DSP остаются функциями самого VentuSample. См. [интеграцию Mora](docs/MORA_DESKTOP_INTEGRATION.md) и [контракт DuckOS](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/MORA_DESKTOP.md).
+
+## Shared DuckOS visual system
+
+- [DuckOS palette and UI contract](docs/DUCK_PALETTE.md) — fixed black/white/yellow tokens, accessible contrast and legacy preference migration.

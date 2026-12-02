@@ -268,3 +268,25 @@ Web Stand 检查清单根据实际离线桌面/音频产品进行映射；纯 We
 | 56–66 · 运维与支持 | 链接真实 CI 工作流，说明截图 Artifact 限制与回滚、故障排查、已知问题、贡献方式和许可证 |
 
 **VentuSample 没有公开的 Web Stand URL。** 桌面截图和 CI 截图 Artifact 并不是交互式浏览器 Demo。
+
+## 统一报告封装
+
+可以将 JSON 结果包装为通用的 ivan-vhs.report.v1 元数据格式：
+
+    python tools/report_envelope.py --tool ventusample --version VERSION < render-manifest.json
+
+请参阅 docs/REPORT_ENVELOPE.md 和 schemas/ivan-vhs.report.v1.schema.json。工具自身的结果内容保持不变。
+
+
+## 文档导航图
+
+请从[文档索引](docs/README.md)进入，并使用[信息架构图](docs/INFORMATION_ARCHITECTURE.md)浏览音频/DSP、Studio 工作流、预设与插件、架构、UX 和集成主题。主题入口链接到详细契约；支持格式和实现状态仍以源代码、测试、Manifest 与 Schema 为准。
+
+
+## Mora 桌面集成
+
+构建 Qt 6 桌面目标后，VentuSample 即可从统一的 Mora 工作空间启动。Mora 提供应用目录和启动主题；采样生成与离线 DSP 仍由 VentuSample 原生实现。请参阅 [Mora 集成说明](docs/MORA_DESKTOP_INTEGRATION.md) 和 [DuckOS 工作空间契约](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/MORA_DESKTOP.md)。
+
+## Shared DuckOS visual system
+
+- [DuckOS palette and UI contract](docs/DUCK_PALETTE.md) — fixed black/white/yellow tokens, accessible contrast and legacy preference migration.
