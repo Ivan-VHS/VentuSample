@@ -6,15 +6,17 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 ## Core technical references
 
-- [Feature matrix](FEATURES.md) — 14 seeded procedural profiles, implemented capabilities and exclusions.
-- [Architecture and audio contract](ARCHITECTURE.md) — renderer, routing, file bounds and manifest behavior.
-- [Plugins](PLUGINS.md) — plugin registration, lifecycle and parameter boundaries.
-- [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — module catalogue and reusable kernels.
-- [MIDI and resampling](MIDI_AND_RESAMPLING.md) — imported material, four-slice editing and pitch behavior.
-- [Quality Monolith Rhythm](QUALITY_MONOLITH_RHYTHM.md) — generator cohesion and regression parameters.
-- [Reaper pack audit](REAPER_PACK_AUDIT.md) — manifest metadata exchange; no waveform audit.
-- [User guide](USER_GUIDE_RU.md) — workstation workflow.
-- [Documentation control](DOCUMENTATION_CONTROL.md) — publication and evidence gates.
+- [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+- [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
+- [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
+- [Rhythmic Pattern Exploration v1](RHYTHMIC_PATTERN_EXPLORATION_V1.md) — proposed offline audio profile for repetition, grouping, pulse and duration.
+- [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
+- [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.
+- [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
+- [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
+- [NEXUS audio profile](NEXUS_AUDIO_PROFILE_V1.md) — offline processing ownership and companion-tool integration.
+- [Reaper neural audio contract v1](REAPER_NEURAL_AUDIO_CONTRACT_V1.md) — deterministic offline worker profiles; no callback execution or audio upload.
 
 ## Core documents
 
