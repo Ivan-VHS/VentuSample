@@ -1,12 +1,24 @@
+![Ivan-VHS / VentuSample](assets/ivan-vhs-brand.svg)
+
 # VentuSample
 
-**塑造声音。掌控信号。让创作过程可重复。**
+**从随机种子到声音，创作过程始终由你掌控。**
 
-VentuSample 是一款程序化音频工作站，通过确定性生成与离线 DSP 创建和打磨采样素材。C++20 音频核心、C11 DSP 层以及可选的 Qt 6 桌面界面，将声音设计组织成清晰可控的流程：从随机种子与声音配置，到最终 WAV 音频素材。
+VentuSample 是一款面向 Beatmaker、采样包创作者和声音设计师的离线程序化采样工作站。固定种子生成、制作风格配置、受限 WAV 编辑、半音重采样和离线 DSP，可将明确的参数集转化为可重复生成的立体声 PCM16 WAV 文件及带版本信息的采样包。
 
-它专注于有意识的声音创作，而不是假装自己是一台实时 DAW。每次渲染都在线下完成，处理范围有界，输出格式明确。
+**适用场景：** 需要可控素材和可重复变化的制作人；它不是实时 DAW，也不提供自动曲风识别。
+
+**标志性流程：** `种子 → 塑形 → 渲染`
+
+- 使用明确的随机种子、参数和风格配置生成可重复的音频素材。
+- 以受限信号路径离线切片、重采样和处理音频。
+- 导出带版本化清单、可供检查的 WAV 采样包；导入素材的来源权利仍由使用者负责。
+
+[功能概览](docs/FEATURES.md) · [嘻哈预设采样库](examples/hip-hop-presets/README.md) · [素材来源与许可](docs/SOURCE_INTEGRATION.md)
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
+---
 
 ## 实现状态与证据
 
@@ -68,3 +80,4 @@ ctest --test-dir build-core --output-on-failure
 确定性的输入。有界的处理。明确的文件格式。离线渲染。不进行隐藏录音、隐式设备控制或后台网络活动。
 
 修改引擎或音色包格式前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 采用 [Apache-2.0 License](LICENSE)。
+
