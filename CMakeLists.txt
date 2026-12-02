@@ -111,6 +111,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/creative_session.cpp
+    src/creative_session.hpp
     src/genre_contract.cpp
     src/genre_contract.hpp
     src/generator.hpp
@@ -246,6 +248,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
     add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
+    add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
+    target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
