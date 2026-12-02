@@ -13,5 +13,5 @@
     "VentuSample CI",
     "CodeQL"
   ],
-  "require_copilot_approval": true
+  "require_copilot_review": true
 }
