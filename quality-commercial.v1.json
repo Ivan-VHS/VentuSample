@@ -108,7 +108,7 @@
         "commercial": {
           "status": "planned",
           "evidence": [
-            "docs/ENGINEERING_BASELINE.md"
+            "docs/SOURCE_INTEGRATION.md"
           ]
         }
       }
@@ -199,7 +199,7 @@
         "commercial": {
           "status": "not_assessed",
           "evidence": [
-            "docs/ENGINEERING_BASELINE.md"
+            "docs/SOURCE_INTEGRATION.md"
           ]
         }
       }
@@ -409,7 +409,7 @@
         "commercial": {
           "status": "planned",
           "evidence": [
-            "docs/ARCHITECTURE.md"
+            "docs/SOURCE_INTEGRATION.md"
           ]
         }
       }
@@ -529,7 +529,7 @@
         "commercial": {
           "status": "not_assessed",
           "evidence": [
-            "docs/REAPER_PACK_AUDIT.md"
+            "docs/SOURCE_INTEGRATION.md"
           ]
         }
       }

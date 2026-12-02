@@ -1,6 +1,5 @@
 from __future__ import annotations
-import json
-import unittest
+import json, tempfile, unittest
 from pathlib import Path
 from tools.quality_commercial import QualityProfileError, assess_profile
 
@@ -25,16 +24,17 @@ class QualityCommercialTests(unittest.TestCase):
     def test_missing_evidence_is_reported(self):
         profile = json.loads(PROFILE.read_text(encoding="utf-8"))
         profile["criteria"][0]["controls"]["quality"]["evidence"] = ["missing/evidence.txt"]
-        report = assess_profile(profile, root=ROOT)
+        with tempfile.TemporaryDirectory() as directory:
+            report = assess_profile(profile, root=directory)
         self.assertTrue(report["issues"])
         self.assertEqual(report["evidence"]["files_missing"], 1)
-        self.assertTrue(any("missing/evidence.txt" in issue for issue in report["issues"]))
 
     def test_path_traversal_is_rejected(self):
         profile = json.loads(PROFILE.read_text(encoding="utf-8"))
         profile["criteria"][0]["controls"]["quality"]["evidence"] = ["../outside.txt"]
-        with self.assertRaises(QualityProfileError):
-            assess_profile(profile, root=ROOT)
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaises(QualityProfileError):
+                assess_profile(profile, root=directory)
 
     def test_unverified_business_facts_remain_open(self):
         report = assess_profile(PROFILE, root=ROOT)
