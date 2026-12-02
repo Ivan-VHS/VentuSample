@@ -4,9 +4,10 @@
   "source": {
     "repository": "Ivan-VHS/Reaper",
     "path": "domains/semantic_lexicons.rpr",
-    "revision": "6badf7455721fb8edd1f9f54a4133cfb0d441cce",
+    "revision": "3c7b69beddc76f70d860810d84766c217f69adaf",
     "owner": "Reaper",
-    "authority": "canonical-terminology"
+    "authority": "canonical-terminology",
+    "blob_sha": "96e7b5a0d24daff171f3ae1237cd3ec083380454"
   },
   "execution": "metadata-only",
   "purpose": "Exact ordered audio-facing identity labels for two hip-hop style families.",
