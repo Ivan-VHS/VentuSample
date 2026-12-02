@@ -4,6 +4,7 @@ set -euo pipefail
 REPOSITORY="$GITHUB_REPOSITORY"
 POLICY_FILE=".github/auto-merge-omega-policy.v1.json"
 BASE_BRANCH="main"
+PR_NUMBER_FILTER="${PR_NUMBER_FILTER:-}"
 
 jq -e '
   .schema_version == 1 and
@@ -95,7 +96,13 @@ while IFS= read -r encoded_pr; do
   IS_DRAFT="$(jq -r '.draft // true' <<< "$pr")"
   AUTO_MERGE_ENABLED="$(jq -r 'if .auto_merge == null then "false" else "true" end' <<< "$pr")"
 
-  if [[ "$BASE_REF" != "$BASE_BRANCH" || "$IS_DRAFT" != "false" ]]; then continue; fi
+  if [[ -n "$PR_NUMBER_FILTER" && "$PR_NUMBER" != "$PR_NUMBER_FILTER" ]]; then continue; fi
+  if [[ "$BASE_REF" != "$BASE_BRANCH" ]]; then continue; fi
+  if [[ "$IS_DRAFT" != "false" ]]; then
+    block_pr "draft PRs are never eligible for auto-merge"
+    blocked_count=$((blocked_count + 1))
+    continue
+  fi
   if [[ "$HEAD_REPO" != "$REPOSITORY" || -z "$HEAD_SHA" ]]; then
     block_pr "fork-origin PRs are excluded from privileged automation"
     blocked_count=$((blocked_count + 1))
@@ -133,7 +140,7 @@ while IFS= read -r encoded_pr; do
   fi
 
   runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule" and .event != "workflow_dispatch") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -155,7 +162,7 @@ while IFS= read -r encoded_pr; do
   missing_workflows=""
   while IFS= read -r required_workflow; do
     [[ -z "$required_workflow" ]] && continue
-    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push") and .status == "completed" and .conclusion == "success")] | length' <<< "$runs")"
+    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push" or .event == "workflow_dispatch") and .status == "completed" and .conclusion == "success")] | length' <<< "$runs")"
     if [[ "$success_count" -eq 0 ]]; then
       if [[ -n "$missing_workflows" ]]; then missing_workflows="$missing_workflows, "; fi
       missing_workflows="$missing_workflows$required_workflow"
@@ -265,7 +272,7 @@ while IFS= read -r encoded_pr; do
 
   # Recheck every machine assurance result immediately before requesting merge.
   final_runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule" and .event != "workflow_dispatch") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -281,7 +288,7 @@ while IFS= read -r encoded_pr; do
   final_missing_workflows=""
   while IFS= read -r required_workflow; do
     [[ -z "$required_workflow" ]] && continue
-    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push") and .status == "completed" and .conclusion == "success")] | length' <<< "$final_runs")"
+    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push" or .event == "workflow_dispatch") and .status == "completed" and .conclusion == "success")] | length' <<< "$final_runs")"
     if [[ "$success_count" -eq 0 ]]; then
       if [[ -n "$final_missing_workflows" ]]; then final_missing_workflows="$final_missing_workflows, "; fi
       final_missing_workflows="$final_missing_workflows$required_workflow"
@@ -317,13 +324,24 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  current_auto="$(jq -r 'if .auto_merge == null then "false" else "true" end' <<< "$final_pr")"
-  if [[ "$current_auto" == "true" ]]; then
-    echo "Native GitHub auto-merge is already enabled for this fully verified PR."
+  echo "All current-head gates passed; requesting an exact-head squash merge."
+  if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
+    printf '%s\n' "$merge_output"
   else
-    echo "All checks passed for the exact head; requesting native squash auto-merge."
-    gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA"
+    merge_status=$?
+    final_after_merge="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+    if [[ "$(jq -r '.merged // false' <<< "$final_after_merge")" != "true" ]]; then
+      printf 'ERROR: exact-head squash merge failed for PR #%s (exit %s): %s\n' "$PR_NUMBER" "$merge_status" "$merge_output" >&2
+      return "$merge_status"
+    fi
   fi
+  verified_merge="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+  if [[ "$(jq -r '.merged // false' <<< "$verified_merge")" != "true" ]]; then
+    echo "::error::GitHub did not confirm PR #$PR_NUMBER as merged."
+    return 1
+  fi
+  merge_sha="$(jq -r '.merge_commit_sha // ""' <<< "$verified_merge")"
+  echo "VERIFIED MERGE: PR #$PR_NUMBER at $HEAD_SHA -> $merge_sha"
   eligible_count=$((eligible_count + 1))
   echo "::endgroup::"
 done <<< "$prs"
