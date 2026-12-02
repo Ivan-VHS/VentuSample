@@ -18,6 +18,7 @@ on:
     workflows:
       - "VentuSample CI"
       - "CodeQL"
+      - "Workflow Static Analysis"
     types: [completed]
 
 permissions:
