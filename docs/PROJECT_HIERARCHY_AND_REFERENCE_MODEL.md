@@ -121,3 +121,58 @@ The machine-readable `invariants` array is normative. In particular:
 This v1 contract defines structural types and resolution rules. It does not rename files, rewrite imports, claim symbol-level coverage, or change runtime behavior. Future inventory expansion must add exact paths and identities from inspected source, preserve ownership, and update the schema/manifest together.
 
 A schema or identifier-format change requires a new contract version or a compatibility-preserving migration. Consumers must reject unknown major versions rather than guessing their meaning.
+
+
+## 9. VentuSample signal and render topology
+
+VentuSample is an offline-first audio generation and DSP workstation. Its logical tree follows a sample from a declared recipe to a reproducible, measured pack.
+
+~~~text
+vocabulary/ + schemas/      genre, parameter, preset and pack contracts
+          │
+          ▼
+examples/ + assets/         source material, examples and visual resources
+          │
+          ▼
+src/                        C++20 workstation and C11/native DSP boundaries
+          ├── recipe and deterministic seed derivation
+          ├── plugin catalogue and validated parameter state
+          ├── audio graph / DSP chain / transactional processing
+          ├── offline render and format conversion
+          ├── diagnostics, loudness and signal-evidence measurement
+          └── desktop workflow and presentation
+          │
+          ▼
+tests/                      unit, golden-signal, format and regression fixtures
+          │
+          ▼
+integrations/ + federation/ Reaper bridge, manifest and ecosystem adapters
+          │
+          ▼
+release/pack contracts      versioned WAV assets, manifests and provenance
+~~~
+
+These are logical component boundaries mapped to the current src/ tree; they do not claim that every concern already has its own physical directory or independently buildable library. Extract a component only after measuring include/symbol dependencies and verifying an acyclic build graph. Sample-pack manifests and schemas remain the source of truth for exported artifacts.
+
+### VentuSample signal invariants
+
+- A render is reproducible only when seed derivation, algorithm versions, recipe, parameters, source inputs and render settings are pinned.
+- Sample rate, channels, sample format, buffer lengths, clipping policy, resampling and dither behavior are explicit.
+- Offline processing is not a real-time DAW or device-host claim. Any future real-time path requires a separate callback-safe architecture and acceptance suite.
+- LUFS, RMS, peak and true-peak are distinct measurements; artistic or genre labels are not signal measurements.
+- Golden audio comparisons state tolerances, alignment, sample rate and the reason for any permitted nondeterminism.
+
+## 10. VentuSample pull-request anatomy
+
+A VentuSample PR is an audio-change packet:
+
+| PR class | Required review packet |
+|---|---|
+| Generator/recipe | source inputs, seed derivation, recipe/version, deterministic replay and output manifest |
+| DSP node/chain | input/output format, channel/sample-rate contract, state ownership, edge cases and golden-signal evidence |
+| Plugin/preset | stable ID, catalogue version, parameter bounds/defaults, lifecycle and invalid-plugin behavior |
+| Audio measurement | standard/algorithm version, window/gating/filter details, calibration vectors and metric-specific limitations |
+| Desktop/UI | user task, signal-state clarity, accessibility, responsiveness and visual regression |
+| Pack/export/Reaper bridge | byte-level schema, asset digests, provenance, compatibility and round-trip fixtures |
+
+Never merge a subjective sound-quality claim on the strength of a UI screenshot. Include reproducible signal evidence and keep offline and real-time claims separate. Use [.github/pull_request_template.md](../.github/pull_request_template.md).
