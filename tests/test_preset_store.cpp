@@ -113,13 +113,13 @@ int main(int argc, char** argv) {
             path, currentPreset, loadedPreset, loadedPresetName, error);
         if (!presetLoaded) {
             std::cerr << "Preset " << path.toStdString()
-                      << " failed to load: " << error.toStdString() << '\\n';
+                      << " failed to load: " << error.toStdString() << '\n';
         }
         require(presetLoaded, "hip-hop starter preset should validate and load");
         require(loadedPreset.style == expected.style && loadedPreset.bpm == expected.bpm,
                 "hip-hop starter preset should preserve its style and pocket");
     }
 
-    std::cout << "VentuSample preset tests passed.\\n";
+    std::cout << "VentuSample preset tests passed.\n";
     return 0;
 }
