@@ -293,3 +293,88 @@ Required negative fixtures:
 The existing VentuSample C++20/C11 engine supports bounded offline generation and DSP. It does not currently provide a .vnt parser, language compiler, general graph source language, live DAW host, audio-device backend or DAK kernel service. These remain separate implementation milestones.
 
 A feature is implemented only when its parser/validator, typed graph semantics, executor, diagnostics, tests and actual DAK/native integration all exist. A module name, preset catalogue or schema alone is not executable support.
+
+
+## 14. Proposed .vnt grammar
+
+The following EBNF freezes the intended source shape for review. It is not an implemented parser grammar and does not change the current VentuSample preset or manifest formats.
+
+~~~ebnf
+VentuModule       = ProjectDecl, LanguageDecl, TargetDecl,
+                    ClockDecl, FormatDecl, BudgetBlock,
+                    [ SeedDecl ], GraphDecl, { ExportDecl } ;
+
+ProjectDecl       = "project", QualifiedName ;
+LanguageDecl      = "language", "ventu.audio-graph/v1" ;
+TargetDecl        = "target", ("offline_render" | "realtime_service") ;
+ClockDecl         = "clock", "sample_rate", Integer, "Hz" ;
+FormatDecl        = "format", SampleFormat, ChannelLayout ;
+
+BudgetBlock       = "budget", "{", BudgetField, { BudgetField }, "}" ;
+BudgetField       = Identifier, Comparison, Quantity ;
+Comparison       = "<=" | "<" | "=" ;
+
+SeedDecl          = "seed", "algorithm", Identifier, "version", Integer,
+                    "value", Integer ;
+
+GraphDecl         = "graph", Identifier, "{", { GraphItem }, "}" ;
+GraphItem         = SourceDecl | NodeDecl | OutputDecl ;
+SourceDecl        = "source", Identifier, "=", CallExpr ;
+NodeDecl          = "node", Identifier, "=", CallExpr ;
+OutputDecl        = "output", Identifier, "=", CallExpr ;
+
+ExportDecl        = "export", Identifier, "as", CallExpr ;
+CallExpr          = Identifier, "(", [ Argument, { ",", Argument } ], ")" ;
+Argument          = Identifier, ":", Value ;
+Value             = Quantity | Integer | Boolean | String | Identifier | CallExpr ;
+
+Quantity          = Number, Unit ;
+Unit              = "Hz" | "kHz" | "ms" | "s" | "dB" | "dBFS"
+                  | "frames" | "bytes" | "MiB" | "%" ;
+SampleFormat      = "pcm16" | "pcm24" | "f32" | "f64" ;
+ChannelLayout     = "mono" | "stereo" | "surround" | Identifier ;
+QualifiedName     = Identifier, { ".", Identifier } ;
+~~~
+
+A production grammar must additionally freeze comments, numeric bases, string escaping, identifiers, source spans, duplicate keys, literal overflow and error recovery. The parser must reject unrecognized top-level declarations and never evaluate arbitrary source text.
+
+### 14.1 Static graph checks
+
+Before execution, the graph checker must prove:
+
+- every referenced node and port exists;
+- each node identity is unique within its graph;
+- each input is connected exactly once unless optionality is explicit;
+- each output is consumed or intentionally exported;
+- channel layout, rate, format and frame-domain types agree;
+- conversion nodes are explicit;
+- the graph is acyclic except for registered bounded state nodes;
+- all stateful nodes have a finite state allocation and reset contract;
+- every node and output fits the declared render budget.
+
+The graph checker produces a canonical, stable graph order and normalized parameter record. If two independent nodes are reordered during execution, the resulting output must still satisfy the declared determinism class.
+
+## 15. Canonical render identity and numerical profiles
+
+A render identity is a digest over canonical source graph, source asset digests, schema version, engine/kernel versions, algorithm versions, seeds, normalized parameters, sample rate, layout, output format, quantization policy and render profile.
+
+Numerical profiles:
+
+| Profile | Contract |
+|---|---|
+| repeatable-local | Same engine build and target reproduce the declared output |
+| deterministic-target | Same target profile and approved kernel versions reproduce the declared output |
+| cross-target-tolerant | Different targets may vary only within declared signal tolerances |
+| bit-identical | Byte-identical output; requires an explicit fixed numerical contract |
+
+Bit-identical output cannot be inferred from a seed. It requires specified floating-point contraction, FMA behavior, denormal handling, rounding, dither, math kernels and operation order. Otherwise the graph must declare a weaker reproducibility class and record measured deltas.
+
+## 16. DAK control-plane and data-plane separation
+
+Control-plane operations include graph parsing, type checking, resource planning, memory reservation, device negotiation, activation and shutdown. These may allocate and use bounded service IPC.
+
+The data plane processes prevalidated blocks using preallocated memory. It must not parse source, allocate, open files, perform network requests, wait on a general lock or call a service manager.
+
+Ventu publishes an immutable prepared graph. DAK AudioSubsys owns activation, period buffers, device lifetime and revocation. Pytyliki owns the device/DMA/interrupt mechanism. Reaper owns policy and service orchestration. The callback uses only the sealed graph, preallocated state and validated period buffers.
+
+The first supported DAK integration remains offline rendering. The realtime profile stays unavailable until the scheduler, device backend, DMA lifecycle, memory pinning and worst-case execution evidence all pass the separately specified gates.
