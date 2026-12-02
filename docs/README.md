@@ -9,6 +9,13 @@ Start with the [project README](../README.md) for build options, offline-only pr
 
 - [Source decomposition v1](SOURCE_DECOMPOSITION_V1.md) — independent evidence and Reaper bridge libraries alongside the offline DSP core.
 
+## Engineering governance
+
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — CMake SSOT, CTest, file hygiene and release evidence.
+- [Architecture Decision Records](adr/README.md) — offline-core/Qt and deterministic DSP decisions.
+- [Mathematical traceability](../math/README.md) — numeric and signal-processing contracts.
+- [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
+
 ## Implementation maturity
 
 The current source contract marks seeded generation, the bounded PCM16 WAV workflow, Reaper pack exchange and offline DSP routing as implemented. The Qt 6 desktop target and genre-contract v1 remain partial: desktop verification is separately gated, and genre scoring does not perform automatic recognition. Keep the offline-rendering boundary explicit when describing workflows.
