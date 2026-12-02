@@ -1,60 +1,58 @@
-# 🎛️ VentuSample — 程序化音频工作站
+# VentuSample — 离线程序化音频工作站
 
-<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release workflow](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
 
-> **确定性采样生成与离线 DSP。不虚称实时音频引擎。**
+> 基于 C++20 的确定性采样生成与离线 DSP，支持有界 WAV I/O、可复现路由和版本化采样包 manifest。
 
-**项目状态:** 开发中 · 离线音频核心已实现 · Qt 桌面端部分完成 · **版本:** 0.2.0 · **License:** Apache-2.0 · **README 标准:** Psychoporter 666 v1.0 · **审阅日期:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
+**项目记录：** 开发中 · 版本 0.2.0 · C++20 核心与 C11 DSP 兼容层 · 可选 Qt 6 Widgets 桌面程序 · 离线渲染 · Apache-2.0 · **文档审核：** 2026-11-27 UTC
 
-<p align="center"><img src="assets/readme/dashboard.svg" alt="VentuSample project overview" width="100%"></p>
-<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample desktop application screenshot" width="100%"></a></p>
+<p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 离线工作站" width="100%"></p>
 
-## 快速导航
+## 项目用途与架构
 
-[🚀 Demo: Studio screenshot](assets/screenshots/ventusample-studio.png) · [Documentation](docs/README.md) · [Source](https://github.com/Ivan-VHS/VentuSample) · [Issues](https://github.com/Ivan-VHS/VentuSample/issues)
-
-## 目标与范围
-
-原生程序化采样工作站，采用 C++20 核心、C11 DSP 兼容层和可选 Qt 6 Widgets 桌面应用。渲染为离线处理。它不是实时 DAW、VST/AU 主机、云服务或音频驱动。
-
-## 快速导航
-
-- 基于固定随机种子的程序化立体声生成，覆盖 14 种已记录的嘻哈及相邻风格配置。
-- 黄金时代采样素材重组、加权鼓组音色选择和确定性变化。
-- 有界 PCM16 WAV 导入/导出、四切片编排和半音重采样。
-- 离线 DSP 路由图，限制 wet/feedback，支持 RMS 匹配和采样峰值保护。
-- 使用版本化 ventusample.pack.v1 和 v2 清单进行显式采样包交换。
-- 可选 Qt 6 Widgets 工作站；桌面构建受 Qt SDK 可用性单独控制。
-
-## 架构与数据流
+VentuSample 用于生成可复现的采样包，并在本地处理音频文件。C++20 核心负责参数验证、带 seed 的 pattern 生成、立体声处理、离线 DSP 路由、WAV 导入/导出和 manifest 生成。C11 兼容层提供底层 DSP 与 MIDI/文件操作原语。可选的 Qt 6 Widgets 应用提供桌面界面，但它不是实时音频主机。
 
 ~~~mermaid
-flowchart LR
-  P["Seed / profile / parameters"] --> G["Deterministic generator"]
-  G --> D["Offline C11 DSP layer"]
-  D --> X["C++20 audio core"]
-  X --> W["PCM16 WAV assets"]
-  X --> M["Versioned pack manifest"]
-  Q["Optional Qt 6 UI"] --> P
+flowchart TB
+  U["Profile / seed / parameters"] --> V["Validation and resource bounds"]
+  V --> G["Pattern scheduler and renderer"]
+  G --> F["Stereo float processing"]
+  F --> D["Offline DSP and stochastic routing"]
+  D --> M["Master / RMS and peak guard"]
+  M --> W["Bounded PCM16 WAV assets"]
+  V --> J["Versioned pack manifest v1/v2"]
+  W --> P["Local sample pack"]
+  J --> P
+  Q["Optional Qt 6 desktop"] --> U
 ~~~
 
-生成器将带有固定 seed 的参数传入离线 DSP 核心，输出受限的 WAV 文件和版本化素材包清单。可选 Qt 界面用于配置输入，不会使引擎变成实时音频主机。
+## 快速导航
 
-## 环境要求
+- **程序化生成：** 基于 seed 的确定性立体声 pattern，覆盖 14 种已记录的 hip-hop 及相关风格配置，其中包括可编辑的 Billionaire Golden Era 配置。
+- **Golden-era crate 工作流：** 按 0–2–1–3 顺序确定性重组四个切片，加权 kick/snare 音色选择、克制的 hats、共享 swing 和可复现的过门。
+- **WAV 导入与切片：** 有界 PCM16 mono/stereo 输入（8–192 kHz、最大 128 MiB、最多 2000 万帧）、四切片放置和 ±12 半音重采样。改变音高也会改变播放速度；尚未实现保持节奏的 time-stretch。
+- **离线 DSP：** 滤波、饱和、立体声联动总线处理、RMS 匹配、sample peak 保护和有界效果路由。
+- **随机路由器：** 八种加权效果，可组成 serial、parallel 和 hybrid 图；支持 file、bar 和 generator-onset 触发；根据 seed/variation 确定性路由；wet ≤65%、feedback ≤72%、淡入淡出 5–20 ms，并限制 RMS 补偿和 −0.3 dBFS sample-peak。已集成到离线 WAV 导出，并作为第 19 个内置插件提供。
+- **分析：** 每个文件的 peak、RMS 与 crest factor；离线 FFT peak、centroid 和 85% rolloff。不需要访问音频设备。
+- **QMR-20：** 20 项质量、cohesion 与节奏控制及回归门禁；它们是确定性的工程检查，不是通用或主观的音质评分。
+- **调性元数据：** 仅为有音高的素材添加 key/mode 标签；不会为无调性鼓组虚构调性。
+- **采样包交换：** 使用 `ventusample.pack.v1` 和 `ventusample.pack.v2` manifest 及 WAV 资产。当前 Reaper 消费端验证并比较 v1 manifest 元数据，不审计或修改波形数据。
 
-需要 CMake 3.21+、C++20 编译器和用于 C11 DSP 层的 C 编译器。桌面应用可选 Qt 6 Widgets；可移植核心及其测试可在无 Qt 环境下构建。Linux 推荐使用 Ninja。
+这些配置是原创程序化 pattern，并非录音，也不声称复刻特定艺术家。导入音频的版权与许可责任由用户承担；软件不会替用户确认版权或许可状态。
 
-## 构建
+## 构建与验证
+
+需要 CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 是可选依赖；无 Qt 时也可构建可移植核心和测试。
 
 ~~~sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 
-### 不依赖 Qt 的可移植核心
+不依赖 Qt 的可移植核心：
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -62,67 +60,39 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-## 运行
+只有检测到 Qt 6 Widgets 时才会生成桌面目标。没有 SDK 时，仍可构建可移植核心和可用测试。
 
-只有检测到 Qt 6 Widgets 时才会生成桌面目标；否则请使用 portable core 构建。
+## 音频与文件边界
 
-## 接口
-
-| Surface | Contract | Boundary |
+| 接口 | 契约 | 边界 |
 |---|---|---|
-| Presets | `ventusample.preset.v1` | Schema-validated settings |
-| Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest plus WAV assets |
-| Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
-| Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
+| Presets | `ventusample.preset.v1` | 已验证的本地设置 |
+| Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest 与 WAV 资产 |
+| Audio output | RIFF PCM16 stereo WAV | 带 peak/RMS 元数据的有界本地渲染 |
+| DSP graph | Native offline DSP | 不提供实时 VST/AU 托管 |
+| Analysis | Offline FFT 与文件指标 | 本地数据；不采集音频设备输入 |
 
-## 安全与信任边界
+渲染仅离线执行。当前项目不提供实时播放、音频设备引擎、VST/AU 主机、保持节奏的 time-stretch 或 GPU dispatch。本文不声明固定实时延迟、RAM 占用或适用于所有采样率的性能指标。
 
-默认离线渲染；音频管线不包含后台录音或网络遥测。导入的 WAV 被视为不可信输入，并受格式、数据块、帧数和文件大小检查限制。不会隐式加载外部原生库。不执行驱动、固件或系统音频控制。
+## 测试与性能证据
 
-导入的素材必须视为不可信数据。处理前请验证文件大小、数据块边界和声明的格式。
+CTest 覆盖确定性生成、WAV 边界、重采样、MIDI 文件、离线频谱分析、插件路由和运行时事务。只有检测到 Qt 6 Widgets 时才会注册 UI 测试。没有公开报告时，不声明覆盖率或模糊测试百分比。
 
-## 质量验证
+测试证明的是确定性与有界行为，而不是实时播放延迟或跨硬件通用性能排名。
 
-~~~sh
-ctest --test-dir build --output-on-failure
-~~~
+## 互操作与文档
 
-测试目标覆盖确定性生成、插件路由、WAV 边界、重采样、MIDI 文件、离线频谱分析和运行时事务。只有检测到 Qt Widgets 时才会注册桌面界面测试。没有公开报告时，不声明覆盖率或模糊测试百分比。
+与 Reaper 的素材包交换采用文件和版本化格式。当前 Reaper 消费端只读取 v1 manifest 元数据，不会修改 WAV 资产。只有在向 CMake 显式提供本地 Reaper 源码树时，才启用可选的 Reaper 原生表达式集成。直接的 Pytyliki 原生指标/DSP 适配器仍属计划功能。
 
-## 性能证据
+- [功能矩阵](docs/FEATURES.md) · [架构](docs/ARCHITECTURE.md)
+- [CRATE 制作套件](docs/FEATURES.md) · [Hip-hop 预设包](examples/compare_packs.py)
+- [Quality Monolith Rhythm](docs/QUALITY_MONOLITH_RHYTHM.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
+- [插件与生命周期](docs/PLUGINS.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md)
+- [源码集成与许可](docs/SOURCE_INTEGRATION.md) · [文档索引](docs/README.md)
+- [文档控制](docs/DOCUMENTATION_CONTROL.md)
 
-生成器和 DSP 测试验证确定性与有界处理，而非实时播放延迟。此处不声明固定微秒延迟、RAM 占用或采样率兼容矩阵。
+## 安全、贡献与许可证
 
-## 兼容性
+将导入的 WAV 和 preset packs 视为不可信输入。处理前验证文件大小、RIFF chunks、帧数和声明格式。不会隐式加载外部原生库，也不会控制驱动、固件或系统音频。
 
-CMake 提供可移植核心和可选 Qt 6 Widgets 桌面目标。文档记录了 MSVC 与 GCC/Clang 构建路径；桌面目标是否可用取决于兼容的 Qt 6 SDK。
-
-## 文档与生态
-
-- [Features](docs/FEATURES.md)
-- [CRATE Hip-Hop Production Suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Hip-Hop Preset Crate](examples/hip-hop-presets/README.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
-- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Plugins](docs/PLUGINS.md)
-- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
-- [Documentation index](docs/README.md)
-
-音频引擎、MIDI/重采样、插件和源码许可文档定义了格式边界与扩展点。
-
-与 Reaper 的素材包交换采用文件和版本化格式。只有在向 CMake 显式提供本地 Reaper 源码树时，才启用可选的 Reaper 原生表达式集成；Pytyliki 原生指标仍属于计划中的可选功能。
-
-## 参与贡献
-
-修改代码或格式契约前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。保持改动可审查，添加确定性测试，并按贡献指南使用 Conventional Commits。
-
-## 许可证与法律说明
-
-本项目依据 Apache-2.0 许可，软件按许可条款以“按现状”方式提供。第三方名称和商标归其各自权利人所有。
-
-云服务条款、Cookie、CORS 和 OAuth 不适用于本文档所述的本地运行环境。
-
----
-
-<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
+修改 DSP 行为、文件格式或 plugin 契约前，请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。本项目采用 [Apache-2.0](LICENSE) 许可证；请保留第三方声明。
