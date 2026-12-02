@@ -1,0 +1,35 @@
+import "audio_shell.rpr" as shell
+
+assert(shell["page_valid"]("audio_matrix"), "routing matrix page")
+assert(shell["page_valid"]("mastering"), "mastering page")
+assert(not shell["page_valid"]("kernel_monitor"), "audio workstation excludes system shell pages")
+assert(shell["action_decision"]("render_queue", "enqueue", true, "audio_session", true) == "dispatch-native-audio-service", "render enqueue dispatches to native engine")
+assert(shell["action_decision"]("render_queue", "enqueue", true, "kernel", true) == "deny-scope", "audio UI cannot request kernel scope")
+make profile := [48000, 2, "s24le", 512, 35, 65]
+assert(shell["audio_profile_valid"](profile), "standard audio profile")
+assert(not shell["audio_profile_valid"]([44100, 2, "s24le", 512, 35, 65]), "unsupported sample rate rejected")
+assert(not shell["audio_profile_valid"]([48000, 2, "f32le", 33, 35, 65]), "invalid audio block size rejected")
+assert(not shell["audio_profile_valid"]([48000, 2, "f32le", 512, 60, 60]), "mix percentages must sum to 100")
+assert(shell["audio_callback_admission"]([false, false, false, false, 512, 5000]) == "admit-realtime-safe-callback", "realtime-safe callback profile")
+assert(shell["audio_callback_admission"]([true, false, false, false, 512, 5000]) == "deny-allocation-in-callback", "allocation in audio callback denied")
+assert(shell["audio_callback_admission"]([false, true, false, false, 512, 5000]) == "deny-blocking-io-in-callback", "blocking IO in audio callback denied")
+make render := ["render-1", 48000, 2, 60000, true, false]
+assert(shell["render_job_valid"](render), "bounded offline render descriptor")
+assert(shell["render_admission"](render, true, true) == "dispatch-offline-render-worker", "approved local render dispatch")
+assert(shell["render_admission"](render, false, true) == "deny-external-destination", "external render destination denied")
+assert(shell["render_admission"](render, true, false) == "deny-user-approval", "render requires approval")
+assert(shell["plugin_admission"](["plugin-a", true, true, true, false]) == "admit-reviewed-local-plugin", "reviewed local realtime plugin admitted")
+assert(shell["plugin_admission"](["plugin-b", false, true, true, false]) == "deny-unverified-plugin", "unverified plugin denied")
+assert(shell["plugin_admission"](["plugin-c", true, true, false, false]) == "deny-missing-realtime-contract", "plugin without realtime contract denied")
+make graph := [["generator", "filter", 2], ["filter", "master", 2]]
+assert(shell["routing_graph_valid"](graph), "bounded audio graph")
+assert(not shell["routing_graph_valid"]([["master", "master", 1]]), "self-routing edge denied")
+assert(shell["preset_valid"](["preset-1", "studio", 48000, 2, 1024, true]), "integrity-verified local preset")
+assert(not shell["preset_valid"](["preset-2", "studio", 48000, 2, 1024, false]), "unverified preset denied")
+assert(shell["mastering_metrics_valid"]([-14, -1, 8, 2]), "bounded mastering measurements")
+assert(not shell["mastering_metrics_valid"]([4, -1, 8, 2]), "invalid loudness range denied")
+assert(shell["job_transition_valid"]("queued", "rendering"), "render queue starts")
+assert(not shell["job_transition_valid"]("completed", "rendering"), "completed render cannot silently restart")
+assert(shell["audio_transport_decision"]("network.send", "audio_callback") == "deny-realtime-unsafe-operation", "network IO forbidden in callback")
+assert(shell["audio_transport_decision"]("filesystem.read", "offline_worker") == "route-to-context-owner", "file reads remain offline-worker only")
+emit "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS"
