@@ -293,3 +293,6 @@ Required negative fixtures:
 The existing VentuSample C++20/C11 engine supports bounded offline generation and DSP. It does not currently provide a .vnt parser, language compiler, general graph source language, live DAW host, audio-device backend or DAK kernel service. These remain separate implementation milestones.
 
 A feature is implemented only when its parser/validator, typed graph semantics, executor, diagnostics, tests and actual DAK/native integration all exist. A module name, preset catalogue or schema alone is not executable support.
+
+
+**Related execution profile:** [Ventu DAK DSP Execution Profile v1](DAK_DSP_EXECUTION_PROFILE_V1.md). This document specifies the source/graph language; the execution profile specifies native stream and callback integration. Neither implies a shipped .vnt parser or realtime engine.
