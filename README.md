@@ -7,7 +7,7 @@
 
 **How do I use it?** Start with **Build and try** above and follow the documented steps. Keep the seed and settings when you want to make the same result again.
 
-**Remember:** This is an offline sample maker, not a real-time DAW, plugin host or hardware audio driver. A preset is a recipe, not a recording.
+[Quick start](#build-the-workstation) · [Feature matrix](docs/FEATURES.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Architecture](docs/ARCHITECTURE.md)
 
 [Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
 
@@ -15,12 +15,13 @@
 
 ## From an idea to a finished sample
 
-- **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles. Six independent seed domains keep pattern, pitch, envelope, noise, modulation and timing draws isolated.
-- **Crate-inspired construction.** Reassemble golden-era sample textures, shape weighted drum voicing and create controlled variations.
-- **Hands-on sample editing.** Import and export bounded PCM16 WAV assets, place four slices and resample by semitone.
-- **Offline DSP.** Route processing through a graph with bounded wet and feedback levels, RMS matching and a sample-peak guard.
-- **Portable sound packs.** Exchange versioned manifests and WAV assets through the ventusample.pack formats.
-- **Optional desktop workflow.** Use a Qt 6 Widgets application when the Qt SDK is available, or build the portable core without it.
+- **Generate from a seed.** Recreate a render from explicit seeds, parameters and one of 14 built-in procedural style profiles.
+- **Shape source material.** Import bounded mono/stereo PCM16 WAV, place four slices and resample by semitone.
+- **Build a groove.** Combine loops, melody, drums and bass with shared timing, swing and controlled variation.
+- **Process offline.** Route audio through bounded DSP graphs with explicit wet/feedback limits, RMS control and sample-peak protection.
+- **Print portable packs.** Export PCM16 WAV assets and versioned manifests; preserve metrics and source metadata.
+- **Preserve creative intent.** The Creative Session v1 model records deterministic seed/preset/timing, source hashes/licence IDs and ordered operations; automatic generator capture and UI persistence remain pending.
+- **Work from a desktop or core build.** The Qt 6 Widgets interface is optional; the portable engine can be built without it.
 
 ## Sound design with a predictable signal path
 
