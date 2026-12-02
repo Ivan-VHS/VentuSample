@@ -10,7 +10,7 @@ VentuSample is an offline sample-making workstation for beatmakers and sound des
 
 **Core loop:** `Seed → Shape → Render`
 
-[Quick start](#build-the-workstation) · [Feature matrix](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Architecture](docs/ARCHITECTURE.md)
+[Quick start](#build-the-workstation) · [Feature matrix](docs/FEATURES.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Architecture](docs/ARCHITECTURE.md)
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md)
 
