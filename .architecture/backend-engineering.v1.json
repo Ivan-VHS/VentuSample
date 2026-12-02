@@ -20,14 +20,19 @@
       "id": "boundaries-contracts",
       "title": "Module boundaries and versioned contracts",
       "status": "partial",
-      "assessment": "The native core, preset store and versioned interchange formats define local component boundaries with dedicated C++ tests.",
+      "assessment": "Native boundaries include independently built DSP, stochastic routing, audio-evidence and budget-planning libraries, with focused tests; the aggregate core keeps compatibility links.",
       "evidence": [
         "src/preset_store.hpp",
         "src/preset_store.cpp",
-        "docs/ARCHITECTURE.md"
+        "docs/ARCHITECTURE.md",
+        "modules/budget-planner/CMakeLists.txt",
+        "modules/budget-planner/include/ventusample/budget_planner.hpp",
+        "modules/budget-planner/src/budget_planner.cpp",
+        "modules/budget-planner/README.md"
       ],
       "verification": [
-        "tests/test_preset_store.cpp"
+        "tests/test_preset_store.cpp",
+        "tests/test_budget_planner.cpp"
       ],
       "limitations": [
         "The current interfaces do not establish a stable third-party plugin ABI or hosted service contract."
