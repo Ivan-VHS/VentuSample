@@ -23,6 +23,7 @@ VentuSample is an offline sample-making workstation for beatmakers and sound des
 - **Build a groove.** Combine loops, melody, drums and bass with shared timing, swing and controlled variation.
 - **Process offline.** Route audio through bounded DSP graphs with explicit wet/feedback limits, RMS control and sample-peak protection.
 - **Print portable packs.** Export PCM16 WAV assets and versioned manifests; preserve metrics and source metadata.
+- **Preserve creative intent.** The Creative Session v1 model records deterministic seed/preset/timing, source hashes/licence IDs and ordered operations; automatic generator capture and UI persistence remain pending.
 - **Work from a desktop or core build.** The Qt 6 Widgets interface is optional; the portable engine can be built without it.
 
 Original procedural profiles are patterns and sound-design starting points—not artist or recording emulations.
