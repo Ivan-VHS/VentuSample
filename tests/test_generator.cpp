@@ -84,6 +84,28 @@ void testPhraseGridAndSwing() {
 }
 
 
+void testInterSamplePeakEstimate() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    constexpr std::size_t frames = 128u;
+    constexpr double pi = 3.14159265358979323846;
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const double phase = 2.0 * pi * 0.25 * static_cast<double>(frame) + pi / 4.0;
+        const float sample = static_cast<float>(0.8 * std::sin(phase));
+        audio.samples.push_back(sample);
+        audio.samples.push_back(sample);
+    }
+
+    const auto stats = ventu::measure(audio);
+    require(stats.interSamplePeakEstimate >= stats.peak,
+            "inter-sample estimate must never understate the measured sample peak");
+    require(stats.interSamplePeakEstimate > stats.peak * 1.2,
+            "four-times interpolation should reveal peaks between stored samples");
+    require(stats.interSamplePeakEstimate < 0.85,
+            "windowed-sinc interpolation should preserve the signal amplitude");
+}
+
 void testCadenceGridAudit() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
@@ -246,6 +268,36 @@ void testWaveAndPackExport() {
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
     require(json.find("audio_format") != std::string::npos, "manifest should declare its output format");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
+    auto stochasticParameters = p;
+    stochasticParameters.variations = 1;
+    stochasticParameters.stochasticEnabled = true;
+    stochasticParameters.stochasticIntensityPercent = 55;
+    stochasticParameters.stochasticTriggerMode = 0;
+    const auto stochasticPack = ventu::generatePack(stochasticParameters, temp / "stochastic-pack");
+    require(static_cast<bool>(stochasticPack), "stochastic-enabled export should succeed");
+    std::ifstream stochasticManifestFile(
+        temp / "stochastic-pack" / "ventusample_manifest.json", std::ios::binary);
+    const std::string stochasticManifest(
+        (std::istreambuf_iterator<char>(stochasticManifestFile)),
+        std::istreambuf_iterator<char>());
+    require(stochasticManifest.find("\"stochastic_enabled\": true") != std::string::npos,
+            "manifest must record that stochastic routing was enabled");
+    require(stochasticManifest.find("\"stochastic_intensity_percent\": 55") != std::string::npos,
+            "manifest must record stochastic intensity");
+    require(stochasticManifest.find("\"stochastic_trigger_mode\": \"file\"") != std::string::npos,
+            "manifest must record the trigger mode");
+    require(stochasticManifest.find("\"inter_sample_peak_estimate\":") != std::string::npos,
+            "manifest must record the four-times inter-sample peak estimate");
+    require(stochasticManifest.find("\"stochastic_routes\": [") != std::string::npos,
+            "each exported file must include its selected route list");
+    std::string stochasticReadError;
+    const auto baselineAudio = ventu::loadWave(batch.files.front(), stochasticReadError);
+    require(stochasticReadError.empty(), "baseline WAV should remain readable");
+    const auto stochasticAudio = ventu::loadWave(stochasticPack.files.front(), stochasticReadError);
+    require(stochasticReadError.empty(), "stochastic WAV should remain readable");
+    require(stochasticAudio.samples != baselineAudio.samples,
+            "stochastic routing must alter the actual exported audio samples");
+
     const auto duplicatePack = ventu::generatePack(p, pack);
     require(!duplicatePack && !duplicatePack.error.empty(), "existing pack should never be silently overwritten");
 
@@ -358,6 +410,10 @@ int main() {
     testDeterministicRender();
     testPhraseGridAndSwing();
     testCadenceGridAudit();
+    testInterSamplePeakEstimate();
+    testStereoMetering();
+    testTpdfDitherIsDeterministic();
+    testPeakNormalizationIsOptInAndRecorded();
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
     testMidiExport();

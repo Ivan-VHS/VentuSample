@@ -850,6 +850,78 @@ AudioStats measure(const AudioBuffer& audio) {
         sum += value;
         square += value * value;
     }
+
+    stats.interSamplePeakEstimate = stats.peak;
+    if (audio.channels > 0) {
+        const auto channelCount = static_cast<std::size_t>(audio.channels);
+        if (audio.samples.size() % channelCount == 0u && stats.peak > 0.0) {
+            const auto frameCount = audio.samples.size() / channelCount;
+            constexpr int oversample = 4;
+            constexpr int tapStart = -3;
+            constexpr int tapCount = 8;
+            constexpr int radius = 4;
+            constexpr double pi = 3.14159265358979323846;
+            std::array<std::array<double, tapCount>, oversample - 1> weights{};
+            for (int phase = 1; phase < oversample; ++phase) {
+                const double fraction = static_cast<double>(phase) / oversample;
+                double weightSum = 0.0;
+                for (int tap = tapStart; tap < tapStart + tapCount; ++tap) {
+                    const double distance = fraction - tap;
+                    const double sinc = std::abs(distance) < 1e-12
+                        ? 1.0 : std::sin(pi * distance) / (pi * distance);
+                    const double window = 0.42
+                        + 0.5 * std::cos(pi * distance / radius)
+                        + 0.08 * std::cos(2.0 * pi * distance / radius);
+                    const auto weightIndex = static_cast<std::size_t>(tap - tapStart);
+                    weights[static_cast<std::size_t>(phase - 1)][weightIndex] = sinc * window;
+                    weightSum += sinc * window;
+                }
+                if (std::abs(weightSum) > 1e-12) {
+                    for (double& weight : weights[static_cast<std::size_t>(phase - 1)])
+                        weight /= weightSum;
+                }
+            }
+
+            const double candidateFloor = stats.peak * 0.5;
+            for (std::size_t frame = 0u; frame + 1u < frameCount; ++frame) {
+                for (std::size_t channel = 0u; channel < channelCount; ++channel) {
+                    const auto firstIndex = frame * channelCount + channel;
+                    const auto secondIndex = firstIndex + channelCount;
+                    const double first = std::isfinite(audio.samples[firstIndex])
+                        ? std::abs(static_cast<double>(audio.samples[firstIndex])) : 0.0;
+                    const double second = std::isfinite(audio.samples[secondIndex])
+                        ? std::abs(static_cast<double>(audio.samples[secondIndex])) : 0.0;
+                    if (std::max(first, second) < candidateFloor) continue;
+
+                    for (int phase = 1; phase < oversample; ++phase) {
+                        double interpolated = 0.0;
+                        double usedWeight = 0.0;
+                        const auto& phaseWeights = weights[static_cast<std::size_t>(phase - 1)];
+                        for (int tap = tapStart; tap < tapStart + tapCount; ++tap) {
+                            const auto sampleFrame = static_cast<std::int64_t>(frame) + tap;
+                            if (sampleFrame < 0 ||
+                                sampleFrame >= static_cast<std::int64_t>(frameCount)) {
+                                continue;
+                            }
+                            const auto sampleIndex =
+                                static_cast<std::size_t>(sampleFrame) * channelCount + channel;
+                            const double sample = std::isfinite(audio.samples[sampleIndex])
+                                ? static_cast<double>(audio.samples[sampleIndex]) : 0.0;
+                            const double weight = phaseWeights[static_cast<std::size_t>(tap - tapStart)];
+                            interpolated += sample * weight;
+                            usedWeight += weight;
+                        }
+                        if (std::abs(usedWeight) > 1e-12) {
+                            stats.interSamplePeakEstimate = std::max(
+                                stats.interSamplePeakEstimate,
+                                std::abs(interpolated / usedWeight));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     stats.rms = std::sqrt(square / static_cast<double>(audio.samples.size()));
     stats.crestDb = stats.rms > 0.0 && stats.peak > 0.0 ? 20.0 * std::log10(stats.peak / stats.rms) : 0.0;
     return stats;
@@ -1077,6 +1149,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     }
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "  \"measurement_basis\": \"sample_and_4x_windowed_sinc_estimate\",\n";
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
@@ -1108,8 +1181,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 if (!first) manifest << ",\n";
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb << ", \"variation\": " << variation + 1
-                         << ", \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
+                         << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
+                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                         << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
+                         << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
+                         << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
+                         << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false")
+                         << ", \"stochastic_routes\": [";
+                for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
+                    if (route != 0u) manifest << ", ";
+                    manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
+                }
+                manifest << "], \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
                          << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") << "}";
             }
         } else {
@@ -1132,8 +1217,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             if (!first) manifest << ",\n";
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
-                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb << ", \"variation\": " << variation + 1
-                     << ", \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
+                     << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
+                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
+                         << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
+                         << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
+                     << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                     << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                     << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
+                     << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false")
+                     << ", \"stochastic_routes\": [";
+            for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
+                if (route != 0u) manifest << ", ";
+                manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
+            }
+            manifest << "], \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
                      << ", \"scale\": " << (tonalTarget ? "\"" + jsonEscape(toString(p.scale)) + "\"" : "null")
                      << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") << "}";
         }

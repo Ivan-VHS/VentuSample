@@ -1,6 +1,8 @@
 # Architecture and audio contract
 
-**Baseline:** C++20 offline renderer · Qt 6 Widgets · PCM16/PCM24/Float32 WAV · versioned JSON manifests.
+**Metering extension:** Each exported asset records both sample peak and a four-times windowed-sinc inter-sample peak estimate. The estimate is a diagnostic margin indicator, not an ITU true-peak compliance measurement or LUFS analysis.
+
+**Baseline:** C++20 scalar offline renderer · Qt 6 Widgets · PCM16 WAV · manifest v2.
 
 | Layer | Responsibility |
 |---|---|
