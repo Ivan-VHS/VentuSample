@@ -14,7 +14,7 @@ VentuSample is an offline procedural sample workstation for beatmakers, sample c
 - Chop, resample and process audio offline with bounded signal paths.
 - Export inspectable WAV packs with versioned manifests; imported source rights remain your responsibility.
 
-[Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
+[Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
@@ -74,6 +74,10 @@ The desktop target is generated when Qt 6 Widgets is found; otherwise use the po
 [Features](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
 
 For formats and extension points, see [source integration and licensing](docs/SOURCE_INTEGRATION.md).
+
+## Engineering and verification
+
+Build the portable core and run its registered tests with the [CMake commands above](#build-the-workstation). CMake owns the target graph, options and CTest registration. The [engineering governance standard](docs/ENGINEERING_GOVERNANCE_V1.md), [ADRs](docs/adr/README.md) and [mathematical traceability index](math/README.md) define core/DSP/UI ownership and numeric evidence. The optional Qt build is verified separately from the core-only configuration.
 
 ## The creative contract
 
