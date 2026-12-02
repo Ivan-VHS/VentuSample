@@ -44,8 +44,8 @@
     },
     {
       "id": "native_qt_desktop",
-      "status": "partial",
-      "summary": "Qt 6 Widgets application source and CMake target are present; desktop compile is CI-gated because the local build environment has no Qt 6 SDK.",
+      "status": "implemented",
+      "summary": "Native Qt 6 Widgets desktop app is configured, built and tested in Windows 11/MSVC and Linux/Qt6 CI.",
       "evidence": [
         "src/main.cpp",
         "src/mainwindow.cpp",
