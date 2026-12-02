@@ -2,82 +2,81 @@
 
 # VentuSample
 
-**From seed to sound. Every choice stays yours.**
+**From seed to sound. Every render is reproducible.**
 
-VentuSample is an offline procedural sample workstation for beatmakers, sample creators and sound designers. Seeded generation, production profiles, bounded WAV editing, semitone resampling and offline DSP turn a defined parameter set into repeatable stereo PCM16 WAV assets and versioned sample packs.
+VentuSample is an offline sample-making workstation for beatmakers and sound designers. A seed, a sound profile and explicit parameters drive deterministic generation, sample editing and DSP. The result is bounded stereo PCM16 WAV material with a versioned pack manifest—not a live audio session.
 
-**Best for:** producers who want controllable starting material and reproducible variations—not a live DAW or an automatic genre-recognition service.
+**For:** producers who want controllable starting material, repeatable variations and portable sample packs.
 
-**Signature workflow:** `Seed → Shape → Render`
+**Core loop:** `Seed → Shape → Render`
 
-- Generate repeatable material from explicit seeds, parameters and style profiles.
-- Chop, resample and process audio offline with bounded signal paths.
-- Export inspectable WAV packs with versioned manifests; imported source rights remain your responsibility.
+[Quick start](#build-the-workstation) · [Feature matrix](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Architecture](docs/ARCHITECTURE.md)
 
-[Feature overview](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Source and licensing](docs/SOURCE_INTEGRATION.md)
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+[English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md)
 
 ---
 
-## Implementation status and evidence
+## Make samples with control
 
-The current project contract marks seeded procedural generation (14 built-in style profiles), bounded PCM16 stereo WAV import/export, four-slice placement, semitone resampling, reproducible variations, versioned Reaper pack exchange and offline DSP routing as implemented.
+- **Generate from a seed.** Recreate a render from explicit seeds, parameters and one of 14 built-in procedural style profiles.
+- **Shape source material.** Import bounded mono/stereo PCM16 WAV, place four slices and resample by semitone.
+- **Build a groove.** Combine loops, melody, drums and bass with shared timing, swing and controlled variation.
+- **Process offline.** Route audio through bounded DSP graphs with explicit wet/feedback limits, RMS control and sample-peak protection.
+- **Print portable packs.** Export PCM16 WAV assets and versioned manifests; preserve metrics and source metadata.
+- **Work from a desktop or core build.** The Qt 6 Widgets interface is optional; the portable engine can be built without it.
 
-The Qt 6 desktop target and genre-contract v1 are `PARTIAL`. The desktop source and target exist, but the GUI build remains separately gated by Qt availability and passing desktop CI. Genre envelopes provide deterministic compliance scoring and opt-in strict render validation; they do not perform automatic genre recognition. Rendering remains offline.
+Original procedural profiles are patterns and sound-design starting points—not artist or recording emulations.
+
+## Implementation status
 
 | Area | Status | Boundary |
 |---|---|---|
-| Seeded generation, PCM16 WAV workflow, pack exchange and offline DSP graph | `DONE` | Bounded offline rendering |
-| Qt 6 Widgets desktop and genre-contract v1 | `PARTIAL` | Desktop build gate and advisory/opt-in genre validation |
-| Real-time DAW, VST/AU hosting and automatic genre recognition | Out of scope / not shipped | No realtime host or recognition engine is claimed |
+| Seeded generation, bounded PCM16 WAV workflow, four-slice editing, semitone resampling, pack exchange and offline DSP | `DONE` | Offline rendering |
+| Qt 6 Widgets desktop target and genre-contract v1 | `PARTIAL` | Desktop build is gated by Qt/CI; genre checks are advisory or opt-in |
+| Real-time DAW, VST/AU hosting, live audio capture and automatic genre recognition | Not shipped | Not part of the current engine |
 
-`DONE` requires shipped code and relevant verification. `PARTIAL` means only the stated slice is delivered. `STUB` means placeholder behavior, `MISSING` means absent, and `DEPRECATED` means superseded. See the [feature matrix](docs/FEATURES.md) and [architecture](docs/ARCHITECTURE.md).
-
-## From an idea to a finished sample
-
-- **Seeded generation.** Create deterministic stereo material from parameters and documented sound profiles, including hip-hop and adjacent styles.
-- **Crate-inspired construction.** Reassemble golden-era sample textures, shape weighted drum voicing and create controlled variations.
-- **Hands-on sample editing.** Import and export bounded PCM16 WAV assets, place four slices and resample by semitone.
-- **Offline DSP.** Route processing through a graph with bounded wet and feedback levels, RMS matching and a sample-peak guard.
-- **Portable sound packs.** Exchange versioned manifests and WAV assets through the ventusample.pack formats.
-- **Optional desktop workflow.** Use a Qt 6 Widgets application when the Qt SDK is available, or build the portable core without it.
-
-## Sound design with a predictable signal path
-
-A seed, profile and parameter set feed the deterministic generator. The C11 DSP layer and C++20 core shape the result, then write bounded PCM16 WAV assets and a versioned pack manifest. The desktop interface configures the process; it does not turn the engine into a real-time audio host.
-
-VentuSample is not a real-time DAW, VST/AU host, cloud service or hardware audio driver. Rendering is offline. No background audio capture, network telemetry or implicit native-library loading is part of the audio pipeline.
+The genre envelope scores declared constraints; it does not identify a genre automatically. Offline mastering is opt-in and does not claim LUFS/EBU R128 compliance. See the [feature matrix](docs/FEATURES.md) and [mastering signal path](docs/MASTERING.md).
 
 ## Build the workstation
 
-**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
+Requirements: CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional.
 
-~~~sh
+Build with the desktop target when Qt is available:
+
+```sh
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-~~~
+```
 
 Build the portable core without Qt:
 
-~~~sh
+```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
 cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
-~~~
+```
 
-The desktop target is generated when Qt 6 Widgets is found; otherwise use the portable core build.
+## The signal path
 
-## Explore the sound engine
+`Seed + Profile + Parameters → Generator → C11 DSP / C++20 Core → PCM16 WAV + Pack Manifest`
 
-[Features](docs/FEATURES.md) · [Sound Truth Duties v1](docs/SOUND_TRUTH_DUTIES_V1.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
+Rendering is offline. The desktop configures and inspects the workflow; it does not make VentuSample a real-time host. The audio pipeline does not perform background capture, network telemetry or implicit native-library loading.
 
-For formats and extension points, see [source integration and licensing](docs/SOURCE_INTEGRATION.md).
+## FAQ
 
-## The creative contract
+**Is VentuSample a DAW or VST/AU host?** No. It generates, edits and processes audio offline.
 
-Deterministic inputs. Bounded processing. Explicit file formats. Offline rendering. No hidden capture, implicit device control or background network behavior.
+**Can I reproduce a render?** The generator uses explicit seeds and parameters so the same defined input can reproduce the corresponding generated material.
+
+**Does genre validation recognize music automatically?** No. The genre contract scores declared constraints and can be used for advisory or opt-in strict validation.
+
+**Can I use third-party samples?** You are responsible for having the rights to every imported source. See [source integration and licensing](docs/SOURCE_INTEGRATION.md).
+
+## Explore and contribute
+
+Browse the [feature matrix](docs/FEATURES.md), [sound truth duties](docs/SOUND_TRUTH_DUTIES_V1.md), [hip-hop preset crate](examples/hip-hop-presets/README.md), [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md), [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) and [documentation index](docs/README.md).
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the engine or pack formats. VentuSample is distributed under the [Apache-2.0 License](LICENSE).
 
+**Creative contract:** deterministic inputs, bounded processing, explicit formats, offline rendering.
