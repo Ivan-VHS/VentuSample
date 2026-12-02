@@ -12,5 +12,6 @@
   "required_workflows": [
     "VentuSample CI",
     "CodeQL"
-  ]
+  ],
+  "require_copilot_approval": true
 }
