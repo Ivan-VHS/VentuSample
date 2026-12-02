@@ -2,21 +2,38 @@
 
 **Baseline:** C++20 scalar offline renderer · Qt 6 Widgets · PCM16 WAV · manifest v2.
 
+## Build-level module ownership
+
+| CMake target | Responsibility | Dependency rule |
+|---|---|---|
+| `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
+| `ventusample_genre_contract` | Deterministic genre envelopes, compliance and sidecar reporting | Uses shared `generator.hpp` value types; no generator implementation dependency |
+| `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter types; no generator implementation dependency |
+| `ventusample_core` | Generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, genre and stochastic libraries for current consumers |
+| `VentuSample` | Optional Qt desktop and dialogs | Depends inward on `ventusample_core`; Qt does not enter DSP libraries |
+
+## Functional layers
+
 | Layer | Responsibility |
 |---|---|
-| Qt desktop | controls, folders, results/log, preferences |
-| Parameters | typed settings, validation, seed, limits |
-| Renderer | pattern scheduler, synthesis, scheduled event frames, stereo float buffers |
-| Stochastic Router | weighted DSP pool, deterministic topology and trigger planning, offline segment processing |
+| Parameters | Typed settings, validation, seed and limits |
+| Renderer | Pattern scheduler, synthesis, scheduled event frames, stereo float buffers |
+| Stochastic Router | Weighted DSP pool, deterministic topology and trigger planning, offline segment processing |
 | Quantum Audio Engine | 133 typed DSP module identities, 21 reusable processing kernels, ordered offline chain and WAV I/O |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
-| Master | sampler color, linked stereo compression, sample-peak ceiling |
-| Sound Truth Duties v1 | twenty named C11 offline-audio duties: validation, measurement, transactional ordered processing, sinc resampling, stereo handling, vocal cleanup, WAV I/O and final sample-peak gate |
-| Manifest | generator settings, stochastic plan metadata, key/mode, peak/RMS/crest |
+| Master | Sampler color, linked stereo compression, sample-peak ceiling |
+| Sound Truth Duties v1 | Twenty named C11 offline-audio duties: validation, measurement, transactional ordered processing, sinc resampling, stereo handling, vocal cleanup, WAV I/O and final sample-peak gate |
+| Manifest | Generator settings, stochastic plan metadata, key/mode, peak/RMS/crest |
 | Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
-| Tests | validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
+| Tests | Validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
+
+The genre and stochastic units now have independently linkable targets and directly-owned tests. The broader core is not yet fully decomposed: generator, quantum audio, plugin lifecycle, mastering and UI integration remain separate future slices. No real-time engine or Qt dependency is implied.
 
 ## CRATE hip-hop production route
+
+CRATE (Crate, Rhythm, Arrangement, Texture, Export) maps the existing audio core to a hip-hop beatmaking session. It is a workflow and preset layer, not a new real-time engine.
+
+
 
 CRATE (Crate, Rhythm, Arrangement, Texture, Export) maps the existing audio core to a hip-hop beatmaking session. It is a workflow and preset layer, not a new real-time engine.
 
