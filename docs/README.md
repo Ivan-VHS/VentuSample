@@ -21,6 +21,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Repository OS audio adapter v1](REPOSITORY_OS_ADAPTER_V1.md) — wraps existing pack v1/v2 as offline content artifacts with byte-level provenance and explicit rights/reproducibility limits.
 - [Repository OS artifact schema](../schemas/ventusample.repository-os-artifact.v1.schema.json) — versioned audio-content artifact envelope; original pack schemas remain unchanged.
 
+- [Brand positioning and market communication](BRAND_POSITIONING_V1.md) — creator audience, offline product identity and source-rights boundaries.
 ## Key references
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
