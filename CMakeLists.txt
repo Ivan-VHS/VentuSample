@@ -59,6 +59,8 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+add_subdirectory(modules/budget-planner)
+
 add_library(ventusample_core STATIC
     src/generator.cpp
     src/genre_contract.cpp
@@ -80,8 +82,6 @@ add_library(ventusample_core STATIC
     src/mastering.hpp
     src/atomic_quantum.cpp
     src/atomic_quantum.hpp
-    src/budget_planner.cpp
-    src/budget_planner.hpp
     src/reaper_expression.cpp
     src/reaper_expression.hpp
     src/careguard.cpp
@@ -93,7 +93,7 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_budget_planner)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -241,7 +241,7 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_quantum_audio_chain_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio-chain COMMAND ventusample_quantum_audio_chain_tests)
     add_executable(ventusample_budget_tests tests/test_budget_planner.cpp)
-    target_link_libraries(ventusample_budget_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_budget_tests PRIVATE ventusample_budget_planner)
     add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
     add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
     target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_core)
