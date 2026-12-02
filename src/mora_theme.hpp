@@ -45,14 +45,14 @@ inline Palette palette(bool dark) noexcept {
     if (dark) {
         return {
             "#050505", "#101010", "#FFFFFF", "#E5E5E5", "#A6A6A6",
-            "#3A3A3A", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2"
+            "#3A3A3A", "#FFD700", "#FFE6A3", "#070707",
+            "#FF7777", "#070707", "#2B2200", "#FFE6A3"
         };
     }
     return {
-        "#F5F3FA", "#FFFFFF", "#211F31", "#4E4B63", "#66627A",
-        "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
-        "#A91F49", "#FFFFFF", "#E6E0F7", "#006F68"
+        "#F7F1E6", "#FFFDF8", "#2B2118", "#514334", "#6D5E4E",
+        "#D6C6AE", "#805400", "#966B24", "#FFFFFF",
+        "#A63D36", "#FFFFFF", "#F2E6D1", "#805400"
     };
 }
 
