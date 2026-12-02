@@ -1,82 +1,71 @@
-![Ivan-VHS / VentuSample](assets/ivan-vhs-brand.svg)
+# VentuSample — процедурна робоча станція семплів
 
-# VentuSample
+[CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) · C++20 · Qt 6 Widgets · Windows/Linux · офлайн · Apache-2.0
 
-**Від seed до звуку. Кожен рендер відтворюваний.**
-
-VentuSample — офлайн-робоча станція для створення семплів, призначена для бітмейкерів і саунд-дизайнерів. Seed, звуковий профіль і явні параметри керують детермінованою генерацією, редагуванням семплів і DSP. Результат — обмежені stereo PCM16 WAV-матеріали з версіонованим manifest пакета, а не live-аудіосесія.
-
-**Для кого:** продюсери, яким потрібні керовані вихідні матеріали, повторювані варіації та переносні sample packs.
-
-**Основний цикл:** `Seed → Форма → Рендер`
-
-[Швидкий старт](#збирання-робочої-станції) · [Матриця можливостей](docs/FEATURES.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Архітектура](docs/ARCHITECTURE.md)
+VentuSample — нативна робоча станція для детермінованої генерації хіп-хоп-семпл-паків. Скалярний рендерер експортує стерео PCM16 WAV і версійовані JSON-маніфести без DAW, аудіопристрою чи мережі.
 
 [English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md)
 
----
+## Реальний знімок Windows
+<p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample у Windows 11" width="100%"></p>
+<sub>Реальний знімок Windows 11, 1920×1080, із Qt CI-збирання. Показано робочу область генератора; пошук плагінів і DSP-лабораторія відкриваються окремими командами меню.</sub>
 
-## Створюй семпли з повним контролем
+## Рух інтерфейсу та доступність
+**View → Motion Settings** зберігає **Reduce Motion**, **Eco / Low-CPU Visuals** та **Sync to BPM**. Внутрішній BPM проєкту керує стриманим індикатором ритму; це зворотний зв’язок за темпом проєкту, а не зовнішній DAW-транспорт. Reduce Motion та Eco призупиняють індикатор і обмежують переходи до 80 мс. Анімації Qt і таймер працюють у UI-потоці, поза DSP-callback, аудіобуферами, потоками генератора та стохастичною маршрутизацією. Див. [контракт руху інтерфейсу](docs/UI_MOTION.md).
 
-- **Генерація за seed.** Повторюй рендер за явними seed, параметрами й одним із 14 вбудованих процедурних стильових профілів.
-- **Формування вихідного матеріалу.** Імпортуй mono/stereo PCM16 WAV у визначених межах, розміщуй чотири зрізи й змінюй висоту тону з кроком у півтон.
-- **Побудова груву.** Поєднуй loop, melody, drums і bass зі спільною часовою сіткою, swing та контрольованими варіаціями.
-- **Офлайн-обробка.** Спрямовуй аудіо через обмежені DSP-графи з явними межами wet/feedback, контролем RMS і захистом sample peak.
-- **Експорт переносних паків.** Зберігай PCM16 WAV і версіоновані manifests із метриками та метаданими джерела.
-- **Desktop або core.** Інтерфейс Qt 6 Widgets необов’язковий; portable engine збирається без нього.
+## Генератор
+| Вихід | Вміст |
+|---|---|
+| Full Loop | ударні, мелодія, бас і необов’язкові вихідні chops |
+| Melody | акорди та варіації нот із фіксованим seed |
+| Drums | kick, snare, hats, percussion і rolls |
+| Bass | басові патерни та необов’язковий glide |
+| One-Shot Kit | 8 звуків; тональні мітки лише для звуків із висотою тону |
 
-Процедурні профілі — оригінальні патерни й початкові точки саунд-дизайну, а не емуляції конкретних артистів або записів.
+14 профілів: Boom Bap, Billionaire Golden Era, East Coast, Harlem Dip-Trap, G-Unit, Modern Trap, Atlanta Trap, UK Drill, UK Grime, Memphis, Jazz Rap, G-Funk, Boom Trap і Cripple Trill.
 
-## Стан реалізації
+Діапазони: BPM 60–190; 1–16 тактів; 1–32 варіації; 6 сімейств гам; swing 50–68%; щільність/grit/сатурація/стерео 0–100%; high-pass 20–300 Гц; low-pass 2–20 кГц; зсув snare ±30 мс; bus compression 1:1–12:1; частота 22.05/44.1/48/96 кГц. Вихідний WAV: PCM16 mono/stereo, 8–192 кГц, ≤128 МіБ і ≤20 млн кадрів. Pitch chop ±12 півтонів, mix 0–100%.
 
-| Напрям | Статус | Межа |
-|---|---|---|
-| Seeded generation, обмежений PCM16 WAV workflow, редагування чотирьох зрізів, semitone resampling, обмін pack та offline DSP | `DONE` | Лише офлайн-рендеринг |
-| Qt 6 Widgets desktop target і genre-contract v1 | `PARTIAL` | Збирання desktop залежить від Qt/CI; genre-перевірки advisory або opt-in |
-| Real-time DAW, VST/AU hosting, live audio capture та автоматичне розпізнавання жанру | Не постачаються | Не входять до поточного engine |
+## Внутрішня платформа плагінів
+PluginManager містить 19 вбудованих інструментів. **Плагіни → Менеджер плагінів** підтримує перегляд, увімкнення/вимкнення та обмежений dispatch. Публічний SDK C++20 надає перевірювану реєстрацію обробників, відкладену ініціалізацію, callbacks завершення та діагностику. Рекурсивний пошук локальних `plugin.json` читає лише метадані; запис залишається вимкненим до явного підключення перевіреного нативного обробника. Автозавантаження DLL/SO, виконання коду з маніфесту, marketplace-інсталяція та заяви про sandbox не підтримуються. Контракт: [ivan-vhs.plugin.v1](schemas/ivan-vhs.plugin.v1.schema.json). Докладніше: [Plugin platform and SDK](docs/PLUGINS.md).
 
-Genre envelope оцінює задані обмеження, але не розпізнає жанр автоматично. Офлайн-мастеринг вмикається явно й не заявляє відповідність LUFS/EBU R128. Див. [матрицю можливостей](docs/FEATURES.md) та [сигнальний шлях мастеринг-обробки](docs/MASTERING.md).
+## Quantum Audio Engine — 133 DSP-модулі
+**Плагіни → Quantum Audio Engine — 133 DSP** відкриває окрему офлайн-лабораторію: 133 стабільні ID у п’яти сімействах, обробка через 21 повторно використовуване перевірене DSP-ядро C++. Завантажте WAV, побудуйте ланцюг, налаштуйте Amount / Tone / Rate / Wet-Dry та експортуйте стерео PCM16 WAV. Це творча система обробки сигналу, а не фізичні квантові обчислення; вона не є real-time рушієм, DAW, VST/AU-хостом або завантажувачем довільних нативних бібліотек. Див. [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md).
 
-## Збирання робочої станції
+## Atomic-Quantum 133
+Окрема дослідницька бібліотека C++20 реєструє 133 атомарні/квантові ID та реалізує обмежену підмножину: перевірку стану, нормалізацію, Hadamard/phase/Pauli/CNOT/SWAP, Bell/GHZ, проєктивне вимірювання із seed, стохастичні траєкторії шуму та fidelity чистого стану. Це окрема система від аудіокаталогу; фізичні квантові обчислення не заявляються. Розширені функції залишаються в каталозі до незалежної реалізації й тестування числових моделей. Див. [Atomic-Quantum 133](docs/ATOMIC_QUANTUM_133.md).
 
-Потрібні CMake 3.21+, компілятор C++20 та компілятор C для DSP-шару C11. Qt 6 Widgets необов’язковий.
+## Стохастична маршрутизація
+Необов’язковий **Stochastic Router** обробляє відрендерені буфери до експорту WAV. Зважений пул містить low-pass, high-pass, saturator, bitcrusher, delay, reverb, ring modulation і stereo width. Підтримуються топології hybrid/serial/parallel, тригери на файл/такт/подію, intensity 0–100%, wet ≤65%, feedback ≤72%, fades 5–20 мс, RMS compensation 0.5–2× і sample peak ≤−0.3 dBFS. Маршрут визначають seed, варіація, топологія, тригер і маска ефектів. Опцію вимкнено за замовчуванням; обробка виконується офлайн до PCM16-кодування, manifest v2 записує параметри маршруту. Це не real-time callback, hot-swap, VST/AU-хост чи завантажувач сторонніх плагінів.
 
-Збирання з desktop-ціллю за наявності Qt:
-
+## Збирання та тести
+Потрібні CMake 3.21+, компілятор C++20 і Qt 6 Widgets для desktop-застосунку.
 ```sh
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
+Без Qt переносиме DSP-ядро й тести можуть збиратися окремо. CI перевіряє контракти Python, нативний C++20 і Qt-збирання на Linux та Windows.
 
-Збирання portable core без Qt:
+## Експорт та обмеження
+- Фіксовані seed і налаштування дають повторюваний рендер; обробка працює в робочому потоці.
+- Manifest v2 записує налаштування, `musical_key`, `mode_family`, `scale` і peak/RMS/crest; manifest v1 залишається читабельним.
+- Full Loop, Melody і Bass можуть мати мітки тональності/ладу; ударні без висоти тону — ні. Імпортовані WAV автоматично не аналізуються на тональність.
+- Master ceiling близько −0.3 dBFS sample peak; це не oversampled true-peak limiter.
+- Ресемплінг у півтонах змінює висоту й швидкість одночасно; це не time-stretching.
+- Немає мережевої телеметрії, фонового захоплення аудіо, real-time callback або неявного завантаження нативних бібліотек.
+- Для імпорту/експорту потрібні права на вихідний матеріал. Хеш підтверджує ідентичність байтів, але не право власності.
 
-```sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
-```
+[Можливості](docs/FEATURES.md) · [Plugin SDK](docs/PLUGINS.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [Архітектура](docs/ARCHITECTURE.md) · [Посібник](docs/USER_GUIDE_RU.md) · [QMR-20](docs/QUALITY_MONOLITH_RHYTHM.md) · [Аудит Reaper-паків](docs/REAPER_PACK_AUDIT.md) · [Права на вихідні матеріали](docs/SOURCE_INTEGRATION.md) · [Дизайн Anatidae](docs/ANATIDAE_DESKTOP_DESIGN_SYSTEM.md) · [Індекс](docs/README.md)
 
-## Сигнальний шлях
+[Apache-2.0](LICENSE)
 
-`Seed + Profile + Parameters → Generator → C11 DSP / C++20 Core → PCM16 WAV + Pack Manifest`
+## DUCK CORE // README та Motion Suite
 
-Рендеринг виконується офлайн. Desktop налаштовує та показує workflow, але не перетворює VentuSample на real-time host. Аудіотракт не виконує фонового захоплення, мережевої телеметрії або неявного завантаження native-бібліотек.
+Спільний візуальний орієнтир охоплює три палітри: **Pond Noir**, **Golden Reed** і **Arctic Glacier**. Використовуйте семантичні токени полотна, поверхонь, тексту, меж, акцентів і фокуса.
 
-## Поширені запитання
+Стримана spring-крива призначена для появи й зворотного зв’язку, плавна — для звичайних переходів; Zen / Hyper дозволені лише як реальні параметри застосунку. Паралакс, плаваюча геометрія та ripple — необов’язковий декор. `reduced-motion` вимикає декоративний рух і має пріоритет над іншими режимами.
 
-**VentuSample — це DAW або VST/AU host?** Ні. Він генерує, редагує та обробляє аудіо офлайн.
+**Доступність:** контраст, помітний клавіатурний фокус, зручні touch-елементи та адаптивне компонування є обов’язковими. Анімація не повинна заважати введенню чи зсувати вміст.
 
-**Чи можна повторити рендер?** Генератор використовує явні seed і параметри, тому однакові визначені входи відтворюють відповідний матеріал.
-
-**Genre validation автоматично розпізнає музику?** Ні. Genre contract оцінює задані обмеження й підтримує advisory- або opt-in strict-перевірку.
-
-**Чи можна використовувати сторонні семпли?** Відповідальність за права на імпортовані джерела лежить на користувачі. Див. [інтеграцію джерел і ліцензування](docs/SOURCE_INTEGRATION.md).
-
-## Документація та участь
-
-Перегляньте [матрицю можливостей](docs/FEATURES.md), [Sound Truth Duties](docs/SOUND_TRUTH_DUTIES_V1.md), [hip-hop preset crate](examples/hip-hop-presets/README.md), [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md), [MIDI та resampling](docs/MIDI_AND_RESAMPLING.md) й [індекс документації](docs/README.md).
-
-Перед змінами engine або форматів pack прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). VentuSample поширюється за [Apache-2.0](LICENSE).
-
-**Творчий контракт:** детерміновані входи, обмежена обробка, явні формати, офлайн-рендеринг.
+Це візуальний орієнтир, а не твердження про наявність усіх ефектів у застосунку. Реалізацію визначає [контракт руху інтерфейсу](docs/UI_MOTION.md).
