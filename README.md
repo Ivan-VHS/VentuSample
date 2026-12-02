@@ -14,7 +14,82 @@
 
 Linux desktop build (Ubuntu 24.04 packages used by CI):
 
-~~~sh
+The schema is published at `schemas/ventusample.preset.v1.schema.json`. Presets are local files; there is no cloud sync or claim of authorship over the audio they describe.
+
+## Live desktop capture
+
+<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="Real Windows desktop capture of VentuSample" width="100%"></a></p>
+<p align="center"><sub>1920×1080 · Click the image to open the original PNG.</sub></p>
+
+Genuine screenshot of VentuSample running on the Windows CI desktop. The image is captured from the built Qt application; the banner and data-flow diagram are separate original SVG illustrations.
+
+### Architecture at a glance
+
+<p align="center"><img src="assets/readme/workflow.svg" alt="VentuSample implemented data flow" width="100%"></p>
+
+Implemented path: parameters and seed → C++20 renderer → stereo buffer → offline processing → PCM16 WAV and JSON manifest.
+
+
+[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![Qt desktop jobs](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=Qt%20desktop%20jobs)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![License](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+
+
+> **Scope:** VentuSample is a native C++20 workstation for deterministic, procedural sample-pack generation and offline WAV processing. It has a Qt 6 desktop interface when Qt is available and a portable DSP/core build. It is not a hosted web demo, browser sandbox, DAW, audio-device host or production audio service. Documentation was checked against `main` on **2026-11-22**.
+
+## Purpose and boundaries
+
+VentuSample creates local hip-hop sample packs from explicit parameters and a seed. It can render audio, process supported WAV files through offline DSP, and write versioned JSON manifests describing the settings and outputs. It does not need a DAW, audio interface, network connection or hosted backend.
+
+The intended audience is beatmakers, sound designers, audio developers, QA engineers and reviewers who need deterministic, inspectable sample generation and repeatable offline processing.
+
+### What is implemented
+
+| Area | Implemented behavior | Boundary |
+|---|---|---|
+| Procedural generator | Full Loop, Melody, Drums, Bass and One-Shot Kit outputs | local rendering; fixed seed/settings reproduce the same render |
+| Audio export | stereo PCM16 WAV and versioned JSON manifest | local files; existing output files are not overwritten |
+| WAV import | supported PCM16 mono/stereo source files | validated size, frame count, sample rate and format |
+| Quantum Audio Engine | 133 typed module identities and 21 reusable processing kernels | creative offline processing, not physical quantum computation |
+| Migrated C11 processing | bounded WAV I/O, filters, compressor, saturation, limiter and measurements | isolated C11 target, offline buffers |
+| Offline spectrum analysis | FFT peak, spectral centroid and 85% rolloff from an existing buffer | bounded 256–65,536 point FFT; no device access |
+| Sample-rate conversion | deterministic linear preview and 16-tap Blackman-windowed sinc for mono/stereo buffers | offline processing only; sinc path applies an anti-alias cutoff when downsampling |
+| MIDI file inspection | parses Standard MIDI File format 0/1, notes, tempo and time signature | bounded read-only parser; no MIDI device or playback path |
+| Stochastic Router | optional seeded routing through eight built-in processors | offline buffer processing; disabled by default |
+| Plugin Manager | 19 built-in tools and a reviewed C++20 handler API | manifest discovery is metadata-only; no arbitrary DLL/SO loading |
+| Atomic-Quantum 133 | separate bounded classical simulation subset | no quantum hardware access |
+| Reaper bridge | optional C17 integer-expression ABI at build time | explicit local source path; not part of the audio DSP path |
+
+The 14 generator profiles are Boom Bap, Billionaire Golden Era, East Coast, Harlem Dip-Trap, G-Unit, Modern Trap, Atlanta Trap, UK Drill, UK Grime, Memphis, Jazz Rap, G-Funk, Boom Trap and Cripple Trill.
+
+The application is not a real-time audio engine. Rendering and DSP run offline on worker threads; there is no audio-device callback, playback hot-swap, VST/AU host, arbitrary third-party plugin loader or DAW project automation.
+
+The Windows screenshot below is a capture of the desktop application, not a browser preview.
+
+
+## Reaper integration
+
+VentuSample optionally links Reaper's versioned C17 ABI for bounded integer-expression evaluation and exact selfhood lookup. This integration is control-language infrastructure only: waveform generation, sample placement, stochastic routing, offline DSP, audio buffers, Qt and export remain native C++20. Reaper is not executed on a real-time audio path and is not a general-purpose plugin loader. See [Reaper runtime integration](docs/REAPER_RUNTIME_INTEGRATION.md).
+
+## Plugin execution policy
+
+The native plugin host now validates render parameters and applies a per-request output budget, execution correlation and operational health metrics. See [Plugin execution policy](docs/PLUGIN_EXECUTION_POLICY.md). The soft deadline is observed after handler return; it is not forceful cancellation.
+
+## Quick Start
+
+### Requirements
+
+- CMake **3.21 or newer**.
+- A C++20 compiler: GCC, Clang or MSVC.
+- Git.
+- Qt **6 Widgets** for the desktop application. The DSP/core library and non-Qt tests can still be built when Qt is unavailable.
+- Ninja is optional, but is used by the Linux CI desktop job.
+
+The project does not require Python or Node.js to render audio. Python 3.10–3.12 is used by CI for project-contract and engineering validation scripts.
+
+### Linux: build the desktop workstation
+
+On Ubuntu 24.04, install the same toolchain packages used by CI:
+
+```sh
 sudo apt-get update
 sudo apt-get install -y cmake ninja-build g++ qt6-base-dev
 git clone https://github.com/Ivan-VHS/VentuSample.git

@@ -10,7 +10,70 @@
 
 ## 相关操作系统产品：DuckOS
 
-七款 Mora 应用（Cockos、Kavun、Ka-bon、Gloverty、Po、Illidia 和 Unify）在独立的 [DuckOS 项目](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/PREINSTALLED_APPLICATIONS.md)中定义。它们属于操作系统应用层，并不是 VentuSample 的组成部分。本仓库不声称随附这些应用或提供其操作系统服务。VentuSample 自身的能力和接口仍以本仓库的源代码、测试和版本化契约为准。
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+
+<p align="center"><img src="assets/readme/dashboard.svg" alt="VentuSample 项目概览" width="100%"></p>
+
+[源代码仓库](https://github.com/Ivan-VHS/VentuSample) · [CI 工作流](.github/workflows/ci.yml) · [文档索引](docs/README.md) · [Apache-2.0](LICENSE)
+
+## 桌面应用实际截屏
+
+<p align="center"><a href="assets/screenshots/ventusample-studio.png"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 在 Windows 上运行的实际截屏" width="100%"></a></p>
+<p align="center"><sub>1920×1080 · 点击图片可打开原始 PNG 文件。</sub></p>
+
+这是 VentuSample 在 Windows CI 桌面上运行时的真实截图，来自构建后的 Qt 应用。横幅和数据流图是另外制作的原创 SVG 矢量插图。
+
+### 架构一览
+
+<p align="center"><img src="assets/readme/workflow.svg" alt="VentuSample implemented data flow" width="100%"></p>
+
+实际流程：参数与 seed → C++20 渲染器 → 立体声缓冲区 → 可选离线 DSP → PCM16 WAV 与 JSON manifest。
+
+
+[![C++20 CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=C%2B%2B20%20CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![Qt desktop jobs](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=Qt%20desktop%20jobs)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)  [![License](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+
+
+> **项目范围：** VentuSample 是一款基于 C++20 的原生工作站，用于确定性程序化生成采样包并离线处理 WAV。安装 Qt 时可使用 Qt 6 桌面界面，也可以单独构建可移植的 DSP/核心库。它不是托管 Web Demo、浏览器 Sandbox、DAW、音频设备主机或生产音频服务。文档已于 **2026-11-22** 对照 `main` 分支核对。
+
+## 项目用途与边界
+
+VentuSample 根据明确的参数和 seed 在本地创建嘻哈采样包。它可以渲染音频、通过离线 DSP 处理受支持的 WAV 文件，并生成描述设置和输出的版本化 JSON manifest。无需 DAW、音频接口、网络连接或托管后端。
+
+目标用户包括 Beatmaker、声音设计师、音频开发者、QA 工程师和需要确定性、可检查采样生成及可重复离线处理的审查者。
+
+### 已实现的功能
+
+| 模块 | 已实现行为 | 明确边界 |
+|---|---|---|
+| 程序化生成器 | Full Loop、Melody、Drums、Bass 和 One-Shot Kit 输出 | 本地渲染；相同 seed/设置会生成相同结果 |
+| 音频导出 | 立体声 PCM16 WAV 和版本化 JSON manifest | 本地文件；不会覆盖已有输出文件 |
+| WAV 导入 | 受支持的 PCM16 mono/stereo 源文件 | 验证大小、帧数、采样率和格式 |
+| Quantum Audio Engine | 133 个类型化模块 ID 和 21 个可复用 DSP 内核 | 创意离线 DSP，不是物理量子计算 |
+| Migrated C11 processing | 有界 WAV I/O、滤波器、压缩器、饱和处理、限幅器和测量 | 独立 C11 构建目标，离线缓冲区 |
+| Offline spectrum analysis | 对现有缓冲区计算 FFT 峰值、谱质心和 85% rolloff | 有界 256–65,536 点 FFT；不访问音频设备 |
+| 采样率转换 | 对单声道/立体声缓冲区进行有界线性插值 | 预览级质量；不包含抗混叠滤波 |
+| MIDI 文件检查 | 解析 Standard MIDI File 格式 0/1、音符、速度和拍号 | 有界只读解析；不访问 MIDI 设备或播放 |
+| Stochastic Router | 可选的 seeded 路由，使用八个内置处理器 | 离线缓冲区处理；默认关闭 |
+| Plugin Manager | 19 个内置工具和经过审查的 C++20 handler API | manifest 发现仅读取元数据；不任意加载 DLL/SO |
+| Atomic-Quantum 133 | 独立的有界经典模拟子集 | 不访问量子硬件 |
+| Reaper Bridge | 构建时可选的 C17 integer-expression ABI | 显式本地源码路径；不进入音频 DSP 路径 |
+
+生成器包含 14 种配置：Boom Bap、Billionaire Golden Era、East Coast、Harlem Dip-Trap、G-Unit、Modern Trap、Atlanta Trap、UK Drill、UK Grime、Memphis、Jazz Rap、G-Funk、Boom Trap 和 Cripple Trill。
+
+该应用不是实时音频引擎。渲染和 DSP 在工作线程中离线执行；没有音频设备回调、播放热切换、VST/AU 主机、任意第三方插件加载器或 DAW 自动化。
+
+下方 Windows 图片是桌面应用截屏，不是浏览器预览。
+
+
+## Reaper 集成
+
+## 插件执行策略
+
+原生插件主机现在会验证生成参数、应用输出包大小预算，并记录执行关联 ID 和运行状态指标。请参阅[插件执行策略](docs/PLUGIN_EXECUTION_POLICY.md)。Soft deadline 在处理器返回后观测，不会强制终止执行。
+
+VentuSample 可使用版本化的 Reaper C17 ABI 执行确定性的控制表达式和 selfhood 查询。Reaper 不进入实时 DSP 路径；生成、缓冲区、路由及离线处理仍由原生 C++20 负责。
+
+详见 [Reaper 集成说明](docs/REAPER_RUNTIME_INTEGRATION.md)。
 
 ## 快速开始
 

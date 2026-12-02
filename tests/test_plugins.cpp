@@ -1,6 +1,9 @@
 #include "plugin_manager.hpp"
 
+#include <algorithm>
 #include <cstdlib>
+#include <chrono>
+#include <thread>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -185,150 +188,51 @@ void testManifestDiscoveryAndLifecycle() {
     fs::remove_all(root, ec);
 }
 
-void testManifestReaderRejectsOversizedAndSpecialInputs() {
-    namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / "ventusample-plugin-safe-reader-test";
-    std::error_code ec;
-    fs::remove_all(root, ec);
-    fs::create_directories(root / "valid", ec);
-    require(!ec, "safe reader test directory should be created");
-
-    const auto validManifest = root / "valid" / "plugin.json";
-    {
-        std::ofstream manifest(validManifest, std::ios::binary);
-        manifest << R"json({
-  "schema": "ivan-vhs.plugin.v1",
-  "id": "safe-reader-valid",
-  "name": "Safe Reader Valid",
-  "version": "1.0.0",
-  "api_version": 1,
-  "host": { "id": "ventu" },
-  "domain": "tests",
-  "description": "Valid bounded metadata fixture.",
-  "capabilities": ["commands"],
-  "entrypoint": "ignored.cpp:register"
-})json";
-    }
-
-    fs::create_directories(root / "oversized", ec);
-    require(!ec, "oversized manifest directory should be created");
-    {
-        std::ofstream oversized(root / "oversized" / "plugin.json", std::ios::binary);
-        oversized << "{\"payload\":\"";
-        for (std::size_t i = 0u; i < 70u * 1024u; ++i) oversized.put('x');
-        oversized << "\"}";
-    }
-
-    fs::create_directories(root / "symlinked", ec);
-    require(!ec, "symlink fixture directory should be created");
-    fs::create_symlink(validManifest, root / "symlinked" / "plugin.json", ec);
-    const bool symlinkCreated = !ec;
-    ec.clear();
-
-#if !defined(_WIN32)
-    fs::create_directories(root / "special", ec);
-    require(!ec, "special file fixture directory should be created");
-    const auto fifo = root / "special" / "plugin.json";
-    require(::mkfifo(fifo.c_str(), 0600) == 0, "FIFO fixture should be created");
-#endif
-
+void testExecutionBudgetsAndHealth() {
     ventu::PluginManager manager;
-    std::vector<std::string> diagnostics;
-    const auto discovered = manager.discoverManifests(root, &diagnostics);
-    require(discovered == 1u, "only the valid regular manifest should be discovered");
-    require(manager.find("safe-reader-valid") != nullptr, "valid manifest should be retained");
-    bool oversizedReported = false;
-    for (const auto& diagnostic : diagnostics) {
-        if (diagnostic.find("manifest unreadable or larger than 64 KiB") != std::string::npos)
-            oversizedReported = true;
-    }
-    require(oversizedReported, "oversized manifest should produce a bounded diagnostic");
-    if (symlinkCreated) {
-        require(manager.find("safe-reader-valid") != nullptr,
-                "symlinked manifest must not cause duplicate metadata registration");
-    }
-    fs::remove_all(root, ec);
-}
+    ventu::PluginContext context;
+    context.parameters.bpm = 93;
 
-void testTopLevelManifestFieldsAreNotShadowedByNestedKeys() {
-    namespace fs = std::filesystem;
-    const auto root = fs::temp_directory_path() / "ventusample-plugin-top-level-fields-test";
-    std::error_code ec;
-    fs::remove_all(root, ec);
-    fs::create_directories(root, ec);
-    require(!ec, "top-level manifest fixture directory should be created");
-    {
-        std::ofstream manifest(root / "plugin.json", std::ios::binary);
-        manifest << R"json({
-  "schema": "ivan-vhs.plugin.v1",
-  "host": { "id": "ventu" },
-  "metadata": { "id": "nested-id", "api_version": 99, "capabilities": ["wrong.capability"] },
-  "id": "top-level-plugin",
-  "name": "Top Level Plugin",
-  "version": "1.0.0",
-  "api_version": 1,
-  "domain": "tests",
-  "description": "Top-level field extraction test.",
-  "capabilities": ["commands"],
-  "entrypoint": "ignored.cpp:register"
-})json";
-    }
-    fs::create_directories(root / "invalid-nested", ec);
-    require(!ec, "invalid nested JSON fixture directory should be created");
-    {
-        std::ofstream manifest(root / "invalid-nested" / "plugin.json", std::ios::binary);
-        manifest << R"json({
-  "schema": "ivan-vhs.plugin.v1",
-  "id": "invalid-nested",
-  "name": "Invalid Nested JSON",
-  "version": "1.0.0",
-  "api_version": 1,
-  "host": { "id": "ventu" },
-  "metadata": { "count": 01 },
-  "domain": "tests",
-  "description": "Leading zero is invalid JSON.",
-  "capabilities": ["commands"],
-  "entrypoint": "ignored.cpp:register"
-})json";
-    }
+    auto health = manager.health();
+    require(health.ready && health.registered >= 19u,
+            "built-in plugin registry should report readiness");
 
-    fs::create_directories(root / "duplicate", ec);
-    require(!ec, "duplicate-key fixture directory should be created");
-    {
-        std::ofstream manifest(root / "duplicate" / "plugin.json", std::ios::binary);
-        manifest << R"json({
-  "schema": "ivan-vhs.plugin.v1",
-  "id": "duplicate-first",
-  "id": "duplicate-second",
-  "name": "Duplicate Key Fixture",
-  "version": "1.0.0",
-  "api_version": 1,
-  "host": { "id": "ventu" },
-  "domain": "tests",
-  "description": "Duplicate keys are invalid.",
-  "capabilities": ["commands"],
-  "entrypoint": "ignored.cpp:register"
-})json";
-    }
+    const auto success = manager.execute("operandu", context);
+    require(success.success && !success.executionId.empty(),
+            "successful dispatch should return correlated execution metadata");
+    require(success.durationMs <= 120000u,
+            "default soft deadline should not be reported as exceeded");
+    auto statuses = manager.statuses();
+    const auto found = std::find_if(statuses.begin(), statuses.end(), [](const auto& item) {
+        return item.descriptor.id == "operandu";
+    });
+    require(found != statuses.end() && found->invocations == 1u
+            && found->successes == 1u && found->failures == 0u,
+            "plugin status should expose invocation and success metrics");
 
-    ventu::PluginManager manager;
-    std::vector<std::string> diagnostics;
-    const auto discovered = manager.discoverManifests(root, &diagnostics);
-    if (discovered != 1u) {
-        std::cerr << "DEBUG discovered=" << discovered << " diagnostics:";
-        for (const auto& diagnostic : diagnostics) std::cerr << " [" << diagnostic << "]";
-        std::cerr << '\\n';
-    }
-    require(discovered == 1u,
-            "nested host and metadata keys must not shadow top-level manifest fields");
-    const auto* plugin = manager.find("top-level-plugin");
-    require(plugin != nullptr, "the top-level plugin ID must be registered");
-    require(plugin->entrypoint == "ignored.cpp:register", "top-level entrypoint must be selected");
-    require(plugin->capabilities.size() == 1u && plugin->capabilities[0] == "commands",
-            "nested capabilities must not shadow the top-level capability list");
-    require(manager.find("nested-id") == nullptr,
-            "nested metadata identifiers must not be registered as plugin IDs");
-    fs::remove_all(root, ec);
+    context.executionPolicy.maxEstimatedOutputBytes = 1u;
+    const auto limited = manager.execute("operandu", context);
+    require(!limited.success && limited.summary.find("budget") != std::string::npos,
+            "per-request output budget should reject an oversized render plan");
+
+    ventu::PluginDescriptor slowDescriptor{
+        "slow-test", "Slow Test", "Tests", "1.0.0",
+        "Observed deadline test.", "slow", {"test"}
+    };
+    require(manager.registerPlugin(
+        slowDescriptor,
+        [](const ventu::PluginContext&) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            return ventu::PluginResult{true, "completed", {}};
+        }),
+        "test plugin should register");
+    context.executionPolicy.maxEstimatedOutputBytes = 512u * 1024u * 1024u;
+    context.executionPolicy.softDeadlineMs = 1u;
+    const auto late = manager.execute("slow-test", context);
+    require(late.success && late.deadlineExceeded,
+            "soft deadline should be observable without claiming forced cancellation");
+    require(late.details.size() == 1u,
+            "late execution should include an explicit non-preemption diagnostic");
 }
 
 void testInvalidAndUnknownPlugin() {
@@ -350,6 +254,7 @@ int main() {
     testManifestReaderRejectsOversizedAndSpecialInputs();
     testTopLevelManifestFieldsAreNotShadowedByNestedKeys();
     testInvalidAndUnknownPlugin();
+    testExecutionBudgetsAndHealth();
     std::cout << "VentuSample plugin tests passed.\n";
     return 0;
 }
