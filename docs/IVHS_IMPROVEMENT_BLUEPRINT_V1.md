@@ -81,3 +81,35 @@ Keep Crate/Chop/Pocket/Drum/Loop/Arrangement/Texture/Mix/Print as a production w
 ## 8. Acceptance criteria
 
 The proposal is implemented when RenderPlan serialization is canonical, sub-seed derivation is stable, modules expose parameter/format contracts, manifests bind exact inputs and outputs, and the golden corpus runs in CI. The work does not create a live audio engine, DAW, VST/AU host or automatic genre recognizer.
+
+## 9. Multi-level audio workstation evolution
+
+VentuSample is improved as a deterministic offline sample-making workstation. A polished screen is not evidence of an audio capability; the engine remains independent of Qt and every generated artifact remains reproducible from declared inputs.
+
+| Level | Responsibility | Advancement gate |
+|---|---|---|
+| L0 — creative project model | profile, preset, tempo, meter, phrase and arrangement identity | versioned values and explicit units/ranges |
+| L1 — source ingestion | bounded WAV parsing, channel mapping, slicing and resampling | malformed/truncated-file and format-boundary tests |
+| L2 — deterministic variation | root seed, stable role/module sub-seeds and variation index | repeated plans reproduce; unrelated modules do not perturb each other |
+| L3 — composition and routing | pattern, drum, bass, melody, loop and arrangement scheduling | timing, swing, phase and deterministic ordering fixtures |
+| L4 — DSP kernels | filters, dynamics, saturation, delay, feedback and resampling | finite-value, clipping, latency, feedback and buffer-bound tests |
+| L5 — offline render graph | typed node formats, channel topology, state reset and execution budget | reject invalid graph before processing; no hidden live or unbounded state |
+| L6 — analysis and mastering | peak/RMS/crest/DC/spectrum and explicitly qualified loudness algorithms | reference vectors, declared tolerance and no unsupported compliance claims |
+| L7 — WAV and pack exchange | PCM16 export, canonical manifests, provenance and Reaper read-only consumer | round-trip fixtures, schema compatibility and exact input/output digests |
+| L8 — user experience | Crate/Chop/Pocket/Drum/Loop/Arrangement/Texture/Mix/Print workflows | every control maps to a real core operation and observable result |
+| L9 — release and maintenance | portable core, optional Qt desktop, presets, docs and versioned artifacts | headless build, reproducible package and rollback evidence |
+
+Preserve deterministic stream isolation. Cross-platform byte identity is a separate claim from same-build determinism and must not be promised until floating-point/compiler differences are controlled.
+
+### Implementation waves
+
+1. Establish canonical project/render descriptions and golden seed fixtures.
+2. Harden source parsing, audio-buffer ownership and DSP parameter bounds.
+3. Separate DSP kernels, offline orchestration and file/manifest adapters.
+4. Complete headless core testing before expanding desktop workflows.
+5. Bind every visible control to validated engine behavior and accessible feedback.
+6. Ship packs with provenance, deterministic manifests and explicit format migration.
+
+### VentuSample pull-request taxonomy
+
+Use focused families: project, profile, source, slicing, seed, pattern, arrangement, DSP, render, mastering, analysis, WAV, pack, plugin, Qt/UI or release. Golden audio fixtures belong with the behavior they verify. A GUI PR must not silently change seed derivation, rendering order, audio precision or file format.
