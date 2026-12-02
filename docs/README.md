@@ -1,6 +1,10 @@
 # VentuSample documentation
 
-**Documentation review:** 2026-11-27 UTC · **Project version:** 0.2.0 · **Runtime:** offline C++20 audio core.
+> **Editorial revision · 2026-11-28:** Documentation navigation and editorial presentation refreshed; existing authorship, licenses and upstream notices remain unchanged.
+> **Shared editorial profile:** [Psychoporter 666 Documentation Style v1.1](https://github.com/Ivan-VHS/DAK/blob/main/docs/PSYCHOPORTER_DOCUMENTATION_STYLE_V1.md) — presentation is shared; VentuSample's audio and DSP contracts remain specific to this repository.
+
+
+> **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
 Start with the [root README](../README.md) in your preferred language for build commands, supported file formats, size limits, offline-only behavior and feature boundaries. The [Information Architecture](INFORMATION_ARCHITECTURE.md) page catalogs the complete library.
 
@@ -30,6 +34,8 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Engineering baseline](ENGINEERING_BASELINE.md)
 - [Contributing](../CONTRIBUTING.md) · [Security](../SECURITY.md)
 
-## Evidence and rights
+Offline DSP, asset ownership, format limits and implemented behavior must be checked against source, schemas and tests. The index is navigation, not proof of implementation.
 
-Rendering is offline; optional Qt 6 desktop support does not establish a real-time audio host. Distinguish deterministic pattern generation from objective audio quality, peak/RMS metrics from subjective sound, and manifest metadata validation from waveform verification. Imported audio remains untrusted and subject to input bounds. Users remain responsible for rights to samples and generated packs.
+## Related mathematical research
+
+- [Vyunenko Theory K3 v0.4.0 — external research reference](VYUNENKO_K3_RESEARCH_REFERENCE.md) — mathematical context only; no audio/DSP runtime dependency.

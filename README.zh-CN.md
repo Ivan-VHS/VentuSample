@@ -2,11 +2,15 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release workflow](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+> **Psychoporter 666** — 架构的精确 × 探索的能量 × 可追溯的证据。[共享文档规范](https://github.com/Ivan-VHS/DAK/blob/main/docs/PSYCHOPORTER_DOCUMENTATION_STYLE_V1.md)。  
+> **编辑修订 · 2026-11-28：** 更新了文档呈现与导航；保留原有作者身份、许可证条款及第三方归属信息。
+
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
 
 > 基于 C++20 的确定性采样生成与离线 DSP，支持有界 WAV I/O、可复现路由和版本化采样包 manifest。
 
-**项目记录：** 开发中 · 版本 0.2.0 · C++20 核心与 C11 DSP 兼容层 · 可选 Qt 6 Widgets 桌面程序 · 离线渲染 · Apache-2.0 · **文档审核：** 2026-11-27 UTC
+**项目状态:** 开发中 · 离线音频核心已实现 · Qt 桌面端部分完成 · **版本:** 0.2.0 · **License:** Apache-2.0 · **README 标准:** Psychoporter 666 v1.1 · **审阅日期:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
 
 <p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 离线工作站" width="100%"></p>
 
@@ -95,4 +99,38 @@ CTest 覆盖确定性生成、WAV 边界、重采样、MIDI 文件、离线频�
 
 将导入的 WAV 和 preset packs 视为不可信输入。处理前验证文件大小、RIFF chunks、帧数和声明格式。不会隐式加载外部原生库，也不会控制驱动、固件或系统音频。
 
-修改 DSP 行为、文件格式或 plugin 契约前，请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。本项目采用 [Apache-2.0](LICENSE) 许可证；请保留第三方声明。
+CMake 提供可移植核心和可选 Qt 6 Widgets 桌面目标。文档记录了 MSVC 与 GCC/Clang 构建路径；桌面目标是否可用取决于兼容的 Qt 6 SDK。
+
+## 文档与生态
+
+- [Features](docs/FEATURES.md)
+- [CRATE Hip-Hop Production Suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Hip-Hop Preset Crate](examples/hip-hop-presets/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
+- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Plugins](docs/PLUGINS.md)
+- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
+- [Documentation index](docs/README.md)
+
+音频引擎、MIDI/重采样、插件和源码许可文档定义了格式边界与扩展点。
+
+与 Reaper 的素材包交换采用文件和版本化格式。只有在向 CMake 显式提供本地 Reaper 源码树时，才启用可选的 Reaper 原生表达式集成；Pytyliki 原生指标仍属于计划中的可选功能。
+
+## 参与贡献
+
+修改代码或格式契约前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。保持改动可审查，添加确定性测试，并按贡献指南使用 Conventional Commits。
+
+## 许可证与法律说明
+
+本项目依据 Apache-2.0 许可，软件按许可条款以“按现状”方式提供。第三方名称和商标归其各自权利人所有。
+
+云服务条款、Cookie、CORS 和 OAuth 不适用于本文档所述的本地运行环境。
+
+---
+
+<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
+
+## 相关数学研究
+
+[维尤年科 K3 理论 v0.4.0 提案](https://github.com/Ivan-VHS/Kaskad/pull/36)记录了基数 1000 完备化的 CRT 分解及唯一的无限位置系数序列。这只是外部数学参考；不会改变 VentuSample 的音频表示、PCM 格式、DSP 算法、离线处理模型、资源包清单或插件契约。详见[本地研究说明](docs/VYUNENKO_K3_RESEARCH_REFERENCE.md)。

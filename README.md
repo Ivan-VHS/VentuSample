@@ -2,11 +2,15 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release workflow](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+> **Psychoporter 666** — architectural precision × exploratory energy × traceable evidence. [Shared documentation style](https://github.com/Ivan-VHS/DAK/blob/main/docs/PSYCHOPORTER_DOCUMENTATION_STYLE_V1.md).  
+> **Editorial revision · 2026-11-28:** presentation and navigation updated; original authorship, license terms and third-party attribution are retained.
+
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
 
 > Deterministic C++20 sample generation and offline DSP with bounded WAV I/O, reproducible routing and versioned sample-pack manifests.
 
-**Project record:** Development · version 0.2.0 · C++20 core with C11 DSP compatibility layer · optional Qt 6 Widgets desktop · offline rendering · Apache-2.0 · **Documentation reviewed:** 2026-11-27 UTC
+**State:** Development · offline audio core implemented · Qt desktop partial · **Version:** 0.2.0 · **License:** Apache-2.0 · **README standard:** Psychoporter 666 v1.1 · **Last reviewed:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
 
 <p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="VentuSample offline workstation" width="100%"></p>
 
@@ -95,4 +99,38 @@ Reaper pack exchange is file-based. The current Reaper consumer reads v1 manifes
 
 Treat imported WAV files and preset packs as untrusted input. Validate file size, RIFF chunks, frame counts and declared formats before processing. External native libraries are not loaded implicitly. No driver, firmware or system-audio control is performed.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing DSP behavior, file formats or plugin contracts. The project is licensed under [Apache-2.0](LICENSE); preserve third-party notices.
+CMake exposes a portable core and an optional Qt 6 Widgets desktop target. MSVC and GCC/Clang build routes are documented; desktop availability depends on a compatible Qt 6 SDK.
+
+## Documentation & ecosystem
+
+- [Features](docs/FEATURES.md)
+- [CRATE Hip-Hop Production Suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Hip-Hop Preset Crate](examples/hip-hop-presets/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
+- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Plugins](docs/PLUGINS.md)
+- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
+- [Documentation index](docs/README.md)
+
+The audio-engine, MIDI/resampling, plugin and source-licensing documents define format boundaries and extension points.
+
+Reaper pack exchange is file-based and versioned. Optional Reaper native expression integration is enabled only when a local Reaper source tree is explicitly supplied to CMake; Pytyliki native metrics remain a planned opt-in path.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code or format contracts. Keep changes reviewable, add deterministic tests and use Conventional Commits where required.
+
+## License & legal
+
+Distributed under Apache-2.0. The software is provided “AS IS” under the license terms. Third-party names and marks remain with their owners.
+
+Hosted-service terms, cookies, CORS and OAuth are not applicable to the documented local runtime.
+
+---
+
+<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
+
+## Related mathematical research
+
+The [Vyunenko Theory K3 v0.4.0 proposal](https://github.com/Ivan-VHS/Kaskad/pull/36) documents CRT splitting of the radix-1000 completion and unique infinite positional coefficient sequences. This is an external mathematical reference only; it does not change VentuSample's audio representation, PCM formats, DSP algorithms, offline processing model, pack manifests or plugin contracts. See [the local research note](docs/VYUNENKO_K3_RESEARCH_REFERENCE.md).

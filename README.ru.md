@@ -2,11 +2,15 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release workflow](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
+> **Psychoporter 666** — точность архитектора × энергия исследователя × прослеживаемые доказательства. [Общий стандарт документации](https://github.com/Ivan-VHS/DAK/blob/main/docs/PSYCHOPORTER_DOCUMENTATION_STYLE_V1.md).  
+> **Редакционная редакция · 2026-11-28:** обновлены подача и навигация; авторство, условия лицензий и сторонняя атрибуция сохранены.
+
+
+[![CI](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/ci.yml?branch=main&label=CI)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/actions/workflow/status/Ivan-VHS/VentuSample/release.yml?branch=main&label=Release)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/release.yml) [![Apache-2.0](https://img.shields.io/github/license/Ivan-VHS/VentuSample)](LICENSE)
 
 > Детерминированная генерация сэмплов на C++20 и offline DSP с ограниченным WAV I/O, воспроизводимой маршрутизацией и версионированными manifest наборов.
 
-**Сведения о проекте:** разработка · версия 0.2.0 · ядро C++20 и DSP compatibility layer на C11 · необязательный desktop Qt 6 Widgets · offline-рендеринг · Apache-2.0 · **Документация проверена:** 2026-11-27 UTC
+**Состояние:** Разработка · офлайн-аудиоядро реализовано · Qt desktop частично · **Версия:** 0.2.0 · **License:** Apache-2.0 · **Стандарт README:** Psychoporter 666 v1.1 · **Дата проверки:** 2026-11-25 UTC · **Source:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)
 
 <p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="Офлайн-рабочая станция VentuSample" width="100%"></p>
 
@@ -95,4 +99,38 @@ CTest проверяет детерминированную генерацию, 
 
 Считайте импортированные WAV и preset packs недоверенными данными. Перед обработкой проверяйте размер файла, RIFF chunks, число кадров и заявленные форматы. Внешние native-библиотеки не загружаются неявно. Управление драйверами, прошивкой и системным звуком не выполняется.
 
-Перед изменением DSP-поведения, форматов файлов или plugin-контрактов прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). Лицензия проекта — [Apache-2.0](LICENSE); сохраняйте уведомления сторонних компонентов.
+CMake предоставляет переносимое ядро и необязательную desktop-цель Qt 6 Widgets. Документированы пути сборки MSVC и GCC/Clang; доступность desktop зависит от совместимого SDK Qt 6.
+
+## Документация и экосистема
+
+- [Features](docs/FEATURES.md)
+- [CRATE — хип-хоп-комплекс битмейкинга](docs/CRATE_PRODUCTION_SUITE_RU.md)
+- [Хип-хоп-пресеты](examples/hip-hop-presets/README.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md)
+- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Plugins](docs/PLUGINS.md)
+- [Source integration and licensing](docs/SOURCE_INTEGRATION.md)
+- [Documentation index](docs/README.md)
+
+Документы аудиодвижка, MIDI/resampling, плагинов и лицензирования исходников определяют границы форматов и точки расширения.
+
+Обмен наборами с Reaper использует файлы и версионированный формат. Необязательная интеграция с нативными выражениями Reaper включается только при явной передаче локального дерева исходников Reaper в CMake; нативные метрики Pytyliki остаются планируемой функцией с явным включением.
+
+## Участие в разработке
+
+Изучите [CONTRIBUTING.md](CONTRIBUTING.md) перед изменением кода или форматов. Сохраняйте изменения проверяемыми, добавляйте детерминированные тесты и используйте Conventional Commits, если это требуется.
+
+## Лицензия и правовые условия
+
+Распространяется по Apache-2.0. Программное обеспечение предоставляется «КАК ЕСТЬ» в пределах условий лицензии. Сторонние названия и товарные знаки принадлежат их владельцам.
+
+Условия облачного сервиса, cookies, CORS и OAuth не применяются к документированной локальной среде выполнения.
+
+---
+
+<p align="center"><sub>Psychoporter 666 README Standard v1.0 · Ivan-VHS · 2026-11-25 UTC</sub></p>
+
+## Связанное математическое исследование
+
+[Предложение Теории Вьюненко K3 v0.4.0](https://github.com/Ivan-VHS/Kaskad/pull/36) документирует CRT-разложение пополнения с основанием 1000 и единственные бесконечные позиционные последовательности коэффициентов. Это внешняя математическая ссылка: она не меняет аудиопредставление VentuSample, форматы PCM, алгоритмы DSP, офлайн-модель обработки, манифесты пакетов или контракты плагинов. Подробнее — [в локальной справке](docs/VYUNENKO_K3_RESEARCH_REFERENCE.md).
