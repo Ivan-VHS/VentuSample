@@ -18,6 +18,15 @@ enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPe
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings };
 
+enum class SeedDomain : std::uint32_t {
+    Pattern = 0xA341316Cu,
+    Pitch = 0xC8013EA4u,
+    Envelope = 0xAD90777Du,
+    Noise = 0x7E95761Eu,
+    Modulation = 0x9E3779B9u,
+    Jitter = 0xD1B54A35u,
+};
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -111,6 +120,7 @@ std::string toString(Target value);
 std::string toString(Scale value);
 std::string toString(Sampler value);
 std::string toString(Timbre value);
+std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept;
 std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
 AudioBuffer render(const Parameters& parameters, int variation, const std::string& oneShot = {},

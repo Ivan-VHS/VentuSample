@@ -52,6 +52,36 @@ void testDeterministicRender() {
     require(std::isfinite(stats.rms) && stats.rms > 0.0, "rendered audio should have a finite non-zero RMS");
 }
 
+void testSeedDomainsAreStableAndIndependent() {
+    constexpr std::uint32_t master = 0x12345678u;
+    const auto pattern = ventu::deriveSeed(master, 3, ventu::SeedDomain::Pattern);
+    require(pattern == ventu::deriveSeed(master, 3, ventu::SeedDomain::Pattern),
+            "the same master seed, variation and domain must derive the same stream seed");
+
+    const std::array domains{
+        ventu::SeedDomain::Pattern,
+        ventu::SeedDomain::Pitch,
+        ventu::SeedDomain::Envelope,
+        ventu::SeedDomain::Noise,
+        ventu::SeedDomain::Modulation,
+        ventu::SeedDomain::Jitter,
+    };
+    std::array<std::uint32_t, 6> seeds{};
+    for (std::size_t index = 0; index < domains.size(); ++index) {
+        seeds[index] = ventu::deriveSeed(master, 3, domains[index]);
+        for (std::size_t previous = 0; previous < index; ++previous) {
+            require(seeds[index] != seeds[previous],
+                    "different random domains must derive distinct stream seeds");
+        }
+    }
+
+    require(pattern != ventu::deriveSeed(master, 4, ventu::SeedDomain::Pattern),
+            "a different variation must derive a different stream seed");
+    require(ventu::deriveSeed(0xFFFFFFFFu, -1, ventu::SeedDomain::Noise)
+                == ventu::deriveSeed(0xFFFFFFFFu, -1, ventu::SeedDomain::Noise),
+            "negative variation values must remain deterministic without signed overflow");
+}
+
 void testPhraseGridAndSwing() {
     ventu::Parameters p;
     p.style = ventu::Style::HarlemDipTrap;
@@ -205,6 +235,10 @@ void testBillionaireGoldenEraProfile() {
                                    std::istreambuf_iterator<char>());
     require(manifestText.find("Billionaire Golden Era") != std::string::npos,
             "exported manifest must retain the shared Billionaire Golden Era profile name");
+    require(manifestText.find("\"seed_streams\"") != std::string::npos,
+            "each exported variation must record its derived random streams");
+    require(manifestText.find("vhs-domain-mix32-mt19937-v1") != std::string::npos,
+            "the seed derivation algorithm must be versioned in the manifest");
     std::filesystem::remove_all(packDirectory, cleanupError);
 }
 
@@ -408,6 +442,7 @@ void testMidiExport() {
 int main() {
     testValidation();
     testDeterministicRender();
+    testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();
     testCadenceGridAudit();
     testInterSamplePeakEstimate();
