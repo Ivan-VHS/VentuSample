@@ -36,6 +36,6 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 Offline DSP, asset ownership, format limits and implemented behavior must be checked against source, schemas and tests. The index is navigation, not proof of implementation.
 
-## Related mathematical research
+## Repository structure
 
-- [Vyunenko Theory K3 v0.4.0 — external research reference](VYUNENKO_K3_RESEARCH_REFERENCE.md) — mathematical context only; no audio/DSP runtime dependency.
+- [Repository structure profile](REPOSITORY_STRUCTURE_PROFILE.md) — maps the standard to the native C++20 audio/DSP source, compatibility layer, examples and tests.
