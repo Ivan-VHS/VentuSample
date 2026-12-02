@@ -3,7 +3,11 @@
 
 ## 🧸 Kids’ Corner
 
-**What is this?** This page is a map of VentuSample’s guides. It points to the generator, audio processing, desktop app and preset instructions.
+## Project quality and identity
+
+- [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
+
+## Implementation maturity
 
 **How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
 
