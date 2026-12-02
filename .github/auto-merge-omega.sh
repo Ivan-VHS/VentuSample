@@ -134,7 +134,7 @@ while IFS= read -r encoded_pr; do
   fi
 
   runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule" and .event != "workflow_dispatch") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -156,7 +156,7 @@ while IFS= read -r encoded_pr; do
   missing_workflows=""
   while IFS= read -r required_workflow; do
     [[ -z "$required_workflow" ]] && continue
-    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push") and .status == "completed" and .conclusion == "success")] | length' <<< "$runs")"
+    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push" or .event == "workflow_dispatch") and .status == "completed" and .conclusion == "success")] | length' <<< "$runs")"
     if [[ "$success_count" -eq 0 ]]; then
       if [[ -n "$missing_workflows" ]]; then missing_workflows="$missing_workflows, "; fi
       missing_workflows="$missing_workflows$required_workflow"
@@ -266,7 +266,7 @@ while IFS= read -r encoded_pr; do
 
   # Recheck every machine assurance result immediately before requesting merge.
   final_runs="$(gh api --paginate --jq '.workflow_runs[]' "repos/$REPOSITORY/actions/runs?head_sha=$HEAD_SHA&per_page=100" | jq -s --arg sha "$HEAD_SHA" '
-    [ .[] | select(.head_sha == $sha) | select(.event != "schedule" and .event != "workflow_dispatch") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
+    [ .[] | select(.head_sha == $sha) | select(.event != "schedule") | select(.name != "Verified Mainline Auto-Merge" and .name != ".github/workflows/verified-auto-merge.yml") ]
     | sort_by([.name, .event, .updated_at])
     | group_by([.name, .event])
     | map(.[-1])
@@ -282,7 +282,7 @@ while IFS= read -r encoded_pr; do
   final_missing_workflows=""
   while IFS= read -r required_workflow; do
     [[ -z "$required_workflow" ]] && continue
-    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push") and .status == "completed" and .conclusion == "success")] | length' <<< "$final_runs")"
+    success_count="$(jq -r --arg name "$required_workflow" '[.[] | select(.name == $name and (.event == "pull_request" or .event == "push" or .event == "workflow_dispatch") and .status == "completed" and .conclusion == "success")] | length' <<< "$final_runs")"
     if [[ "$success_count" -eq 0 ]]; then
       if [[ -n "$final_missing_workflows" ]]; then final_missing_workflows="$final_missing_workflows, "; fi
       final_missing_workflows="$final_missing_workflows$required_workflow"
