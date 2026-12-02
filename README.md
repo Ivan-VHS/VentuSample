@@ -19,9 +19,7 @@
 
 A native procedural sample workstation with a C++20 core, a C11 DSP compatibility layer and an optional Qt 6 Widgets desktop application. Rendering is offline. It is not a real-time DAW, VST/AU host, cloud service or hardware audio driver.
 
-> **Status:** Active development. Native C++20 generation core, C11 DSP support library, deterministic tests and optional Qt 6 desktop application are in the repository. CI builds Linux core/Qt and Windows desktop targets.
->
-> **Requirements:** CMake 3.21+, C++20 compiler, C11 compiler and Git. Qt 6 Widgets is required for the desktop interface; disable the desktop target for a portable core build without Qt.
+## Mission & scope
 
 - Seeded procedural stereo generation across 14 documented hip-hop and adjacent profiles.
 - Golden-era sample-crate reassembly, weighted drum voicing and deterministic variations.
