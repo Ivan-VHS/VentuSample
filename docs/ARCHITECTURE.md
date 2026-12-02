@@ -1,5 +1,12 @@
 # Architecture and audio contract
 
+## Engineering entry points
+
+- [Engineering governance](ENGINEERING_GOVERNANCE_V1.md)
+- [Architecture Decision Records](adr/README.md)
+- [Mathematical traceability](../math/README.md)
+- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
+
 **Baseline:** C++20 scalar offline renderer · Qt 6 Widgets · PCM16 WAV · manifest v2.
 
 ## Build-level module ownership
