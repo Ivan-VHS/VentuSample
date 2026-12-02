@@ -118,6 +118,18 @@
         "tests/test_audio_suite.cpp",
         "docs/AUDIO_SUITE.md"
       ]
+    },
+    {
+      "id": "midi.standard-sidecar-export",
+      "status": "implemented",
+      "summary": "Optionally writes deterministic Standard MIDI companions from the renderer's scheduled note events while preserving the existing v2 WAV manifest contract.",
+      "evidence": [
+        "src/generator.hpp",
+        "src/generator.cpp",
+        "src/mainwindow.cpp",
+        "tests/test_generator.cpp",
+        "tests/test_preset_store.cpp"
+      ]
     }
   ],
   "interfaces": [

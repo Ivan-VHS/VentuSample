@@ -88,6 +88,10 @@ private:
     QCheckBox* humanizeCheck_{};
     QCheckBox* dustCheck_{};
     QCheckBox* stochasticCheck_{};
+    QCheckBox* tpdfDitherCheck_{};
+    QCheckBox* midiExportCheck_{};
+    QCheckBox* normalizePeakCheck_{};
+    QDoubleSpinBox* targetPeakSpin_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
     QComboBox* stochasticTriggerBox_{};
