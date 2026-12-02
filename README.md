@@ -37,7 +37,33 @@ VentuSample is not a real-time DAW, VST/AU host, cloud service or hardware audio
 
 ## Build the workstation
 
-**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
+- Seeded procedural stereo generation across 14 documented hip-hop and adjacent profiles.
+- Golden-era sample-crate reassembly, weighted drum voicing and deterministic variations.
+- Bounded PCM16 WAV import/export, four-slice placement and semitone resampling.
+- Offline DSP graph routing with bounded wet/feedback, RMS matching and sample-peak guard.
+- Ventu Audio Script (.vas): bounded source programs compiled into transactional offline DSP chains.
+- Versioned ventusample.pack.v1 and v2 manifests for explicit pack exchange.
+- Optional Qt 6 Widgets workstation; desktop compilation depends on Qt SDK availability.
+
+## Architecture & data flow
+
+~~~mermaid
+flowchart LR
+  P["Seed / profile / parameters"] --> G["Deterministic generator"]
+  G --> D["Offline C11 DSP layer"]
+  D --> X["C++20 audio core"]
+  X --> W["PCM16 WAV assets"]
+  X --> M["Versioned pack manifest"]
+  Q["Optional Qt 6 UI"] --> P
+~~~
+
+The generator sends seeded settings through the offline DSP core into bounded WAV assets and a versioned pack manifest. The optional Qt interface configures inputs; it does not turn the engine into a real-time audio host.
+
+## Requirements
+
+CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional for the desktop app; the portable core and tests can be built without Qt. Ninja is recommended on Linux.
+
+## Build
 
 ~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
@@ -59,7 +85,13 @@ The desktop target is generated when Qt 6 Widgets is found; otherwise use the po
 
 [Features](docs/FEATURES.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Documentation index](docs/README.md)
 
-For formats and extension points, see [source integration and licensing](docs/SOURCE_INTEGRATION.md).
+| Surface | Contract | Boundary |
+|---|---|---|
+| Presets | `ventusample.preset.v1` | Schema-validated settings |
+| Pack exchange | `ventusample.pack.v1 / v2` | JSON manifest plus WAV assets |
+| Audio output | `RIFF PCM16 stereo WAV` | Bounded local file output with peak/RMS metadata |
+| Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
+| Audio scripting | Ventu Audio Script v1 (.vas) | Declarative offline DSP-chain plans; no general-purpose runtime |
 
 ## The creative contract
 
