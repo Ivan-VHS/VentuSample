@@ -1,7 +1,6 @@
 #include "mainwindow.hpp"
-#include "audio_suite_dialog.hpp"
-#include "cineforge_dialog.hpp"
-#include "stochastic_dialog.hpp"
+#include "quantum_audio_lab.hpp"
+#include "ui_ux.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -75,10 +74,11 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
-    setWindowTitle("Ventu // AETHER-ANAS Studio — CINEFORGE Quantum");
-    setMinimumSize(980, 720);
+    setWindowTitle("VentuSample — рабочая станция аудиопаков");
+    setMinimumSize(900, 640);
     resize(1320, 900);
     buildUi();
+    ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
     applyTheme();
 }
@@ -87,11 +87,13 @@ MainWindow::~MainWindow() {
     if (worker_.joinable()) worker_.join();
 }
 
-void MainWindow::addChoice(QComboBox* combo, const QStringList& labels, int selected) {
+void MainWindow::addChoice(QComboBox* combo, const QStringList& labels, int selected,
+                           const QString& accessibleName) {
     combo->addItems(labels);
     const int lastIndex = labels.isEmpty() ? 0 : static_cast<int>(labels.size()) - 1;
     combo->setCurrentIndex(std::clamp(selected, 0, lastIndex));
-    combo->setMinimumHeight(38);
+    combo->setMinimumHeight(40);
+    if (!accessibleName.isEmpty()) combo->setAccessibleName(accessibleName);
 }
 
 QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& label,
@@ -100,7 +102,10 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
     auto* slider = new QSlider(Qt::Horizontal);
     slider->setRange(min, max);
     slider->setValue(value);
-    slider->setMinimumHeight(34);
+    slider->setAccessibleName(label);
+    slider->setAccessibleDescription(QString("Точная настройка: %1").arg(label));
+    text->setBuddy(slider);
+    slider->setMinimumHeight(40);
     auto* valueText = new QLabel(QString::number(value));
     valueText->setMinimumWidth(48);
     valueText->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
@@ -196,13 +201,13 @@ void MainWindow::buildUi() {
     auto* musicalGrid = new QGridLayout();
     musicalGrid->setHorizontalSpacing(14);
     musicalGrid->setVerticalSpacing(10);
-    styleBox_ = new QComboBox(); addChoice(styleBox_, styleNames(), 1);
-    targetBox_ = new QComboBox(); addChoice(targetBox_, targetNames(), 0);
-    keyBox_ = new QComboBox(); addChoice(keyBox_, keyNames(), 0);
-    scaleBox_ = new QComboBox(); addChoice(scaleBox_, scaleNames(), 0);
-    samplerBox_ = new QComboBox(); addChoice(samplerBox_, samplerNames(), 2);
-    timbreBox_ = new QComboBox(); addChoice(timbreBox_, timbreNames(), 0);
-    rateBox_ = new QComboBox(); addChoice(rateBox_, rateNames(), 1);
+    styleBox_ = new QComboBox(); addChoice(styleBox_, styleNames(), 1, "Стиль генерации");
+    targetBox_ = new QComboBox(); addChoice(targetBox_, targetNames(), 0, "Тип создаваемого материала");
+    keyBox_ = new QComboBox(); addChoice(keyBox_, keyNames(), 0, "Тональность");
+    scaleBox_ = new QComboBox(); addChoice(scaleBox_, scaleNames(), 0, "Музыкальный лад");
+    samplerBox_ = new QComboBox(); addChoice(samplerBox_, samplerNames(), 2, "Профиль семплера");
+    timbreBox_ = new QComboBox(); addChoice(timbreBox_, timbreNames(), 0, "Тембр");
+    rateBox_ = new QComboBox(); addChoice(rateBox_, rateNames(), 1, "Частота дискретизации");
 
     const auto addField = [musicalGrid](int row, int col, const QString& label, QWidget* field) {
         auto* text = new QLabel(label);
@@ -231,6 +236,8 @@ void MainWindow::buildUi() {
     const auto addSpin = [structureGrid](int row, int col, const QString& label, QWidget* field) {
         auto* text = new QLabel(label);
         text->setObjectName("fieldLabel");
+        text->setBuddy(field);
+        field->setAccessibleName(label);
         structureGrid->addWidget(text, row * 2, col);
         structureGrid->addWidget(field, row * 2 + 1, col);
     };
@@ -261,6 +268,25 @@ void MainWindow::buildUi() {
     tripletCheck_ = new QCheckBox("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
     humanizeCheck_ = new QCheckBox("Микрогуманизация ±2 мс"); humanizeCheck_->setChecked(true);
     dustCheck_ = new QCheckBox("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
+    stochasticCheck_ = new QCheckBox("Включить стохастическую цепь эффектов");
+    stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
+    stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
+    stochasticTriggerBox_ = new QComboBox();
+    addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
+    stochasticTopologyBox_ = new QComboBox();
+    addChoice(stochasticTopologyBox_, {"Гибрид", "Последовательная", "Параллельная"}, 0, "Топология цепи эффектов");
+    auto* stochasticPoolGroup = new QGroupBox("ПУЛ ДОСТУПНЫХ DSP-ЭФФЕКТОВ");
+    auto* stochasticPoolLayout = new QGridLayout(stochasticPoolGroup);
+    const std::array<QString, 8> stochasticEffectNames{
+        "Low-pass", "High-pass", "Saturator", "Bitcrusher",
+        "Delay", "Reverb", "Ring mod", "Stereo width"
+    };
+    for (std::size_t effect = 0; effect < stochasticPoolChecks_.size(); ++effect) {
+        stochasticPoolChecks_[effect] = new QCheckBox(stochasticEffectNames[effect]);
+        stochasticPoolChecks_[effect]->setChecked(true);
+        stochasticPoolLayout->addWidget(stochasticPoolChecks_[effect],
+            static_cast<int>(effect / 2u), static_cast<int>(effect % 2u));
+    }
     filterGrid->addWidget(tripletCheck_, 2, 0, 1, 2);
     filterGrid->addWidget(humanizeCheck_, 3, 0, 1, 2);
     filterGrid->addWidget(dustCheck_, 4, 0, 1, 2);
@@ -270,6 +296,7 @@ void MainWindow::buildUi() {
     auto* sourceGrid = new QGridLayout();
     sourceSamplePath_ = new QLineEdit();
     sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
+    sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
     auto* sourceBrowse = new QPushButton("Загрузить WAV…");
     sourceMixSlider_ = new QSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
@@ -282,10 +309,16 @@ void MainWindow::buildUi() {
     sourcePitchSpin_->setSuffix(" полутонов");
     sourceGrid->addWidget(sourceSamplePath_, 0, 0, 1, 3);
     sourceGrid->addWidget(sourceBrowse, 0, 3);
-    sourceGrid->addWidget(new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА"), 1, 0);
+    auto* sourceMixLabel = new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА");
+    sourceMixLabel->setBuddy(sourceMixSlider_);
+    sourceMixSlider_->setAccessibleName("Доля исходного сэмпла");
+    sourceGrid->addWidget(sourceMixLabel, 1, 0);
     sourceGrid->addWidget(sourceMixSlider_, 1, 1);
     sourceGrid->addWidget(sourceMixValue_, 1, 2);
-    sourceGrid->addWidget(new QLabel("СДВИГ ВЫСОТЫ"), 1, 3);
+    auto* sourcePitchLabel = new QLabel("СДВИГ ВЫСОТЫ");
+    sourcePitchLabel->setBuddy(sourcePitchSpin_);
+    sourcePitchSpin_->setAccessibleName("Сдвиг высоты в полутонах");
+    sourceGrid->addWidget(sourcePitchLabel, 1, 3);
     sourceGrid->addWidget(sourcePitchSpin_, 1, 4);
     studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
@@ -293,6 +326,7 @@ void MainWindow::buildUi() {
     auto* pathRow = new QHBoxLayout();
     outputPath_ = new QLineEdit();
     outputPath_->setPlaceholderText("Папка экспорта WAV + manifest.json");
+    outputPath_->setAccessibleName("Папка экспорта WAV и manifest");
     auto* browseButton = new QPushButton("Выбрать папку…");
     pathRow->addWidget(outputPath_, 1);
     pathRow->addWidget(browseButton);
@@ -314,9 +348,12 @@ void MainWindow::buildUi() {
     progress_->setRange(0, 100);
     progress_->setValue(0);
     progress_->setTextVisible(false);
+    progress_->setAccessibleName("Ход генерации аудиопака");
+    progress_->setAccessibleDescription("Во время фонового рендеринга процент не имитируется.");
     progress_->setFixedHeight(8);
     exportCardLayout->addWidget(progress_);
     statusLabel_ = new QLabel("Готов к генерации · локальная обработка · без сетевых запросов");
+    statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
     studioLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
@@ -332,9 +369,11 @@ void MainWindow::buildUi() {
     summaryLabel_ = new QLabel("Здесь появятся созданные WAV-файлы и параметры последней сессии.");
     summaryLabel_->setObjectName("mutedText");
     filesList_ = new QListWidget();
+    filesList_->setAccessibleName("Созданные аудиофайлы");
     outputLayout->addWidget(summaryLabel_);
     outputLayout->addWidget(filesList_, 2);
     log_ = new QPlainTextEdit();
+    log_->setAccessibleName("Журнал генерации и диагностики");
     log_->setReadOnly(true);
     log_->setMaximumBlockCount(1000);
     log_->setPlaceholderText("Журнал генерации и диагностики…");
@@ -594,7 +633,7 @@ void MainWindow::applyTheme() {
             font-weight: 700;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
-            min-height: 36px;
+            min-height: 40px;
             background: %3;
             color: %2;
             border: 1px solid %4;
@@ -613,7 +652,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-radius: 3px;
             padding: 9px 14px;
-            min-height: 24px;
+            min-height: 40px;
         }
         QPushButton:hover { border-color: %9; }
         QPushButton:disabled {
@@ -688,7 +727,7 @@ void MainWindow::applyTheme() {
             border-bottom: 3px solid %7;
         }
         QCheckBox { spacing: 8px; }
-        QCheckBox::indicator { width: 17px; height: 17px; }
+        QCheckBox::indicator { width: 20px; height: 20px; }
         QCheckBox::indicator:checked {
             background: %6;
             border: 2px solid %6;
