@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iterator>
 #include <set>
 #include <string_view>
 
@@ -86,9 +87,22 @@ bool text(const std::string& value, std::size_t limit) {
 }
 
 bool formulaValid(const FormulaContract& formula) {
+    const bool precisionValid =
+        formula.precision == FormulaPrecision::Binary32 ||
+        formula.precision == FormulaPrecision::Binary64 ||
+        formula.precision == FormulaPrecision::Decimal128 ||
+        formula.precision == FormulaPrecision::ExactInteger;
+    const bool roundingValid =
+        formula.rounding == RoundingMode::NearestEven ||
+        formula.rounding == RoundingMode::TowardZero ||
+        formula.rounding == RoundingMode::Down ||
+        formula.rounding == RoundingMode::Up;
+    const bool exactInteger = formula.precision == FormulaPrecision::ExactInteger;
     return text(formula.id, 96u) && text(formula.unit, 64u) &&
+        precisionValid && roundingValid &&
         std::isfinite(formula.absoluteTolerance) && formula.absoluteTolerance >= 0.0 &&
         std::isfinite(formula.relativeTolerance) && formula.relativeTolerance >= 0.0 &&
+        (!exactInteger || (formula.absoluteTolerance == 0.0 && formula.relativeTolerance == 0.0)) &&
         formula.deterministic;
 }
 
@@ -131,14 +145,86 @@ bool qualitySlugValid(const std::string& slug) noexcept {
     return true;
 }
 
+bool qualitySlugRegistryValid(const std::vector<std::string>& slugs) noexcept {
+    if (slugs.empty() || slugs.size() > 1024u) return false;
+    std::set<std::string> seen;
+    for (const auto& slug : slugs) {
+        if (!qualitySlugValid(slug) || !seen.insert(slug).second) return false;
+    }
+    return true;
+}
+
+ProjectQualityProfile defaultProjectQualityProfile() {
+    ProjectQualityProfile profile;
+    profile.specializationId = "offline-audio-generation-and-analysis";
+    profile.scope = {
+        "seeded procedural audio generation",
+        "offline DSP processing and rendering",
+        "audio buffer diagnostics",
+        "versioned genre-parameter contracts"
+    };
+    profile.exclusions = {
+        "real-time DAW hosting",
+        "driver installation or modification",
+        "unmeasured genre classification",
+        "unverified claims of mastering compliance"
+    };
+    profile.audience = QualityAudience::Producer;
+    profile.tone = QualityTone::Respectful;
+    profile.urgency = QualityUrgency::Informational;
+    profile.consentRequired = true;
+    profile.uncertaintyExplicit = true;
+    profile.canonicalName = "VentuSample";
+    profile.slug = "ventusample";
+    profile.valueProposition =
+        "Generate and inspect audio assets through explicit parameter contracts and offline processing.";
+    profile.claims = {
+        { "audio-analysis-read-only",
+          "Audio diagnostics inspect a supplied buffer without mutating it.",
+          { "src/audio_diagnostics.cpp", "tests/test_audio_diagnostics.cpp" } },
+        { "genre-parameters-validated",
+          "Genre profiles validate parameter envelopes before strict-mode use.",
+          { "src/genre_contract.cpp", "tests/test_genre_contract.cpp" } }
+    };
+    profile.formulas = {
+        { "audio.rms.v1", "normalized_amplitude", FormulaPrecision::Binary64,
+          RoundingMode::NearestEven, 1e-12, 1e-10, true },
+        { "audio.peak.v1", "normalized_amplitude", FormulaPrecision::Binary64,
+          RoundingMode::NearestEven, 0.0, 0.0, true }
+    };
+    return profile;
+}
+
 bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::string& error) {
     const auto reject = [&error](const char* message) { error = message; return false; };
     if (!text(profile.specializationId, 96u) || profile.scope.empty() || profile.exclusions.empty())
         return reject("specialization requires an id, explicit scope and exclusions");
-    for (const auto& item : profile.scope) if (!text(item, 160u)) return reject("invalid specialization scope entry");
-    for (const auto& item : profile.exclusions) if (!text(item, 160u)) return reject("invalid specialization exclusion");
-    if (!profile.consentRequired || !profile.uncertaintyExplicit)
-        return reject("interaction policy requires consent and explicit uncertainty");
+    std::set<std::string> scopeIds;
+    for (const auto& item : profile.scope) {
+        if (!text(item, 160u) || !scopeIds.insert(item).second)
+            return reject("specialization scope entries must be non-empty and unique");
+    }
+    std::set<std::string> exclusionIds;
+    for (const auto& item : profile.exclusions) {
+        if (!text(item, 160u) || !exclusionIds.insert(item).second ||
+            scopeIds.contains(item))
+            return reject("specialization exclusions must be unique and disjoint from scope");
+    }
+    const bool audienceValid =
+        profile.audience == QualityAudience::EndUser ||
+        profile.audience == QualityAudience::Operator ||
+        profile.audience == QualityAudience::Developer ||
+        profile.audience == QualityAudience::Producer;
+    const bool toneValid = profile.tone == QualityTone::Respectful ||
+                           profile.tone == QualityTone::Neutral;
+    const bool urgencyValid =
+        profile.urgency == QualityUrgency::Informational ||
+        profile.urgency == QualityUrgency::Notice ||
+        profile.urgency == QualityUrgency::Warning ||
+        profile.urgency == QualityUrgency::Critical;
+    if (!audienceValid || !toneValid || !urgencyValid ||
+        !profile.consentRequired || !profile.uncertaintyExplicit)
+        return reject("interaction policy requires a supported audience, tone, urgency, consent and explicit uncertainty");
     if (!text(profile.canonicalName, 128u) || !qualitySlugValid(profile.slug))
         return reject("canonical name or slug is invalid");
     if (!profile.claims.empty() && !text(profile.valueProposition, 512u))
@@ -148,15 +234,18 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
         if (!text(claim.id, 96u) || !text(claim.statement, 512u) ||
             !claimIds.insert(claim.id).second || claim.evidenceRefs.empty())
             return reject("marketing claim requires a unique id, statement and evidence references");
-        for (const auto& reference : claim.evidenceRefs)
-            if (!text(reference, 256u)) return reject("invalid marketing evidence reference");
+        std::set<std::string> evidenceRefs;
+        for (const auto& reference : claim.evidenceRefs) {
+            if (!text(reference, 256u) || !evidenceRefs.insert(reference).second)
+                return reject("marketing evidence references must be non-empty and unique");
+        }
     }
     if (profile.formulas.empty() || profile.formulas.size() > 32u)
         return reject("one to 32 formula contracts are required");
     std::set<std::string> formulaIds;
     for (const auto& formula : profile.formulas) {
         if (!formulaValid(formula) || !formulaIds.insert(formula.id).second)
-            return reject("formula requires unique id, unit, finite tolerances and deterministic policy");
+            return reject("formula requires unique id, valid precision and rounding, finite tolerances and deterministic policy");
     }
     if (profile.recognition) {
         const auto& recognition = *profile.recognition;
@@ -168,11 +257,15 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     error.clear();
     return true;
 }
-
 bool formulaMatches(const FormulaContract& contract, double actual, double expected,
                     double* absoluteError) noexcept {
     if (absoluteError) *absoluteError = 0.0;
     if (!formulaValid(contract) || !std::isfinite(actual) || !std::isfinite(expected)) return false;
+    if (contract.precision == FormulaPrecision::ExactInteger) {
+        constexpr double exactLimit = 9007199254740991.0;
+        if (std::trunc(actual) != actual || std::trunc(expected) != expected ||
+            std::abs(actual) > exactLimit || std::abs(expected) > exactLimit) return false;
+    }
     const long double error = std::fabs(static_cast<long double>(actual) -
                                         static_cast<long double>(expected));
     const long double scale = std::max(std::fabs(static_cast<long double>(actual)),
