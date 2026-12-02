@@ -40,6 +40,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
 - [NEXUS audio profile](NEXUS_AUDIO_PROFILE_V1.md) — offline processing ownership and companion-tool integration.
 - [Reaper neural audio contract v1](REAPER_NEURAL_AUDIO_CONTRACT_V1.md) — deterministic offline worker profiles; no callback execution or audio upload.
+- [Reaper Backend Binding v1](REAPER_BACKEND_BINDING_V1.md) — offline DSP backend, preset ownership and real-time audio isolation requirements.
 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
