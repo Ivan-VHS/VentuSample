@@ -90,6 +90,7 @@ add_library(ventusample_core STATIC
     src/runtime_transaction.hpp
     src/audio_telemetry.cpp
     src/audio_telemetry.hpp
+    src/realtime_spsc_queue.hpp
     src/octa8.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -234,6 +235,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_stochastic_tests tests/test_stochastic_router.cpp)
     target_link_libraries(ventusample_stochastic_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stochastic-routing COMMAND ventusample_stochastic_tests)
+    add_executable(ventusample_realtime_queue_tests tests/test_realtime_spsc_queue.cpp)
+    target_link_libraries(ventusample_realtime_queue_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-realtime-spsc-queue COMMAND ventusample_realtime_queue_tests)
     add_executable(ventusample_quantum_audio_tests tests/test_quantum_audio.cpp)
     target_link_libraries(ventusample_quantum_audio_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio COMMAND ventusample_quantum_audio_tests)

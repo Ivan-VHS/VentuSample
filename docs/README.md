@@ -28,7 +28,8 @@ The current source contract marks seeded generation, the bounded PCM16 WAV workf
 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
-## Browse by topic
+- [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
+- [Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md)
 - [Studio and plugin workflows](clusters/studio-workflows.md)

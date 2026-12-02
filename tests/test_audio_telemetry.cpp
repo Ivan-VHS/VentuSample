@@ -30,6 +30,19 @@ int main() {
     state = telemetry.snapshot();
     assert(state.consecutiveOverruns == 0u);
 
+    telemetry.recordCallback(1'000'000u, 10'000'000u, 128u,
+                             ventu::diagnostics::XRunKind::OutputUnderrun);
+    telemetry.recordCallback(1'000'000u, 10'000'000u, 128u,
+                             ventu::diagnostics::XRunKind::InputOverrun);
+    telemetry.recordCallback(1'000'000u, 10'000'000u, 128u,
+                             ventu::diagnostics::XRunKind::HostStreamError);
+    state = telemetry.snapshot();
+    assert(state.outputUnderruns == 1u);
+    assert(state.inputOverruns == 1u);
+    assert(state.hostStreamErrors == 1u);
+    assert(state.callbackDeadlineMisses == 3u);
+    assert(state.lastXrunKind == ventu::diagnostics::XRunKind::HostStreamError);
+
     telemetry.recordMemory(900u, 1000u);
     assert(telemetry.snapshot().quality == ventu::diagnostics::QualityMode::Reduced);
     telemetry.recordMemory(1000u, 1000u);

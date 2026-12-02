@@ -11,10 +11,22 @@ enum class QualityMode : std::uint8_t {
     Emergency = 2
 };
 
+enum class XRunKind : std::uint8_t {
+    None = 0,
+    OutputUnderrun,
+    InputOverrun,
+    CallbackDeadlineMiss,
+    HostStreamError
+};
+
 struct AudioTelemetrySnapshot {
     std::uint64_t callbacks{};
     std::uint64_t xruns{};
     std::uint64_t consecutiveOverruns{};
+    std::uint64_t outputUnderruns{};
+    std::uint64_t inputOverruns{};
+    std::uint64_t callbackDeadlineMisses{};
+    std::uint64_t hostStreamErrors{};
     std::uint64_t lastCallbackNs{};
     std::uint64_t peakCallbackNs{};
     std::uint64_t samplePosition{};
@@ -23,6 +35,7 @@ struct AudioTelemetrySnapshot {
     std::uint32_t lastLoadPpm{};
     std::uint32_t peakLoadPpm{};
     QualityMode quality{QualityMode::Normal};
+    XRunKind lastXrunKind{XRunKind::None};
 };
 
 /* Callback-safe metrics: recordCallback performs no allocation, logging,
@@ -32,6 +45,8 @@ class AudioTelemetry final {
 public:
     void recordCallback(std::uint64_t elapsedNs, std::uint64_t budgetNs,
                         std::uint32_t frames, bool xrun = false) noexcept;
+    void recordCallback(std::uint64_t elapsedNs, std::uint64_t budgetNs,
+                        std::uint32_t frames, XRunKind xrunKind) noexcept;
     void recordMemory(std::uint64_t usedBytes, std::uint64_t budgetBytes) noexcept;
     void recordDeviceHealth(bool healthy) noexcept;
     AudioTelemetrySnapshot snapshot() const noexcept;
@@ -46,6 +61,11 @@ private:
     std::atomic<std::uint64_t> callbacks_{0};
     std::atomic<std::uint64_t> xruns_{0};
     std::atomic<std::uint64_t> consecutiveOverruns_{0};
+    std::atomic<std::uint64_t> outputUnderruns_{0};
+    std::atomic<std::uint64_t> inputOverruns_{0};
+    std::atomic<std::uint64_t> callbackDeadlineMisses_{0};
+    std::atomic<std::uint64_t> hostStreamErrors_{0};
+    std::atomic<std::uint32_t> lastXrunKind_{0};
     std::atomic<std::uint64_t> lastCallbackNs_{0};
     std::atomic<std::uint64_t> peakCallbackNs_{0};
     std::atomic<std::uint64_t> samplePosition_{0};
