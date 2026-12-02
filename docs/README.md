@@ -16,7 +16,12 @@
 
 Start with the [root README](../README.md) in your preferred language for build commands, supported file formats, size limits, offline-only behavior and feature boundaries. The [Information Architecture](INFORMATION_ARCHITECTURE.md) page catalogs the complete library.
 
-## Core technical references
+## Repository OS integration
+
+- [Repository OS audio adapter v1](REPOSITORY_OS_ADAPTER_V1.md) — wraps existing pack v1/v2 as offline content artifacts with byte-level provenance and explicit rights/reproducibility limits.
+- [Repository OS artifact schema](../schemas/ventusample.repository-os-artifact.v1.schema.json) — versioned audio-content artifact envelope; original pack schemas remain unchanged.
+
+## Key references
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
