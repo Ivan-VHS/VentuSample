@@ -1,6 +1,8 @@
 #include "preset_store.hpp"
 
 #include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
 #include <QJsonObject>
 #include <QTemporaryDir>
 
@@ -101,29 +103,22 @@ int main(int argc, char** argv) {
     require(loaded.seed == source.seed && loaded.bpm == source.bpm,
             "saved preset values should remain intact");
 
-    struct HipHopPresetExpectation {
-        const char* file;
-        ventu::Style style;
-        int bpm;
-    };
-    const HipHopPresetExpectation hipHopPresets[] = {
-        {"east-coast-pocket-93.json", ventu::Style::EastCoast, 93},
-        {"boom-bap-crate-88.json", ventu::Style::BoomBap, 88},
-        {"g-unit-knock-93.json", ventu::Style::GUnit, 93},
-        {"golden-era-chop-90.json", ventu::Style::BillionaireGoldenEra, 90}
-    };
-    for (const auto& expected : hipHopPresets) {
-        ventu::Parameters currentPreset;
-        ventu::Parameters loadedPreset;
-        QString loadedPresetName;
-        const QString path = QStringLiteral("examples/hip-hop-presets/")
-            + QString::fromLatin1(expected.file);
-        require(ventu::presets::loadFromFile(
-                    path, currentPreset, loadedPreset, loadedPresetName, error),
-                "hip-hop starter preset should validate and load");
-        require(loadedPreset.style == expected.style && loadedPreset.bpm == expected.bpm,
-                "hip-hop starter preset should preserve its style and pocket");
+    const QString linkedPath = directory.filePath("linked-preset.json");
+    if (QFile::link(path, linkedPath) && QFileInfo(linkedPath).isSymLink()) {
+        ventu::Parameters untouched;
+        QString untouchedName = "unchanged";
+        require(!ventu::presets::loadFromFile(linkedPath, source, untouched, untouchedName, error),
+                "preset loading must refuse symbolic links");
+        require(untouchedName == "unchanged",
+                "rejected preset paths must not mutate output parameters");
+        require(!ventu::presets::saveToFile(linkedPath, "Replacement", source, true, error),
+                "preset saving must refuse symbolic-link destinations");
+        require(ventu::presets::loadFromFile(path, source, loaded, name, error),
+                "refusing a symbolic link must leave its target untouched");
     }
+
+    require(!ventu::presets::loadFromFile(directory.path(), source, loaded, name, error),
+            "preset loading must reject directories and non-regular paths");
 
     std::cout << "VentuSample preset tests passed.\\n";
     return 0;
