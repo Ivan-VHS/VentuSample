@@ -88,6 +88,6 @@ ctest --test-dir build --output-on-failure
 
 [多语言指南](docs/RESOURCE_ALLOCATION_500_UAH.md) · [交互式模拟器](docs/resource-allocation-500-uah.html) · [JSON 示例](examples/resource-allocation-500-uah.json) · [JSON Schema](schemas/resource-allocation.v1.schema.json)
 
-## Elbrus E2K 支持
+## 安全文档
 
-原生 C++20 核心、LCC 标准支持限制、可选 Qt 桌面端及目标平台验证见 [Elbrus E2K 指南](docs/ELBRUS_E2K.md)。
+[信任边界与安全操作](docs/SECURITY_AND_TRUST_BOUNDARIES.md) · [Beelzebul AppGuard 666 目录](docs/BEELZEBUL_APPGUARD_666.md) · [完整文档索引](docs/README.md)

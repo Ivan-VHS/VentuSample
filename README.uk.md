@@ -90,6 +90,6 @@ ctest --test-dir build --output-on-failure
 
 [Багатомовний довідник](docs/RESOURCE_ALLOCATION_500_UAH.md) · [Інтерактивний симулятор](docs/resource-allocation-500-uah.html) · [Приклад JSON](examples/resource-allocation-500-uah.json) · [JSON Schema](schemas/resource-allocation.v1.schema.json)
 
-## Підтримка Elbrus E2K
+## Документація з безпеки
 
-Нативне ядро C++20, обмеження підтримки стандарту LCC, необов'язковий Qt Desktop і перевірки платформи описані в [посібнику з Elbrus E2K](docs/ELBRUS_E2K.md).
+[Межі довіри та безпечна експлуатація](docs/SECURITY_AND_TRUST_BOUNDARIES.md) · [Каталог Beelzebul AppGuard 666](docs/BEELZEBUL_APPGUARD_666.md) · [Повний покажчик документації](docs/README.md)
