@@ -44,6 +44,8 @@ add_library(ventusample_core STATIC
     src/reaper_expression.hpp
     src/careguard.cpp
     src/careguard.hpp
+    src/runtime_transaction.cpp
+    src/runtime_transaction.hpp
     src/clife.cpp
 )
 set_source_files_properties(.veelsevul/runtime/appguard.c PROPERTIES LANGUAGE CXX)
