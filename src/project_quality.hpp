@@ -74,6 +74,8 @@ std::size_t qualityConceptCount() noexcept;
 const QualityConcept& qualityConceptAt(std::size_t index);
 bool validateQualityConcepts() noexcept;
 bool qualitySlugValid(const std::string& slug) noexcept;
+bool qualitySlugRegistryValid(const std::vector<std::string>& slugs) noexcept;
+ProjectQualityProfile defaultProjectQualityProfile();
 bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::string& error);
 bool formulaMatches(const FormulaContract& contract, double actual, double expected,
                     double* absoluteError = nullptr) noexcept;
