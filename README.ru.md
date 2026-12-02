@@ -54,19 +54,10 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## Возможности и границы
 
-| Область | Реализовано | Граница |
-|---|---|---|
-| Генератор | Full Loop, Melody, Drums, Bass, One-Shot Kit | Локальная генерация с настройками и seed |
-| Экспорт | Stereo PCM16 WAV и versioned JSON manifest | Локальные файлы, без перезаписи существующих |
-| WAV import | PCM16 mono/stereo | Проверка формата, frame count, sample rate и размера |
-| Quantum Audio Engine | 133 module identities и 21 reusable kernel | Offline DSP, не физические квантовые вычисления |
-| C11 DSP | Фильтры, compressor, saturation, limiter, resampling и спектральные утилиты | Отдельная bounded C11 library |
-| Spectrum | FFT peak, spectral centroid, 85% rolloff | Только существующие buffers; FFT 256–65 536 points |
-| MIDI | Чтение Standard MIDI File format 0/1, нот, tempo и time signature | Read-only parser, без MIDI-устройств |
-| Stochastic Router | Опциональная seeded variation | Повторяемость при фиксированных настройках и seed |
-| Presets | Локальная schema v1 и A/B slots | Локальные source paths не экспортируются |
-| Plugin tooling | 19 встроенных инструментов и metadata-only discovery | Произвольные DLL/SO не загружаются |
-| Reaper bridge | Опциональный native C17 integer-expression ABI | Требуется явный локальный checkout Reaper |
+- Формат пресетов: [схема ventusample.preset.v1](schemas/ventusample.preset.v1.schema.json).
+- [Индекс документации](docs/README.md) · [Проверка pack для Reaper](docs/REAPER_PACK_AUDIT.md) · [Релизы](docs/RELEASE.md).
+- [Общие стандарты экосистемы](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/SHARED_STANDARDS.md).
+- [Лестница эволюции проекта](docs/PROJECT_LADDER.md) · [Текущий уровень](.github/project-ladder.v1.json)
 
 VentuSample — **не DAW, не real-time audio engine, не хост аудиоустройств и не веб-сервис**. Генерация и DSP работают с локальными буферами и файлами. Atomic-Quantum — классическая симуляция, а не квантовое оборудование.
 

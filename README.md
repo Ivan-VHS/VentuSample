@@ -55,19 +55,10 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## What it does
 
-| Area | Implemented behavior | Boundary |
-|---|---|---|
-| Sample-pack generator | Full Loop, Melody, Drums, Bass and One-Shot Kit outputs | Local procedural generation from explicit settings and seed |
-| Audio export | Stereo PCM16 WAV and versioned JSON manifest | Writes local files; does not overwrite existing outputs |
-| Source audio | Imports supported PCM16 mono/stereo WAV files | Bounded format, frame-count, sample-rate and size validation |
-| Quantum Audio Engine | 133 typed module identities and 21 reusable processing kernels | Offline DSP catalogue; not physical quantum computation |
-| C11 DSP support | Filters, compressor, saturation, limiter, resampling and spectral utilities | Separate bounded native C11 library |
-| Spectrum analysis | FFT peak, spectral centroid and 85% rolloff | Existing buffers only; bounded 256–65,536 point FFT |
-| MIDI inspection | Reads Standard MIDI File format 0/1, notes, tempo and time signature | Read-only parser; no MIDI device or playback |
-| Stochastic Router | Optional seeded routing variation | Reproducible when settings and seed are fixed |
-| Presets | Local schema version 1 presets and in-session A/B slots | Local source-sample paths are not exported |
-| Plugin tooling | 19 built-in tools and metadata-only plugin discovery | Arbitrary DLL/SO plugins are not loaded |
-| Reaper bridge | Optional native C17 integer-expression ABI | Requires explicit local Reaper source checkout |
+- Preset format: [ventusample.preset.v1 schema](schemas/ventusample.preset.v1.schema.json).
+- [Documentation index](docs/README.md) · [Reaper pack audit](docs/REAPER_PACK_AUDIT.md) · [Release process](docs/RELEASE.md).
+- [Shared ecosystem standards](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/SHARED_STANDARDS.md)
+- [Project Evolution Ladder](docs/PROJECT_LADDER.md) · [Machine-readable rung](.github/project-ladder.v1.json).
 
 VentuSample is **not** a DAW, real-time audio engine, audio-device host, browser sandbox or hosted service. Rendering and DSP operate on local buffers and files. Atomic-Quantum is a classical simulation feature, not quantum hardware.
 

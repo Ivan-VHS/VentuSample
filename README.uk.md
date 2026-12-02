@@ -54,19 +54,10 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## Можливості та межі
 
-| Напрям | Реалізовано | Межа |
-|---|---|---|
-| Генератор | Full Loop, Melody, Drums, Bass, One-Shot Kit | Локальна генерація за параметрами та seed |
-| Експорт | Stereo PCM16 WAV і версіонований JSON manifest | Локальні файли; наявні файли не перезаписуються |
-| WAV input | PCM16 mono/stereo | Перевірка формату, frame count, частоти та розміру |
-| Quantum Audio Engine | 133 типізовані ідентифікатори модулів і 21 повторно використовуване ядро | Offline DSP, не фізичні квантові обчислення |
-| C11 DSP | Фільтри, компресор, сатурація, limiter, resampling і спектральні утиліти | Окрема bounded C11-бібліотека |
-| Spectrum | FFT peak, spectral centroid, 85% rolloff | Лише наявні буфери; FFT 256–65 536 точок |
-| MIDI | Читання Standard MIDI File format 0/1, нот, tempo і time signature | Read-only parser, без MIDI-пристроїв |
-| Stochastic Router | Опційна seeded variation | Повторюваність за фіксованих параметрів і seed |
-| Presets | Локальна schema v1 та A/B слоти | Шляхи локальних семплів не експортуються |
-| Plugin tooling | 19 вбудованих інструментів і metadata-only discovery | Довільні DLL/SO не завантажуються |
-| Reaper bridge | Опційний native C17 integer-expression ABI | Потрібен явний локальний checkout Reaper |
+- Формат пресетів: [схема ventusample.preset.v1](schemas/ventusample.preset.v1.schema.json).
+- [Індекс документації](docs/README.md) · [Перевірка pack для Reaper](docs/REAPER_PACK_AUDIT.md) · [Релізи](docs/RELEASE.md).
+- [Спільні стандарти екосистеми](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/SHARED_STANDARDS.md).
+- [Сходи еволюції проєкту](docs/PROJECT_LADDER.md) · [Поточний рівень](.github/project-ladder.v1.json)
 
 VentuSample — **не DAW, не real-time audio engine, не хост аудіопристроїв і не вебсервіс**. Генерація та DSP працюють із локальними буферами й файлами. Atomic-Quantum — класична симуляція, а не квантове обладнання.
 

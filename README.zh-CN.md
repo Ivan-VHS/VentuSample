@@ -54,19 +54,10 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## 功能与边界
 
-| 领域 | 已实现 | 边界 |
-|---|---|---|
-| 采样包生成 | Full Loop、Melody、Drums、Bass、One-Shot Kit | 使用显式设置和 seed 在本地生成 |
-| 音频导出 | 立体声 PCM16 WAV 与版本化 JSON manifest | 本地文件；不覆盖已有输出 |
-| WAV 导入 | 支持 PCM16 mono/stereo | 验证格式、帧数、采样率和大小 |
-| Quantum Audio Engine | 133 个类型化模块标识和 21 个可复用内核 | 离线 DSP，不是物理量子计算 |
-| C11 DSP | 滤波器、压缩器、饱和、限幅、重采样和频谱工具 | 独立的有界 C11 库 |
-| 频谱分析 | FFT peak、spectral centroid、85% rolloff | 仅处理已有 buffer；FFT 256–65,536 点 |
-| MIDI 检查 | 读取 Standard MIDI File 0/1、音符、速度和拍号 | 只读解析，无 MIDI 设备播放 |
-| Stochastic Router | 可选的 seed 控制变化 | 固定参数和 seed 时可复现 |
-| Presets | 本地 schema v1 和 A/B slots | 不导出机器专属源路径 |
-| Plugin tooling | 19 个内置工具和 metadata-only discovery | 不加载任意 DLL/SO |
-| Reaper bridge | 可选 native C17 integer-expression ABI | 需要显式本地 Reaper checkout |
+- 预设格式：[ventusample.preset.v1 Schema](schemas/ventusample.preset.v1.schema.json)。
+- [文档索引](docs/README.md) · [Reaper pack 审计](docs/REAPER_PACK_AUDIT.md) · [发布流程](docs/RELEASE.md)。
+- [生态共享标准](https://github.com/Ivan-VHS/DuckOS/blob/main/docs/SHARED_STANDARDS.md)。
+- [项目演进阶梯](docs/PROJECT_LADDER.md) · [当前等级记录](.github/project-ladder.v1.json)
 
 VentuSample **不是** DAW、实时音频引擎、音频设备主机、浏览器沙箱或托管服务。渲染和 DSP 仅处理本地 buffer 与文件。Atomic-Quantum 是经典模拟功能，不是量子硬件。
 
