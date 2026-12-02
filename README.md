@@ -106,6 +106,10 @@ Motion follows a clear hierarchy: restrained spring easing for intentional entra
 
 This is a DUCK CORE visual reference, **not a claim** that every theme, animation or control ships in every application. The implementation and project-specific contract are authoritative: [UI motion contract](docs/UI_MOTION.md).
 
-## Documentation system and visual assets
+<!-- VISUAL-DOCS:BEGIN -->
+## Visual architecture map
 
-This repository follows the [README and visual documentation standard](docs/README_VISUAL_STANDARD.md) for Markdown/MDX structure, diagrams, screenshots, SVG and raster assets, accessibility, localization and documentation quality gates.
+![VentuSample pipeline: seeded procedural generation, offline DSP, and WAV plus manifest export](assets/visual-documentation-map.svg)
+
+This static diagram explains the processing pipeline; it is not a live audio waveform or a screenshot. The actual Qt desktop capture above remains the UI reference. See [Visual documentation and graphics contract](docs/VISUAL_DOCUMENTATION.md).
+<!-- VISUAL-DOCS:END -->

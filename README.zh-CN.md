@@ -68,6 +68,10 @@ ctest --test-dir build --output-on-failure
 
 本节是视觉参考，不代表应用已实现所有效果。实际行为以[界面动效规范](docs/UI_MOTION.md)为准。
 
-## 文档体系与视觉素材
+<!-- VISUAL-DOCS:BEGIN -->
+## 架构可视化图
 
-Markdown/MDX、图表、截图、SVG 与栅格素材、无障碍、语言同步和链接检查统一遵循 [README 与视觉文档规范](docs/README_VISUAL_STANDARD.md)。
+![VentuSample 流程：基于种子的程序化生成、离线 DSP，以及 WAV 与清单导出](assets/visual-documentation-map.svg)
+
+此图为静态处理流程示意，并非实时音频波形或应用截图。上方真实 Qt 桌面截图仍是界面参考。请参阅[视觉文档规范](docs/VISUAL_DOCUMENTATION.md)。
+<!-- VISUAL-DOCS:END -->
