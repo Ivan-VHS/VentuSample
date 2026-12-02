@@ -8,7 +8,7 @@ Creative Session records the intent behind an offline render: session identity, 
 
 ## Contract
 
-- Schema: \`ventusample.creative-session.v1\`.
+- Schema: `ventusample.creative-session.v1`.
 - Deterministic canonical JSON with stable field and array order.
 - At most 64 source references and 2048 ordered events.
 - Source references contain asset ID, SHA-256 and a licence identifier; the session does not copy or retain audio bytes or source paths.
@@ -20,7 +20,7 @@ Creative Session records the intent behind an offline render: session identity, 
 
 ## API
 
-\`ventu::session::validate\`, \`registerSource\`, \`appendEvent\` and \`canonicalJson\` are declared in \`src/creative_session.hpp\`. The implementation is linked into \`ventusample_core\`.
+`ventu::session::validate`, `registerSource`, `appendEvent` and `canonicalJson` are declared in `src/creative_session.hpp`. The implementation is linked into `ventusample_core`.
 
 ## Current boundary
 
@@ -28,4 +28,4 @@ The model and serializer are implemented and independently tested. The Qt sessio
 
 ## Verification
 
-\`ventusample-creative-session\` tests schema identity, deterministic serialization, source digest/licence retention, duplicate rejection, timing limits and event validation.
+`ventusample-creative-session` tests schema identity, deterministic serialization, source digest/licence retention, duplicate rejection, timing limits and event validation.
