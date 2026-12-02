@@ -147,9 +147,11 @@ bool qualitySlugValid(const std::string& slug) noexcept {
 
 bool qualitySlugRegistryValid(const std::vector<std::string>& slugs) noexcept {
     if (slugs.empty() || slugs.size() > 1024u) return false;
-    std::set<std::string> seen;
-    for (const auto& slug : slugs) {
-        if (!qualitySlugValid(slug) || !seen.insert(slug).second) return false;
+    for (std::size_t i = 0; i < slugs.size(); ++i) {
+        if (!qualitySlugValid(slugs[i])) return false;
+        for (std::size_t j = 0; j < i; ++j) {
+            if (slugs[i] == slugs[j]) return false;
+        }
     }
     return true;
 }
