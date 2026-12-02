@@ -7,8 +7,8 @@
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
-| `ventusample_genre_contract` | Deterministic genre envelopes, compliance and sidecar reporting | Uses shared `generator.hpp` value types; no generator implementation dependency |
-| `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter types; no generator implementation dependency |
+| `ventusample_core` | Genre-envelope validation, generator and offline processing | Genre validation retains a dependency on the generator's parameter validation and enum formatting; kept inside the aggregate until that dependency is inverted |
+| `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_core` | Generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, genre and stochastic libraries for current consumers |
 | `VentuSample` | Optional Qt desktop and dialogs | Depends inward on `ventusample_core`; Qt does not enter DSP libraries |
 
@@ -27,7 +27,7 @@
 | Plugin host | 19 versioned built-in plugins, enable/disable lifecycle, bounded handlers and public registration API |
 | Tests | Validation, repeatability, variations, WAV round-trip, stochastic DSP, schemas, plugin lifecycle and Quantum DSP checks |
 
-The genre and stochastic units now have independently linkable targets and directly-owned tests. The broader core is not yet fully decomposed: generator, quantum audio, plugin lifecycle, mastering and UI integration remain separate future slices. No real-time engine or Qt dependency is implied.
+The stochastic router now has an independently linkable target and a directly-owned test. The genre contract remains in `ventusample_core` because its current implementation calls parameter validation and enum-formatting functions still owned by `generator.cpp`; splitting it further requires extracting that shared parameter contract first. The broader core is not yet fully decomposed: generator, quantum audio, plugin lifecycle, mastering and UI integration remain separate future slices. No real-time engine or Qt dependency is implied.
 
 ## CRATE hip-hop production route
 
