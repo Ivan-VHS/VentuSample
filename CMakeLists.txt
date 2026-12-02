@@ -15,9 +15,10 @@ add_library(ventusample_core STATIC
     src/plugin_manager.cpp
     src/plugin_manager.hpp
     src/builtin_plugins.cpp
-    src/audio_suite.cpp
-    src/stochastic_routing.cpp
-    src/cineforge.cpp
+    src/quantum_audio.cpp
+    src/quantum_audio.hpp
+    src/atomic_quantum.cpp
+    src/atomic_quantum.hpp
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
@@ -76,12 +77,12 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_stochastic_tests tests/test_stochastic_routing.cpp)
     target_link_libraries(ventusample_stochastic_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stochastic-routing COMMAND ventusample_stochastic_tests)
-    add_executable(ventusample_cineforge_tests tests/test_cineforge.cpp)
-    target_link_libraries(ventusample_cineforge_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-cineforge COMMAND ventusample_cineforge_tests)
-    add_executable(ventusample_audio_suite_tests tests/test_audio_suite.cpp)
-    target_link_libraries(ventusample_audio_suite_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-audio-suite COMMAND ventusample_audio_suite_tests)
+    add_executable(ventusample_quantum_audio_tests tests/test_quantum_audio.cpp)
+    target_link_libraries(ventusample_quantum_audio_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-quantum-audio COMMAND ventusample_quantum_audio_tests)
+    add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
+    target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
