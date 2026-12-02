@@ -1,0 +1,93 @@
+#include "project_quality.hpp"
+
+#include <cmath>
+#include <stdexcept>
+#include <string>
+
+namespace {
+void require(bool condition, const char* message) {
+    if (!condition) throw std::runtime_error(message);
+}
+
+ventu::ProjectQualityProfile profile() {
+    ventu::ProjectQualityProfile value;
+    value.specializationId = "offline-sample-generation";
+    value.scope = {"seeded procedural generation", "bounded PCM16 WAV editing", "offline DSP rendering"};
+    value.exclusions = {"real-time DAW hosting", "automatic genre recognition", "unlicensed source redistribution"};
+    value.audience = ventu::QualityAudience::Producer;
+    value.tone = ventu::QualityTone::Respectful;
+    value.urgency = ventu::QualityUrgency::Informational;
+    value.consentRequired = true;
+    value.uncertaintyExplicit = true;
+    value.canonicalName = "VentuSample";
+    value.slug = "ventusample";
+    value.valueProposition = "Create reproducible audio assets from explicit seeds and bounded offline processing.";
+    value.claims.push_back({
+        "seeded-render",
+        "A fixed seed and parameter set produce reproducible source material.",
+        {"src/generator.cpp", "tests/test_generator.cpp"}
+    });
+    value.formulas.push_back({
+        "audio.rms.v1", "normalized_amplitude", ventu::FormulaPrecision::Binary64,
+        ventu::RoundingMode::NearestEven, 1e-12, 1e-10, true
+    });
+    return value;
+}
+
+void aliases_are_complete() {
+    require(ventu::qualityConceptCount() == 6u, "six independent quality dimensions are required");
+    require(ventu::validateQualityConcepts(), "all concept aliases should be valid");
+    for (std::size_t i = 0; i < ventu::qualityConceptCount(); ++i) {
+        require(ventu::qualityConceptAt(i).aliasCount == 20u, "every concept needs twenty synonyms");
+    }
+}
+
+void profile_requires_scope_policy_and_evidence() {
+    auto value = profile();
+    std::string error;
+    require(ventu::validateProjectQualityProfile(value, error), "valid profile should pass");
+
+    value.exclusions.clear();
+    require(!ventu::validateProjectQualityProfile(value, error), "explicit exclusions are required");
+
+    value = profile();
+    value.consentRequired = false;
+    require(!ventu::validateProjectQualityProfile(value, error), "consequential actions require consent");
+
+    value = profile();
+    value.claims.front().evidenceRefs.clear();
+    require(!ventu::validateProjectQualityProfile(value, error), "marketing claims require evidence");
+}
+
+void formula_checks_are_finite_and_bounded() {
+    ventu::FormulaContract formula{
+        "audio.rms.v1", "normalized_amplitude", ventu::FormulaPrecision::Binary64,
+        ventu::RoundingMode::NearestEven, 1e-12, 1e-10, true
+    };
+    double error = 0.0;
+    require(ventu::formulaMatches(formula, 0.5, 0.5 + 1e-11, &error), "within tolerance should pass");
+    require(error > 0.0 && error < 1e-10, "absolute error should be reported");
+    require(!ventu::formulaMatches(formula, NAN, 0.5), "NaN must be rejected");
+    require(!ventu::formulaMatches(formula, INFINITY, 0.5), "infinity must be rejected");
+    formula.absoluteTolerance = -1.0;
+    require(!ventu::formulaMatches(formula, 0.5, 0.5), "negative tolerance must be rejected");
+}
+
+void recognition_is_never_guessed() {
+    auto value = profile();
+    std::string error;
+    require(!value.recognition.has_value(), "unmeasured recognition is explicit");
+    value.recognition = ventu::RecognitionEvidence{"survey-q4", 80u, 21u, 0.4};
+    require(ventu::validateProjectQualityProfile(value, error), "properly sourced recognition should pass");
+    value.recognition->sourceId.clear();
+    require(!ventu::validateProjectQualityProfile(value, error), "recognition needs a source");
+}
+} // namespace
+
+int main() {
+    aliases_are_complete();
+    profile_requires_scope_policy_and_evidence();
+    formula_checks_are_finite_and_bounded();
+    recognition_is_never_guessed();
+    return 0;
+}
