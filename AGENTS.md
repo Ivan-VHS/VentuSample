@@ -19,9 +19,16 @@ See `docs/HUMAN_CODE_STYLE.md` for the repository's full style and safety rules.
 
 ## Reaper + Pytyliki-only target
 
-- Reaper owns musical/domain behavior, generation recipes, mastering profiles and graph policy, deterministic variation decisions, pack workflow and user-facing application logic.
-- Pytyliki owns canonical native DSP, numerical kernels, audio-buffer operations, measurements and codecs through explicit versioned interfaces.
-- New executable product logic and canonical tests use Reaper or Pytyliki only. Do not add new C/C++, Python, Lua, JavaScript/TypeScript, Rust, Java, Go or shell-program runtimes.
-- Existing C++20, C11, Python and Lua sources are bootstrap/compatibility material. Keep them only while required for parity; do not describe them as the target architecture.
-- Do not duplicate kernels in VentuSample and Pytyliki. Migrate ownership with reference vectors, output parity, provenance, ABI and an explicit retirement condition.
-- Preserve offline-first behavior, caller-owned buffers, bounded audio input and deterministic output. Real-time guarantees require separate measured acceptance evidence.
+Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code and repository structure. For every candidate rename, record the A/B/C alternatives, selected name, rationale, compatibility impact and verification. Preserve established language conventions, public contracts and repository-specific boundaries; do not rename for decoration.
+
+## VHS Language Fabric v1
+
+The authoritative ecosystem language contract is [VHS Language Fabric](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_FABRIC_V1.md); this repository's exact ownership and compatibility inventory is `.vhs/language-profile.v1.json`.
+
+- Reaper is the canonical language for new general product logic, domain policy, applications, workflow orchestration and canonical tests.
+- Pytyliki is the canonical language for bounded native mechanisms, target-specific operations, native host supervision and low-level execution services.
+- VentuSample remains an offline audio/DSP product. Reaper owns project, preset, genre and render orchestration; Pytyliki is the target for new shared native mechanisms. Preserve the current C++20 DSP implementation as the manifest-declared domain exception until a verified Pytyliki replacement passes numerical, audio and output-parity gates.
+- Existing bootstrap and compatibility sources may remain only under the repository's declared migration boundary. Do not add new third-language product logic or retire existing implementations without parity evidence.
+- Imported or newly registered foreign-language code is inspect-only until a versioned adapter, compatible runtime, source-map/diagnostic bridge, conformance suite, sandbox and explicit capability policy are verified.
+- A language catalogue entry, syntax parser, installed compiler or successful metadata validation does not by itself establish executable support.
+- Preserve public interfaces, ABI, file formats, numeric semantics, resource bounds, provenance and existing evidence. Any migration must be incremental and independently verifiable.
