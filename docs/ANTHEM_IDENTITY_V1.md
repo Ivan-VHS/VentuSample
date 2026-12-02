@@ -4,11 +4,11 @@
 
 ## Canonical ownership
 
-Reaper is the canonical terminology owner in `domains/semantic_lexicons.rpr`. This VentuSample projection pins the immutable Reaper revision `6badf7455721fb8edd1f9f54a4133cfb0d441cce`; it preserves the exact label order and spelling for the two audio-facing columns.
+Reaper is the canonical terminology owner in `domains/semantic_lexicons.rpr`. This VentuSample projection pins the Reaper revision `3c7b69beddc76f70d860810d84766c217f69adaf` and the exact lexicon blob `96e7b5a0d24daff171f3ae1237cd3ec083380454`; it preserves the exact label order and spelling for the two audio-facing columns.
 
 - Data: [`vocabulary/anthem_identity.v1.json`](../vocabulary/anthem_identity.v1.json)
 - Schema: [`schemas/anthem-identity.v1.schema.json`](../schemas/anthem-identity.v1.schema.json)
-- Reaper canonical catalog: [`domains/semantic_lexicons.rpr`](https://github.com/Ivan-VHS/Reaper/blob/6badf7455721fb8edd1f9f54a4133cfb0d441cce/domains/semantic_lexicons.rpr)
+- Reaper canonical catalog: [`domains/semantic_lexicons.rpr`](https://github.com/Ivan-VHS/Reaper/blob/3c7b69beddc76f70d860810d84766c217f69adaf/domains/semantic_lexicons.rpr)
 - Existing numeric genre contract: [Genre contracts v1](GENRE_CONTRACTS.md)
 - Descriptive vocabulary framework: [Sonic Language v1](SONIC_LANGUAGE_V1.md)
 
