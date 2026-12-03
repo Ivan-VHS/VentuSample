@@ -3,6 +3,7 @@
 #include "audio_script.hpp"
 #include "generator.hpp"
 
+#include <QByteArray>
 #include <QFile>
 #include <QFileDialog>
 #include <QHBoxLayout>
@@ -232,7 +233,7 @@ void AudioScriptDialog::executeScript() {
     status_->setText(QStringLiteral("Выполняется ограниченная офлайн-обработка…"));
 
     try {
-        worker_ = std::thread([this, source, inputPath, outputPath] {
+        worker_ = std::thread([this, source, inputPath, outputPath, output] {
             bool success = false;
             QString result;
             try {
@@ -268,7 +269,7 @@ void AudioScriptDialog::executeScript() {
                                 .arg(audio.channels)
                                 .arg(stats.peak, 0, 'f', 5)
                                 .arg(stats.rms, 0, 'f', 5)
-                                .arg(QString::fromStdString(outputPath.string()));
+                                .arg(output);
                             success = true;
                         }
                     }
