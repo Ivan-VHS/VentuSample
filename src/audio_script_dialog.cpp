@@ -249,8 +249,10 @@ void AudioScriptDialog::executeScript() {
                     std::string error;
                     auto audio = ventu::loadWave(inputPath, error);
                     if (!error.empty() || audio.samples.empty()) {
+                        const std::string loadError = error.empty()
+                            ? std::string("empty audio buffer") : error;
                         result = QStringLiteral("Не удалось загрузить WAV: %1")
-                            .arg(QString::fromStdString(error.empty() ? "empty audio buffer" : error));
+                            .arg(QString::fromStdString(loadError));
                     } else {
                         const auto report = ventu::executeAudioScript(program, audio);
                         if (!report.success) {
