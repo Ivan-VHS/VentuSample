@@ -13,6 +13,7 @@
 #include <QMetaObject>
 #include <QPlainTextEdit>
 #include <QPushButton>
+#include <QStringList>
 #include <QSaveFile>
 #include <QVBoxLayout>
 
