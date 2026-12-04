@@ -8,7 +8,7 @@
 #include <string>
 
 int main() {
-    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777");
+    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777"), navy("#0A1F2F");
     const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
     assert(ventu::ui_ux::meetsTextContrast(white, gold));
@@ -16,10 +16,10 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(QColor("#808080"), white, true));
     assert(ventu::ui_ux::contrastRatio(QColor(), white) == 0.0);
     assert(std::isfinite(ventu::ui_ux::contrastRatio(white, navy)));
-    assert(ventu::ui_ux::clampFontSize(20) == 20);
-    assert(ventu::ui_ux::clampFontSize(2) == 18);
-    assert(ventu::ui_ux::clampFontSize(30) == 30);
-    assert(ventu::ui_ux::clampFontSize(48) == 36);
+    assert(ventu::ui_ux::clampFontSize(12) == 12);
+    assert(ventu::ui_ux::clampFontSize(2) == 9);
+    assert(ventu::ui_ux::clampFontSize(16) == 16);
+    assert(ventu::ui_ux::clampFontSize(48) == 18);
 
     const auto moraAmber = mora::ui::palette(mora::ui::Theme::Amber);
     assert(QString::fromLatin1(moraAmber.page) == QStringLiteral("#211913"));
