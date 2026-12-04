@@ -1,6 +1,6 @@
 # ADR-0003: Domain-adapted six-circle architecture
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Scope:** VentuSample architecture, dependency ownership, implementation and verification
 - **Source:** supplied *VENTU: Architectural Manifesto & Implementation Blueprint*, adapted to the repository's existing product and language contracts
@@ -84,4 +84,4 @@ The useful discipline of the supplied manifesto is preserved without changing Ve
 
 ## Adoption and supersession
 
-This ADR is **Proposed** until reviewed and merged. Upon acceptance, it complements ADR-0001 and ADR-0002; it does not supersede their core/Qt or deterministic-render decisions. A later change that alters language, product scope, file formats, runtime behavior or dependency ownership must record explicit compatibility and migration gates here or in a superseding ADR.
+This ADR was accepted when PR #312 merged into `main` at commit `fc862e39947519e98f6b2f0004860be5d2a7cd66` on 2026-12-05. It complements ADR-0001 and ADR-0002; it does not supersede their core/Qt or deterministic-render decisions. A later change that alters language, product scope, file formats, runtime behavior or dependency ownership must record explicit compatibility and migration gates here or in a superseding ADR.
