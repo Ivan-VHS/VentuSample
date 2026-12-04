@@ -17,6 +17,8 @@ ventu::archive::AudioArchiveEvidence validArchive() {
     AudioArchiveEvidence evidence;
     evidence.assetId = "asset-001";
     evidence.packManifestSha256 = std::string(64, 'a');
+    evidence.projectId = "project-001";
+    evidence.presetId = "preset-001";
     evidence.rendererId = "offline-renderer";
     evidence.rendererRevision = "v1.2.3";
     evidence.dspProfileId = "dipset-boomtrap";
