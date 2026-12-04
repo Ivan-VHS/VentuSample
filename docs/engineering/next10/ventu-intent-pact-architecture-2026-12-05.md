@@ -36,9 +36,9 @@
 | Sensory Cortex | Explicit in-app UI events, user-selected audio assets, typed parameters and requested offline measurements | Existing bounded inputs; ambient sensors excluded |
 | Semantic Weaver | Existing parsers/forms and future optional local semantic adapter | No general interpreter or LLM is claimed |
 | Covenant Engine | Versioned typed Pact, deterministic validation, risk and approval policy | Proposed |
-| Iron Hand | Registered offline generator, DSP, import/export and restore APIs | Existing bounded operations; no autonomous executor |
+| Iron Hand | Allow-listed offline generator, DSP and import/export APIs | Existing bounded operations; no autonomous executor or general restore API is claimed |
 | Memory Vault | Creative-session data, source provenance, operation receipts and future versioned persistence | Partial foundations; no durable global journal |
-| Dialogue / Ambient Interface | Contextual plan preview, clarification, status and history in the visible Qt desktop | Existing GUI remains primary; no background agent |
+| Dialogue / Ambient Interface | Proposed contextual plan preview, clarification, status and history in the visible Qt desktop | Existing GUI remains primary; plan preview/history are future extensions; no background agent |
 
 ## Rolling ten-stage forecast
 
