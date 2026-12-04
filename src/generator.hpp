@@ -58,6 +58,10 @@ struct Parameters {
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
+    bool stochasticEnabled{false};
+    int stochasticIntensityPercent{45};
+    int stochasticTriggerMode{0}; // 0=file, 1=fixed blocks, 2=scheduled musical onsets
+    bool masteringEnabled{false};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
@@ -91,6 +95,28 @@ struct AudioStats {
     double interSamplePeakEstimate{0.0};
     double rms{0.0};
     double crestDb{0.0};
+    double leftRms{0.0};
+    double rightRms{0.0};
+    double stereoCorrelation{0.0};
+};
+
+struct WavExportOptions {
+    bool normalizePeak{false};
+    double targetPeakDbfs{-1.0};
+    bool tpdfDither{false};
+    std::uint32_t ditherSeed{0u};
+};
+
+struct WavExportMetadata {
+    bool normalized{false};
+    bool normalizationSkipped{false};
+    std::uint32_t ditherSeed{0u};
+    bool mastered{false};
+    double inputTruePeakDbtp{-240.0};
+    double outputTruePeakDbtp{-240.0};
+    double maxGainReductionDb{0.0};
+    double inputDcOffset{0.0};
+    double outputDcOffset{0.0};
 };
 
 struct CadenceStats {
@@ -127,7 +153,7 @@ CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
                             double toleranceMs = 3.0);
 AudioStats measure(const AudioBuffer& audio);
 bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error,
-               const WavExportOptions& options = {});
+               const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
