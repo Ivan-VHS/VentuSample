@@ -51,7 +51,7 @@ static int write_fixture(const char *path, uint32_t riff_size,
 }
 
 int main(void) {
-    const char *path = "pytyliki_wav_boundary_fixture.wav";
+    const char *path = "ventusample_native_wav_boundary_fixture.wav";
     ventu_audio_buffer audio = {0};
 
     assert(write_fixture(path, 38u, 2u, 2u) == 0);

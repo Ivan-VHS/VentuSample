@@ -243,6 +243,17 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_pytyliki_dsp_engine_tests tests/compat/test_pytyliki_dsp_engine.c)
     target_link_libraries(ventusample_pytyliki_dsp_engine_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-pytyliki-dsp-engine COMMAND ventusample_pytyliki_dsp_engine_tests)
+
+    # Direct contract tests for the in-core C11 audio primitives.
+    add_executable(ventusample_native_wav_boundary_tests tests/test_wav_boundaries.c)
+    target_include_directories(ventusample_native_wav_boundary_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+    target_link_libraries(ventusample_native_wav_boundary_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-native-wav-boundaries COMMAND ventusample_native_wav_boundary_tests)
+
+    add_executable(ventusample_native_dsp_engine_tests tests/test_dsp_engine.c)
+    target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+    target_link_libraries(ventusample_native_dsp_engine_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-native-dsp-engine COMMAND ventusample_native_dsp_engine_tests)
     add_executable(ventusample_audio_error_tests tests/compat/test_audio_errors.c)
     target_link_libraries(ventusample_audio_error_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-audio-diagnostics COMMAND ventusample_audio_error_tests)
