@@ -162,11 +162,11 @@ def main(argv: list[str] | None=None) -> int:
         payload=json.loads(args.input.read_text(encoding="utf-8"))
         report=sonify(payload,args.output,sample_rate=args.sample_rate,point_duration_ms=args.point_duration_ms)
         if args.metadata:
-            _write_atomic(args.metadata,_canonical(report)+b"\\n")
+            _write_atomic(args.metadata,_canonical(report)+b"\n")
         print(json.dumps(report,ensure_ascii=False,sort_keys=True))
         return 0
     except (OSError,json.JSONDecodeError,SonificationError) as error:
-        parser.exit(2,f"ventusample-lco-sonify: {error}\\n")
+        parser.exit(2,f"ventusample-lco-sonify: {error}\n")
 
 if __name__=="__main__":
     raise SystemExit(main())
