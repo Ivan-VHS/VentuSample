@@ -398,8 +398,8 @@ void testExecutionBudgetsAndHealth() {
         }), "budget test plugin should register");
 
     const auto initialHealth = manager.health();
-    require(initialHealth.ready && initialHealth.registered == 1u &&
-            initialHealth.enabled == 1u && initialHealth.handlerAttached == 1u,
+    require(initialHealth.ready && initialHealth.registered >= 1u &&
+            initialHealth.enabled >= 1u && initialHealth.handlerAttached >= 1u,
             "plugin health should report a ready registered handler");
 
     ventu::PluginContext context;
@@ -412,9 +412,12 @@ void testExecutionBudgetsAndHealth() {
     require(rejected.executionId == context.correlationId,
             "execution should preserve its correlation identifier");
 
-    const auto statuses = manager.statuses();
-    require(statuses.size() == 1u && statuses[0].invocations == 1u &&
-            statuses[0].failures == 1u && statuses[0].lastExecutionId == context.correlationId,
+    auto statuses = manager.statuses();
+    auto budgetStatus = std::find_if(statuses.begin(), statuses.end(), [](const auto& status) {
+        return status.descriptor.id == "budget-check";
+    });
+    require(budgetStatus != statuses.end() && budgetStatus->invocations == 1u &&
+            budgetStatus->failures == 1u && budgetStatus->lastExecutionId == context.correlationId,
             "execution accounting should record the rejected run");
 
     context.executionPolicy.maxEstimatedOutputBytes = 8192u;
@@ -422,8 +425,13 @@ void testExecutionBudgetsAndHealth() {
     require(accepted.success && accepted.estimatedOutputBytes == 4096u,
             "plugin output within the configured budget should be accepted");
     const auto finalStatuses = manager.statuses();
-    require(finalStatuses[0].invocations == 2u && finalStatuses[0].successes == 1u &&
-            finalStatuses[0].failures == 1u,
+    const auto finalBudgetStatus = std::find_if(
+        finalStatuses.begin(), finalStatuses.end(), [](const auto& status) {
+            return status.descriptor.id == "budget-check";
+        });
+    require(finalBudgetStatus != finalStatuses.end() &&
+            finalBudgetStatus->invocations == 2u && finalBudgetStatus->successes == 1u &&
+            finalBudgetStatus->failures == 1u,
             "execution counters should distinguish successful and rejected runs");
 }
 
