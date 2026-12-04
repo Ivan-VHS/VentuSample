@@ -46,6 +46,10 @@ jobs:
         run: python -m unittest discover -s tests -p "test_clife.py" -v
       - name: Validate project contract and OCTA-8 federation
         run: python tools/validate_project_contract.py
+      - name: Compile and test offline preservation tools
+        run: |
+          python -m py_compile tools/ventu_preserve.py tools/lco_sonify.py
+          python -m unittest tests.test_media_preservation tests.test_lco_sonify -v
       - name: Parse versioned pack schema and project contract
         run: |
           python -c "import json, pathlib; [json.loads(pathlib.Path(p).read_text(encoding='utf-8')) for p in ('project-contract.json', 'schemas/ventusample.pack.v1.schema.json', 'federation/octa-pyramid.v1.json')]"
