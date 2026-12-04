@@ -8,10 +8,10 @@
 #include <string>
 
 int main() {
-    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777"), navy("#0A1F2F");
+    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777"), navy("#0A1F2F"), darkText("#080808");
     const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
-    assert(ventu::ui_ux::meetsTextContrast(white, gold));
+    assert(ventu::ui_ux::meetsTextContrast(darkText, gold));
     assert(!ventu::ui_ux::meetsTextContrast(QColor("#808080"), white));
     assert(ventu::ui_ux::meetsTextContrast(QColor("#808080"), white, true));
     assert(ventu::ui_ux::contrastRatio(QColor(), white) == 0.0);
