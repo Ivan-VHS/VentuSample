@@ -18,7 +18,6 @@ permissions:
   checks: read
   contents: write
   pull-requests: write
-  checks: read
 
 concurrency:
   group: verified-mainline-auto-merge-${{ github.event.pull_request.number || github.run_id }}
