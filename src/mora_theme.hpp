@@ -43,20 +43,12 @@ inline constexpr int spacingAt(int index) noexcept {
 }
 
 inline Palette palette(Theme theme) noexcept {
-    switch (theme) {
-    case Theme::Light:
+    if (theme == Theme::Light) {
         return {
             "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
             "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
             "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
             "#B84E83", "#FFFFFF"
-        };
-    case Theme::Dark:
-        return {
-            "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
-            "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
-            "#65C8BE", "#0C2528"
         };
     }
     return {
@@ -65,7 +57,6 @@ inline Palette palette(Theme theme) noexcept {
         "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
         "#65C8BE", "#0C2528"
     };
-    }
 }
 
 /* Preserve the previously shipped bool API used by existing tests/callers. */
