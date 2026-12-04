@@ -3,6 +3,10 @@
 
 ## 🧸 Kids’ Corner
 
+## Research-data presentation
+
+- [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
+
 ## Project quality and identity
 
 - [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
