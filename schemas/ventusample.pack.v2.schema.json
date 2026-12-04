@@ -487,6 +487,23 @@
           ]
         }
       }
+    },
+    "stochastic_enabled": {
+      "type": "boolean",
+      "description": "Whether deterministic file-level stochastic routing was applied to exported audio."
+    },
+    "stochastic_intensity_percent": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "stochastic_trigger_mode": {
+      "type": "string",
+      "enum": [
+        "file",
+        "fixed-blocks",
+        "scheduled-onsets"
+      ]
     }
   }
 }
