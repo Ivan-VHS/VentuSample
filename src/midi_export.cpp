@@ -116,15 +116,15 @@ bool addRendererNotes(const Parameters& parameters, const AudioBuffer& audio,
 
     const std::size_t frameCount = audio.samples.size() / 2u;
     for (const auto& note : audio.midiNotes) {
-        if (note.startFrame >= frameCount || note.durationFrames == 0u ||
+        if (note.frame >= frameCount || note.durationFrames == 0u ||
             note.note < 0 || note.note > 127 || note.velocity < 1 || note.velocity > 127) {
             error = "The render contains a MIDI note outside the supported bounds.";
             return false;
         }
         std::size_t endFrame = frameCount;
-        if (note.durationFrames <= frameCount - note.startFrame)
-            endFrame = note.startFrame + note.durationFrames;
-        if (endFrame <= note.startFrame) {
+        if (note.durationFrames <= frameCount - note.frame)
+            endFrame = note.frame + note.durationFrames;
+        if (endFrame <= note.frame) {
             error = "The render contains a MIDI note with an invalid duration.";
             return false;
         }
@@ -149,7 +149,7 @@ bool addRendererNotes(const Parameters& parameters, const AudioBuffer& audio,
             return false;
         }
 
-        const auto start = frameToTick(note.startFrame, audio.sampleRate, parameters.bpm);
+        const auto start = frameToTick(note.frame, audio.sampleRate, parameters.bpm);
         const auto end = std::max(start + 1u,
             frameToTick(endFrame, audio.sampleRate, parameters.bpm));
         addNote(tracks[trackIndex], start, end, channel, note.note, note.velocity);
