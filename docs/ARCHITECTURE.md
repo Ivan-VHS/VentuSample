@@ -4,6 +4,7 @@
 
 - [Engineering governance](ENGINEERING_GOVERNANCE_V1.md)
 - [Architecture Decision Records](adr/README.md)
+- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — conceptual ownership and dependency direction for the offline audio product.
 - [Mathematical traceability](../math/README.md)
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
 
@@ -20,6 +21,21 @@
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
 | `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
 | `VentuSample` | Optional Qt desktop and dialogs | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
+
+## Six-circle ownership model
+
+The six-circle manifesto is applied as a **domain ownership model**, not as a mandatory directory layout or a claim that every circle already has a separate build target. The detailed decision, non-goals and verification gates are recorded in [ADR-0003](adr/0003-domain-adapted-six-circle-architecture.md).
+
+| Circle | VentuSample responsibility | Dependency boundary |
+|---|---|---|
+| 0 — Abyss Core | Bounded native audio primitives and reusable DSP kernels | No Qt, filesystem workflow, hardware access or OS services |
+| 1 — Ritual I/O | Explicit WAV/pack import-export and peer adapters | Validate untrusted data before processing; no background network transport |
+| 2 — Covenant Configuration | Typed parameters, validation, presets, seeds and creative sessions | Explicit versioned state; no implicit process/device snapshot |
+| 3 — Pulse DSP | Seeded generation, offline routing, effects and mastering | Bounded offline buffers; no real-time audio-device path |
+| 4 — Iron Probe | Signal evidence, diagnostics, quality and telemetry | Measurements report results without silently changing rendered samples |
+| 5 — Flow Weave | Optional Qt desktop and workflow orchestration | Consumes core contracts; does not own DSP or file-format semantics |
+
+The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
 
 ## Functional layers
 

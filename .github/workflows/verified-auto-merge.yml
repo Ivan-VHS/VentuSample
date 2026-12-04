@@ -69,7 +69,6 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
       EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      REQUIRED_WORKFLOWS: '["System capability profile","Quality, Repeatability and Native Contract","Prose quality","DuckStory","Beelzebul security gate","Backend engineering contract","Repository completeness gate","CodeQL","VentuSample CI"]'
     steps:
       - name: Wait for every PR workflow on the exact head
         shell: bash
