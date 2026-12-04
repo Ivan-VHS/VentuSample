@@ -1098,9 +1098,13 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          note.note, note.velocity, 1u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(note.velocity),
+                          static_cast<std::uint8_t>(1u)});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          note.note, 0u, 0u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(0u),
+                          static_cast<std::uint8_t>(0u)});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;
