@@ -51,3 +51,11 @@ The MORA/LCO board may offer an explicit **Listen to selected trend** action. It
 - Listening tests for interpretability, supported by objective chart comparisons.
 
 The adapter is proposed only. Existing audio generation, DSP and mastering behavior remain unchanged until a reviewed implementation and its tests are merged.
+
+## Crystalline Pact audio annotations
+
+The concept register and scientific status are maintained in [Kaskad — Crystalline Pact Alpha-Genesis v1](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/CRYSTALLINE_PACT_ALPHA_GENESIS_V1.md).
+
+VentuSample may render optional offline sound summaries of SASV and CP laboratory time-series: temperature/pressure history, conductivity, spectral intensity, thermal gradients, sensor disagreement and biological assay series. Each rendering must identify whether it represents a measured signal, derived metric, experimental feature or speculative concept tag.
+
+The words `TRUE_ICE`, `FLORAL_RESONANCE` and `THERMATION` may be used as editorial labels only when the corresponding dataset's epistemic status is explicit. A sound cannot prove a phase, quantum effect, stored memory or biological preservation outcome. No automatic alarm, live sensor polling, microphone capture or body-monitoring route is added.

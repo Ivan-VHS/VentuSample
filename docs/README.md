@@ -1,9 +1,18 @@
 # VentuSample documentation
 
+## Executable implementation
+
+- [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
+
+
 
 ## 🧸 Kids’ Corner
 
 ## Research-data presentation
+
+- [Digital Necropolis media preservation v2](DIGITAL_NECROPOLIS_MEDIA_PRESERVATION_V2.md) — provenance-aware audio archive, non-destructive digitization, offline derivatives and memorial-media disclosure.
+
+- [Crystalline Pact audio annotations](ENVIRONMENTAL_SONIFICATION_LCO_V1.md#crystalline-pact-audio-annotations) — offline sonification of explicitly sourced SASV and laboratory series; central ontology: [Kaskad CP v1](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/CRYSTALLINE_PACT_ALPHA_GENESIS_V1.md).
 
 - [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
 
