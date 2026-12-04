@@ -109,7 +109,7 @@ def sonify(payload: dict[str,Any], output_path: Path, *, sample_rate: int=22050,
         value=item["value"]
         audible=value is not None and item["quality"] in {"valid","qualified"}
         if not audible:
-            output.extend(b"\\x00\\x00"*frame_count)
+            output.extend(bytes(2*frame_count))
             continue
         ratio=0.5 if high==low else (value-low)/(high-low)
         frequency=min_frequency_hz+ratio*(max_frequency_hz-min_frequency_hz)
