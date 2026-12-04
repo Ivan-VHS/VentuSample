@@ -4,6 +4,7 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <stdexcept
 
 namespace {
 std::string jsonEscape(const std::string& value) {
