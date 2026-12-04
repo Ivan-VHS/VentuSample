@@ -29,3 +29,8 @@
 - Theme and desktop design documentation explains the material overlay and DSP/UI-thread boundary.
 
 **Verification boundary:** Qt build/CTest and physical high-DPI appearance remain to be confirmed by CI and manual device review. No DSP source or worker path was changed.
+
+
+## CI observation — Windows Qt build
+
+The current Windows Qt job failed at CMake configure before compilation. The log reports that `build/modules/budget-planner` is reused for the same source directory more than once. This visual branch does not modify CMakeLists or subdirectory ownership, so the Qt theme header and QSS have not yet been compiled by that job. Track this duplicate binary-directory mapping as a separate build-system blocker; do not claim the Windows theme validation passed.
