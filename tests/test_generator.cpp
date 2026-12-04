@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "audio_diagnostics.hpp"
 
 #include <array>
 #include <cmath>
@@ -437,6 +438,99 @@ void testMidiExport() {
             "MIDI sidecars must not change the published v2 manifest contract");
 
     std::filesystem::remove_all(directory, ec);
+
+void testStereoMetering() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples = {0.75F, 0.75F, 0.25F, 0.25F, -0.5F, -0.5F, -0.25F, -0.25F};
+    const auto original = audio.samples;
+    const auto report = ventu::analyzeAudio(audio);
+    require(report.valid && report.stereoCorrelationValid,
+            "stereo metering must accept a valid paired signal");
+    require(report.frames == 4u && report.sampleCount == 8u,
+            "stereo meter must report exact frame and sample counts");
+    require(report.stereoCorrelation > 0.99,
+            "identical channels must produce positive stereo correlation");
+    require(audio.samples == original,
+            "stereo metering must not mutate the rendered audio");
+}
+
+void testTpdfDitherIsDeterministic() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 44100;
+    audio.channels = 2;
+    audio.samples.resize(4096u);
+    for (std::size_t index = 0; index < audio.samples.size(); ++index) {
+        audio.samples[index] = static_cast<float>(
+            0.0017 * std::sin(static_cast<double>(index) * 0.173));
+    }
+
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-determinism";
+    std::error_code ec;
+    std::filesystem::remove_all(directory, ec);
+    std::filesystem::create_directories(directory, ec);
+    require(!ec, "dither test directory must be creatable");
+
+    ventu::WavExportOptions options;
+    options.tpdfDither = true;
+    options.ditherSeed = 0x13579BDFu;
+    std::string error;
+    require(ventu::writeWave(directory / "first.wav", audio, error, options),
+            "dithered WAV export must succeed");
+    require(ventu::writeWave(directory / "repeat.wav", audio, error, options),
+            "repeat dithered WAV export must succeed");
+    options.ditherSeed = 0x2468ACE0u;
+    require(ventu::writeWave(directory / "alternate.wav", audio, error, options),
+            "alternate-seed dithered WAV export must succeed");
+
+    const auto read = [](const std::filesystem::path& filePath) {
+        std::ifstream stream(filePath, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(stream),
+                           std::istreambuf_iterator<char>());
+    };
+    require(read(directory / "first.wav") == read(directory / "repeat.wav"),
+            "fixed dither seed must produce byte-identical WAV output");
+    require(read(directory / "first.wav") != read(directory / "alternate.wav"),
+            "different dither seeds must change quantization noise");
+    std::filesystem::remove_all(directory, ec);
+}
+
+void testPeakNormalizationIsOptInAndRecorded() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 44100;
+    audio.channels = 2;
+    audio.samples = {0.2F, -0.2F, 0.4F, -0.4F, 0.1F, -0.1F, -0.25F, 0.25F};
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-peak-normalization";
+    std::error_code ec;
+    std::filesystem::remove_all(directory, ec);
+    std::filesystem::create_directories(directory, ec);
+    require(!ec, "normalization test directory must be creatable");
+
+    std::string error;
+    ventu::WavExportMetadata metadata;
+    ventu::WavExportOptions options;
+    require(ventu::writeWave(directory / "unchanged.wav", audio, error, options, &metadata),
+            "non-normalized export must succeed");
+    require(!metadata.normalized && !metadata.normalizationSkipped,
+            "normalization must be opt-in and report no applied gain by default");
+
+    options.normalizePeak = true;
+    options.targetPeakDbfs = -6.0;
+    require(ventu::writeWave(directory / "normalized.wav", audio, error, options, &metadata),
+            "opt-in peak-normalized export must succeed");
+    require(metadata.normalized && !metadata.normalizationSkipped,
+            "export metadata must record an applied normalization gain");
+
+    const auto normalized = ventu::loadWave(directory / "normalized.wav", error);
+    require(!normalized.samples.empty(), "normalized WAV must be readable");
+    const auto measured = ventu::measure(normalized);
+    const double target = std::pow(10.0, -6.0 / 20.0);
+    require(std::abs(measured.peak - target) < 0.002,
+            "normalized PCM sample peak must match the requested dBFS target");
+    std::filesystem::remove_all(directory, ec);
+}
+
 }
 
 int main() {
