@@ -41,6 +41,9 @@ VentuSample is not a real-time DAW, VST/AU host, cloud service or hardware audio
 
 ## Architecture & data flow
 
+<p align="center"><img src="assets/readme/workflow.svg" alt="VentuSample offline workflow from seeded inputs through generator and DSP to WAV assets and a versioned manifest" width="100%"></p>
+
+
 ~~~mermaid
 flowchart LR
   P["Seed / profile / parameters"] --> G["Deterministic generator"]
