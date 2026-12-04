@@ -1,6 +1,7 @@
 #include "audio_archive_evidence.hpp"
 
 #include <cmath>
+#include <iomanip>
 #include <regex>
 #include <sstream>
 
@@ -65,13 +66,18 @@ bool validate(const AudioArchiveEvidence& evidence, std::string& error) {
         error = "asset identity must reference the canonical pack.v2 manifest by SHA-256.";
         return false;
     }
-    if (!token(evidence.rendererId, 160u) ||
+    if (!token(evidence.projectId, 160u) || !token(evidence.presetId, 160u) ||
+        !token(evidence.rendererId, 160u) ||
         !token(evidence.rendererRevision, 160u) ||
         !token(evidence.dspProfileId, 160u) ||
         !digest(evidence.parameterSetSha256) ||
         !digest(evidence.outputFileSha256) ||
         !digest(evidence.operationLogSha256)) {
         error = "renderer identity, parameter, output and operation hashes are required.";
+        return false;
+    }
+    if (evidence.seed > 9007199254740991ull) {
+        error = "seed exceeds the interoperable JSON integer range.";
         return false;
     }
     if (!utcTimestamp(evidence.renderedAtUtc) || !evidence.offlineDeterministic) {
@@ -120,7 +126,7 @@ bool validate(const AudioArchiveEvidence& evidence, std::string& error) {
 std::string canonicalJson(const AudioArchiveEvidence& evidence, std::string& error) {
     if (!validate(evidence, error)) return {};
     std::ostringstream output;
-    output << "{"
+    output << std::setprecision(17) << "{"
            << "\"schema\":\"ventusample.audio-archive.v1\","
            << "\"asset_id\":\"" << evidence.assetId << "\","
            << "\"pack_manifest_schema\":\"" << evidence.packManifestSchema << "\","
@@ -134,6 +140,8 @@ std::string canonicalJson(const AudioArchiveEvidence& evidence, std::string& err
            << "\"rendered_at_utc\":\"" << evidence.renderedAtUtc << "\","
            << "\"mode\":\"offline_deterministic\"},"
            << "\"provenance\":{"
+           << "\"project_id\":\"" << evidence.projectId << "\","
+           << "\"preset_id\":\"" << evidence.presetId << "\","
            << "\"operation_log_sha256\":\"" << evidence.operationLogSha256 << "\"},"
            << "\"integrity\":{"
            << "\"algorithm\":\"SHA-256\","
