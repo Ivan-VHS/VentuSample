@@ -972,7 +972,6 @@ AudioStats measure(const AudioBuffer& audio) {
 bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error,
                const WavExportOptions& options, WavExportMetadata* metadata) {
     error.clear();
-    if (metadata != nullptr) *metadata = {};
     if (audio.channels != 2 || audio.samples.size() % 2u != 0u ||
         audio.frames() == 0u || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         error = "Некорректная структура PCM-аудио.";
@@ -1437,12 +1436,11 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
             if (exportMetadata.mastered) {
-                const auto& master = exportMetadata.masteringReport;
-                manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
-                         << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
-                         << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
-                         << ", \"input_dc_offset\": " << master.inputDcOffset
-                         << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+                                manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
+                         << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
+                         << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
+                         << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
+                         << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
             }
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";
