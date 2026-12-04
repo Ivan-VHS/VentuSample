@@ -16,7 +16,7 @@ The repository also already has binding architecture decisions:
 - [ADR-0002](0002-deterministic-dsp-and-pack-compatibility.md) defines deterministic render inputs and protects numeric, audio and pack compatibility.
 - `AGENTS.md`, `project-contract.json`, `.vhs/language-profile.v1.json`, `CMakeLists.txt` and [engineering governance](../ENGINEERING_GOVERNANCE_V1.md) remain the relevant source-of-truth contracts.
 
-A literal adoption of the supplied directory tree, C17-only implementation, hardware/interrupt layer, TCP/IP stack, secure boot, AES/TLS services, custom Makefile or fictional SAMBU toolchain would contradict these existing contracts or claim capabilities the product does not provide.
+A literal adoption of the supplied directory tree, C17-only implementation, hardware/interrupt layer, TCP/IP stack, secure boot, AES/TLS services, custom Makefile or not-yet-implemented SAMBU toolchain would contradict these existing contracts or claim capabilities the product does not provide.
 
 ## Decision
 
