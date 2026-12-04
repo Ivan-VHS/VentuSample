@@ -1,5 +1,10 @@
 # VentuSample documentation
 
+## Executable implementation
+
+- [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
+
+
 
 ## 🧸 Kids’ Corner
 
