@@ -29,7 +29,7 @@ bool renderOffline(const Parameters& request, const std::filesystem::path& outpu
             return false;
         }
         std::error_code fsError;
-        std::filesystem::create_directories(output.parent_path(), fsError);
+        if (!output.parent_path().empty()) std::filesystem::create_directories(output.parent_path(), fsError);
         if (fsError) { error = "MOBILE_OUTPUT_DIRECTORY_UNAVAILABLE"; return false; }
         if (!ventu::writeWave(output, audio, error)) {
             if (error.empty()) error = "MOBILE_WAV_EXPORT_FAILED";
