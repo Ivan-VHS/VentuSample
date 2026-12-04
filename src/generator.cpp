@@ -551,6 +551,8 @@ std::string validate(const Parameters& p) {
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
+    if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
+        return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
@@ -1360,6 +1362,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 if (!first) manifest << ",\n";
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
+                         << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                          << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
                 manifest << ", \"integrated_lufs\": ";
                 if (loudness.integratedLufs.has_value())
@@ -1374,12 +1377,11 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
-                    const auto& master = exportMetadata.masteringReport;
-                    manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
-                             << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
-                             << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
-                             << ", \"input_dc_offset\": " << master.inputDcOffset
-                             << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+                    manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
+                             << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
+                             << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
+                             << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
+                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
                 }
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
@@ -1420,6 +1422,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             if (!first) manifest << ",\n";
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
+                     << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                      << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
             manifest << ", \"integrated_lufs\": ";
             if (loudness.integratedLufs.has_value())
