@@ -3,9 +3,17 @@
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
 #include "budget_planner_dialog.hpp"
+#include "cineforge_dialog.hpp"
+#include "stochastic_dialog.hpp"
+#include "audio_suite_dialog.hpp"
 #include "midi_export.hpp"
 
 #include <QCheckBox>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFontDatabase>
+#include <QMenuBar>
+#include <QTimer>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -42,6 +50,13 @@
 
 namespace {
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
+QString preferredInstalledFont(const QStringList& candidates, const QString& fallback) {
+    const QStringList installed = QFontDatabase::families();
+    for (const auto& candidate : candidates) {
+        if (installed.contains(candidate, Qt::CaseInsensitive)) return candidate;
+    }
+    return fallback;
+}
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray bytes = value.toUtf8();
     const auto* first = reinterpret_cast<const char8_t*>(bytes.constData());
