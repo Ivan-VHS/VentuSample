@@ -1243,11 +1243,71 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
     }
+    MasteringOptions mastering{};
+    mastering.enabled = p.masteringEnabled;
+    std::size_t exportOrdinal = 0u;
+    const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
+                                           StochasticResult& stochasticReport,
+                                           WavExportMetadata& exportMetadata,
+                                           MasteringReport& masteringReport,
+                                           WavExportOptions& exportOptions,
+                                           std::string& error) -> bool {
+        if (p.stochasticEnabled) {
+            StochasticConfig config{};
+            config.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
+                                     SeedDomain::Modulation);
+            config.intensity = static_cast<double>(p.stochasticIntensityPercent) / 100.0;
+            config.blockFrames = std::max<std::size_t>(
+                1u, static_cast<std::size_t>(audio.sampleRate));
+            switch (p.stochasticTriggerMode) {
+            case 0: config.triggerMode = StochasticTriggerMode::SinglePass; break;
+            case 1: config.triggerMode = StochasticTriggerMode::FixedBlocks; break;
+            case 2: config.triggerMode = StochasticTriggerMode::ScheduledOnsets; break;
+            default:
+                error = "Unknown stochastic trigger mode.";
+                return false;
+            }
+            stochasticReport = processStochastic(audio, config);
+            if (!stochasticReport.success) {
+                error = stochasticReport.error.empty()
+                    ? "Stochastic audio processing failed." : stochasticReport.error;
+                return false;
+            }
+        }
+
+        masteringReport = masterAudio(audio, mastering);
+        if (!masteringReport.valid) {
+            error = masteringReport.message.empty()
+                ? "Mastering stage rejected the rendered audio." : masteringReport.message;
+            return false;
+        }
+
+        exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.tpdfDither = p.tpdfDither;
+        exportOptions.ditherSeed = deriveSeed(
+            static_cast<std::uint32_t>(p.seed),
+            static_cast<int>(exportOrdinal++), SeedDomain::Noise);
+        exportMetadata.mastered = masteringReport.processed;
+        exportMetadata.inputTruePeakDbtp = masteringReport.inputTruePeakDbtp;
+        exportMetadata.outputTruePeakDbtp = masteringReport.outputTruePeakDbtp;
+        exportMetadata.maxGainReductionDb = masteringReport.maxGainReductionDb;
+        exportMetadata.inputDcOffset = masteringReport.inputDcOffset;
+        exportMetadata.outputDcOffset = masteringReport.outputDcOffset;
+        return true;
+    };
+
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
+             << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
+             << ", \"stochastic_trigger_mode\": \""
+             << (p.stochasticTriggerMode == 0 ? "file" :
+                 (p.stochasticTriggerMode == 1 ? "fixed-blocks" : "scheduled-onsets"))
+             << "\",\n";
     if (mastering.enabled) {
         manifest << "  \"mastering_algorithm\": \"linked-lookahead-true-peak-v1\",\n";
         manifest << "  \"mastering_options\": {\"remove_dc\": "
@@ -1283,7 +1343,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 const std::string hitKeyTag = pitchedHit ? "_" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) : "";
                 const auto path = outputDirectory / (packPrefix + hitKeyTag + "_v" + std::to_string(variation + 1) + "_" + hit + ".wav");
                 std::string error;
-                if (!writeWave(path, audio, error)) { result.error = error; return result; }
+                StochasticResult stochasticReport;
+                WavExportMetadata exportMetadata;
+                MasteringReport masteringReport;
+                WavExportOptions exportOptions;
+                if (!prepareAudioForExport(audio, variation, stochasticReport,
+                                           exportMetadata, masteringReport, exportOptions, error) ||
+                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                    result.error = error;
+                    return result;
+                }
                 const auto stats = measure(audio);
                 const auto loudness = analyzeIntegratedLoudness(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
@@ -1325,7 +1394,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             auto audio = render(p, variation, {}, sourcePtr);
             const auto path = outputDirectory / (packPrefix + "_" + slug(toString(p.target)) + "_v" + std::to_string(variation + 1) + ".wav");
             std::string error;
-            if (!writeWave(path, audio, error, exportOptions)) { result.error = error; return result; }
+            StochasticResult stochasticReport;
+            WavExportMetadata exportMetadata;
+            MasteringReport masteringReport;
+            WavExportOptions exportOptions;
+            if (!prepareAudioForExport(audio, variation, stochasticReport,
+                                       exportMetadata, masteringReport, exportOptions, error) ||
+                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                result.error = error;
+                return result;
+            }
             if (p.exportMidi) {
                 auto midiPath = path;
                 midiPath.replace_extension(".mid");
