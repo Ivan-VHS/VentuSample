@@ -48,7 +48,7 @@ class LcoSonificationTests(unittest.TestCase):
 
     def test_caps_duration_and_frequency(self):
         with self.assertRaises(SonificationError):
-            sonify(self.payload,self.root/"too-long.wav",point_duration_ms=1000)
+            sonify(self.payload,self.root/"too-long.wav",point_duration_ms=10)
         with self.assertRaises(SonificationError):
             sonify(self.payload,self.root/"nyquist.wav",min_frequency_hz=300,max_frequency_hz=12000)
 
