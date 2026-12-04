@@ -21,5 +21,7 @@
     "bounded-local-render-jobs",
     "deterministic-render-seed",
     "remote-worker-deny"
-  ]
+  ],
+  "theme_file": "mora/theme.json",
+  "design_system_version": 3
 }
