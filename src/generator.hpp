@@ -60,21 +60,19 @@ struct Parameters {
     bool vinylDust{false};
 };
 
-struct MidiNoteEvent {
-    std::size_t frame{0};
-    std::size_t durationFrames{0};
-    std::uint8_t note{0};
-    std::uint8_t velocity{0};
-    std::uint8_t channel{0};
-};
-
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
+/*
+ * Canonical offline MIDI event shared by the generator and MIDI exporter.
+ * frame is the single time coordinate; part selects the export track while
+ * channel preserves the generator-side channel contract.
+ */
 struct MidiNoteEvent {
-    std::size_t startFrame{0};
+    std::size_t frame{0};
     std::size_t durationFrames{1};
     int note{60};
     int velocity{80};
+    std::uint8_t channel{1};
     MidiPart part{MidiPart::Melody};
 };
 
