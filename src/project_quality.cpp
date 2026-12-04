@@ -116,16 +116,16 @@ const QualityConcept& qualityConceptAt(std::size_t index) {
 
 bool validateQualityConcepts() noexcept {
     for (std::size_t i = 0; i < concepts.size(); ++i) {
-        const auto& concept = concepts[i];
-        if (!concept.id || !concept.label || !concept.definition ||
-            concept.aliases == nullptr || concept.aliasCount != 20u) return false;
+        const auto& qualityConcept = concepts[i];
+        if (!qualityConcept.id || !qualityConcept.label || !qualityConcept.definition ||
+            qualityConcept.aliases == nullptr || qualityConcept.aliasCount != 20u) return false;
         for (std::size_t j = 0; j < i; ++j) {
-            if (std::string_view(concept.id) == concepts[j].id) return false;
+            if (std::string_view(qualityConcept.id) == concepts[j].id) return false;
         }
-        for (std::size_t j = 0; j < concept.aliasCount; ++j) {
-            if (!concept.aliases[j] || std::string_view(concept.aliases[j]).empty()) return false;
+        for (std::size_t j = 0; j < qualityConcept.aliasCount; ++j) {
+            if (!qualityConcept.aliases[j] || std::string_view(qualityConcept.aliases[j]).empty()) return false;
             for (std::size_t k = 0; k < j; ++k) {
-                if (std::string_view(concept.aliases[j]) == concept.aliases[k]) return false;
+                if (std::string_view(qualityConcept.aliases[j]) == qualityConcept.aliases[k]) return false;
             }
         }
     }
