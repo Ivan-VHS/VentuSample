@@ -734,6 +734,7 @@ PluginResult PluginManager::execute(const std::string& idOrName,
     if (found == entries_.end()) return {false, "Unknown plugin: " + idOrName, {}};
     const std::string stableId = found->descriptor.id;
     const std::string displayName = found->descriptor.name;
+    const std::uint64_t nextInvocationNumber = found->invocations + 1u;
     if (!found->enabled) return {false, "Plugin is disabled: " + displayName, {}};
     if (!found->handler) {
         return {false, "Plugin is discovered but has no reviewed SDK handler: " + displayName, {}};
@@ -774,7 +775,7 @@ PluginResult PluginManager::execute(const std::string& idOrName,
     result.durationMs = duration < 0 ? 0u : static_cast<std::uint64_t>(duration);
     if (result.executionId.empty()) {
         result.executionId = context.correlationId.empty()
-            ? stableId + ":" + std::to_string(found->invocations + 1u)
+            ? stableId + ":" + std::to_string(nextInvocationNumber)
             : context.correlationId;
     }
     if (result.estimatedOutputBytes == 0u) {
