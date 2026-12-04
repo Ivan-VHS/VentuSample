@@ -87,7 +87,21 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry)
+add_library(ventusample_stochastic_router STATIC
+    src/stochastic_router.cpp
+    src/stochastic_router.hpp
+)
+target_include_directories(ventusample_stochastic_router PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
+
+add_library(ventusample_audio_evidence STATIC
+    src/audio_evidence.cpp
+    src/audio_evidence.hpp
+)
+target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -103,7 +117,6 @@ add_library(ventusample_core STATIC
     src/project_quality.cpp
     src/genre_contract.hpp
     src/creative_identity_catalog.hpp
-    src/audio_evidence.cpp
     src/generator.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
@@ -200,7 +213,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
