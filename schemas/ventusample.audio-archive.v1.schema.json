@@ -12,7 +12,9 @@
     "source_rights",
     "provenance",
     "integrity",
-    "verification"
+    "verification",
+    "pack_manifest_schema",
+    "pack_manifest_sha256"
   ],
   "properties": {
     "schema": {
@@ -261,6 +263,14 @@
           "minimum": 0
         }
       }
+    },
+    "pack_manifest_schema": {
+      "const": "ventusample.pack.v2"
+    },
+    "pack_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$",
+      "description": "Hash of the canonical pack.v2 manifest; this archive record is a companion sidecar, not an alternate pack format."
     }
   }
 }
