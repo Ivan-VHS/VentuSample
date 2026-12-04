@@ -19,3 +19,13 @@
 | 8 | Update design documentation | MORA and desktop design docs align with implementation | Existing docs have conflicting palettes; preserve chosen product accent | High | Predicted |
 | 9 | Run Qt unit/build and UI tests | CMake build + CTest and contrast checks | Qt toolkit may not be executable via connector | Medium | Predicted |
 | 10 | Open review PR and refresh NEXT-10 | CI and visual QA limitations reported | No merge with pending checks | High | Predicted |
+
+
+## Implementation evidence
+- `src/mora_theme.hpp` now implements a single `palette(Theme)` function with complete 15-field initialization for Amber, Light and Dark themes, while retaining `palette(bool)` compatibility.
+- The theme header restores the constants already asserted by `tests/test_ui_materials.cpp` (native backdrop, spacing, target, focus and bounded motion).
+- `src/mainwindow.cpp` adds native Qt menu bar, menu, status bar and separator styling that uses existing semantic palette placeholders.
+- `tests/test_ui_materials.cpp` now asserts Light/Dark/Amber semantic values.
+- Theme and desktop design documentation explains the material overlay and DSP/UI-thread boundary.
+
+**Verification boundary:** Qt build/CTest and physical high-DPI appearance remain to be confirmed by CI and manual device review. No DSP source or worker path was changed.
