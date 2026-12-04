@@ -46,8 +46,16 @@ int main() {
     require(first.find("\"pack_manifest_schema\":\"ventusample.pack.v2\"") != std::string::npos,
             "sidecar must reference canonical pack.v2");
     require(first == canonicalJson(archive, error), "canonical sidecar must be deterministic");
+    require(first.find("\\\"project_id\\\":\\\"project-001\\\"") != std::string::npos,
+            "archive sidecar must preserve project provenance");
+    require(first.find("\\\"preset_id\\\":\\\"preset-001\\\"") != std::string::npos,
+            "archive sidecar must preserve preset provenance");
 
     auto bad = archive;
+    bad.seed = 9007199254740992ull;
+    require(!validate(bad, error), "seed must fit the interoperable JSON integer range");
+
+    bad = archive;
     bad.packManifestSchema = "other.manifest";
     require(!validate(bad, error), "alternate manifest schema must be rejected");
 
