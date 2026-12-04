@@ -3,9 +3,9 @@
 namespace mora::ui {
 
 enum class Theme {
-    Amber,
     Light,
     Dark,
+    Amber = Dark, // legacy alias only; MORA exposes exactly two appearance modes
 };
 
 struct Palette {
@@ -47,8 +47,8 @@ inline Palette palette(Theme theme) noexcept {
     case Theme::Light:
         return {
             "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
-            "#C7D5E1", "#2C6BA5", "#4789C2", "#FFFFFF",
-            "#B83F54", "#FFFFFF", "#D9E9F7", "#087B9B",
+            "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
+            "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
             "#B84E83", "#FFFFFF"
         };
     case Theme::Dark:
@@ -58,14 +58,13 @@ inline Palette palette(Theme theme) noexcept {
             "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
             "#65C8BE", "#0C2528"
         };
-    case Theme::Amber:
-    default:
-        return {
-            "#090D12", "#151E28", "#F3F5F7", "#CAD4DF", "#94A3B2",
-            "#3A4A5B", "#C9A15A", "#E0BD7B", "#15110A",
-            "#BD4250", "#FFFFFF", "#2D3A4B", "#8FC7D9",
-            "#8FC7D9", "#0D1820"
-        };
+    }
+    return {
+        "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
+        "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
+        "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
+        "#65C8BE", "#0C2528"
+    };
     }
 }
 
