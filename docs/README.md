@@ -14,7 +14,8 @@
 ## Engineering governance
 
 - [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
-- [Architecture Decision Records](adr/README.md) — accepted engine, DSP and desktop boundaries.
+- [Architecture Decision Records](adr/README.md) — engine, DSP, desktop and domain-adapted six-circle decisions.
+- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — six-layer ownership, dependency rules, non-goals and verification gates.
 - [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
 
