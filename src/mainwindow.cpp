@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
@@ -137,6 +138,11 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
 void MainWindow::buildUi() {
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+    auto* languageMenu = menuBar()->addMenu("Язык и сценарии");
+    languageMenu->addAction("Ventu Audio Script — редактор и офлайн-рендер…", this, [this] {
+        AudioScriptDialog dialog(this);
+        dialog.exec();
+    });
 
     auto* pluginsMenu = menuBar()->addMenu("Плагины");
     pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {

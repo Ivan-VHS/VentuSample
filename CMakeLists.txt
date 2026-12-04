@@ -95,7 +95,6 @@ foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusamp
     endif()
 endforeach()
 
-add_subdirectory(modules/budget-planner)
 
 add_library(ventusample_core STATIC
     src/generator.cpp
@@ -152,6 +151,8 @@ if(VENTU_BUILD_DESKTOP)
     if(Qt6Widgets_FOUND)
         set(CMAKE_AUTOMOC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
+            src/audio_script_dialog.cpp
+            src/audio_script_dialog.hpp
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
