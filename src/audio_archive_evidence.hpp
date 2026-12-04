@@ -36,6 +36,8 @@ struct AudioArchiveEvidence {
     std::string assetId;
     std::string packManifestSchema{PackManifestSchema};
     std::string packManifestSha256;
+    std::string projectId;
+    std::string presetId;
     std::string rendererId;
     std::string rendererRevision;
     std::string dspProfileId;
