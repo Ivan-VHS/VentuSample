@@ -67,11 +67,15 @@ target_include_directories(ventusample_occasion_planner PUBLIC ${CMAKE_CURRENT_S
 target_compile_features(ventusample_occasion_planner PUBLIC cxx_std_20)
 
 add_library(ventusample_atomic_quantum STATIC
+    src/atomic_quantum.cpp
+    src/atomic_quantum.hpp
 )
 target_include_directories(ventusample_atomic_quantum PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_atomic_quantum PUBLIC cxx_std_20)
 
 add_library(ventusample_careguard STATIC
+    src/careguard.cpp
+    src/careguard.hpp
 )
 target_include_directories(ventusample_careguard PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_careguard PUBLIC cxx_std_20)
@@ -115,10 +119,6 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
-    src/atomic_quantum.cpp
-    src/atomic_quantum.hpp
-    src/careguard.cpp
-    src/careguard.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
