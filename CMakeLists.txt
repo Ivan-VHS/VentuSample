@@ -113,6 +113,9 @@ add_library(ventusample_core STATIC
     src/generator.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
+    src/audio_suite.cpp
+    src/cineforge.cpp
+    src/stochastic_routing.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
