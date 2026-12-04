@@ -10,9 +10,7 @@ class NativeRenderer {
     data class RenderResult(val file: File, val frames: Long, val sampleRate: Int, val peak: Double, val rms: Double, val seed: Int, val bpm: Int, val bars: Int)
 
     fun render(style: String, bpm: Int, seed: Int, bars: Int, destination: File): RenderResult {
-        require(bpm in 60..190) { "Tempo must be 60–190 BPM" }
-        require(bars in 1..8) { "Mobile render is limited to 1–8 bars per job" }
-        require(seed >= 0) { "Seed must be non-negative" }
+        MobileRenderBounds.validate(bpm, seed, bars)
         val response = JSONObject(renderNative(style, bpm, seed, bars, destination.absolutePath))
         check(response.optBoolean("ok", false)) { response.optString("error", "Native render failed") }
         val file = File(response.getString("path"))
