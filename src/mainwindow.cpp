@@ -207,7 +207,7 @@ void MainWindow::buildUi() {
         QStringLiteral("Arial"));
     const QString sectionFont = brandFont;
     auto* title = new QLabel("VENTUSAMPLE");
-    title->setFont(QFont(brandFont, 18, QFont::DemiBold));
+    title->setFont(QFont(brandFont, 36, QFont::DemiBold));
     title->setObjectName("brandTitle");
     auto* subtitle = new QLabel("CINEFORGE  /  HOLLYWOOD STEMS  /  OFFLINE DSP STUDIO");
     subtitle->setObjectName("brandSubtitle");
@@ -234,7 +234,7 @@ void MainWindow::buildUi() {
     auto* hero = new QHBoxLayout();
     auto* heroText = new QVBoxLayout();
     auto* heroTitle = new QLabel("Собери собственный звук.");
-    heroTitle->setFont(QFont(sectionFont, 18, QFont::DemiBold));
+    heroTitle->setFont(QFont(sectionFont, 36, QFont::DemiBold));
     heroTitle->setObjectName("heroTitle");
     auto* heroSub = new QLabel("Создавайте лупы, мелодии, ударные паттерны, басовые партии и наборы одиночных сэмплов по точным параметрам.");
     heroSub->setObjectName("heroSubtitle");
@@ -777,7 +777,8 @@ void MainWindow::loadSettings() {
     }
     settings.endGroup();
     settings.beginGroup("ui");
-    interfaceFontSize_ = ventu::ui_ux::clampFontSize(settings.value("font_size", 10).toInt());
+    const int savedFontSize = settings.value("font_size", 20).toInt();
+    interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize < 18 ? savedFontSize * 2 : savedFontSize);
     settings.endGroup();
 }
 
@@ -919,7 +920,7 @@ void MainWindow::applyTheme() {
             background: %1;
             color: %2;
             font-family: "Segoe UI", "Arial", "DejaVu Sans";
-            font-size: 10pt;
+            font-size: 20pt;
         }
         QMainWindow { background: %1; }
         QGroupBox {
@@ -928,7 +929,7 @@ void MainWindow::applyTheme() {
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
-            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 10pt; font-weight: 700;
+            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 20pt; font-weight: 700;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px; background: %3; color: %2; border: 1px solid %4;
@@ -956,13 +957,13 @@ void MainWindow::applyTheme() {
         QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
         QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
-        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
-        QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
-        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
-        QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 18px; font-weight: 800; }
+        QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 44px; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 20px; font-weight: 700; }
+        QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 40px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
-        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 20px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 18px; font-weight: 800; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
@@ -980,7 +981,7 @@ void MainWindow::applyTheme() {
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
-    scalableStyle.replace(QStringLiteral("font-size: 10pt"),
+    scalableStyle.replace(QStringLiteral("font-size: 20pt"),
                           QString("font-size: %1pt").arg(interfaceFontSize_));
     setStyleSheet(scalableStyle);
 }
@@ -993,10 +994,10 @@ void MainWindow::adjustInterfaceFont(int delta) {
 }
 
 void MainWindow::resetInterfaceFont() {
-    interfaceFontSize_ = 10;
+    interfaceFontSize_ = 20;
     applyTheme();
     saveSettings();
-    statusLabel_->setText("Размер интерфейса сброшен: 10 pt");
+    statusLabel_->setText("Размер интерфейса сброшен: 20 pt");
 }
 
 ventu::Parameters MainWindow::parameters() const {
