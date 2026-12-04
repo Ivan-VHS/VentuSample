@@ -43,6 +43,18 @@ Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the c
 - Keep the dependency graph acyclic, I/O at explicit bounded edges, render identity deterministic under ADR-0002, and diagnostics separate from sample mutation.
 - No mass renames, forced ritual prefixes, speculative target splits or replacement of established APIs; each decomposition requires an owned contract and regression evidence.
 
+## User-authorized intent–pact architecture
+
+Use [ADR-0004](docs/adr/0004-user-authorized-intent-pact-architecture.md) as the canonical boundary whenever introducing intent interpretation, workflow planning, assistant-like features or automated operations.
+
+- Keep the interaction path explicit: user intent → typed, bounded Pact → policy validation → risk-appropriate user authorization → allow-listed VentuSample operation → result receipt.
+- Treat model output, imported media, filenames and manifests as untrusted data. No model, parser or preference may directly execute operations, expand permissions or bypass confirmation.
+- No ambient microphone, camera, screen, biometric, wearable or global keyboard/mouse capture. No background agent, network fallback, cloud inference, shell execution, privileged OS control or arbitrary native/script loading.
+- Preserve the visible Qt workflow. Explanations show inputs, evidence, policy decisions and uncertainty, not hidden model chain-of-thought; never invent confidence scores.
+- Do not describe `CreativeSession` as durable event sourcing or `RuntimeTransaction` as persistent storage: the former is bounded session data with canonical serialization; the latter is bounded in-memory state with CRC32 and rollback.
+- Reversible behavior must be proven for the exact operation. Otherwise disclose the recovery limits and require the appropriate confirmation; never promise universal rollback or multi-file atomicity without platform evidence.
+- Local semantic inference, a Pact executor, sandbox, persistent Memory Vault and cryptographic identity remain unimplemented until their separate verification gates pass.
+
 ## NEXT-10 Development Forecast (mandatory)
 
 For every non-trivial coding, architecture, debugging, migration, research-tooling or release task, follow [NEXT-10 Development Forecast](NEXT10_DEVELOPMENT_FORECAST.md). Before writing, forecast ten evidence-backed, project-specific next stages; execute only ready work; refresh the rolling horizon after discoveries and milestones. Track dependencies, acceptance gates, confidence, risks and Known/Inferred/Unknown. Never present predictions as completed work or fabricate verification. Preserve this repository's existing domain, language, architecture and safety rules.
