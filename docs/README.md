@@ -15,7 +15,7 @@
 
 - [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
 - [Architecture Decision Records](adr/README.md) — engine, DSP, desktop and domain-adapted six-circle decisions.
-- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — six-layer ownership, dependency rules, non-goals and verification gates.
+- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — accepted six-layer ownership, dependency rules, non-goals and verification gates.\n- [ADR-0004 — User-authorized intent–pact architecture](adr/0004-user-authorized-intent-pact-architecture.md) — proposed intent interpretation, inspectable plans, user authorization and local-first execution boundaries.
 - [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
 
