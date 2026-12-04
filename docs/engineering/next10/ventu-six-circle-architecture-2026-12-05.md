@@ -30,12 +30,12 @@
 | # | Stage / outcome | Dependency | Acceptance evidence | Risk / contingency | Confidence | Status |
 |---:|---|---|---|---|---|---|
 | 1 | Inspect repository contract, architecture, build graph, tests and CI state | None | Relevant files and exact baseline revision captured | Large repository; restrict audit to ownership and governing sources | High | Verified |
-| 2 | Translate the six-circle model into six VentuSample domain layers | Stage 1 | Each layer maps to existing code/targets and names its non-goals | Avoid implying a kernel, real-time engine or network stack | High | Ready |
-| 3 | Record the adaptation as an accepted architecture decision | Stage 2 | ADR-0003 states rules, language policy, scope and verification gates | Must not conflict with ADR-0001/0002 | High | Predicted |
-| 4 | Reconcile the architecture guide with the decision | Stage 3 | `docs/ARCHITECTURE.md` contains the mapping and dependency direction | Avoid duplicating existing target ownership material | High | Predicted |
-| 5 | Connect repository contributor/architecture indexes to the canonical decision | Stages 3–4 | ADR index, docs index and AGENTS instructions link to the same contract | Keep references canonical and relative | High | Predicted |
-| 6 | Validate changed Markdown structure and internal references | Stage 5 | Changed links resolve in the known repository tree; no formatting errors | Remote-only editing limits local checker availability | Medium |
-| 7 | Check language, build and scope statements against source-of-truth files | Stages 3–5 | CMake, project contract, README and ADR statements agree | Do not claim the aspirational SAMBU toolchain exists | High |
+| 2 | Translate the six-circle model into six VentuSample domain layers | Stage 1 | All six layers mapped to existing ownership and explicit non-goals in ADR-0003 | Avoid implying a kernel, real-time engine or network stack | High | Verified |
+| 3 | Record the adaptation as an architecture decision | Stage 2 | ADR-0003 created with rules, language policy, scope and verification gates; remains Proposed pending review/merge | Must not conflict with ADR-0001/0002 | High | Verified |
+| 4 | Reconcile the architecture guide with the decision | Stage 3 | `docs/ARCHITECTURE.md` contains the mapping and dependency direction | Avoid duplicating existing target ownership material | High | Verified |
+| 5 | Connect contributor and architecture indexes to the canonical decision | Stages 3–4 | ADR index, docs index and AGENTS instructions all link to ADR-0003 | Keep references canonical and relative | High | Verified |
+| 6 | Validate changed Markdown structure and internal references | Stage 5 | All 66 relative Markdown file links across five changed documents resolve against the branch tree | Remote-only editing limits local checker availability | High | Verified |
+| 7 | Check language, build and scope statements against source-of-truth files | Stages 3–5 | CMake, project contract, README, AGENTS and language profile agree on C++20/C11/offline scope; workflows identify PR checks | Do not claim the aspirational SAMBU toolchain exists | High | Verified |
 | 8 | Observe branch CI and run any available targeted checks | Stage 7 | Exact workflow conclusions or explicit NOT RUN / queued status | Hosted CI may remain queued; report honestly | Medium |
 | 9 | Review the complete branch diff for drift and unintended scope | Stages 6–8 | Every changed file and compatibility effect reviewed | Any new contradiction returns to stages 3–5 | High |
 | 10 | Open a focused pull request with evidence and remaining limitations | Stage 9 | PR URL, commit SHA, actual checks and unresolved items recorded | Do not merge or claim approval without the configured gate | High |
@@ -44,3 +44,5 @@
 
 - **2026-12-05 — Reconnaissance:** inspected the 695-entry recursive tree, `AGENTS.md`, repository contract/hierarchy, architecture guide, CMake ownership, ADR-0001/0002, quality standard, tests inventory and current main workflow queue.
 - **Decision boundary:** implement the six circles as conceptual product layers, not as a forced filesystem layout. Preserve C11/C++20 and the existing audio domain contract.
+- **2026-12-05 — Stages 2–5:** translated the six circles to current audio ownership; created ADR-0003 (Proposed); updated the architecture guide, ADR index, documentation index and `AGENTS.md`.
+- **2026-12-05 — Stages 6–7:** checked 66 relative Markdown file links across five changed documents against the 697-entry branch tree; all resolve. Reconciled the language/build statements with `.vhs/language-profile.v1.json`, `project-contract.json`, `CMakeLists.txt`, README and existing ADRs. Reviewed PR-triggered CI definitions; hosted checks are not yet run for this branch.
