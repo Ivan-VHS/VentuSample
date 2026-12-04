@@ -157,6 +157,10 @@ void MainWindow::buildUi() {
 
     auto* viewMenu = menuBar()->addMenu("Вид");
     viewMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Сохранить снимок представления", this, &MainWindow::saveViewSnapshot);
+    restoreViewAction_ = viewMenu->addAction("Восстановить снимок представления", this, &MainWindow::restoreViewSnapshot);
+    restoreViewAction_->setEnabled(false);
     pluginsMenu->addSeparator();
     pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
     pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
@@ -249,6 +253,7 @@ void MainWindow::buildUi() {
     root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
+    tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
     studioLayout->setContentsMargins(4, 10, 4, 4);
@@ -879,6 +884,42 @@ void MainWindow::showMotionSettings() {
     motionPreferences_.ecoVisuals = eco->isChecked();
     motionPreferences_.expressiveMotion = expressive->isChecked();
     motionPreferences_.syncToBpm = sync->isChecked();
+    applyMotionPreferences();
+}
+
+
+void MainWindow::saveViewSnapshot() {
+    if (!tabs_ || !themeBox_) return;
+    viewSnapshot_ = ViewSnapshot{
+        tabs_->currentIndex(),
+        themeBox_->currentData().toString(),
+        motionPreferences_
+    };
+    if (restoreViewAction_) restoreViewAction_->setEnabled(true);
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Снимок вида сохранён в текущем сеансе: вкладка, тема и профиль движения.");
+    }
+}
+
+void MainWindow::restoreViewSnapshot() {
+    if (!viewSnapshot_ || !tabs_ || !themeBox_) return;
+    const ViewSnapshot snapshot = *viewSnapshot_;
+    if (snapshot.tabIndex >= 0 && snapshot.tabIndex < tabs_->count()) {
+        tabs_->setCurrentIndex(snapshot.tabIndex);
+    }
+    const int themeIndex = themeBox_->findData(snapshot.themeId);
+    if (themeIndex >= 0) themeBox_->setCurrentIndex(themeIndex);
+    motionPreferences_ = snapshot.motion;
+    applyTheme();
+    applyMotionPreferences();
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Представление восстановлено. Параметры генерации и аудиоданные не изменялись.");
+    }
+}
+
+void MainWindow::applyMotionPreferences() {
     if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
     saveSettings();
     updateBeatSync();
