@@ -46,7 +46,7 @@ inline Palette palette(Theme theme) noexcept {
     switch (theme) {
     case Theme::Light:
         return {
-            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
+            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
             "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
             "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
             "#B84E83", "#FFFFFF"
