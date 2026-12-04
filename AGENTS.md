@@ -35,7 +35,7 @@ The authoritative ecosystem language contract is [VHS Language Fabric](https://g
 
 ## Domain-adapted six-circle architecture
 
-Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical proposal for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
+Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical accepted decision for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
 
 - The circles express conceptual ownership and dependency direction, not a requirement to mirror them as new directories or targets.
 - Preserve VentuSample's offline audio/DSP product scope, C++20 core, bounded C11 compatibility DSP, CMake build graph and existing public audio/pack contracts.
