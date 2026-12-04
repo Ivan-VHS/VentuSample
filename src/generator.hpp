@@ -61,6 +61,9 @@ struct Parameters {
     bool stochasticEnabled{false};
     int stochasticIntensityPercent{45};
     int stochasticTriggerMode{0}; // 0=file, 1=fixed blocks, 2=scheduled musical onsets
+    int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
+    std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
+    bool strictGenreContract{false};
     bool masteringEnabled{false};
 };
 
