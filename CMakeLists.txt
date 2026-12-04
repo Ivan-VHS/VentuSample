@@ -131,6 +131,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.cpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/runtime_transaction.cpp
@@ -176,6 +178,12 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
+            src/cineforge_dialog.cpp
+            src/cineforge_dialog.hpp
+            src/stochastic_dialog.cpp
+            src/stochastic_dialog.hpp
+            src/audio_suite_dialog.cpp
+            src/audio_suite_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
