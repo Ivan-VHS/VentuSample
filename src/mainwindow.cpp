@@ -941,12 +941,15 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
-            padding: 10px 16px; min-height: 30px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %3, stop:1 %1);
+            color: %2; border: 1px solid %4; border-top-color: %5;
+            border-radius: 8px; padding: 10px 16px; min-height: 44px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
-        QPushButton:pressed { background: %8; }
-        QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; }
+        QPushButton:pressed {
+            background: %8; border-style: inset; padding-top: 11px; padding-bottom: 9px;
+        }
+        QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; min-height: 44px; }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
         QPushButton#primaryButton:hover { background: %10; border-color: %10; }
         QPushButton#dangerButton { background: %7; color: %12; border: 1px solid %7; font-weight: 700; }
