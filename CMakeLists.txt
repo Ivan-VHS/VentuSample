@@ -137,8 +137,11 @@ add_library(ventusample_core STATIC
     src/octa8.hpp
     src/verse_product_catalog.cpp
     src/verse_product_catalog.hpp
+    .veelsevul/runtime/appguard.c
+    .veelsevul/runtime/appguard.h
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
 target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
