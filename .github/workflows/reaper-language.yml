@@ -59,12 +59,12 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper --engine vm automation/reaper/pack_audit.rpr
       - name: Verify both Reaper engines emitted the versioned report
+        run: |
+          python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
       - name: Parse and execute SaaS Common v1 offline audio adapters
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           python -m reaper --check integrations/reaper/audio_shell_tests.rpr
           python -m reaper integrations/reaper/audio_shell_tests.rpr | tee build/saas-common-ventusample.txt
           grep -qx "VENTUSAMPLE_SAAS_COMMON_V1:PASS" build/saas-common-ventusample.txt
-        run: |
-          python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
