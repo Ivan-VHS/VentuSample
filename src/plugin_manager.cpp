@@ -631,6 +631,67 @@ bool PluginManager::isEnabled(const std::string& idOrName) const noexcept {
     return found != entries_.end() && found->enabled;
 }
 
+bool PluginManager::shutdownPlugin(const std::string& idOrName) noexcept {
+    std::string key;
+    try {
+        key = normalized(idOrName);
+        auto findEntry = [&]() {
+            return std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+        };
+        auto found = findEntry();
+        if (found == entries_.end()) return false;
+        if (found->initializing || found->stopping) return false;
+        if (!found->initialized) return true;
+
+        const PluginLifecycle callback = found->onShutdown;
+        const PluginContext callbackContext = found->lifecycleContext;
+        found->stopping = true;
+        try {
+            if (callback) callback(callbackContext);
+        } catch (const std::exception& error) {
+            found = findEntry();
+            if (found != entries_.end()) {
+                found->stopping = false;
+                found->lastError = error.what();
+            }
+            return false;
+        } catch (...) {
+            found = findEntry();
+            if (found != entries_.end()) {
+                found->stopping = false;
+                found->lastError = "unknown shutdown exception";
+            }
+            return false;
+        }
+
+        // The callback may register another plugin and invalidate the vector iterator.
+        found = findEntry();
+        if (found == entries_.end()) return false;
+        found->stopping = false;
+        found->initialized = false;
+        found->lifecycleContext = PluginContext{};
+        found->lastError.clear();
+        return true;
+    } catch (...) {
+        try {
+            const auto found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+            if (found != entries_.end()) {
+                found->stopping = false;
+                found->lastError = "unknown shutdown failure";
+            }
+        } catch (...) {
+            // Preserve the noexcept lifecycle boundary.
+        }
+        return false;
+    }
+}
+
 bool PluginManager::setEnabled(const std::string& idOrName, bool enabled) noexcept {
     try {
         const auto key = normalized(idOrName);
