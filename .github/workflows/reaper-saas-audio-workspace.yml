@@ -3,7 +3,7 @@ name: VentuSample SaaS audio workspace conformance
 on:
   push:
     branches: [main, "feat/**"]
-    paths: ["automation/reaper/saas_audio_workspace.rpr", "automation/reaper/saas_audio_workspace_tests.rpr", ".github/workflows/reaper-saas-audio-workspace.yml"]
+    paths: ["automation/reaper/saas_audio_workspace.rpr", "automation/reaper/saas_audio_workspace_tests.rpr", ".github/workflows/reaper-saas-audio-workspace.yml", ".ecosystem/component.json"]
   pull_request:
     paths: ["automation/reaper/saas_audio_workspace.rpr", "automation/reaper/saas_audio_workspace_tests.rpr", ".github/workflows/reaper-saas-audio-workspace.yml"]
   workflow_dispatch:
@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: 0903c60e8831477d98583ab1d2927c5f318f8038
+          ref: 078861783000f4c5cf943b208faf6ad43679e757
           path: _deps/Reaper
       - uses: actions/setup-python@v5
         with:
