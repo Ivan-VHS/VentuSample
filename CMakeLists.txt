@@ -111,6 +111,9 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/audio_script.cpp
+    src/reaper_expression.cpp
+    src/midi_export.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
