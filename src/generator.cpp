@@ -548,6 +548,9 @@ std::string validate(const Parameters& p) {
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
+    if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
+        p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
+        return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
@@ -930,42 +933,128 @@ AudioStats measure(const AudioBuffer& audio) {
     }
 
     stats.rms = std::sqrt(square / static_cast<double>(audio.samples.size()));
-    stats.crestDb = stats.rms > 0.0 && stats.peak > 0.0 ? 20.0 * std::log10(stats.peak / stats.rms) : 0.0;
+    stats.crestDb = stats.rms > 0.0 && stats.peak > 0.0
+        ? 20.0 * std::log10(stats.peak / stats.rms) : 0.0;
+    if (audio.channels == 2 && audio.samples.size() % 2u == 0u) {
+        const std::size_t frames = audio.samples.size() / 2u;
+        if (frames != 0u) {
+            double leftSum = 0.0, rightSum = 0.0;
+            double leftSquare = 0.0, rightSquare = 0.0, cross = 0.0;
+            for (std::size_t frame = 0u; frame < frames; ++frame) {
+                const double left = std::isfinite(audio.samples[frame * 2u])
+                    ? static_cast<double>(audio.samples[frame * 2u]) : 0.0;
+                const double right = std::isfinite(audio.samples[frame * 2u + 1u])
+                    ? static_cast<double>(audio.samples[frame * 2u + 1u]) : 0.0;
+                leftSum += left;
+                rightSum += right;
+                leftSquare += left * left;
+                rightSquare += right * right;
+                cross += left * right;
+            }
+            const double count = static_cast<double>(frames);
+            stats.leftRms = std::sqrt(leftSquare / count);
+            stats.rightRms = std::sqrt(rightSquare / count);
+            const double leftMean = leftSum / count;
+            const double rightMean = rightSum / count;
+            const double covariance = cross / count - leftMean * rightMean;
+            const double leftVariance = std::max(0.0, leftSquare / count - leftMean * leftMean);
+            const double rightVariance = std::max(0.0, rightSquare / count - rightMean * rightMean);
+            const double denominator = std::sqrt(leftVariance * rightVariance);
+            stats.stereoCorrelation = denominator > 1.0e-18
+                ? std::clamp(covariance / denominator, -1.0, 1.0) : 0.0;
+        }
+    }
     return stats;
 }
 
-bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error) {
+bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error,
+               const WavExportOptions& options, WavExportMetadata* metadata) {
     error.clear();
-    if (audio.channels != 2 || audio.samples.size() % 2u != 0u || audio.frames() == 0 || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
+    if (metadata != nullptr) *metadata = {};
+    if (audio.channels != 2 || audio.samples.size() % 2u != 0u ||
+        audio.frames() == 0u || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         error = "Некорректная структура PCM-аудио.";
         return false;
     }
-    const std::uint64_t dataBytes64 = static_cast<std::uint64_t>(audio.samples.size()) * 2u;
+    if (!std::isfinite(options.targetPeakDbfs) ||
+        options.targetPeakDbfs < -36.0 || options.targetPeakDbfs > 0.0) {
+        error = "Target peak must be finite and between -36 and 0 dBFS.";
+        return false;
+    }
+    const std::uint64_t dataBytes64 =
+        static_cast<std::uint64_t>(audio.samples.size()) * sizeof(std::int16_t);
     if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - 36u) {
         error = "WAV превышает предел RIFF PCM16.";
         return false;
     }
+
+    double peak = 0.0;
+    for (const float sample : audio.samples) {
+        if (!std::isfinite(sample)) {
+            error = "PCM-аудио содержит не конечное значение.";
+            return false;
+        }
+        peak = std::max(peak, std::abs(static_cast<double>(sample)));
+    }
+    double gain = 1.0;
+    const bool normalizationSkipped = options.normalizePeak && peak <= 1.0e-12;
+    if (options.normalizePeak && !normalizationSkipped) {
+        gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / peak;
+    }
+
+    std::mt19937 dither(options.ditherSeed);
+    const auto tpdf = [&dither]() {
+        constexpr double scale = 1.0 / 65536.0;
+        const double first = static_cast<double>(dither() & 0xFFFFu) * scale;
+        const double second = static_cast<double>(dither() & 0xFFFFu) * scale;
+        return first - second;
+    };
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) { error = "Не удалось открыть файл для записи: " + path.string(); return false; }
-    const auto write16 = [&file](std::uint16_t v) { file.put(static_cast<char>(v & 0xffu)); file.put(static_cast<char>((v >> 8u) & 0xffu)); };
-    const auto write32 = [&file](std::uint32_t v) {
-        for (unsigned shift = 0; shift < 32; shift += 8) file.put(static_cast<char>((v >> shift) & 0xffu));
+    if (!file) {
+        error = "Не удалось открыть файл для записи: " + path.string();
+        return false;
+    }
+    const auto write16 = [&file](std::uint16_t value) {
+        file.put(static_cast<char>(value & 0xFFu));
+        file.put(static_cast<char>((value >> 8u) & 0xFFu));
+    };
+    const auto write32 = [&file](std::uint32_t value) {
+        for (unsigned shift = 0u; shift < 32u; shift += 8u)
+            file.put(static_cast<char>((value >> shift) & 0xFFu));
     };
     const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
-    file.write("RIFF", 4); write32(36u + dataBytes); file.write("WAVEfmt ", 8);
-    write32(16u); write16(1u); write16(2u); write32(static_cast<std::uint32_t>(audio.sampleRate));
-    write32(static_cast<std::uint32_t>(audio.sampleRate * 4)); write16(4u); write16(16u);
-    file.write("data", 4); write32(dataBytes);
-    for (float sample : audio.samples) {
-        const double clean = std::clamp(std::isfinite(sample) ? static_cast<double>(sample) : 0.0, -1.0, 1.0);
-        const auto pcm = static_cast<std::int16_t>(std::lrint(clean * 32767.0));
-        write16(static_cast<std::uint16_t>(pcm));
+    file.write("RIFF", 4);
+    write32(36u + dataBytes);
+    file.write("WAVEfmt ", 8);
+    write32(16u);
+    write16(1u);
+    write16(2u);
+    write32(static_cast<std::uint32_t>(audio.sampleRate));
+    write32(static_cast<std::uint32_t>(audio.sampleRate * 4));
+    write16(4u);
+    write16(16u);
+    file.write("data", 4);
+    write32(dataBytes);
+    for (const float sample : audio.samples) {
+        const double clean = std::clamp(static_cast<double>(sample) * gain, -1.0, 1.0);
+        const double value = clean * 32767.0 + (options.tpdfDither ? tpdf() : 0.0);
+        const auto quantized = static_cast<std::int32_t>(
+            std::clamp(std::lrint(value), -32768l, 32767l));
+        write16(static_cast<std::uint16_t>(static_cast<std::int16_t>(quantized)));
     }
     file.flush();
-    if (!file.good()) { error = "Ошибка записи WAV: " + path.string(); return false; }
+    if (!file.good()) {
+        error = "Ошибка записи WAV: " + path.string();
+        return false;
+    }
+    if (metadata != nullptr) {
+        metadata->normalized = options.normalizePeak && !normalizationSkipped &&
+            std::abs(gain - 1.0) > 1.0e-12;
+        metadata->normalizationSkipped = normalizationSkipped;
+        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
+    }
     return true;
 }
-
 
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error) {
