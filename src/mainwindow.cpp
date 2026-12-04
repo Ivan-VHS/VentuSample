@@ -777,8 +777,13 @@ void MainWindow::loadSettings() {
     }
     settings.endGroup();
     settings.beginGroup("ui");
-    const int savedFontSize = settings.value("font_size", 20).toInt();
-    interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize < 18 ? savedFontSize * 2 : savedFontSize);
+    int savedFontSize = settings.value("font_size", 20).toInt();
+    const int fontScaleVersion = settings.value("font_scale_version", 1).toInt();
+    if (fontScaleVersion < 2) {
+        if (settings.contains("font_size")) savedFontSize *= 2;
+        settings.setValue("font_scale_version", 2);
+    }
+    interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize);
     settings.endGroup();
 }
 
@@ -840,6 +845,7 @@ void MainWindow::saveSettings() {
     settings.endGroup();
     settings.beginGroup("ui");
     settings.setValue("font_size", interfaceFontSize_);
+    settings.setValue("font_scale_version", 2);
     settings.endGroup();
     settings.sync();
 }
