@@ -37,6 +37,28 @@ The six-circle manifesto is applied as a **domain ownership model**, not as a ma
 
 The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
 
+## Cognitive intent–pact workflow
+
+[ADR-0004](adr/0004-user-authorized-intent-pact-architecture.md) translates *The Architecture of the Unseen* into a user-authorized workflow direction. It does not make VentuSample an autonomous agent or replace the Qt desktop.
+
+`explicit intent → typed interpretation → inspectable Pact → policy check → user authorization → allow-listed offline operation → result receipt → optional saved session`
+
+| Cognitive stage | VentuSample mapping | Current maturity |
+|---|---|---|
+| Sensory Cortex | Explicit in-app UI events, user-entered values, selected assets and requested offline measurements | Existing product inputs; no ambient sensor collection |
+| Semantic Weaver | Typed controls, parsers and validated domain values | Existing foundations; no general intent model or LLM |
+| Covenant Engine | Versioned Pact with operations, preconditions, risk and confirmation scope | Proposed; not implemented |
+| Iron Hand | Existing offline generator, DSP, import/export and session APIs | Bounded operations exist; no autonomous executor |
+| Memory Vault | Creative-session data, source provenance, result receipts and future versioned persistence | Partial in-memory/serialization foundations; no durable global journal |
+
+The three laws are engineering constraints: preserve state through bounded staging and explicit recovery; expose the inputs, evidence, policy result and actual outcome; and keep the user in control of permissions and consequential actions. A Pact is data, not executable text. Model output or imported content cannot authorize work. The user approves the exact plan when the risk policy requires a seal; changed preconditions invalidate that approval.
+
+The current `CreativeSession` holds bounded session events and can serialize them canonically, but serialization alone does not establish durable storage. `RuntimeTransaction` stages bounded in-memory state and supports CRC32 validation and rollback, but it is not a persistent audit log and CRC32 is not cryptographic authentication.
+
+No continuous microphone/camera/screen/biometric/global-input capture, background agent, remote inference fallback, shell execution, privileged OS control or arbitrary external script/native loading is enabled by this architecture. The Qt desktop remains the visible interface; contextual plan previews and clarification can be added without removing the GUI.
+
+
+
 ## Functional layers
 
 | Layer | Responsibility |
