@@ -738,6 +738,11 @@ PluginResult PluginManager::execute(const std::string& idOrName,
     if (!found->handler) {
         return {false, "Plugin is discovered but has no reviewed SDK handler: " + displayName, {}};
     }
+    if (context.executionPolicy.maxEstimatedOutputBytes == 0u ||
+        context.executionPolicy.softDeadlineMs == 0u) {
+        return {false, "Plugin execution policy must define positive output and time budgets: "
+                       + displayName, {}};
+    }
     if (!found->initialized && !initializePlugin(stableId, context)) {
         found = findEntry();
         const std::string detail = found != entries_.end() ? found->lastError : std::string{};
@@ -750,17 +755,64 @@ PluginResult PluginManager::execute(const std::string& idOrName,
         return {false, "Plugin state changed before dispatch: " + displayName, {}};
     }
     PluginHandler handler = found->handler;
+
+    PluginResult result;
     try {
-        return handler(context);
+        result = handler(context);
     } catch (const std::exception& error) {
-        found = findEntry();
-        if (found != entries_.end()) found->lastError = error.what();
-        return {false, "Plugin failed: " + displayName + ": " + error.what(), {}};
+        result.success = false;
+        result.summary = "Plugin failed: " + displayName + ": " + error.what();
+        result.details.push_back(error.what());
     } catch (...) {
-        found = findEntry();
-        if (found != entries_.end()) found->lastError = "unknown handler exception";
-        return {false, "Plugin failed with an unknown exception: " + displayName, {}};
+        result.success = false;
+        result.summary = "Plugin failed with an unknown exception: " + displayName;
+        result.details.push_back("unknown handler exception");
     }
+
+    const auto elapsed = std::chrono::steady_clock::now() - started;
+    const auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+    result.durationMs = duration < 0 ? 0u : static_cast<std::uint64_t>(duration);
+    if (result.executionId.empty()) {
+        result.executionId = context.correlationId.empty()
+            ? stableId + ":" + std::to_string(found->invocations + 1u)
+            : context.correlationId;
+    }
+    if (result.estimatedOutputBytes == 0u) {
+        std::uint64_t estimate = static_cast<std::uint64_t>(result.summary.size());
+        for (const auto& detail : result.details) {
+            const auto bytes = static_cast<std::uint64_t>(detail.size());
+            estimate = bytes > UINT64_MAX - estimate ? UINT64_MAX : estimate + bytes;
+        }
+        result.estimatedOutputBytes = estimate;
+    }
+
+    if (result.estimatedOutputBytes > context.executionPolicy.maxEstimatedOutputBytes) {
+        result.success = false;
+        result.summary = "Plugin output budget exceeded: " + displayName;
+        result.details.push_back("estimated output bytes exceed the configured maximum");
+    }
+    result.deadlineExceeded = result.durationMs > context.executionPolicy.softDeadlineMs;
+    if (result.deadlineExceeded) {
+        result.details.push_back("soft execution deadline exceeded; execution was observed, not forcibly cancelled");
+    }
+
+    // Re-find after the handler: callbacks are allowed to register plugins and
+    // may have invalidated every vector iterator/reference held before dispatch.
+    found = findEntry();
+    if (found != entries_.end()) {
+        ++found->invocations;
+        if (result.success) ++found->successes;
+        else ++found->failures;
+        if (result.deadlineExceeded) ++found->deadlineExceeded;
+        found->lastDurationMs = result.durationMs;
+        found->maxDurationMs = std::max(found->maxDurationMs, result.durationMs);
+        found->lastExecutionId = result.executionId;
+        found->lastStatus = result.deadlineExceeded ? "deadline_exceeded"
+            : (result.success ? "succeeded" : "failed");
+        if (result.success) found->lastError.clear();
+        else found->lastError = result.summary;
+    }
+    return result;
 }
 
 } // namespace ventu
