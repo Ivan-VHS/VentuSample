@@ -1,0 +1,46 @@
+# NEXT-10: Ventu six-circle architecture
+
+**Date:** 2026-12-05  
+**Repository:** `Ivan-VHS/VentuSample`  
+**Baseline:** `4b4cb9c01d8d756e28b62967655a969a085fd2e3` (`main`)  
+**Working branch:** `docs/ventu-six-circle-architecture`  
+**Outcome:** Reconcile the supplied six-circle manifesto with the actual offline audio/DSP product and record a durable, testable architecture decision without introducing incompatible kernel, device, network or language assumptions.
+
+## Known / Inferred / Unknown
+
+### Known
+- The repository's project contract declares C++20, optional Qt 6 Widgets, CMake and a portable scalar offline renderer.
+- The accepted architecture keeps Qt outside the core, uses bounded C11 compatibility DSP, and puts WAV/manifest/Reaper adapters at I/O boundaries.
+- The repository contains explicit generator, stochastic routing, audio evidence, diagnostics, telemetry, mastering, session/preset and UI modules with native tests.
+- Existing project constraints prohibit hardware/driver control, implicit native-library loading, live capture, real-time playback and network telemetry.
+- The current main branch has CI runs queued; their completion has not yet been observed.
+
+### Inferred
+- The supplied six-circle model can be adopted as a conceptual dependency/ownership map if each circle is translated to VentuSample's existing domain.
+- Existing source ownership and build targets should remain the implementation source of truth; no directory-wide reorganization is needed.
+- The manifesto's general discipline principles can strengthen architecture rules, but its C17, hardware, interrupt, TCP/IP, secure-boot, AES/TLS, and SAMBU assumptions do not describe this product.
+
+### Unknown
+- Whether any lower-level module currently violates the mapped dependency rules beyond the evidence in the reviewed architecture/build documents; a full source-level dependency audit is outside this documentation change.
+- Whether current queued upstream CI runs will pass on main or on this branch.
+- Whether all public APIs have exhaustive tests; no blanket coverage claim is made.
+
+## Rolling ten-stage forecast
+
+| # | Stage / outcome | Dependency | Acceptance evidence | Risk / contingency | Confidence | Status |
+|---:|---|---|---|---|---|---|
+| 1 | Inspect repository contract, architecture, build graph, tests and CI state | None | Relevant files and exact baseline revision captured | Large repository; restrict audit to ownership and governing sources | High | Verified |
+| 2 | Translate the six-circle model into six VentuSample domain layers | Stage 1 | Each layer maps to existing code/targets and names its non-goals | Avoid implying a kernel, real-time engine or network stack | High | Ready |
+| 3 | Record the adaptation as an accepted architecture decision | Stage 2 | ADR-0003 states rules, language policy, scope and verification gates | Must not conflict with ADR-0001/0002 | High | Predicted |
+| 4 | Reconcile the architecture guide with the decision | Stage 3 | `docs/ARCHITECTURE.md` contains the mapping and dependency direction | Avoid duplicating existing target ownership material | High | Predicted |
+| 5 | Connect repository contributor/architecture indexes to the canonical decision | Stages 3–4 | ADR index, docs index and AGENTS instructions link to the same contract | Keep references canonical and relative | High | Predicted |
+| 6 | Validate changed Markdown structure and internal references | Stage 5 | Changed links resolve in the known repository tree; no formatting errors | Remote-only editing limits local checker availability | Medium |
+| 7 | Check language, build and scope statements against source-of-truth files | Stages 3–5 | CMake, project contract, README and ADR statements agree | Do not claim the aspirational SAMBU toolchain exists | High |
+| 8 | Observe branch CI and run any available targeted checks | Stage 7 | Exact workflow conclusions or explicit NOT RUN / queued status | Hosted CI may remain queued; report honestly | Medium |
+| 9 | Review the complete branch diff for drift and unintended scope | Stages 6–8 | Every changed file and compatibility effect reviewed | Any new contradiction returns to stages 3–5 | High |
+| 10 | Open a focused pull request with evidence and remaining limitations | Stage 9 | PR URL, commit SHA, actual checks and unresolved items recorded | Do not merge or claim approval without the configured gate | High |
+
+## Execution log
+
+- **2026-12-05 — Reconnaissance:** inspected the 695-entry recursive tree, `AGENTS.md`, repository contract/hierarchy, architecture guide, CMake ownership, ADR-0001/0002, quality standard, tests inventory and current main workflow queue.
+- **Decision boundary:** implement the six circles as conceptual product layers, not as a forced filesystem layout. Preserve C11/C++20 and the existing audio domain contract.
