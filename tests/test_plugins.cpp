@@ -383,6 +383,50 @@ void testInvalidAndUnknownPlugin() {
 }
 }
 
+void testExecutionBudgetsAndHealth() {
+    ventu::PluginManager manager;
+    ventu::PluginDescriptor descriptor{
+        "budget-check", "Budget Check", "Tests", "1.0.0",
+        "Exercises plugin output budgets and health accounting.", "test", {"budgets"}
+    };
+    require(manager.registerPlugin(
+        descriptor,
+        [](const ventu::PluginContext&) {
+            ventu::PluginResult result{true, "completed", {"detail"}};
+            result.estimatedOutputBytes = 4096u;
+            return result;
+        }), "budget test plugin should register");
+
+    const auto initialHealth = manager.health();
+    require(initialHealth.ready && initialHealth.registered == 1u &&
+            initialHealth.enabled == 1u && initialHealth.handlerAttached == 1u,
+            "plugin health should report a ready registered handler");
+
+    ventu::PluginContext context;
+    context.correlationId = "budget-test-run";
+    context.executionPolicy.maxEstimatedOutputBytes = 1024u;
+    context.executionPolicy.softDeadlineMs = 2000u;
+    const auto rejected = manager.execute("budget-check", context);
+    require(!rejected.success && rejected.summary.find("budget exceeded") != std::string::npos,
+            "plugin output beyond the configured budget should be rejected");
+    require(rejected.executionId == context.correlationId,
+            "execution should preserve its correlation identifier");
+
+    const auto statuses = manager.statuses();
+    require(statuses.size() == 1u && statuses[0].invocations == 1u &&
+            statuses[0].failures == 1u && statuses[0].lastExecutionId == context.correlationId,
+            "execution accounting should record the rejected run");
+
+    context.executionPolicy.maxEstimatedOutputBytes = 8192u;
+    const auto accepted = manager.execute("budget-check", context);
+    require(accepted.success && accepted.estimatedOutputBytes == 4096u,
+            "plugin output within the configured budget should be accepted");
+    const auto finalStatuses = manager.statuses();
+    require(finalStatuses[0].invocations == 2u && finalStatuses[0].successes == 1u &&
+            finalStatuses[0].failures == 1u,
+            "execution counters should distinguish successful and rejected runs");
+}
+
 int main() {
     testBuiltinRegistry();
     testEnableDisableAndDispatch();
