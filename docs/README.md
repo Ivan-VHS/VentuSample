@@ -6,6 +6,7 @@
 ## Research-data presentation
 
 - [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
+- [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) — sidecar to the canonical pack.v2 manifest for rights, lineage, integrity and replay verification.
 
 ## Project quality and identity
 
