@@ -138,11 +138,11 @@ def create_manifest(source_root: Path, archive_root: Path, relative_paths: list[
 def write_manifest(manifest: dict[str, Any], destination: Path) -> None:
     destination = destination.expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)
-    serialized = json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\\n"
+    serialized = json.dumps(manifest, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False) + "\n"
     descriptor, name = tempfile.mkstemp(prefix=destination.name + ".", dir=destination.parent)
     temp = Path(name)
     try:
-        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\\n") as output:
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="\n") as output:
             output.write(serialized)
             output.flush()
             os.fsync(output.fileno())
@@ -216,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))
         return 0 if result.get("valid", result.get("created", False)) else 2
     except (OSError, json.JSONDecodeError, PreservationError) as error:
-        parser.exit(2, f"ventu-preserve: {error}\\n")
+        parser.exit(2, f"ventu-preserve: {error}\n")
 
 if __name__ == "__main__":
     raise SystemExit(main())
