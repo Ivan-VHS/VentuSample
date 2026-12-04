@@ -58,23 +58,28 @@ struct Parameters {
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
-};
-
-struct MidiNoteEvent {
-    std::size_t frame{0};
-    std::size_t durationFrames{0};
-    std::uint8_t note{0};
-    std::uint8_t velocity{0};
-    std::uint8_t channel{0};
+    bool stochasticEnabled{false};
+    int stochasticIntensityPercent{45};
+    int stochasticTriggerMode{0}; // 0=file, 1=fixed blocks, 2=scheduled musical onsets
+    int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
+    std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
+    bool strictGenreContract{false};
+    bool masteringEnabled{false};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
+/*
+ * Canonical offline MIDI event shared by the generator and MIDI exporter.
+ * frame is the single time coordinate; part selects the export track while
+ * channel preserves the generator-side channel contract.
+ */
 struct MidiNoteEvent {
-    std::size_t startFrame{0};
+    std::size_t frame{0};
     std::size_t durationFrames{1};
     int note{60};
     int velocity{80};
+    std::uint8_t channel{1};
     MidiPart part{MidiPart::Melody};
 };
 
@@ -93,6 +98,28 @@ struct AudioStats {
     double interSamplePeakEstimate{0.0};
     double rms{0.0};
     double crestDb{0.0};
+    double leftRms{0.0};
+    double rightRms{0.0};
+    double stereoCorrelation{0.0};
+};
+
+struct WavExportOptions {
+    bool normalizePeak{false};
+    double targetPeakDbfs{-1.0};
+    bool tpdfDither{false};
+    std::uint32_t ditherSeed{0u};
+};
+
+struct WavExportMetadata {
+    bool normalized{false};
+    bool normalizationSkipped{false};
+    std::uint32_t ditherSeed{0u};
+    bool mastered{false};
+    double inputTruePeakDbtp{-240.0};
+    double outputTruePeakDbtp{-240.0};
+    double maxGainReductionDb{0.0};
+    double inputDcOffset{0.0};
+    double outputDcOffset{0.0};
 };
 
 struct CadenceStats {
@@ -129,7 +156,7 @@ CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
                             double toleranceMs = 3.0);
 AudioStats measure(const AudioBuffer& audio);
 bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error,
-               const WavExportOptions& options = {});
+               const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);

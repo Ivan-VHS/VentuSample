@@ -87,15 +87,27 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry)
+add_library(ventusample_stochastic_router STATIC
+    src/stochastic_router.cpp
+    src/stochastic_router.hpp
+)
+target_include_directories(ventusample_stochastic_router PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
+
+add_library(ventusample_audio_evidence STATIC
+    src/audio_evidence.cpp
+    src/audio_evidence.hpp
+)
+target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
 endforeach()
-
-add_subdirectory(modules/budget-planner)
 
 add_library(ventusample_core STATIC
     src/generator.cpp
@@ -105,7 +117,6 @@ add_library(ventusample_core STATIC
     src/project_quality.cpp
     src/genre_contract.hpp
     src/creative_identity_catalog.hpp
-    src/audio_evidence.cpp
     src/generator.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
@@ -118,21 +129,21 @@ add_library(ventusample_core STATIC
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
+    src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
-    src/atomic_quantum.cpp
-    src/atomic_quantum.hpp
-    src/careguard.cpp
-    src/careguard.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
     src/verse_product_catalog.cpp
     src/verse_product_catalog.hpp
+    .veelsevul/runtime/appguard.c
+    .veelsevul/runtime/appguard.h
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner)
+target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -206,7 +217,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_reaper_bridge ventusample_budget_planner)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()

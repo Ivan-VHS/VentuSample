@@ -684,7 +684,42 @@ bool PluginManager::initializePlugin(const std::string& idOrName,
             return false;
         }
         found->initialized = true;
-      PluginResult PluginManager::execute(const std::string& idOrName,
+        found->lastError.clear();
+        return true;
+    } catch (const std::exception& error) {
+        try {
+            const auto found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+            if (found != entries_.end()) {
+                found->initializing = false;
+                found->initialized = false;
+                found->lastError = error.what();
+            }
+        } catch (...) {
+            // Preserve the noexcept lifecycle boundary even if error reporting allocates.
+        }
+        return false;
+    } catch (...) {
+        try {
+            const auto found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+            if (found != entries_.end()) {
+                found->initializing = false;
+                found->initialized = false;
+                found->lastError = "unknown initialization exception";
+            }
+        } catch (...) {
+            // Preserve the noexcept lifecycle boundary even if error reporting allocates.
+        }
+        return false;
+    }
+}
+
+PluginResult PluginManager::execute(const std::string& idOrName,
                                     const PluginContext& context) {
     const auto started = std::chrono::steady_clock::now();
     const auto key = normalized(idOrName);
