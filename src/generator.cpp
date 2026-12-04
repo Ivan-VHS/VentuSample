@@ -744,7 +744,7 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const int midi = rootMidi + degree + (i == 2 ? 12 : 0);
                     audio.midiNotes.push_back({barStart,
                         static_cast<std::size_t>(std::max(1.0, padLength * p.sampleRate)),
-                        midi, 68, MidiPart::Melody});
+                        midi, 68, 1u, MidiPart::Melody});
                     addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
                             p.timbre, (i - 1) * 0.34, width, grit, noiseRng);
                 }
