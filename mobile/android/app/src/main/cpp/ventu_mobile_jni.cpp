@@ -5,6 +5,7 @@
 #include <iomanip>
 #include <sstream>
 #include <string>
+#include <stdexcept>
 
 namespace {
 std::string quote(const std::string& s) { std::ostringstream o; for (unsigned char c : s) { if (c == '\\"' || c == '\\\\') o << '\\\\' << static_cast<char>(c); else if (c < 0x20) o << ' '; else o << static_cast<char>(c); } return o.str(); }
