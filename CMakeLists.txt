@@ -95,7 +95,7 @@ foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusamp
     endif()
 endforeach()
 
-add_subdirectory(modules/budget-planner)
+
 
 add_library(ventusample_core STATIC
     src/generator.cpp
