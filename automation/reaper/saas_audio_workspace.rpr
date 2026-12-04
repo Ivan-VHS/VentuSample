@@ -12,6 +12,7 @@ export craft ventu_saas_render_job_valid(job) {
     when kind(job[0]) != "text" or kind(job[1]) != "text" or kind(job[2]) != "text" or kind(job[3]) != "text" { yield false }
     when kind(job[4]) != "number" or kind(job[5]) != "number" or kind(job[6]) != "number" or kind(job[7]) != "number" { yield false }
     when kind(job[8]) != "text" or kind(job[9]) != "boolean" or kind(job[10]) != "text" { yield false }
+    when job[4] % 1 != 0 or job[5] % 1 != 0 { yield false }
     when job[4] < 8000 or job[4] > 192000 or job[5] < 1 or job[5] > 8 { yield false }
     when job[6] % 1 != 0 or job[6] < 1 or job[6] > 10000000 or job[7] % 1 != 0 or job[7] < 1 { yield false }
     when size(trim(job[0])) == 0 or size(trim(job[1])) == 0 or size(trim(job[2])) == 0 or size(trim(job[3])) == 0 { yield false }
