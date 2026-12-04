@@ -189,9 +189,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#0039A6"),
-             QStringLiteral("#FFFFFF"),
-             QStringLiteral("#D52B1E")
+             QStringLiteral("#FFD700"),
+             QStringLiteral("#34373D"),
+             QStringLiteral("#111315")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -924,7 +924,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 8px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -932,7 +932,7 @@ void MainWindow::applyTheme() {
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            border-radius: 4px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
         QPlainTextEdit { padding: 8px; font-family: "Cascadia Mono", "Consolas", monospace; }
         QListWidget { padding: 8px; }
@@ -941,11 +941,12 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
-            padding: 10px 16px; min-height: 30px;
+            background: %3; color: %2; border: 1px solid %4; border-top-color: rgba(255,255,255,.22);
+            border-bottom-color: rgba(0,0,0,.62); border-radius: 4px;
+            padding: 10px 16px; min-height: 34px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
-        QPushButton:pressed { background: %8; }
+        QPushButton:pressed { background: %8; padding-top: 11px; padding-bottom: 9px; border-top-color: %4; border-bottom-color: %10; }
         QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
         QPushButton#primaryButton:hover { background: %10; border-color: %10; }
@@ -956,15 +957,15 @@ void MainWindow::applyTheme() {
         QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
         QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
-        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 4px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
         QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
-        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
-        QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
-        QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 4px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 4px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 8px; top: -1px; }
+        QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 4px; border-top-right-radius: 4px; }
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
