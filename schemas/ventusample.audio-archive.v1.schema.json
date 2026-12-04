@@ -7,7 +7,6 @@
   "required": [
     "schema",
     "asset_id",
-    "audio",
     "render",
     "source_rights",
     "provenance",
@@ -24,65 +23,6 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 160
-    },
-    "audio": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "container",
-        "codec",
-        "sample_rate_hz",
-        "channels",
-        "frames",
-        "bit_depth"
-      ],
-      "properties": {
-        "container": {
-          "enum": [
-            "wav",
-            "flac",
-            "other"
-          ]
-        },
-        "codec": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "sample_rate_hz": {
-          "type": "integer",
-          "minimum": 8000,
-          "maximum": 768000
-        },
-        "channels": {
-          "type": "integer",
-          "minimum": 1,
-          "maximum": 64
-        },
-        "frames": {
-          "type": "integer",
-          "minimum": 0
-        },
-        "bit_depth": {
-          "type": "integer",
-          "enum": [
-            16,
-            24,
-            32,
-            64
-          ]
-        },
-        "channel_layout": {
-          "type": "string",
-          "maxLength": 160
-        },
-        "peak_dbfs": {
-          "type": "number"
-        },
-        "integrated_lufs": {
-          "type": "number"
-        }
-      }
     },
     "render": {
       "type": "object",
