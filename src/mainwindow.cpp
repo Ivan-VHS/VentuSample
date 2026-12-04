@@ -915,6 +915,25 @@ void MainWindow::applyTheme() {
     const QString focus = QString::fromLatin1(palette.focus);
 
     const QString style = QStringLiteral(R"QSS(
+        QMenuBar {
+            background: %1; color: %2; border-bottom: 1px solid %4;
+            padding: 4px 8px; spacing: 4px;
+        }
+        QMenuBar::item {
+            background: transparent; padding: 7px 12px; margin: 1px 2px;
+            border: 1px solid transparent; border-radius: 6px;
+        }
+        QMenuBar::item:selected { background: %8; border-color: %4; }
+        QMenu {
+            background: %3; color: %2; border: 1px solid %4; padding: 6px;
+        }
+        QMenu::item { padding: 8px 26px; border-radius: 5px; }
+        QMenu::item:selected { background: %8; }
+        QStatusBar {
+            background: %1; color: %5; border-top: 1px solid %4;
+        }
+        QMainWindow { background: %1; }
+        QMainWindow::separator { background: %4; width: 1px; height: 1px; }
         QWidget {
             background: %1;
             color: %2;
