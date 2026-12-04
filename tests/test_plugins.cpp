@@ -383,6 +383,58 @@ void testInvalidAndUnknownPlugin() {
 }
 }
 
+void testExecutionBudgetsAndHealth() {
+    ventu::PluginManager manager;
+    ventu::PluginDescriptor descriptor{
+        "budget-check", "Budget Check", "Tests", "1.0.0",
+        "Exercises plugin output budgets and health accounting.", "test", {"budgets"}
+    };
+    require(manager.registerPlugin(
+        descriptor,
+        [](const ventu::PluginContext&) {
+            ventu::PluginResult result{true, "completed", {"detail"}};
+            result.estimatedOutputBytes = 4096u;
+            return result;
+        }), "budget test plugin should register");
+
+    const auto initialHealth = manager.health();
+    require(initialHealth.ready && initialHealth.registered >= 1u &&
+            initialHealth.enabled >= 1u && initialHealth.handlerAttached >= 1u,
+            "plugin health should report a ready registered handler");
+
+    ventu::PluginContext context;
+    context.correlationId = "budget-test-run";
+    context.executionPolicy.maxEstimatedOutputBytes = 1024u;
+    context.executionPolicy.softDeadlineMs = 2000u;
+    const auto rejected = manager.execute("budget-check", context);
+    require(!rejected.success && rejected.summary.find("budget exceeded") != std::string::npos,
+            "plugin output beyond the configured budget should be rejected");
+    require(rejected.executionId == context.correlationId,
+            "execution should preserve its correlation identifier");
+
+    auto statuses = manager.statuses();
+    auto budgetStatus = std::find_if(statuses.begin(), statuses.end(), [](const auto& status) {
+        return status.descriptor.id == "budget-check";
+    });
+    require(budgetStatus != statuses.end() && budgetStatus->invocations == 1u &&
+            budgetStatus->failures == 1u && budgetStatus->lastExecutionId == context.correlationId,
+            "execution accounting should record the rejected run");
+
+    context.executionPolicy.maxEstimatedOutputBytes = 8192u;
+    const auto accepted = manager.execute("budget-check", context);
+    require(accepted.success && accepted.estimatedOutputBytes == 4096u,
+            "plugin output within the configured budget should be accepted");
+    const auto finalStatuses = manager.statuses();
+    const auto finalBudgetStatus = std::find_if(
+        finalStatuses.begin(), finalStatuses.end(), [](const auto& status) {
+            return status.descriptor.id == "budget-check";
+        });
+    require(finalBudgetStatus != finalStatuses.end() &&
+            finalBudgetStatus->invocations == 2u && finalBudgetStatus->successes == 1u &&
+            finalBudgetStatus->failures == 1u,
+            "execution counters should distinguish successful and rejected runs");
+}
+
 int main() {
     testBuiltinRegistry();
     testEnableDisableAndDispatch();

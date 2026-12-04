@@ -1098,9 +1098,13 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          note.note, note.velocity, 1u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(note.velocity),
+                          static_cast<std::uint8_t>(1u)});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          note.note, 0u, 0u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(0u),
+                          static_cast<std::uint8_t>(0u)});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;
@@ -1190,19 +1194,24 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(const Parameters& p, const std::filesystem::path& outputDirectory) {
+static BatchResult generatePackImpl(
+    const Parameters& p,
+    const std::filesystem::path& outputDirectory,
+    const AudioBuffer* suppliedSource,
+    const MasteringOptions* suppliedMastering
+) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
     std::error_code ec;
     std::filesystem::create_directories(outputDirectory, ec);
     if (ec) { result.error = "Не удалось создать папку экспорта: " + ec.message(); return result; }
-    AudioBuffer sourceSample;
-    const AudioBuffer* sourcePtr = nullptr;
-    if (!p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
+    AudioBuffer loadedSourceSample;
+    const AudioBuffer* sourcePtr = suppliedSource;
+    if (sourcePtr == nullptr && !p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
         std::string sourceError;
-        sourceSample = loadWave(pathFromUtf8(p.sourceSamplePath), sourceError);
-        if (sourceSample.samples.empty()) { result.error = sourceError; return result; }
-        sourcePtr = &sourceSample;
+        loadedSourceSample = loadWave(pathFromUtf8(p.sourceSamplePath), sourceError);
+        if (loadedSourceSample.samples.empty()) { result.error = sourceError; return result; }
+        sourcePtr = &loadedSourceSample;
     }
     const std::array<const char*, 8> kitNames{"kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"};
     const std::array<const char*, 12> noteNames{"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"};
@@ -1244,8 +1253,9 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
     }
-    MasteringOptions mastering{};
-    mastering.enabled = p.masteringEnabled;
+    MasteringOptions mastering = suppliedMastering != nullptr
+        ? *suppliedMastering : MasteringOptions{};
+    if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1460,6 +1470,26 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
     return result;
+}
+
+
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory) {
+    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr);
+}
+
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory,
+                         const AudioBuffer* sourceSample,
+                         const MasteringOptions& masteringOptions) {
+    if (sourceSample != nullptr &&
+        (sourceSample->channels != 2 || sourceSample->sampleRate <= 0 ||
+         sourceSample->samples.empty() || sourceSample->samples.size() % 2u != 0u)) {
+        BatchResult invalid;
+        invalid.error = "Source sample must be a non-empty, valid stereo audio buffer.";
+        return invalid;
+    }
+    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions);
 }
 
 } // namespace ventu

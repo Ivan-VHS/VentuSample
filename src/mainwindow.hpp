@@ -15,6 +15,7 @@
 #include <vector>
 
 class QCloseEvent;
+class QTimer;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -55,6 +56,7 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
+    void showPlugins(const QString& selected = {});
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
@@ -122,6 +124,7 @@ private:
     int interfaceFontSize_{20};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
+    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;

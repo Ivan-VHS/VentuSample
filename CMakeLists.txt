@@ -111,6 +111,14 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/audio_script.cpp
+    src/reaper_expression.cpp
+    src/midi_export.cpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
+    src/audio_suite.cpp
+    src/cineforge.cpp
+    src/stochastic_routing.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -176,6 +184,12 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
+            src/cineforge_dialog.cpp
+            src/cineforge_dialog.hpp
+            src/stochastic_dialog.cpp
+            src/stochastic_dialog.hpp
+            src/audio_suite_dialog.cpp
+            src/audio_suite_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
