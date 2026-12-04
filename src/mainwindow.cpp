@@ -189,9 +189,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#0039A6"),
-             QStringLiteral("#FFFFFF"),
-             QStringLiteral("#D52B1E")
+             QStringLiteral("#286783"),
+             QStringLiteral("#F1F5F7"),
+             QStringLiteral("#875B24")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -216,7 +216,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Mora · янтарная", "mora");
+    themeBox_->addItem("Mora · Technical Atlas", "mora");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
@@ -924,7 +924,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -932,7 +932,7 @@ void MainWindow::applyTheme() {
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            border-radius: 3px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
         QPlainTextEdit { padding: 8px; font-family: "Cascadia Mono", "Consolas", monospace; }
         QListWidget { padding: 8px; }
@@ -941,7 +941,7 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
+            background: %3; color: %2; border: 1px solid %4; border-radius: 3px;
             padding: 10px 16px; min-height: 30px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
@@ -953,28 +953,28 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
-        QProgressBar::chunk { background: %6; border-radius: 6px; }
-        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
-        QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
+        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 3px; }
+        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 3px; min-height: 10px; text-align: center; }
+        QProgressBar::chunk { background: %6; border-radius: 3px; }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
+        QLabel#brandTitle { color: %6; font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 22px; font-weight: 800; }
         QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
-        QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
+        QLabel#heroTitle { color: %5; font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
-        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
-        QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 4px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator { width: 20px; height: 20px; }
-        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 5px; }
+        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 3px; }
         QListWidget::item { padding: 7px; }
         QListWidget::item:selected { background: %8; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
-        QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 6px; }
+        QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)

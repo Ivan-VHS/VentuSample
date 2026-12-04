@@ -3,7 +3,7 @@
 namespace mora::ui {
 
 enum class Theme {
-    Amber,
+    Amber,  // Compatibility name: resolves to the dark Technical Atlas palette.
     Light,
     Dark,
 };
@@ -26,21 +26,24 @@ struct Palette {
     const char* onSecondaryAccent;
 };
 
-inline Palette palette(bool dark) noexcept {
-    if (dark) {
+inline Palette palette(Theme theme) noexcept {
+    if (theme == Theme::Dark || theme == Theme::Amber) {
         return {
-            "#050505", "#101010", "#FFFFFF", "#E5E5E5", "#A6A6A6",
-            "#3A3A3A", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2"
+            "#081B29", "#102B3D", "#EDF4F7", "#C6D5DE", "#A1B6C1",
+            "#3F6172", "#7EB9D1", "#9ACBE0", "#08202C",
+            "#FF938E", "#241012", "#254A5E", "#F0C27B",
+            "#F0C27B", "#1D1A11"
         };
     }
     return {
-        "#050505", "#101010", "#FFFFFF", "#D8D8D8", "#A3A3A3",
-        "#343434", "#FFD700", "#FFE36E", "#070707",
-        "#FF7777", "#070707", "#3B3000", "#FFD700"
+        "#F1F5F7", "#FFFFFF", "#122D3C", "#365666", "#526F7D",
+        "#BFCDD3", "#286783", "#1F536A", "#FFFFFF",
+        "#A23737", "#FFFFFF", "#D8E7ED", "#875B24",
+        "#875B24", "#FFFFFF"
     };
 }
 
+/* Preserve the existing boolean API while fixing the duplicate overload. */
 inline Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
