@@ -48,6 +48,19 @@
       "depends_on": []
     },
     {
+      "id": "audio-evidence",
+      "target": "ventusample_audio_evidence",
+      "sources": [
+        "src/audio_evidence.cpp",
+        "src/audio_evidence.hpp"
+      ],
+      "tests": [
+        "tests/test_audio_evidence.cpp"
+      ],
+      "role": "Versioned offline signal-measurement evidence validation and deterministic canonical serialization.",
+      "depends_on": []
+    },
+    {
       "id": "core",
       "target": "ventusample_core",
       "sources": [
@@ -58,7 +71,6 @@
         "src/project_quality.cpp",
         "src/genre_contract.hpp",
         "src/creative_identity_catalog.hpp",
-        "src/audio_evidence.cpp",
         "src/generator.hpp",
         "src/plugin_manager.cpp",
         "src/plugin_manager.hpp",
@@ -86,7 +98,8 @@
         "stochastic-router",
         "budget-planner",
         "atomic-quantum",
-        "careguard"
+        "careguard",
+        "audio-evidence"
       ]
     },
     {
@@ -163,7 +176,8 @@
     "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency.",
     "Budget planning is isolated from generator internals, DSP, plugin hosting, Reaper integration and Qt; the core link is retained for compatibility.",
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
-    "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies."
+    "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
+    "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
