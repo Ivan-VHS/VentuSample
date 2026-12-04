@@ -80,3 +80,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 Offline DSP, asset ownership, format limits and implemented behavior must be checked against source, schemas and tests. The index is navigation, not proof of implementation.
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
+
+## Human continuity research
+
+- [HC-CRG Offline Telemetry Sonification v1](HC_CRG_TELEMETRY_SONIFICATION_V1.md) — optional deterministic offline sonification of non-personal facility telemetry; not an alarm, diagnosis or equipment-control path.
