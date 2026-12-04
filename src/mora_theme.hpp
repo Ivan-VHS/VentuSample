@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
+
 namespace mora::ui {
 
 enum class Theme {
-    Amber,
+    Amber, // Legacy alias for MORA Dark.
     Light,
     Dark,
 };
@@ -26,22 +28,43 @@ struct Palette {
     const char* onSecondaryAccent;
 };
 
-inline Palette palette(bool dark) noexcept {
-    if (dark) {
+inline constexpr int nativeBackdropAttribute = 38;
+inline constexpr int nativeBackdropMainWindow = 2;
+inline constexpr int spacingBasePx = 4;
+inline constexpr int minimumTargetPx = 44;
+inline constexpr int focusRingWidthPx = 2;
+inline constexpr int feedbackMotionMinMs = 80;
+inline constexpr int feedbackMotionMaxMs = 140;
+inline constexpr int panelMotionMaxMs = 240;
+inline constexpr int contextMotionMaxMs = 380;
+inline constexpr int ecoMotionMaxMs = 80;
+
+inline constexpr int spacingAt(std::size_t index) noexcept {
+    constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
+    return scale[index < (sizeof(scale) / sizeof(scale[0]))
+        ? index : (sizeof(scale) / sizeof(scale[0])) - 1];
+}
+
+inline constexpr Palette palette(Theme theme) noexcept {
+    if (theme == Theme::Light) {
         return {
-            "#050505", "#101010", "#FFFFFF", "#E5E5E5", "#A6A6A6",
-            "#3A3A3A", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2"
+            "#EDE7DC", "#F8F4EC", "#272018", "#51463B", "#706255",
+            "#D5C7B4", "#775DAA", "#60488F", "#FFFFFF",
+            "#AA4541", "#FFFFFF", "#EBDCC5", "#3E756B",
+            "#3E756B", "#FFFFFF"
         };
     }
+    // MORA Dark and the source-compatible Amber mode share the same
+    // neutral material foundation. VentuSample retains its violet identity.
     return {
-        "#050505", "#101010", "#FFFFFF", "#D8D8D8", "#A3A3A3",
-        "#343434", "#FFD700", "#FFE36E", "#070707",
-        "#FF7777", "#070707", "#3B3000", "#FFD700"
+        "#0B0C0E", "#181B20", "#F5F1E8", "#D7D0C5", "#B4AA9B",
+        "#45454A", "#B59AE8", "#C9B6F0", "#21182D",
+        "#E17470", "#270D0A", "#342A41", "#86B7AA",
+        "#86B7AA", "#0D1B16"
     };
 }
 
-inline Palette palette(bool dark) noexcept {
+inline constexpr Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
 
