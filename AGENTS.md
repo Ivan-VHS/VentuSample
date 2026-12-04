@@ -33,6 +33,16 @@ The authoritative ecosystem language contract is [VHS Language Fabric](https://g
 - A language catalogue entry, syntax parser, installed compiler or successful metadata validation does not by itself establish executable support.
 - Preserve public interfaces, ABI, file formats, numeric semantics, resource bounds, provenance and existing evidence. Any migration must be incremental and independently verifiable.
 
+## Domain-adapted six-circle architecture
+
+Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical proposal for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
+
+- The circles express conceptual ownership and dependency direction, not a requirement to mirror them as new directories or targets.
+- Preserve VentuSample's offline audio/DSP product scope, C++20 core, bounded C11 compatibility DSP, CMake build graph and existing public audio/pack contracts.
+- Do not introduce kernel, interrupt, hardware-driver, live audio-device, TCP/IP, cloud-telemetry, secure-boot or encryption-service claims from the generic source manifesto.
+- Keep the dependency graph acyclic, I/O at explicit bounded edges, render identity deterministic under ADR-0002, and diagnostics separate from sample mutation.
+- No mass renames, forced ritual prefixes, speculative target splits or replacement of established APIs; each decomposition requires an owned contract and regression evidence.
+
 ## NEXT-10 Development Forecast (mandatory)
 
 For every non-trivial coding, architecture, debugging, migration, research-tooling or release task, follow [NEXT-10 Development Forecast](NEXT10_DEVELOPMENT_FORECAST.md). Before writing, forecast ten evidence-backed, project-specific next stages; execute only ready work; refresh the rolling horizon after discoveries and milestones. Track dependencies, acceptance gates, confidence, risks and Known/Inferred/Unknown. Never present predictions as completed work or fabricate verification. Preserve this repository's existing domain, language, architecture and safety rules.
