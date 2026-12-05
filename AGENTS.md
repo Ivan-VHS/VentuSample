@@ -21,6 +21,18 @@ See `docs/HUMAN_CODE_STYLE.md` for the repository's full style and safety rules.
 
 Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code and repository structure. For every candidate rename, record the A/B/C alternatives, selected name, rationale, compatibility impact and verification. Preserve established language conventions, public contracts and repository-specific boundaries; do not rename for decoration.
 
+## VHS three-workstream routing (mandatory)
+
+Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-language or hardware task.
+Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+
+- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering, with one primary owner.
+- VentuSample is primary for VENTU/`.vnt`, Ventu Audio Script/`.vas`, audio graphs, DSP-domain semantics, presets and deterministic offline rendering. Keep distinct language surfaces and maturity levels separate.
+- A broad “улучшить железо” request routes to Pytyliki for generic CPU, memory, ISA, ABI and native mechanisms—not to VentuSample.
+- Keep Ventu-owned audio algorithms in this repository. Preserve the current C++20/C11 DSP sources until a Pytyliki replacement demonstrates numerical, audio, performance and output parity through an explicit ABI.
+- Reaper owns general product policy and orchestration; OPlague is read-only device/driver inspection only; Ynifed is the decision-context archive.
+- Do not introduce live hardware audio, driver, real-time DAW or VST/AU claims through a generic “hardware” task. Keep all current offline-render, pack and signal-integrity contracts.
+
 ## VHS Language Fabric v1
 
 The authoritative ecosystem language contract is [VHS Language Fabric](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_FABRIC_V1.md); this repository's exact ownership and compatibility inventory is `.vhs/language-profile.v1.json`.
