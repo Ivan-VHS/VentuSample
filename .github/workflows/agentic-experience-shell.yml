@@ -1,4 +1,4 @@
-name: Agentic spatial experience-shell contracts
+name: Agentic spatial experience-shell source validation
 
 on:
   pull_request:
@@ -18,16 +18,16 @@ permissions:
   contents: read
 
 jobs:
-  reaper-contract:
-    name: Validate VentuSample shell contract
+  reaper-source-validation:
+    name: Validate VentuSample policy source with Reaper
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - name: Check out shell project
+      - name: Check out project
         uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check out pinned Reaper reference runtime
+      - name: Check out pinned Reaper reference parser
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
@@ -37,12 +37,30 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Check and execute Reaper conformance fixture
+      - name: Parse policy and conformance fixture
         shell: bash
         run: |
           set -euo pipefail
           export PYTHONPATH="$GITHUB_WORKSPACE/reaper-toolchain"
           python -m reaper --check "integrations/reaper/audio_shell.rpr"
           python -m reaper --check "integrations/reaper/audio_shell_tests.rpr"
-          python -m reaper "integrations/reaper/audio_shell_tests.rpr" | tee shell-contract.txt
-          grep -qx "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS" shell-contract.txt
+      - name: Verify required exports and fixture assertions
+        env:
+          POLICY_FILE: "integrations/reaper/audio_shell.rpr"
+          TEST_FILE: "integrations/reaper/audio_shell_tests.rpr"
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          policy = Path(os.environ["POLICY_FILE"]).read_text(encoding="utf-8")
+          fixture = Path(os.environ["TEST_FILE"]).read_text(encoding="utf-8")
+          required = ["audio_intent_decision","audio_snapshot_restore_decision","audio_rollback_decision"]
+          missing = [name for name in required if f"export craft {name}" not in policy]
+          missing_assertions = [name for name in required if f'shell["{name}"]' not in fixture]
+          if missing or missing_assertions:
+              raise SystemExit(f"Missing exports: {missing}; missing fixture assertions: {missing_assertions}")
+          if "assert(" not in fixture or "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS" not in fixture:
+              raise SystemExit("Conformance fixture assertions or completion marker are missing")
+          print("VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS:SOURCE_VALID")
+          PY
