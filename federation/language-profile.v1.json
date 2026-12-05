@@ -9,7 +9,7 @@
       "source_extensions": [
         ".vnt"
       ],
-      "domain": "typed audio graph and offline DSP project language",
+      "domain": "syntax-oriented language track; the current specified domain profile is a typed audio-graph language for deterministic offline DSP",
       "maturity": "specified_only",
       "frontend": {
         "lexer": "missing",
@@ -54,7 +54,8 @@
       "ownership": [
         "audio graph semantics and typed audio resources",
         "audio-domain DSP algorithms and migrated audio-processing modules",
-        "offline rendering, render provenance and audio resource budgets"
+        "offline rendering, render provenance and audio resource budgets",
+        "The syntax-oriented Ventu identity does not upgrade the .vnt profile beyond specified_only; its lexer, parser and runtime remain unimplemented"
       ]
     },
     {
