@@ -23,16 +23,15 @@ Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code
 
 ## VHS three-workstream routing (mandatory)
 
-Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-language or hardware task.
-Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+Use the [VHS Language Work Router v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md), central registry and this repository's `.vhs/workstream-map.v1.json` before every non-trivial task. Validate the local map with `.vhs/workstream-map.v1.schema.json`.
 
-- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering, with one primary owner.
-- VentuSample is primary for VENTU/`.vnt`, Ventu Audio Script/`.vas`, audio graphs, DSP-domain semantics, presets and deterministic offline rendering. Keep distinct language surfaces and maturity levels separate.
+- The three workstreams are Language Engineering, Hardware & Native Engineering, and Domain & Integration Engineering. Every task has exactly one primary workstream, repository and language track.
+- **Ventu** is the syntax-oriented language track. Its current `.vnt` profile specifies deterministic typed audio graphs and source rules, but the lexer/parser/runtime are not shipped; prioritize those foundational frontend stages before claiming an executable VENTU compiler.
+- Keep **Ventu Audio Script (.vas)** as a separate bounded offline-DSP companion DSL. **Sonic Language** is descriptive metadata only and must not silently lower into renderer commands.
 - A broad “улучшить железо” request routes to Pytyliki for generic CPU, memory, ISA, ABI and native mechanisms—not to VentuSample.
-- Keep Ventu-owned audio algorithms in this repository. Preserve the current C++20/C11 DSP sources until a Pytyliki replacement demonstrates numerical, audio, performance and output parity through an explicit ABI.
-- Reaper owns general product policy and orchestration; OPlague is read-only device/driver inspection only; Ynifed is the decision-context archive.
-- Do not introduce live hardware audio, driver, real-time DAW or VST/AU claims through a generic “hardware” task. Keep all current offline-render, pack and signal-integrity contracts.
-
+- VentuSample owns audio-domain algorithms, graph semantics, presets and deterministic offline rendering. Preserve the current C++20/C11 DSP sources until a Pytyliki replacement demonstrates numerical, audio, performance and output parity through an explicit ABI.
+- Reaper owns general product policy and orchestration; Oplag is the cloud-oriented language track; OPlague's OPL is read-only device/driver inspection; Ynifed owns decision-context history.
+- Do not introduce live hardware audio, driver, real-time DAW, VST/AU hosting or background capture through a generic “hardware” task. Preserve offline-render, pack and signal-integrity contracts.
 ## VHS Language Fabric v1
 
 The authoritative ecosystem language contract is [VHS Language Fabric](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_FABRIC_V1.md); this repository's exact ownership and compatibility inventory is `.vhs/language-profile.v1.json`.
