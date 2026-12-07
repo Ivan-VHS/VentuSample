@@ -151,7 +151,65 @@ cleanup:
     if (file != NULL) fclose(file);
     return result;
 }
-int ventu_audio_write_wav(const char*path,const ventu_audio_buffer*a){if(!path||!audio_valid(a))return -1;size_t count=a->frames*a->channels,data_bytes=count*2u;if(data_bytes>UINT32_MAX-36u)return -2;FILE*f=open_binary_file(path,"wb");if(!f)return -1;fwrite("RIFF",1,4,f);write_u32(f,(uint32_t)(36u+data_bytes));fwrite("WAVEfmt ",1,8,f);write_u32(f,16);write_u16(f,1);write_u16(f,(uint16_t)a->channels);write_u32(f,a->sample_rate);write_u32(f,a->sample_rate*a->channels*2u);write_u16(f,(uint16_t)(a->channels*2u));write_u16(f,16);fwrite("data",1,4,f);write_u32(f,(uint32_t)data_bytes);for(size_t i=0;i<count;i++){double x=a->samples[i];if(x>1.0)x=1.0;if(x< -1.0)x=-1.0;long v=(long)lrint(x*32767.0);if(v>32767)v=32767;if(v< -32768)v=-32768;write_u16(f,(uint16_t)(int16_t)v);}int bad=ferror(f);if(fclose(f)!=0)bad=1;return bad?-1:0;}
+static int write_wav_mode(const char *path, const ventu_audio_buffer *audio,
+                         const char *mode)
+{
+    FILE *file;
+    size_t count;
+    size_t data_bytes;
+    int failed;
+
+    if (path == NULL || mode == NULL || !audio_valid(audio)) return -1;
+    count = audio->frames * (size_t)audio->channels;
+    data_bytes = count * 2u;
+    if (data_bytes > UINT32_MAX - 36u) return -2;
+    file = open_binary_file(path, mode);
+    if (file == NULL) return -1;
+
+    if (fwrite("RIFF", 1u, 4u, file) != 4u) goto write_failed;
+    write_u32(file, (uint32_t)(36u + data_bytes));
+    if (fwrite("WAVEfmt ", 1u, 8u, file) != 8u) goto write_failed;
+    write_u32(file, 16u);
+    write_u16(file, 1u);
+    write_u16(file, (uint16_t)audio->channels);
+    write_u32(file, audio->sample_rate);
+    write_u32(file, audio->sample_rate * audio->channels * 2u);
+    write_u16(file, (uint16_t)(audio->channels * 2u));
+    write_u16(file, 16u);
+    if (fwrite("data", 1u, 4u, file) != 4u) goto write_failed;
+    write_u32(file, (uint32_t)data_bytes);
+
+    for (size_t index = 0u; index < count; ++index) {
+        double sample = (double)audio->samples[index];
+        long value;
+        if (sample > 1.0) sample = 1.0;
+        if (sample < -1.0) sample = -1.0;
+        value = (long)lrint(sample * 32767.0);
+        if (value > 32767) value = 32767;
+        if (value < -32768) value = -32768;
+        write_u16(file, (uint16_t)(int16_t)value);
+    }
+
+    failed = ferror(file);
+    if (fclose(file) != 0) failed = 1;
+    return failed ? -1 : 0;
+
+write_failed:
+    (void)fclose(file);
+    (void)remove(path);
+    return -1;
+}
+
+int ventu_audio_write_wav(const char *path, const ventu_audio_buffer *audio)
+{
+    return write_wav_mode(path, audio, "wb");
+}
+
+int ventu_audio_write_wav_new(const char *path, const ventu_audio_buffer *audio)
+{
+    return write_wav_mode(path, audio, "wbx");
+}
+
 int ventu_audio_apply_gain(ventu_audio_buffer*a,double db){if(!audio_valid(a)||!isfinite(db)||db< -60.0||db>24.0)return -1;double g=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double y=(double)a->samples[i]*g;if(!isfinite(y)||fabs(y)>(double)FLT_MAX)return -1;}for(size_t i=0;i<n;i++)a->samples[i]=(float)((double)a->samples[i]*g);return 0;}
 int ventu_audio_apply_lowpass(ventu_audio_buffer*a,double cutoff){if(!audio_valid(a)||!isfinite(cutoff)||cutoff<10.0||cutoff>=a->sample_rate*0.49)return -1;double alpha=1.0-exp(-2.0*PL_PI*cutoff/(double)a->sample_rate);for(unsigned c=0;c<a->channels;c++){double y=0.0;for(size_t i=0;i<a->frames;i++){size_t k=i*a->channels+c;y+=alpha*((double)a->samples[k]-y);a->samples[k]=(float)y;}}return 0;}
 int ventu_audio_apply_compressor(ventu_audio_buffer*a,double db,double ratio){if(!audio_valid(a)||!isfinite(db)||!isfinite(ratio)||db< -60.0||db>0.0||ratio<1.0||ratio>20.0)return -1;double threshold=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>threshold){double compressed=threshold*pow(ax/threshold,1.0/ratio);a->samples[i]=(float)copysign(compressed,x);}}return 0;}
