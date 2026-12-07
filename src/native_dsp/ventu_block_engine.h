@@ -14,7 +14,12 @@ int ventu_dsp_engine_init(ventu_dsp_engine *,unsigned,unsigned);
 const char *ventu_dsp_backend_name(ventu_dsp_backend);
 int ventu_dsp_biquad_lowpass_init(ventu_dsp_biquad *,unsigned,double,double);
 void ventu_dsp_biquad_reset(ventu_dsp_biquad *);
-/* Low-level offline kernels do not apply an engine block limit. */
+/*
+ * Low-level offline kernels do not apply an engine block limit. They stage
+ * output and state before publishing a complete block. Return -1 for invalid
+ * inputs/state, -2 for numerical failure, and -3 for allocation/size failure.
+ * These allocation-backed functions are not real-time callback primitives.
+ */
 int ventu_dsp_biquad_process(ventu_dsp_biquad *,const float *,float *,size_t);
 int ventu_dsp_fir_init(ventu_dsp_fir *,const float *,size_t,float *,size_t);
 void ventu_dsp_fir_reset(ventu_dsp_fir *);
