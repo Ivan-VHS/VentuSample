@@ -74,5 +74,47 @@ int main(void) {
     input[0] = NAN;
     assert(ventu_dsp_measure_block(input, 128u, &stats) == 0 && stats.non_finite_samples == 1u);
     assert(ventu_dsp_engine_biquad_process(&engine, &biquad, input, output, 128u) != 0);
+
+    /* A late numerical failure must not publish an output prefix or new state. */
+    {
+        ventu_dsp_biquad invalid_late = {DBL_MAX, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0};
+        const float late_overflow[] = {0.0f, 2.0f};
+        float untouched[] = {-17.0f, -19.0f};
+        assert(ventu_dsp_biquad_process(
+            &invalid_late, late_overflow, untouched, 2u) == -2);
+        assert(untouched[0] == -17.0f && untouched[1] == -19.0f);
+        assert(invalid_late.z1 == 0.0 && invalid_late.z2 == 0.0);
+    }
+    {
+        const float huge_coefficient[] = {FLT_MAX};
+        const float late_overflow[] = {0.0f, 2.0f};
+        float unchanged_state[] = {23.0f};
+        float untouched[] = {-31.0f, -37.0f};
+        ventu_dsp_fir invalid_late = {
+            huge_coefficient, unchanged_state, 1u, 0u
+        };
+        assert(ventu_dsp_fir_process(
+            &invalid_late, late_overflow, untouched, 2u) == -2);
+        assert(untouched[0] == -31.0f && untouched[1] == -37.0f);
+        assert(unchanged_state[0] == 23.0f && invalid_late.cursor == 0u);
+    }
+
+    /* Partial overlap is safe because the complete output block is staged. */
+    {
+        ventu_dsp_limiter reference_limiter, overlap_limiter;
+        float reference_input[] = {0.5f, 1.5f, -1.25f, 0.25f};
+        float reference_output[4] = {0};
+        float overlap_buffer[] = {0.5f, 1.5f, -1.25f, 0.25f, 0.0f};
+        assert(ventu_dsp_limiter_init(&reference_limiter, 48000u, -3.0, 0.1, 80.0) == 0);
+        assert(ventu_dsp_limiter_init(&overlap_limiter, 48000u, -3.0, 0.1, 80.0) == 0);
+        assert(ventu_dsp_limiter_process(
+            &reference_limiter, reference_input, reference_output, 4u) == 0);
+        assert(ventu_dsp_limiter_process(
+            &overlap_limiter, overlap_buffer, overlap_buffer + 1, 4u) == 0);
+        for (i = 0u; i < 4u; ++i)
+            assert(fabs((double)reference_output[i] -
+                        (double)overlap_buffer[i + 1u]) < 1e-7);
+        assert(fabs(reference_limiter.envelope - overlap_limiter.envelope) < 1e-12);
+    }
     return 0;
 }
