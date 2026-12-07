@@ -140,3 +140,17 @@ jobs:
           path: assets/screenshots/ventusample-studio.png
           if-no-files-found: error
           retention-days: 30
+
+  atomic-offline-dsp:
+    name: Atomic offline DSP block contracts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Configure the native DSP contract target
+        run: cmake -S . -B build-dsp -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+      - name: Build the native DSP engine test target only
+        run: cmake --build build-dsp --target ventusample_native_dsp_engine_tests --parallel 2
+      - name: Run the offline DSP engine regression suite
+        run: ctest --test-dir build-dsp -R '^ventusample-native-dsp-engine$' --output-on-failure
