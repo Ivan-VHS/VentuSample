@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "native/function_access/**"
+      - "src/native_dsp/**"
       - ".github/workflows/function-access-c.yml"
   pull_request:
     paths:
