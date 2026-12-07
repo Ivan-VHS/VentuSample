@@ -231,7 +231,6 @@ const fa_item fa_project_items[] = {
     {"workspace-plugin-profevo", "Profevo", "Ventu first-party plugins/Evolution", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Plugin Manager · plan_evolution", "Compatibility-aware manifest and plugin migration planning. Current handler is C++20 and reviewed in-process; this registry does not load it."},
     {"workspace-plugin-stochastic-router", "Stochastic Router", "Ventu first-party plugins/Audio processing", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Plugin Manager · stochastic_route_preview", "Seeded weighted effect-chain generation, safe parameter mutation, offline routing and peak protection. Current handler is C++20 and reviewed in-process; this registry does not load it."},
     {"workspace-plugin-code-wellbeing", "Code Wellbeing", "Ventu first-party plugins/Engineering sustainability", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Plugin Manager · inspect_codebase_wellbeing", "Read-only repository maintenance inventory with evidence limits and non-blaming review cues. Current handler is C++20 and reviewed in-process; this registry does not load it."},
-};
     {"wav-inspect", "Inspect PCM16 WAV metadata and levels", "Media", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "src/native_dsp/wav_processor.c · ventu_audio_load_wav / ventu_audio_measure", "Read-only bounded PCM16 WAV inspection; this does not claim C parity for the C++ generator, plugin host or DSP catalog."}
 };
 
