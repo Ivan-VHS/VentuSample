@@ -11,7 +11,7 @@ typedef struct { double peak; double rms; double dc; double crest_db; size_t cli
 void ventu_audio_free(ventu_audio_buffer *audio);
 int ventu_audio_generate_tone(ventu_audio_buffer *audio,unsigned sample_rate,unsigned channels,double frequency_hz,double seconds);
 int ventu_audio_load_wav(const char *path,ventu_audio_buffer *audio);
-int ventu_audio_write_wav(const char *path,const ventu_audio_buffer *audio);
+int ventu_audio_write_wav(const char *path,const ventu_audio_buffer *audio);\n/* Exclusive create: fails when the destination already exists. */\nint ventu_audio_write_wav_new(const char *path,const ventu_audio_buffer *audio);
 int ventu_audio_apply_gain(ventu_audio_buffer *audio,double gain_db);
 int ventu_audio_apply_lowpass(ventu_audio_buffer *audio,double cutoff_hz);
 int ventu_audio_apply_compressor(ventu_audio_buffer *audio,double threshold_db,double ratio);
