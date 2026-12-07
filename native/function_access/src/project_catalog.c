@@ -10,6 +10,8 @@ const fa_item fa_project_items[] = {
     {"stochastic-router", "Stochastic Routing", "DSP", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Plugins → Stochastic Router", "Offline bounded DSP; current integration uses C++ host."},
     {"cineforge", "CINEFORGE Stem Engine", "Creation", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Plugins → CineForge", "No neural inference or real-time engine is implied."},
     {"wav-io", "Bounded WAV I/O", "Media", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "src/native_dsp/wav_processor.c", "Offline PCM processing; source file is preserved."},
+    {"tone-generate", "Generate PCM16 tone", "Creation", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "ventu_audio_generate_tone + ventu_audio_write_wav_new", "C generator: 8-192 kHz, mono/stereo, sub-Nyquist tone, maximum 30 seconds; refuses to replace an existing file."},
+    {"wav-process", "Offline WAV processing", "DSP", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "ventu_audio_apply_gain/lowpass/compressor/saturation", "Applies one bounded C DSP operation to PCM16 WAV and writes a new file; source is preserved."}
     {"plugin-registry", "Plugin registry and lifecycle", "Extensions", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "src/plugin_manager.cpp", "Current manager uses the C++ desktop host."},
     {"function-access-c", "Native C function registry", "Developer tools", FA_STATUS_C_NATIVE, FA_ROUTE_C_API, "native/function_access", "Searchable C11 catalogue; no backend action is fabricated."},
     {"audio-suite-aetherfold", "AETHERFOLD", "Ventu Audio Suite/Effect 1", FA_STATUS_HOST_ONLY, FA_ROUTE_GUI, "Ventu Audio Suite rack · aetherfold", "Multi-tap algorithmic room reflections and damped decay; current effect host/API is C++20 and has not yet been fully ported to C."},
