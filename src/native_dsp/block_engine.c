@@ -112,12 +112,14 @@ int ventu_dsp_biquad_process(ventu_dsp_biquad *filter,
     float *staged_output;
     double z1, z2;
 
-    if (filter == NULL || !valid(input, count) || output == NULL ||
+    if (filter == NULL || input == NULL || output == NULL || count == 0U)
+        return -1;
+    if (!checked_float_bytes(count, &output_bytes)) return -3;
+    if (!valid(input, count) ||
         !isfinite(filter->b0) || !isfinite(filter->b1) ||
         !isfinite(filter->b2) || !isfinite(filter->a1) ||
         !isfinite(filter->a2) || !isfinite(filter->z1) ||
         !isfinite(filter->z2)) return -1;
-    if (!checked_float_bytes(count, &output_bytes)) return -3;
 
     staged_output = (float *)malloc(output_bytes);
     if (staged_output == NULL) return -3;
@@ -181,13 +183,13 @@ int ventu_dsp_fir_process(ventu_dsp_fir *filter, const float *input,
     if (filter == NULL || filter->coefficients == NULL ||
         filter->state == NULL || filter->taps == 0U ||
         filter->taps > 4096U || filter->cursor >= filter->taps ||
-        !valid(input, count) || output == NULL ||
-        !valid(filter->state, filter->taps)) return -1;
+        input == NULL || output == NULL || count == 0U) return -1;
+    if (!checked_float_bytes(count, &output_bytes) ||
+        !checked_float_bytes(filter->taps, &state_bytes)) return -3;
+    if (!valid(input, count) || !valid(filter->state, filter->taps)) return -1;
     for (size_t index = 0U; index < filter->taps; ++index) {
         if (!isfinite((double)filter->coefficients[index])) return -1;
     }
-    if (!checked_float_bytes(count, &output_bytes) ||
-        !checked_float_bytes(filter->taps, &state_bytes)) return -3;
 
     staged_output = (float *)malloc(output_bytes);
     staged_state = (float *)malloc(state_bytes);
@@ -250,13 +252,15 @@ int ventu_dsp_limiter_process(ventu_dsp_limiter *limiter,
     float *staged_output;
     double envelope;
 
-    if (limiter == NULL || !valid(input, count) || output == NULL ||
+    if (limiter == NULL || input == NULL || output == NULL || count == 0U)
+        return -1;
+    if (!checked_float_bytes(count, &output_bytes)) return -3;
+    if (!valid(input, count) ||
         !isfinite(limiter->threshold) || !isfinite(limiter->attack_coeff) ||
         !isfinite(limiter->release_coeff) || !isfinite(limiter->envelope) ||
         limiter->threshold <= 0.0 || limiter->attack_coeff < 0.0 ||
         limiter->attack_coeff >= 1.0 || limiter->release_coeff < 0.0 ||
         limiter->release_coeff >= 1.0) return -1;
-    if (!checked_float_bytes(count, &output_bytes)) return -3;
 
     staged_output = (float *)malloc(output_bytes);
     if (staged_output == NULL) return -3;
