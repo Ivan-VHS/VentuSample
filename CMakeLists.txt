@@ -358,3 +358,6 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
 endif()
+
+# C11 access catalogue and registry consistency test.
+add_subdirectory(native/function_access)
