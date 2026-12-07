@@ -192,12 +192,12 @@ static int write_wav_mode(const char *path, const ventu_audio_buffer *audio,
 
     failed = ferror(file);
     if (fclose(file) != 0) failed = 1;
-    if (failed) (void)remove(path);
+    if (failed && strcmp(mode, "wbx") == 0) (void)remove(path);
     return failed ? -1 : 0;
 
 write_failed:
     (void)fclose(file);
-    (void)remove(path);
+    if (strcmp(mode, "wbx") == 0) (void)remove(path);
     return -1;
 }
 
