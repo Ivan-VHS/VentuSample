@@ -94,7 +94,7 @@ SoundCompletionDialog::SoundCompletionDialog(QWidget* parent)
     root->addLayout(actions);
 
     connect(loadButton, &QPushButton::clicked, this, [this] { loadSource(); });
-    connect(target_, &QComboBox::currentIndexChanged, this, [this](int) {
+    connect(target_, &QComboBox::currentTextChanged, this, [this](const QString&) {
         plan_.reset();
         applyButton_->setEnabled(false);
         status_->setText("Профиль изменён. Выполни новый анализ, чтобы построить актуальный план.");
@@ -224,10 +224,9 @@ void SoundCompletionDialog::applyAndExport() {
 
     QString suggested;
     if (!sourcePath_.empty()) {
-        const auto completeBase = QString::fromStdString(sourcePath_.stem().string());
-        suggested = sourcePath_.parent_path().empty()
-            ? completeBase + "_completed.wav"
-            : pathToQString(sourcePath_.parent_path() / (completeBase.toStdString() + "_completed.wav"));
+        auto outputName = sourcePath_.stem();
+        outputName += "_completed.wav";
+        suggested = pathToQString(sourcePath_.parent_path() / outputName);
     }
     const QString output = QFileDialog::getSaveFileName(
         this, "Экспортировать обработанный WAV", suggested, "WAV audio (*.wav)");
