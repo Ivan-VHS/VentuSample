@@ -1,7 +1,7 @@
 # VentuSample
-<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan=VHS engineering portfolio — VentuSample" width="100%"></p>
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS engineering portfolio — VentuSample" width="100%"></p>
 
-[Ivan=VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
+[Ivan-VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
 
 ## 🧸 Kids’ Corner
 
