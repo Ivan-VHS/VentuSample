@@ -3,7 +3,7 @@
 **Brand status:** existing product name retained; creator-facing positioning refined  
 **Canonical spelling:** VentuSample  
 **Repository:** Ivan-VHS/VentuSample  
-**Portfolio standard:** [Ivan=VHS Brand, Naming and Market Communication Standard v1](https://github.com/Ivan-VHS/DAK/blob/main/docs/BRAND_MARKET_STANDARD_V1.md)  
+**Portfolio standard:** [Ivan-VHS Brand, Naming and Market Communication Standard v1](https://github.com/Ivan-VHS/DAK/blob/main/docs/BRAND_MARKET_STANDARD_V1.md)  
 **Category:** offline procedural audio and sample-pack workstation
 
 ## Brand statement
