@@ -68,6 +68,16 @@ Seed + profile + bounded parameters
 
 VentuSample renders offline buffers. It is not a real-time DAW, live recorder, VST/AU host, cloud service or hardware audio driver. It does not imply background audio capture or implicit audio-device control.
 
+## Desktop workstation
+
+The Qt 6 workstation exposes the offline generator, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
+
+<p align="center">
+  <img src="assets/screenshots/ventusample-studio.png" alt="VentuSample Qt desktop workstation captured from the current Windows build" width="100%">
+</p>
+
+The image is generated from the compiled Windows application after the desktop target links successfully. Audio rendering remains offline and local.
+
 ## Requirements
 
 - CMake 3.21 or newer.
