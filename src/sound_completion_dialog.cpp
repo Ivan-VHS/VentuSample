@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace {
 std::filesystem::path pathFromQString(const QString& value) {
@@ -242,8 +243,22 @@ void SoundCompletionDialog::applyAndExport() {
         return;
     }
 
+    // The shared WAV writer emits stereo PCM16. Duplicate a mono render into
+    // dual-mono only in the export copy; the analysis and processed source stay mono.
+    auto exportAudio = candidate;
+    if (exportAudio.channels == 1) {
+        std::vector<float> stereoSamples;
+        stereoSamples.reserve(exportAudio.samples.size() * 2u);
+        for (const float sample : exportAudio.samples) {
+            stereoSamples.push_back(sample);
+            stereoSamples.push_back(sample);
+        }
+        exportAudio.samples = std::move(stereoSamples);
+        exportAudio.channels = 2;
+    }
+
     std::string error;
-    if (!ventu::writeWave(pathFromQString(output), candidate, error)) {
+    if (!ventu::writeWave(pathFromQString(output), exportAudio, error)) {
         QMessageBox::warning(this, "Ошибка экспорта", QString::fromStdString(error));
         status_->setText("Экспорт не выполнен. Исходный WAV сохранён без изменений.");
         return;
