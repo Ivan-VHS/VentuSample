@@ -43,6 +43,7 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
+    void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -122,6 +123,7 @@ private:
     int interfaceFontSize_{50};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
+    ventu::PluginManager pluginManager_{};
     std::thread worker_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
