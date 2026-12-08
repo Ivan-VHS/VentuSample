@@ -70,13 +70,7 @@ VentuSample renders offline buffers. It is not a real-time DAW, live recorder, V
 
 ## Desktop workstation
 
-The Qt 6 workstation exposes the offline generator, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
-
-<p align="center">
-  <img src="assets/screenshots/ventusample-studio.png" alt="VentuSample Qt desktop workstation captured from the current Windows build" width="100%">
-</p>
-
-The image is generated from the compiled Windows application after the desktop target links successfully. Audio rendering remains offline and local.
+The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. The Windows capture workflow writes `assets/screenshots/ventusample-studio.png` after the native target builds and a visible application window starts.
 
 ## Requirements
 
