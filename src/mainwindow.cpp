@@ -845,7 +845,7 @@ void MainWindow::saveSettings() {
     settings.endGroup();
     settings.beginGroup("ui");
     settings.setValue("font_size", interfaceFontSize_);
-    settings.setValue("font_scale_version", 2);
+    settings.setValue("font_scale_version", 3);
     settings.endGroup();
     settings.sync();
 }
