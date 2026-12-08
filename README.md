@@ -66,7 +66,7 @@ Seed + profile + bounded parameters
         PCM16 WAV + manifest
 ```
 
-The repository now also contains a separate native DAW graph foundation: multitrack project structures, audio clips and takes, transport, mixer buses/sends, gain/pan automation, track arming and bounded input capture. The current Qt desktop is still the generator workstation; the graph is a standalone C++20 library and is not yet wired to live audio devices or a DAW timeline UI. VST3 loading/processing, MIDI instruments, plugin delay compensation and full mastering remain unimplemented. No background audio capture or implicit device control is performed.
+The repository now also contains a separate native DAW graph foundation: multitrack project structures, audio clips and takes, transport, mixer buses/sends, gain/pan automation, track arming and bounded input capture. The current Qt desktop is still the generator workstation; the graph is a standalone C++20 library and is not yet wired to live audio devices or a DAW timeline UI. Offline DAW bounces can use Ventu’s existing linked true-peak mastering processor and PCM16 WAV export. VST3 loading/processing, MIDI instruments, plug-in delay compensation and a real-time master insert chain remain unimplemented. No background audio capture or implicit device control is performed.
 
 ## Desktop workstation
 
