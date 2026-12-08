@@ -69,6 +69,16 @@ std::uint64_t fingerprint(const AudioBuffer& audio) noexcept {
 
 bool validProfile(const SoundCompletionProfile& profile, std::string& error) {
     const auto finite = [](double value) { return std::isfinite(value); };
+    switch (profile.target) {
+    case SoundTarget::Balanced:
+    case SoundTarget::HeavyweightHipHop:
+    case SoundTarget::Warm:
+    case SoundTarget::Wide:
+        break;
+    default:
+        error = "sound target is not supported";
+        return false;
+    }
     if (!finite(profile.truePeakCeilingDbtp)
         || profile.truePeakCeilingDbtp < -12.0
         || profile.truePeakCeilingDbtp > -0.1) {
@@ -202,6 +212,47 @@ SoundBandMetrics analyzeBands(const AudioBuffer& audio) {
         && std::isfinite(bands.lowSideToMidRatio)
         && std::isfinite(bands.stereoSideToMidRatio);
     return bands;
+}
+
+bool sameParameters(const QuantumAudioParameters& left,
+                    const QuantumAudioParameters& right) noexcept {
+    return left.amount == right.amount && left.tone == right.tone
+        && left.rate == right.rate && left.mix == right.mix;
+}
+
+bool sameMasteringOptions(const MasteringOptions& left,
+                          const MasteringOptions& right) noexcept {
+    return left.enabled == right.enabled
+        && left.removeDc == right.removeDc
+        && left.highPassHz == right.highPassHz
+        && left.inputGainDb == right.inputGainDb
+        && left.ceilingDbtp == right.ceilingDbtp
+        && left.lookaheadMs == right.lookaheadMs
+        && left.releaseMs == right.releaseMs
+        && left.oversampling == right.oversampling;
+}
+
+bool samePlanOperations(const SoundCompletionPlan& supplied,
+                        const SoundCompletionPlan& expected) noexcept {
+    if (supplied.target != expected.target
+        || supplied.sourceFingerprint != expected.sourceFingerprint
+        || supplied.masteringRequired != expected.masteringRequired
+        || supplied.plugins.size() != expected.plugins.size()
+        || !sameMasteringOptions(supplied.masteringOptions, expected.masteringOptions)) {
+        return false;
+    }
+
+    for (std::size_t index = 0u; index < supplied.plugins.size(); ++index) {
+        const auto& requested = supplied.plugins[index];
+        const auto& selected = expected.plugins[index];
+        if (requested.pluginId != selected.pluginId
+            || requested.addresses != selected.addresses
+            || requested.reason != selected.reason
+            || !sameParameters(requested.parameters, selected.parameters)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void addStep(std::vector<SoundCompletionStep>& steps, std::string_view id,
@@ -466,15 +517,9 @@ SoundCompletionReport applySoundCompletion(
     AudioBuffer& audio
 ) {
     SoundCompletionReport report;
-    report.before = plan.before;
-    report.warnings = plan.warnings;
 
     if (!plan.valid) {
         report.message = plan.error.empty() ? "sound completion plan is invalid" : plan.error;
-        return report;
-    }
-    if (fingerprint(audio) != plan.sourceFingerprint) {
-        report.message = "sound completion plan is stale; the source buffer changed after analysis";
         return report;
     }
 
@@ -483,10 +528,34 @@ SoundCompletionReport applySoundCompletion(
         report.message = "sound completion profile is invalid: " + profileError;
         return report;
     }
+    if (plan.plugins.size() > plan.profile.maximumPluginStages
+        || plan.plugins.size() > kMaximumPluginStages) {
+        report.message = "sound completion plan exceeds the profile's plugin-stage limit";
+        return report;
+    }
+    if (fingerprint(audio) != plan.sourceFingerprint) {
+        report.message = "sound completion plan is stale; the source buffer changed after analysis";
+        return report;
+    }
+
+    // Rebuild the proposal from current samples and the reviewed profile. This
+    // prevents a modified plan object from smuggling in different settings or
+    // processors between preview and execution.
+    const auto expectedPlan = buildSoundCompletionPlan(audio, plan.profile);
+    if (!expectedPlan.valid) {
+        report.message = "sound completion plan could not be revalidated: " + expectedPlan.error;
+        return report;
+    }
+    if (!samePlanOperations(plan, expectedPlan)) {
+        report.message = "sound completion plan no longer matches the deterministic proposal";
+        return report;
+    }
+    report.before = expectedPlan.before;
+    report.warnings = expectedPlan.warnings;
 
     std::vector<QuantumAudioChainStep> chain;
-    chain.reserve(plan.plugins.size());
-    for (const auto& step : plan.plugins) {
+    chain.reserve(expectedPlan.plugins.size());
+    for (const auto& step : expectedPlan.plugins) {
         if (!isCataloguedQuantumPlugin(step.pluginId)) {
             report.message = "plan references a plugin outside the trusted completion catalogue: "
                 + step.pluginId;
@@ -505,8 +574,8 @@ SoundCompletionReport applySoundCompletion(
         report.appliedPluginIds = chainReport.processedPluginIds;
     }
 
-    if (plan.masteringRequired) {
-        auto options = plan.masteringOptions;
+    if (expectedPlan.masteringRequired) {
+        auto options = expectedPlan.masteringOptions;
         options.enabled = true;
         report.mastering = masterAudio(candidate, options);
         if (!report.mastering.valid) {
