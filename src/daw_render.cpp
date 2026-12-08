@@ -35,13 +35,35 @@ OfflineRenderResult renderOffline(const Project& project, const OfflineRenderOpt
         return result;
     }
 
+    AudioEngine engine;
+    if (!engine.prepare(project, options.blockFrames, &result.error)) return result;
+
+    std::size_t totalTailFrames = engine.masterInsertTailFrames();
+    if (totalTailFrames == std::numeric_limits<std::size_t>::max()) {
+        result.error = "offline bounce cannot automatically bound an infinite master-insert tail";
+        return result;
+    }
+    for (const auto& track : project.tracks) {
+        const auto tail = engine.trackInsertTailFrames(track.id);
+        if (tail == std::numeric_limits<std::size_t>::max() ||
+            tail > std::numeric_limits<std::size_t>::max() - totalTailFrames) {
+            result.error = "offline bounce cannot automatically bound an infinite or overflowing track-insert tail";
+            return result;
+        }
+        totalTailFrames += tail;
+    }
+    if (totalTailFrames > static_cast<std::size_t>(kMaxAudioFrames) ||
+        endFrame > static_cast<std::uint64_t>(kMaxAudioFrames - totalTailFrames)) {
+        result.error = "offline render including insert tails exceeds the 20-million-frame limit";
+        return result;
+    }
+    endFrame += static_cast<std::uint64_t>(totalTailFrames);
+
     result.audio.sampleRate = static_cast<int>(project.sampleRate);
     result.audio.channels = 2;
     const auto frameCount = static_cast<std::size_t>(endFrame);
     result.audio.samples.assign(frameCount * 2u, 0.0f);
 
-    AudioEngine engine;
-    if (!engine.prepare(project, options.blockFrames, &result.error)) return result;
     if (!engine.start()) {
         result.error = "audio engine could not start offline rendering";
         return result;
