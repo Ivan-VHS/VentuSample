@@ -258,7 +258,7 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
 void AudioEngine::release() noexcept {
     stop();recording_.store(false,std::memory_order_release);prepared_.store(false,std::memory_order_release);
     tracks_.clear();renderOrder_.clear();recordingBuffer_.clear();maxBlockFrames_=0u;sampleRate_=0u;recordingCapacityFrames_=0u;recordingTrackId_=0u;
-    positionFrames_.store(0u,std::memory_order_release);clearMeters();
+    positionFrames_.store(0u,std::memory_order_release);recordingFrames_.store(0u,std::memory_order_release);recordingOverflow_.store(false,std::memory_order_release);clearMeters();
 }
 bool AudioEngine::start() noexcept { if(!prepared_.load(std::memory_order_acquire))return false;playing_.store(true,std::memory_order_release);return true; }
 void AudioEngine::stop() noexcept { playing_.store(false,std::memory_order_release); }
@@ -283,7 +283,8 @@ float AudioEngine::automationValue(RuntimeAutomation& lane,std::uint64_t frame,f
 
 bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
     if(output==nullptr||frames==0u)return false;
-    if(frames>maxBlockFrames_||!prepared_.load(std::memory_order_acquire)){std::fill(output,output+frames*2u,0.0f);return false;}
+    if(frames>kMaxBlockFrames)return false;
+    if(frames>maxBlockFrames_||!prepared_.load(std::memory_order_acquire)){std::fill_n(output,frames*2u,0.0f);return false;}
     if(!playing_.load(std::memory_order_acquire)){std::fill(output,output+frames*2u,0.0f);return true;}
     const std::uint64_t start=positionFrames_.load(std::memory_order_relaxed);
     if(start>std::numeric_limits<std::uint64_t>::max()-frames){std::fill(output,output+frames*2u,0.0f);playing_.store(false,std::memory_order_release);return false;}
@@ -308,7 +309,7 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
         auto& track=tracks_[index];
         if(track.muted||(hasSolo_&&!track.audibleInSolo)){std::fill_n(track.left.data(),frames,0.0f);std::fill_n(track.right.data(),frames,0.0f);continue;}
         for(const auto& send:track.sends)if(send.preFader){auto& target=tracks_[send.targetIndex];for(std::size_t f=0u;f<frames;++f){target.left[f]+=track.left[f]*send.gain;target.right[f]+=track.right[f]*send.gain;}}
-        float trackPeak=0.0f;
+        float trackPeak=0.0f;double trackSquares=0.0;
         for(std::size_t f=0u;f<frames;++f){
             const auto timeline=start+static_cast<std::uint64_t>(f);float gain=track.gain,pan=track.pan;
             for(auto& lane:track.automation){
@@ -318,9 +319,9 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
             const float leftPan=pan>0.0f?std::cos(pan*static_cast<float>(kPi*0.5)):1.0f;
             const float rightPan=pan<0.0f?std::cos(-pan*static_cast<float>(kPi*0.5)):1.0f;
             track.left[f]*=gain*leftPan;track.right[f]*=gain*rightPan;
-            trackPeak=std::max(trackPeak,std::max(std::fabs(track.left[f]),std::fabs(track.right[f])));
+            trackPeak=std::max(trackPeak,std::max(std::fabs(track.left[f]),std::fabs(track.right[f])));trackSquares+=static_cast<double>(track.left[f])*track.left[f]+static_cast<double>(track.right[f])*track.right[f];
         }
-        trackPeak_[index].store(trackPeak,std::memory_order_relaxed);
+        trackPeak_[index].store(trackPeak,std::memory_order_relaxed);trackRms_[index].store(static_cast<float>(std::sqrt(trackSquares/(static_cast<double>(frames)*2.0))),std::memory_order_relaxed);
         for(const auto& send:track.sends)if(!send.preFader){auto& target=tracks_[send.targetIndex];for(std::size_t f=0u;f<frames;++f){target.left[f]+=track.left[f]*send.gain;target.right[f]+=track.right[f]*send.gain;}}
         if(track.outputBusIndex!=kNoTrack){auto& target=tracks_[track.outputBusIndex];for(std::size_t f=0u;f<frames;++f){target.left[f]+=track.left[f];target.right[f]+=track.right[f];}}
         else for(std::size_t f=0u;f<frames;++f){output[f*2u]+=track.left[f]*master;output[f*2u+1u]+=track.right[f]*master;}
@@ -361,6 +362,6 @@ void AudioEngine::cancelRecording()noexcept{recording_.store(false,std::memory_o
 std::size_t AudioEngine::recordedFrames()const noexcept{return recordingFrames_.load(std::memory_order_acquire);}
 bool AudioEngine::recordingOverflowed()const noexcept{return recordingOverflow_.load(std::memory_order_acquire);}
 Meter AudioEngine::masterMeter()const noexcept{return {masterPeak_.load(std::memory_order_relaxed),masterRms_.load(std::memory_order_relaxed)};}
-Meter AudioEngine::trackMeter(TrackId id)const noexcept{for(std::size_t i=0u;i<tracks_.size();++i)if(tracks_[i].id==id)return {trackPeak_[i].load(std::memory_order_relaxed),0.0f};return {};}
-void AudioEngine::clearMeters()noexcept{masterPeak_.store(0.0f,std::memory_order_relaxed);masterRms_.store(0.0f,std::memory_order_relaxed);for(auto& meter:trackPeak_)meter.store(0.0f,std::memory_order_relaxed);}
+Meter AudioEngine::trackMeter(TrackId id)const noexcept{for(std::size_t i=0u;i<tracks_.size();++i)if(tracks_[i].id==id)return {trackPeak_[i].load(std::memory_order_relaxed),trackRms_[i].load(std::memory_order_relaxed)};return {};}
+void AudioEngine::clearMeters()noexcept{masterPeak_.store(0.0f,std::memory_order_relaxed);masterRms_.store(0.0f,std::memory_order_relaxed);for(auto& meter:trackPeak_)meter.store(0.0f,std::memory_order_relaxed);for(auto& meter:trackRms_)meter.store(0.0f,std::memory_order_relaxed);}
 } // namespace ventu::daw
