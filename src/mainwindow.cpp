@@ -4,6 +4,9 @@
 #include "mora_theme.hpp"
 #include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
+#include "cineforge_dialog.hpp"
+#include "stochastic_dialog.hpp"
+#include "audio_suite_dialog.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
