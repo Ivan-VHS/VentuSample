@@ -309,7 +309,7 @@ SoundCompletionProfile makeSoundCompletionProfile(SoundTarget target) {
         profile.minimumHighToMidDb = -24.0;
         profile.maximumCrestDb = 14.0;
         profile.minimumCrestDb = 4.5;
-        profile.maximumPluginStages = 4u;
+        profile.maximumPluginStages = 5u;
         break;
     case SoundTarget::Wide:
         profile.maximumLowEndSideRatio = 0.10;
@@ -426,7 +426,7 @@ SoundCompletionPlan buildSoundCompletionPlan(
     const auto& bands = plan.before.bands;
     const double crest = plan.before.statistics.crestDb;
 
-    if (audible && stereo && profile.target != SoundTarget::Wide
+    if (audible && stereo
         && bands.lowSideToMidRatio > profile.maximumLowEndSideRatio) {
         addStep(plan.plugins, "quark-confiner", {0.46, 0.25, 0.15, 0.62},
                 SoundGap::LowEndStereo,
@@ -437,7 +437,9 @@ SoundCompletionPlan buildSoundCompletionPlan(
         addStep(plan.plugins, "tunneling-filter", {0.18, 0.35, 0.20, 0.28},
                 SoundGap::ExcessLowEnd,
                 "The measured low band dominates the mid band; a restrained low-to-high tilt is proposed.");
-    } else if (audible && bands.highToMidDb < profile.minimumHighToMidDb) {
+    }
+
+    if (audible && bands.highToMidDb < profile.minimumHighToMidDb) {
         addStep(plan.plugins, "charm-exciter", {0.14, 0.72, 0.20, 0.20},
                 SoundGap::MissingHighDetail,
                 "The measured upper band is below the selected profile boundary; a subtle harmonic exciter is proposed.");
