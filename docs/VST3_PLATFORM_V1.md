@@ -15,7 +15,7 @@ The standalone application and VST3 modules must call the same DSP processors. T
 
 The current repository documents a C++20 scalar offline renderer, a Qt 6 desktop application, PCM16 WAV I/O, 133 typed DSP module identities over 21 reusable kernels, 19 versioned workflow plugins, and an offline plugin manager. The existing plugin manager discovers metadata and attaches in-memory workflow handlers; it explicitly does not load DLL/SO native code.
 
-The current architecture does not provide a real-time callback, audio-device access, live recording, VST3 hosting or VST3 export. These are future capabilities and must remain marked planned until implemented and tested.
+The current branch adds a standalone allocation-bounded render callback, project/track model, take switching, record-capture API and generic realtime stereo insert slots with latency/tail reporting. It still does not provide audio-device access, live device recording integration or VST3 module loading/processing. These are future capabilities and must remain marked planned until implemented and tested.
 
 ## Target architecture
 
