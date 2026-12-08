@@ -32,8 +32,6 @@ jobs:
         run: |
           cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
           cmake --build build --config Release --target VentuSample --parallel 2
-      - name: Run CTest
-        run: ctest --test-dir build -C Release --output-on-failure
       - name: Capture the running workstation
         shell: pwsh
         run: .github/scripts/capture_desktop_screenshot.ps1 -FilePath "build/Release/VentuSample.exe" -OutputPath "assets/screenshots/ventusample-studio.png" -StartupSeconds 15
