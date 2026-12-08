@@ -25,19 +25,17 @@ VentuSample generates reproducible audio samples and production materials from e
 
 ## Sound design with a predictable signal path
 
-~~~text
-Seed + profile + parameters
-          │
-          ▼
-Deterministic generator
-          │
-          ▼
-C11 DSP layer → C++20 audio core
-          │
-          ├─ offline effects and analysis
-          ▼
-PCM16 WAV assets + versioned pack manifest
-~~~
+    Seed + profile + parameters
+              │
+              ▼
+    Deterministic generator
+              │
+              ▼
+    C11 DSP layer → C++20 audio core
+              │
+              ├─ offline effects and analysis
+              ▼
+    PCM16 WAV assets + versioned pack manifest
 
 The generator is deterministic for the same supported inputs and seed. Results remain bounded by the selected profile, implementation and file format. VentuSample is not a real-time DAW, VST/AU host, cloud service or hardware audio driver.
 
