@@ -654,6 +654,67 @@ bool PluginManager::setEnabled(const std::string& idOrName, bool enabled) noexce
     }
 }
 
+bool PluginManager::shutdownPlugin(const std::string& idOrName) noexcept {
+    std::string key;
+    try {
+        key = normalized(idOrName);
+        auto findEntry = [&]() {
+            return std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+        };
+
+        auto found = findEntry();
+        if (found == entries_.end() || found->initializing || found->stopping) return false;
+        if (!found->initialized) return true;
+
+        const std::string stableId = found->descriptor.id;
+        const PluginLifecycle shutdown = found->onShutdown;
+        const PluginContext callbackContext = found->lifecycleContext;
+        found->stopping = true;
+
+        if (shutdown) shutdown(callbackContext);
+
+        found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+            return normalized(entry.descriptor.id) == normalized(stableId);
+        });
+        if (found == entries_.end()) return false;
+        found->stopping = false;
+        found->initialized = false;
+        found->lastError.clear();
+        return true;
+    } catch (const std::exception& error) {
+        try {
+            const auto found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+            if (found != entries_.end()) {
+                found->stopping = false;
+                found->lastError = error.what();
+            }
+        } catch (...) {
+            // Keep the public shutdown boundary noexcept even if diagnostics allocate.
+        }
+        return false;
+    } catch (...) {
+        try {
+            const auto found = std::find_if(entries_.begin(), entries_.end(), [&](const Entry& entry) {
+                return normalized(entry.descriptor.id) == key
+                    || normalized(entry.descriptor.name) == key;
+            });
+            if (found != entries_.end()) {
+                found->stopping = false;
+                found->lastError = "unknown shutdown exception";
+            }
+        } catch (...) {
+            // Keep the public shutdown boundary noexcept even if diagnostics allocate.
+        }
+        return false;
+    }
+}
+
 bool PluginManager::initializePlugin(const std::string& idOrName,
                                      const PluginContext& context) noexcept {
     std::string key;
