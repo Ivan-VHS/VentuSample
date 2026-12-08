@@ -107,6 +107,12 @@ void testAnalysisAndPlanAreDeterministic() {
         for (const auto& step : first.plugins) ids.push_back(step.pluginId);
         return ids;
     }(), "quark-confiner"), "low-end side imbalance should select QUARK-CONFINER");
+    require(contains([&]() {
+        std::vector<std::string> ids;
+        for (const auto& step : first.plugins) ids.push_back(step.pluginId);
+        return ids;
+    }(), "charm-exciter"),
+            "a simultaneous upper-band deficit should also select CHARM-EXCITER");
     require(first.masteringRequired, "a non-empty completion chain should include final safety mastering");
 }
 
