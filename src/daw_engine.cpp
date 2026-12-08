@@ -233,22 +233,28 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
             catch (...) { insertError = "insert prepare threw an exception"; }
             if (!ok) {
                 setError(error, insertError.empty() ? "insert processor prepare failed" : insertError);
+                insert->reset();
+                for (auto& preparedInsert : track.inserts) preparedInsert->reset();
                 for (auto& preparedTrack : runtime) for (auto& preparedInsert : preparedTrack.inserts) preparedInsert->reset();
                 return false;
             }
             insert->reset();
             const auto latency = insert->latencyFrames();
             const auto tail = insert->tailFrames();
-            if (latency > std::numeric_limits<std::size_t>::max() - track.insertLatencyFrames ||
-                tail > std::numeric_limits<std::size_t>::max() - track.insertTailFrames) {
-                setError(error, "insert latency or tail length overflows");
+            if (latency > std::numeric_limits<std::size_t>::max() - track.insertLatencyFrames) {
+                setError(error, "insert latency sum overflows");
                 insert->reset();
                 for (auto& preparedInsert : track.inserts) preparedInsert->reset();
                 for (auto& preparedTrack : runtime) for (auto& preparedInsert : preparedTrack.inserts) preparedInsert->reset();
                 return false;
             }
             track.insertLatencyFrames += latency;
-            track.insertTailFrames += tail;
+            if (tail == std::numeric_limits<std::size_t>::max() ||
+                track.insertTailFrames == std::numeric_limits<std::size_t>::max() ||
+                tail > std::numeric_limits<std::size_t>::max() - track.insertTailFrames)
+                track.insertTailFrames = std::numeric_limits<std::size_t>::max();
+            else
+                track.insertTailFrames += tail;
             track.inserts.push_back(insert);
         }
         runtime.push_back(std::move(track));
@@ -271,16 +277,20 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
         }
         insert->reset();
         const auto latency=insert->latencyFrames(),tail=insert->tailFrames();
-        if (latency>std::numeric_limits<std::size_t>::max()-masterLatency ||
-            tail>std::numeric_limits<std::size_t>::max()-masterTail) {
-            setError(error,"master insert latency or tail length overflows");
+        if (latency>std::numeric_limits<std::size_t>::max()-masterLatency) {
+            setError(error,"master insert latency sum overflows");
             insert->reset();
             for (auto& preparedInsert : masterInserts) preparedInsert->reset();
             for (auto& preparedTrack : runtime) for (auto& preparedInsert : preparedTrack.inserts) preparedInsert->reset();
             return false;
         }
         masterLatency+=latency;
-        masterTail+=tail;
+        if (tail==std::numeric_limits<std::size_t>::max() ||
+            masterTail==std::numeric_limits<std::size_t>::max() ||
+            tail>std::numeric_limits<std::size_t>::max()-masterTail)
+            masterTail=std::numeric_limits<std::size_t>::max();
+        else
+            masterTail+=tail;
         masterInserts.push_back(insert);
     }
 
