@@ -1,6 +1,6 @@
-# Ventu DAW Engine v1
+# Ventu DAW engine and desktop v1
 
-**Status:** DAW engine foundation implemented. This document does not claim that VST3 hosting or every DAW subsystem is complete.
+**Status:** portable DAW graph and first device-connected desktop workflow are implemented on branch feat/ventu-daw-foundation. This is a bounded v1 feature set, not a claim of full parity with established DAWs.
 
 ## Implemented native contracts
 
@@ -8,36 +8,54 @@
 - Audio clips with non-destructive take lists and active-take selection.
 - Frame-based arrangement, transport, and bounded stereo-float rendering.
 - Channel gain, pan, mute, solo, master trim, bus outputs and pre/post-fader sends.
-- Ordered stereo insert-processor chains on audio tracks and the master bus. Processor preparation is off-thread; processing receives preallocated planar float blocks in the real-time render path. Declared track/master latency and tail are reported.
+- Ordered stereo insert-processor chains on audio tracks and the master bus. Processor preparation is off-thread; processing receives preallocated planar float blocks in the render path. Declared track/master latency and tail are reported.
 - Gain and pan automation with frame-based interpolation.
 - Audio-track record arming and bounded preallocated stereo input capture, finalized as a reusable take.
 - Project validation for IDs, source ranges, sample rates, automation, routing targets, feedback cycles and numeric limits.
 - Per-track peak/RMS and master peak/RMS snapshots.
-- Offline project bounce through the same mixer graph, followed by Ventu’s existing linked-channel true-peak mastering processor and PCM16 WAV export.
+- Offline project bounce through the same mixer graph, followed by Ventu's existing linked-channel true-peak mastering processor and PCM16 WAV export.
 
-The standalone target has no Qt dependency. Legacy generator behavior, presets and PCM pack formats remain separate.
+The standalone ventusample_daw target has no Qt dependency. Generator behavior, presets and PCM pack formats remain separate.
 
-## Real-time boundary
+## Desktop DAW tab
 
-AudioEngine::prepare performs graph validation, routing sort and scratch-buffer allocation on the edit thread. AudioEngine::renderBlock performs bounded block processing without heap allocation, mutexes, filesystem access or UI calls. Stop the device callback before prepare, release, seek, project edits or destruction. Input capture writes to capacity allocated by beginRecording; stop and join the input callback before finishRecording.
+The Qt desktop DAW tab currently exposes:
+- Audio output and input device selection through QMediaDevices.
+- Audio/bus track creation, bounded PCM16 WAV import, clip/take hierarchy and active-take selection.
+- Transport playback through QAudioSink.
+- Recording from QAudioSource to a record-armed audio track. A recording can become a new clip or an alternate take.
+- Track gain/pan/mute/solo/record-arm controls, bus output assignment, master gain and peak/RMS metering.
+- Offline master print to PCM16 WAV with linked true-peak limiting.
+- Optional VST3 effect insertion and generic normalized parameter controls when the official Steinberg SDK host is enabled.
 
-This is an allocation-free callback contract, not hard-real-time certification. Device integration, deadline stress tests, xrun monitoring and sanitizer instrumentation remain separate qualification work.
+The device adapter negotiates mono/stereo Float32 or Int16 at the project's sample rate and uses fixed preallocated blocks. Its QIODevice data methods perform no file I/O or UI work. Qt Multimedia documents the QAudioSink and QAudioSource device-to-QIODevice stream model; this is a bounded soft-real-time design, not a hard-real-time guarantee for Qt, operating-system audio backends or third-party plug-ins.
 
-## Explicit remaining DAW work
+## Build
 
-This module does not yet provide:
-- Qt audio-device input/output, device selection or low-latency monitoring.
-- MIDI event scheduling, instrument hosting, piano roll or MIDI recording.
-- VST3-specific module loading, controller/state/parameter automation and editor embedding; sidechain processing and automatic plug-in delay compensation. The generic real-time insert interface is ready for an adapter but is not itself a VST3 host.
-- Project file serialization/recovery, undo/redo, waveform UI, clip editing or a complete timeline/mixer GUI.
-- A dedicated real-time true-peak limiter, multiband mastering, loudness-target workflow or final deliverable profiles. The generic master insert chain can host processors, while the existing linked true-peak mastering pass is currently available for offline prints only.
+The desktop DAW tab requires Qt 6 Widgets and Qt 6 Multimedia:
 
-These features must be connected to the shared graph rather than represented by metadata-only plugin manifests. The Steinberg SDK remains an explicit optional dependency; the existing workflow PluginManager does not load arbitrary native binaries.
+~~~sh
+cmake -S . -B build -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
+~~~
 
-## Verification
+VST3 is an explicit optional build requiring a local Steinberg SDK:
 
-\`\`\`sh
-cmake -S . -B build-core -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
-\`\`\`
+~~~sh
+cmake -S . -B build-vst3 -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_VST3_HOST=ON -DVENTU_VST3_SDK_ROOT=/path/to/VST3_SDK
+~~~
+
+The SDK is never downloaded implicitly.
+
+## Current v1 limits
+
+- Session save/load, media relinking, autosave, undo/redo and crash recovery.
+- Waveform drawing/editing, drag/drop clip moves, trim/fade tools, grid/snap, loop ranges and sample-accurate edit handles.
+- High-quality automatic sample-rate conversion; DAW imports must match the active session rate. The current source loader accepts bounded PCM16 WAV.
+- MIDI playback, MIDI recording, piano roll, virtual instruments and external MIDI devices.
+- Mixer send editor, automation lane editor, sidechain UI, multi-bus VST3 routing and automatic plug-in delay compensation.
+- Native plug-in editor embedding and plug-in component/controller state save/restore.
+- Real-time loudness analysis and a configurable mastering dialog/preset system.
+
+Recording is explicit and foreground-only. The engine preallocates a bounded stereo buffer before capture; v1 limits one capture to 20 million frames. No ambient or background audio capture is performed.

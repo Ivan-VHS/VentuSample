@@ -10,3 +10,4 @@ ADRs record durable decisions about the offline render engine, DSP ownership, pl
 - [ADR-0004 — User-authorized intent–pact architecture](0004-user-authorized-intent-pact-architecture.md) — proposed cognitive workflow, Pact policy, local-first and user-sovereignty boundaries.
 
 A new record supersedes older decisions explicitly; accepted records are not silently rewritten.
+- [ADR-0005 — Ventu multitrack DAW product evolution](0005-multitrack-daw-product-evolution.md) — accepted product scope expansion from offline sample generator to desktop DAW.
