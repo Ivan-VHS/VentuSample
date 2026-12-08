@@ -190,7 +190,7 @@ void testManifestDiscoveryAndLifecycle() {
     bool stoppedStateFound = false;
     for (const auto& status : manager.statuses()) {
         if (status.descriptor.id == "hello-extension") {
-            stoppedStateFound = status.enabled && !status.initialized && !status.handlerAttached == false;
+            stoppedStateFound = status.enabled && !status.initialized && status.handlerAttached;
         }
     }
     require(stoppedStateFound, "explicit shutdown should clear initialized state without disabling its handler");
