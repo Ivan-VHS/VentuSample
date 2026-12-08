@@ -30,7 +30,7 @@ public:
  [[nodiscard]] virtual std::size_t tailFrames() const noexcept = 0;
 };
 struct Track final { TrackId id{0u}; std::string name; TrackKind kind{TrackKind::Audio}; float gainDb{0.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; TrackId outputBusId{0u}; std::vector<MixerSend> sends; std::vector<Clip> clips; std::vector<AutomationLane> automation; std::vector<std::shared_ptr<AudioProcessor>> inserts; };
-struct Project final { std::string name{"Untitled"}; unsigned sampleRate{48000u}; double tempo{120.0}; unsigned numerator{4u}; unsigned denominator{4u}; std::vector<Track> tracks; };
+struct Project final { std::string name{"Untitled"}; unsigned sampleRate{48000u}; double tempo{120.0}; unsigned numerator{4u}; unsigned denominator{4u}; std::vector<Track> tracks; std::vector<std::shared_ptr<AudioProcessor>> masterInserts; };
 struct ValidationReport final { std::vector<std::string> errors; [[nodiscard]] bool valid() const noexcept { return errors.empty(); } };
 [[nodiscard]] ValidationReport validateProject(const Project& project);
 [[nodiscard]] bool addTrack(Project& project, Track track, std::string* error=nullptr);
@@ -54,7 +54,7 @@ public:
  [[nodiscard]] std::optional<RecordingResult> finishRecording(std::string takeId,std::string takeName,std::string* error=nullptr);
  void cancelRecording() noexcept; [[nodiscard]] std::size_t recordedFrames() const noexcept; [[nodiscard]] bool recordingOverflowed() const noexcept;
  [[nodiscard]] Meter masterMeter() const noexcept; [[nodiscard]] Meter trackMeter(TrackId trackId) const noexcept;
- [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;
+ [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;\n [[nodiscard]] std::size_t masterInsertLatencyFrames() const noexcept; [[nodiscard]] std::size_t masterInsertTailFrames() const noexcept;
 private:
  struct RuntimeTake { std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
  struct RuntimeClip { std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; RuntimeTake activeTake; };
@@ -66,7 +66,7 @@ private:
  };
  [[nodiscard]] static float automationValue(RuntimeAutomation&,std::uint64_t,float) noexcept;
  void clearMeters() noexcept;
- std::vector<RuntimeTrack> tracks_; std::vector<std::size_t> renderOrder_; std::size_t maxBlockFrames_{0u}; unsigned sampleRate_{0u};
+ std::vector<RuntimeTrack> tracks_; std::vector<std::size_t> renderOrder_; std::vector<std::shared_ptr<AudioProcessor>> masterInserts_; std::vector<float> masterLeft_,masterRight_; std::size_t masterInsertLatencyFrames_{0u},masterInsertTailFrames_{0u}; std::size_t maxBlockFrames_{0u}; unsigned sampleRate_{0u};
  std::atomic<bool> prepared_{false},playing_{false}; std::atomic<std::uint64_t> positionFrames_{0u}; bool hasSolo_{false}; std::atomic<float> masterGain_{1.0f};
  std::array<std::atomic<float>,kMaxTracks> trackPeak_{},trackRms_{}; std::atomic<float> masterPeak_{0.0f},masterRms_{0.0f};
  std::vector<float> recordingBuffer_; std::atomic<bool> recording_{false},recordingOverflow_{false}; std::atomic<std::size_t> recordingFrames_{0u}; std::size_t recordingCapacityFrames_{0u}; TrackId recordingTrackId_{0u};
