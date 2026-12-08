@@ -157,7 +157,7 @@ SoundBandMetrics analyzeBands(const AudioBuffer& audio) {
 
     for (std::size_t frame = 0u; frame < frames; ++frame) {
         std::array<double, 2> lowFrame{0.0, 0.0};
-        std::array<double, 2> upperFrame{0.0, 0.0};
+        std::array<double, 2> inputFrame{0.0, 0.0};
 
         for (std::size_t channel = 0u; channel < channels; ++channel) {
             const double input = static_cast<double>(audio.samples[frame * channels + channel]);
@@ -169,7 +169,7 @@ SoundBandMetrics analyzeBands(const AudioBuffer& audio) {
             const double high = input - upper;
 
             lowFrame[channel] = low;
-            upperFrame[channel] = upper;
+            inputFrame[channel] = input;
             lowEnergy += low * low;
             midEnergy += middle * middle;
             highEnergy += high * high;
@@ -178,8 +178,8 @@ SoundBandMetrics analyzeBands(const AudioBuffer& audio) {
         if (channels == 2u) {
             const double lowMid = (lowFrame[0] + lowFrame[1]) * 0.5;
             const double lowSide = (lowFrame[0] - lowFrame[1]) * 0.5;
-            const double fullMid = (upperFrame[0] + upperFrame[1]) * 0.5;
-            const double fullSide = (upperFrame[0] - upperFrame[1]) * 0.5;
+            const double fullMid = (inputFrame[0] + inputFrame[1]) * 0.5;
+            const double fullSide = (inputFrame[0] - inputFrame[1]) * 0.5;
             lowMidEnergy += lowMid * lowMid;
             lowSideEnergy += lowSide * lowSide;
             stereoMidEnergy += fullMid * fullMid;
