@@ -18,7 +18,7 @@
 | DAW project graph | Up to 64 tracks, audio clips, active takes, frame transport and validated arrangement | Native C++20 engine foundation; no timeline GUI or project persistence yet |
 | DAW mixer | Channel gain/pan/mute/solo, bus routing, pre/post-fader sends and gain/pan automation | Native block renderer with peak/RMS meters; no plug-in inserts or PDC yet |
 | DAW recording | Armed audio tracks and bounded preallocated stereo capture into takes | Capture API implemented; hardware device adapter is not yet connected |
-| VST3 hosting | Official SDK adapter, plug-in lifecycle, processing, automation and state | Planned; existing workflow PluginManager remains metadata/in-memory only |
+| DAW mastering / print | Offline project bounce through shared mixer graph, linked true-peak mastering and PCM16 WAV print | Offline mastering path is wired; no real-time master insert chain yet |\n| VST3 hosting | Official SDK adapter, plug-in lifecycle, processing, automation and state | Planned; existing workflow PluginManager remains metadata/in-memory only |
 | QMR-20 | 20 quality × cohesion × rhythm controls and regression gates |
 
 Integrated LUFS is reported for outputs at least 400 ms long. The opt-in mastering pass does not apply LUFS targets or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md) for its exact signal path and bounds.
