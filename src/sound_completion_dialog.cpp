@@ -272,6 +272,8 @@ void SoundCompletionDialog::applyAndExport() {
     for (const auto& id : result.appliedPluginIds)
         summary += "\n• " + QString::fromStdString(id);
     if (result.masteringApplied) summary += "\n• true-peak-master";
+    if (candidate.channels == 1)
+        summary += "\n\nMono источник экспортирован как dual-mono stereo PCM16.";
     summary += QString("\n\nИтоговый true peak: %1 dBTP")
         .arg(measurement(result.after.truePeakDbtp));
     QMessageBox::information(this, "Sound Completion", summary);
