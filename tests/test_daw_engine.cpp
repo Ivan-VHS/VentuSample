@@ -80,8 +80,25 @@ void testRealtimeInsertChain(){
  require(std::fabs(output[0]-0.5f)<0.0001f,"insert processing should run before the channel fader");
 }
 
+
+void testRealtimeMasterInsertChain(){
+ using namespace ventu::daw;
+ auto project=makeProject();
+ auto insert=std::make_shared<DoubleInsert>();
+ project.masterInserts.push_back(insert);
+ AudioEngine engine;
+ std::string error;
+ require(engine.prepare(project,128u,&error),"master insert chain should prepare");
+ require(engine.masterInsertLatencyFrames()==12u,"master insert latency should be reported");
+ require(engine.masterInsertTailFrames()==48u,"master insert tail should be reported");
+ require(engine.start(),"master insert graph should start");
+ std::vector<float> output(256u);
+ require(engine.renderBlock(output.data(),128u),"master insert should process the stereo master block");
+ require(std::fabs(output[0]-0.5f)<0.0001f,"master insert should process post-mix stereo audio");
+}
+
 void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
 }
-int main(){testTransport();testTakesAutomation();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
+int main(){testTransport();testTakesAutomation();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
