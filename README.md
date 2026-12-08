@@ -66,7 +66,7 @@ Seed + profile + bounded parameters
         PCM16 WAV + manifest
 ```
 
-VentuSample renders offline buffers. It is not a real-time DAW, live recorder, VST/AU host, cloud service or hardware audio driver. It does not imply background audio capture or implicit audio-device control.
+The repository now also contains a separate native DAW graph foundation: multitrack project structures, audio clips and takes, transport, mixer buses/sends, gain/pan automation, track arming and bounded input capture. The current Qt desktop is still the generator workstation; the graph is a standalone C++20 library and is not yet wired to live audio devices or a DAW timeline UI. VST3 loading/processing, MIDI instruments, plugin delay compensation and full mastering remain unimplemented. No background audio capture or implicit device control is performed.
 
 ## Desktop workstation
 
@@ -112,6 +112,7 @@ The optional Reaper integration uses a local source path supplied by the caller.
 
 ## Documentation
 
+- [DAW engine foundation v1](docs/DAW_ENGINE_V1.md)
 - [Feature matrix](docs/FEATURES.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
