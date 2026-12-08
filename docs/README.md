@@ -59,6 +59,8 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
+- [Automatic Sound Completion v1](AUTO_SOUND_COMPLETION_V1.md) — signal-gap analysis, curated DSP auto-selection, transactional processing and offline Qt WAV workflow.
+- [Автодополнение звука v1](AUTO_SOUND_COMPLETION_V1_RU.md) — описание автоматического подбора цепочки эффектов, измерений и ограничений.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
