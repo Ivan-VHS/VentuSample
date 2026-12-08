@@ -52,7 +52,7 @@ bool meetsTextContrast(const QColor& foreground, const QColor& background,
 }
 
 int clampFontSize(int value) {
-    return std::clamp(value, 45, 90);
+    return std::clamp(value, 12, 22);
 }
 
 void applyAccessibleDefaults(QWidget* root) {
