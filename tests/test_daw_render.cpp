@@ -14,6 +14,39 @@ void require(bool value, const char* message) {
         std::exit(EXIT_FAILURE);
     }
 }
+
+class FiniteTailInsert final : public ventu::daw::AudioProcessor {
+public:
+    bool prepare(unsigned rate, std::size_t block, std::string& error) override {
+        ready = rate == 48000u && block == 256u;
+        if (!ready) error = "unexpected offline tail insert format";
+        remaining = 0u;
+        return ready;
+    }
+    bool process(float* left, float* right, std::size_t frames) noexcept override {
+        if (!ready) return false;
+        for (std::size_t i = 0u; i < frames; ++i) {
+            if (std::fabs(left[i]) > 0.000001f || std::fabs(right[i]) > 0.000001f) {
+                remaining = 64u;
+                tailLevel = 0.2f;
+            } else if (remaining > 0u) {
+                left[i] = tailLevel;
+                right[i] = tailLevel;
+                tailLevel *= 0.97f;
+                --remaining;
+            }
+        }
+        return true;
+    }
+    void reset() noexcept override { remaining = 0u; tailLevel = 0.0f; }
+    std::size_t latencyFrames() const noexcept override { return 0u; }
+    std::size_t tailFrames() const noexcept override { return 64u; }
+private:
+    bool ready{false};
+    std::size_t remaining{0u};
+    float tailLevel{0.0f};
+};
+
 void testOfflineMasteredBounce() {
     using namespace ventu::daw;
     Project project;
@@ -38,6 +71,7 @@ void testOfflineMasteredBounce() {
     clip.lengthFrames = frames;
     clip.takes.push_back({"print-take", "Loud take", source, 0u, frames});
     track.clips.push_back(std::move(clip));
+    track.inserts.push_back(std::make_shared<FiniteTailInsert>());
     project.tracks.push_back(std::move(track));
 
     OfflineRenderOptions options;
@@ -54,7 +88,8 @@ void testOfflineMasteredBounce() {
     require(result.valid, "offline DAW bounce and mastering should succeed");
     require(result.audio.sampleRate == 48000 && result.audio.channels == 2,
             "bounce should retain project audio format");
-    require(result.audio.samples.size() == frames * 2u, "bounce should cover the complete clip");
+    require(result.audio.samples.size() == (frames + 64u) * 2u, "bounce should include the finite insert tail");
+    require(std::fabs(result.audio.samples.back()) > 0.0001f, "finite insert tail should be rendered after the clip ends");
     require(result.mastering.processed, "mastering pass should be recorded in the render result");
     require(result.mastering.maxGainReductionDb > 0.1,
             "true-peak limiter should reduce the deliberately hot source");
