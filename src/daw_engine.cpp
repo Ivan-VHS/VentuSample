@@ -66,6 +66,8 @@ ValidationReport validateProject(const Project& project) {
         if (track.kind != TrackKind::Audio && !track.clips.empty()) report.errors.emplace_back("only audio tracks can contain audio clips; MIDI event playback is not implemented yet");
         if (track.kind != TrackKind::Audio && track.armed) report.errors.emplace_back("only audio tracks can be record-armed");
         if (track.clips.size() > kMaxClipsPerTrack) report.errors.emplace_back("track exceeds the clip limit");
+        if (track.inserts.size() > kMaxInsertsPerTrack) report.errors.emplace_back("track exceeds the 32-insert processor limit");
+        for (const auto& insert : track.inserts) if (!insert) report.errors.emplace_back("track insert processor cannot be null");
 
         for (const auto& clip : track.clips) {
             if (!validIdentifier(clip.id) || !objectIds.insert(clip.id).second) report.errors.emplace_back("clip IDs must be valid, unique printable identifiers");
@@ -221,6 +223,29 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
         for(const auto& send:source.sends)track.sends.push_back({indexById.at(send.targetBusId),dbToGain(send.gainDb),send.preFader});
         track.automation.reserve(source.automation.size());
         for(const auto& lane:source.automation)track.automation.push_back({lane.target,lane.points,0u});
+        track.inserts.reserve(source.inserts.size());
+        for (const auto& insert : source.inserts) {
+            std::string insertError;
+            bool ok = false;
+            try { ok = insert->prepare(project.sampleRate, maxBlockFrames, insertError); }
+            catch (...) { insertError = "insert prepare threw an exception"; }
+            if (!ok) {
+                setError(error, insertError.empty() ? "insert processor prepare failed" : insertError);
+                for (auto& preparedTrack : runtime) for (auto& preparedInsert : preparedTrack.inserts) preparedInsert->reset();
+                return false;
+            }
+            insert->reset();
+            const auto latency = insert->latencyFrames();
+            const auto tail = insert->tailFrames();
+            if (latency > std::numeric_limits<std::size_t>::max() - track.insertLatencyFrames ||
+                tail > std::numeric_limits<std::size_t>::max() - track.insertTailFrames) {
+                setError(error, "insert latency or tail length overflows");
+                return false;
+            }
+            track.insertLatencyFrames += latency;
+            track.insertTailFrames = std::max(track.insertTailFrames, tail);
+            track.inserts.push_back(insert);
+        }
         runtime.push_back(std::move(track));
     }
     // Soloing a bus retains all upstream tracks; soloing a channel retains its bus path.
@@ -308,6 +333,13 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
     for(const auto index:renderOrder_){
         auto& track=tracks_[index];
         if(track.muted||(hasSolo_&&!track.audibleInSolo)){std::fill_n(track.left.data(),frames,0.0f);std::fill_n(track.right.data(),frames,0.0f);continue;}
+        for (const auto& insert : track.inserts) {
+            if (!insert->process(track.left.data(), track.right.data(), frames)) {
+                std::fill_n(output, frames * 2u, 0.0f);
+                playing_.store(false, std::memory_order_release);
+                return false;
+            }
+        }
         for(const auto& send:track.sends)if(send.preFader){auto& target=tracks_[send.targetIndex];for(std::size_t f=0u;f<frames;++f){target.left[f]+=track.left[f]*send.gain;target.right[f]+=track.right[f]*send.gain;}}
         float trackPeak=0.0f;double trackSquares=0.0;
         for(std::size_t f=0u;f<frames;++f){
@@ -363,5 +395,7 @@ std::size_t AudioEngine::recordedFrames()const noexcept{return recordingFrames_.
 bool AudioEngine::recordingOverflowed()const noexcept{return recordingOverflow_.load(std::memory_order_acquire);}
 Meter AudioEngine::masterMeter()const noexcept{return {masterPeak_.load(std::memory_order_relaxed),masterRms_.load(std::memory_order_relaxed)};}
 Meter AudioEngine::trackMeter(TrackId id)const noexcept{for(std::size_t i=0u;i<tracks_.size();++i)if(tracks_[i].id==id)return {trackPeak_[i].load(std::memory_order_relaxed),trackRms_[i].load(std::memory_order_relaxed)};return {};}
+std::size_t AudioEngine::trackInsertLatencyFrames(TrackId id)const noexcept{for(const auto& track:tracks_)if(track.id==id)return track.insertLatencyFrames;return 0u;}
+std::size_t AudioEngine::trackInsertTailFrames(TrackId id)const noexcept{for(const auto& track:tracks_)if(track.id==id)return track.insertTailFrames;return 0u;}
 void AudioEngine::clearMeters()noexcept{masterPeak_.store(0.0f,std::memory_order_relaxed);masterRms_.store(0.0f,std::memory_order_relaxed);for(auto& meter:trackPeak_)meter.store(0.0f,std::memory_order_relaxed);for(auto& meter:trackRms_)meter.store(0.0f,std::memory_order_relaxed);}
 } // namespace ventu::daw
