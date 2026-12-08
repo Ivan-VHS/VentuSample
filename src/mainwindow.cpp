@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "sound_completion_dialog.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -160,6 +161,10 @@ void MainWindow::buildUi() {
     auto* pluginsMenu = menuBar()->addMenu("Плагины");
     pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
         ventu::showQuantumAudioLab(this);
+    });
+    pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
+        SoundCompletionDialog dialog(this);
+        dialog.exec();
     });
     auto* planningMenu = menuBar()->addMenu("Планирование");
     planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
