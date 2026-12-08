@@ -119,7 +119,7 @@ private:
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{20};
+    int interfaceFontSize_{50};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
     std::thread worker_;
