@@ -61,7 +61,7 @@ private:
  struct RuntimeSend { std::size_t targetIndex{0u}; float gain{1.0f}; bool preFader{false}; };
  struct RuntimeAutomation { AutomationTarget target{AutomationTarget::GainDb}; std::vector<AutomationPoint> points; std::size_t cursor{0u}; };
  struct RuntimeTrack {
-  TrackId id{0u}; TrackKind kind{TrackKind::Audio}; float gain{1.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; bool audibleInSolo{true};
+  TrackId id{0u}; TrackKind kind{TrackKind::Audio}; float gain{1.0f}; float gainDb{0.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; bool audibleInSolo{true};
   std::size_t outputBusIndex{static_cast<std::size_t>(-1)}; std::vector<RuntimeSend> sends; std::vector<RuntimeClip> clips; std::vector<RuntimeAutomation> automation; std::vector<std::shared_ptr<AudioProcessor>> inserts; std::size_t insertLatencyFrames{0u},insertTailFrames{0u}; std::vector<float> left,right;
  };
  [[nodiscard]] static float automationValue(RuntimeAutomation&,std::uint64_t,float) noexcept;
