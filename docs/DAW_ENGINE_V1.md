@@ -12,6 +12,7 @@
 - Audio-track record arming and bounded preallocated stereo input capture, finalized as a reusable take.
 - Project validation for IDs, source ranges, sample rates, automation, routing targets, feedback cycles and numeric limits.
 - Per-track peak/RMS and master peak/RMS snapshots.
+- Offline project bounce through the same mixer graph, followed by Ventu’s existing linked-channel true-peak mastering processor and PCM16 WAV export.
 
 The standalone target has no Qt dependency. Legacy generator behavior, presets and PCM pack formats remain separate.
 
@@ -29,7 +30,7 @@ This module does not yet provide:
 - MIDI event scheduling, instrument hosting, piano roll or MIDI recording.
 - Insert effect chains, sidechain processing, plugin delay compensation or feedback-safe plugin graphs.
 - Project file serialization/recovery, undo/redo, waveform UI, clip editing or a complete timeline/mixer GUI.
-- Real-time limiter/multiband mastering, loudness-target workflow or final deliverable profiles.
+- Real-time master insert chain, multiband mastering, loudness-target workflow or final deliverable profiles. Offline DAW bounces can use the existing linked true-peak mastering pass; this is an offline print stage, not a live master insert.
 
 These features must be connected to the shared graph rather than represented by metadata-only plugin manifests. The Steinberg SDK remains an explicit optional dependency; the existing workflow PluginManager does not load arbitrary native binaries.
 
