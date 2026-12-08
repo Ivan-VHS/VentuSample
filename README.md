@@ -13,6 +13,12 @@
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+## CRATE workbench visual preview
+
+<p align="center"><img src="assets/readme/screenshots/workbench-preview.svg" alt="VentuSample CRATE vector preview with larger waveform, drum pattern and production labels" width="100%"></p>
+
+<sub>Visual design concept only. The displayed waveform, beat grid and audio-session details are illustrative and are not generated audio or a live render.</sub>
+
 ## From an idea to a finished sample
 
 - **Generate from a seed.** Recreate a render from explicit seeds, parameters and one of 14 built-in procedural style profiles.
