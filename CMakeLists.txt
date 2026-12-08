@@ -176,6 +176,8 @@ if(VENTU_BUILD_DESKTOP)
             src/ui_ux.hpp
             src/quantum_audio_lab.cpp
             src/quantum_audio_lab.hpp
+            src/sound_completion_dialog.cpp
+            src/sound_completion_dialog.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
         )
