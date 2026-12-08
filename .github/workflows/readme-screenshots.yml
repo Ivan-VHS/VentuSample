@@ -47,6 +47,10 @@ jobs:
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "docs(readme): refresh live VentuSample screenshot"
+            git fetch origin "$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
+            git rebase "origin/$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
             git push origin "HEAD:$env:TARGET_BRANCH"
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
