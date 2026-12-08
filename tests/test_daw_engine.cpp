@@ -45,8 +45,43 @@ void testRecording(){
  require(e.captureInput(input,10u,2u)==8u,"capture should stop at preallocated capacity");require(e.recordingOverflowed(),"capture overflow must be visible");
  auto result=e.finishRecording("recorded-take","Recorded Take",&error);require(result.has_value(),"recording should finalize after callback stop");require(result->trackId==1u&&result->take.lengthFrames==8u,"recorded take metadata should be kept");require(result->take.source->samples[0]==0.1f,"captured PCM should be retained");
 }
+
+class DoubleInsert final : public ventu::daw::AudioProcessor {
+public:
+ bool prepare(unsigned rate,std::size_t block,std::string& error) override {
+  prepared = rate == 48000u && block == 128u;
+  if (!prepared) error = "unexpected insert format";
+  return prepared;
+ }
+ bool process(float* left,float* right,std::size_t frames) noexcept override {
+  if (!prepared) return false;
+  for (std::size_t i=0u;i<frames;++i) { left[i]*=2.0f; right[i]*=2.0f; }
+  return true;
+ }
+ void reset() noexcept override {}
+ std::size_t latencyFrames() const noexcept override { return 12u; }
+ std::size_t tailFrames() const noexcept override { return 48u; }
+ bool prepared{false};
+};
+void testRealtimeInsertChain(){
+ using namespace ventu::daw;
+ auto project=makeProject();
+ auto insert=std::make_shared<DoubleInsert>();
+ project.tracks[0].inserts.push_back(insert);
+ AudioEngine engine;
+ std::string error;
+ require(engine.prepare(project,128u,&error),"insert chain should prepare");
+ require(insert->prepared,"insert should prepare outside the render callback");
+ require(engine.trackInsertLatencyFrames(1u)==12u,"insert latency should be reported to the graph");
+ require(engine.trackInsertTailFrames(1u)==48u,"insert tail should be reported to the graph");
+ require(engine.start(),"insert chain should start");
+ std::vector<float> output(256u);
+ require(engine.renderBlock(output.data(),128u),"insert chain should process a block");
+ require(std::fabs(output[0]-0.5f)<0.0001f,"insert processing should run before the channel fader");
+}
+
 void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
 }
-int main(){testTransport();testTakesAutomation();testRoutingMixerSolo();testRecording();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
+int main(){testTransport();testTakesAutomation();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
