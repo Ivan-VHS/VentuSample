@@ -213,7 +213,7 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
     bool anySolo=false;for(const auto& track:project.tracks)anySolo=anySolo||track.solo;
     std::vector<RuntimeTrack> runtime;runtime.reserve(project.tracks.size());
     for(const auto& source:project.tracks){
-        RuntimeTrack track;track.id=source.id;track.kind=source.kind;track.gain=dbToGain(source.gainDb);track.pan=source.pan;
+        RuntimeTrack track;track.id=source.id;track.kind=source.kind;track.gain=dbToGain(source.gainDb);track.gainDb=source.gainDb;track.pan=source.pan;
         track.muted=source.muted;track.solo=source.solo;track.armed=source.armed;track.audibleInSolo=!anySolo||source.solo;
         track.outputBusIndex=source.outputBusId==0u?kNoTrack:indexById.at(source.outputBusId);
         track.left.assign(maxBlockFrames,0.0f);track.right.assign(maxBlockFrames,0.0f);
@@ -259,8 +259,18 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
                 const auto& selected=runtime[current];
                 // A soloed channel must remain audible through the buses it feeds.
                 if(selected.kind==TrackKind::Audio){
-                    if(selected.outputBusIndex!=kNoTrack)runtime[selected.outputBusIndex].audibleInSolo=true;
-                    for(const auto& send:selected.sends)runtime[send.targetIndex].audibleInSolo=true;
+                    std::vector<std::size_t> busPending;
+                    if(selected.outputBusIndex!=kNoTrack)busPending.push_back(selected.outputBusIndex);
+                    for(const auto& send:selected.sends)busPending.push_back(send.targetIndex);
+                    std::vector<bool> busSeen(runtime.size(),false);
+                    while(!busPending.empty()){
+                        const auto busIndex=busPending.back();busPending.pop_back();
+                        if(busSeen[busIndex])continue;
+                        busSeen[busIndex]=true;runtime[busIndex].audibleInSolo=true;
+                        const auto& bus=runtime[busIndex];
+                        if(bus.outputBusIndex!=kNoTrack)busPending.push_back(bus.outputBusIndex);
+                        for(const auto& send:bus.sends)busPending.push_back(send.targetIndex);
+                    }
                 }
                 // When the selected node is a bus, walk back to every source feeding it.
                 if(selected.kind==TrackKind::Bus){
@@ -332,7 +342,7 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
     std::fill(output,output+frames*2u,0.0f);double sumSquares=0.0;float peak=0.0f;
     for(const auto index:renderOrder_){
         auto& track=tracks_[index];
-        if(track.muted||(hasSolo_&&!track.audibleInSolo)){std::fill_n(track.left.data(),frames,0.0f);std::fill_n(track.right.data(),frames,0.0f);continue;}
+        if(track.muted||(hasSolo_&&!track.audibleInSolo)){std::fill_n(track.left.data(),frames,0.0f);std::fill_n(track.right.data(),frames,0.0f);trackPeak_[index].store(0.0f,std::memory_order_relaxed);trackRms_[index].store(0.0f,std::memory_order_relaxed);continue;}
         for (const auto& insert : track.inserts) {
             if (!insert->process(track.left.data(), track.right.data(), frames)) {
                 std::fill_n(output, frames * 2u, 0.0f);
@@ -345,7 +355,7 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
         for(std::size_t f=0u;f<frames;++f){
             const auto timeline=start+static_cast<std::uint64_t>(f);float gain=track.gain,pan=track.pan;
             for(auto& lane:track.automation){
-                if(lane.target==AutomationTarget::GainDb)gain=dbToGain(automationValue(lane,timeline,0.0f));
+                if(lane.target==AutomationTarget::GainDb)gain=dbToGain(automationValue(lane,timeline,track.gainDb));
                 else if(lane.target==AutomationTarget::Pan)pan=automationValue(lane,timeline,track.pan);
             }
             const float leftPan=pan>0.0f?std::cos(pan*static_cast<float>(kPi*0.5)):1.0f;
