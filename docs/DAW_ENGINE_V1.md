@@ -8,6 +8,7 @@
 - Audio clips with non-destructive take lists and active-take selection.
 - Frame-based arrangement, transport, and bounded stereo-float rendering.
 - Channel gain, pan, mute, solo, master trim, bus outputs and pre/post-fader sends.
+- Ordered stereo insert-processor chains on audio tracks and the master bus. Processor preparation is off-thread; processing receives preallocated planar float blocks in the real-time render path. Declared track/master latency and tail are reported.
 - Gain and pan automation with frame-based interpolation.
 - Audio-track record arming and bounded preallocated stereo input capture, finalized as a reusable take.
 - Project validation for IDs, source ranges, sample rates, automation, routing targets, feedback cycles and numeric limits.
@@ -28,7 +29,7 @@ This module does not yet provide:
 - Qt audio-device input/output, device selection or low-latency monitoring.
 - VST3 module discovery, instantiation, processing, host automation or editor embedding.
 - MIDI event scheduling, instrument hosting, piano roll or MIDI recording.
-- Insert effect chains, sidechain processing, plugin delay compensation or feedback-safe plugin graphs.
+- VST3-specific module loading, controller/state/parameter automation and editor embedding; sidechain processing and plug-in delay compensation. The generic realtime insert interface is ready for an adapter but is not a VST3 host.
 - Project file serialization/recovery, undo/redo, waveform UI, clip editing or a complete timeline/mixer GUI.
 - Real-time master insert chain, multiband mastering, loudness-target workflow or final deliverable profiles. Offline DAW bounces can use the existing linked true-peak mastering pass; this is an offline print stage, not a live master insert.
 
