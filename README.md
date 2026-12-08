@@ -8,7 +8,7 @@
 
 VentuSample generates reproducible audio samples and production materials from explicit seeds, style profiles and bounded parameters. The portable engine combines a C11 DSP layer with a C++20 core for offline sample generation, looping, slicing, resampling, effects routing and PCM16 WAV pack export. The Qt 6 workstation is an optional desktop front end—not a real-time DAW or plugin host.
 
-<p align="center"><img src="assets/ventusample-hero.svg" alt="VentuSample offline sample generator and audio workstation" width="100%"></p>
+<p align="center"><img src="assets/readme/hero-banner-dark.svg" alt="VentuSample dark hero banner for the deterministic offline audio sample generator and DSP workstation" width="100%"></p>
 
 <p align="center"><img src="assets/screenshots/ventusample-studio.png" alt="Saved VentuSample Windows desktop capture showing CRATE generator, sound profile and local audio settings" width="100%"></p>
 
