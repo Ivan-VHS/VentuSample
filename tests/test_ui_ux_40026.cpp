@@ -16,10 +16,11 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(QColor("#808080"), white, true));
     assert(ventu::ui_ux::contrastRatio(QColor(), white) == 0.0);
     assert(std::isfinite(ventu::ui_ux::contrastRatio(white, navy)));
-    assert(ventu::ui_ux::clampFontSize(20) == 20);
-    assert(ventu::ui_ux::clampFontSize(2) == 18);
-    assert(ventu::ui_ux::clampFontSize(30) == 30);
-    assert(ventu::ui_ux::clampFontSize(48) == 36);
+    assert(ventu::ui_ux::clampFontSize(50) == 50);
+    assert(ventu::ui_ux::clampFontSize(2) == 45);
+    assert(ventu::ui_ux::clampFontSize(30) == 45);
+    assert(ventu::ui_ux::clampFontSize(48) == 48);
+    assert(ventu::ui_ux::clampFontSize(100) == 90);
 
     const auto moraAmber = mora::ui::palette(mora::ui::Theme::Amber);
     assert(QString::fromLatin1(moraAmber.page) == QStringLiteral("#211913"));
