@@ -4,6 +4,9 @@
 #include "mora_theme.hpp"
 #include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
+#include "cineforge_dialog.hpp"
+#include "stochastic_dialog.hpp"
+#include "audio_suite_dialog.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -11,6 +14,7 @@
 #include <QDesktopServices>
 #include <QDoubleSpinBox>
 #include <QFont>
+#include <QFontDatabase>
 #include <QFileDialog>
 #include <QFrame>
 #include <QFileInfo>
@@ -38,6 +42,8 @@
 #include <QWidget>
 #include <QDir>
 #include <QMetaObject>
+#include <QMenuBar>
+#include <QTimer>
 #include <algorithm>
 
 namespace {
@@ -66,6 +72,19 @@ QStringList samplerNames() { return {"Clean", "MPC 2500", "MPC 3000XL", "MPC 500
 QStringList timbreNames() { return {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"}; }
 QStringList keyNames() { return {"C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"}; }
 QStringList rateNames() { return {"22050", "44100", "48000", "96000"}; }
+
+QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
+    const QFontDatabase database;
+    const QStringList installed = database.families();
+    for (const QString& candidate : preferred) {
+        for (const QString& family : installed) {
+            if (family.compare(candidate, Qt::CaseInsensitive) == 0) {
+                return family;
+            }
+        }
+    }
+    return fallback;
+}
 
 void setCombo(QComboBox* combo, const QString& value) {
     const int index = combo->findText(value, Qt::MatchFixedString);
