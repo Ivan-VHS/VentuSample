@@ -71,6 +71,36 @@ else()
     target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+option(VENTU_BUILD_VST3_HOST "Build the optional Steinberg VST3 host adapter" OFF)
+set(VENTU_VST3_SDK_ROOT "" CACHE PATH "Path to the externally installed Steinberg VST3 SDK source tree")
+if(VENTU_BUILD_VST3_HOST)
+    if(CMAKE_VERSION VERSION_LESS 3.25)
+        message(FATAL_ERROR "The optional Steinberg VST3 SDK requires CMake 3.25 or newer")
+    endif()
+    if(NOT EXISTS "${VENTU_VST3_SDK_ROOT}/CMakeLists.txt")
+        message(FATAL_ERROR "Set VENTU_VST3_SDK_ROOT to the root of the Steinberg VST3 SDK source tree")
+    endif()
+    set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${VENTU_VST3_SDK_ROOT}" "${CMAKE_BINARY_DIR}/_deps/steinberg-vst3-sdk" EXCLUDE_FROM_ALL)
+    add_library(ventusample_vst3_host STATIC
+        src/vst3/vst3_host.cpp
+        src/vst3/vst3_host.hpp
+    )
+    target_include_directories(ventusample_vst3_host
+        PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
+        PRIVATE "${VENTU_VST3_SDK_ROOT}"
+    )
+    target_compile_features(ventusample_vst3_host PUBLIC cxx_std_20)
+    target_link_libraries(ventusample_vst3_host PUBLIC ventusample_daw sdk_hosting)
+    if(MSVC)
+        target_compile_options(ventusample_vst3_host PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endif()
+
 # Independent domain and runtime modules; none calls generator implementation symbols.
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
@@ -164,6 +194,9 @@ target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/s
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
 target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_sources(ventusample_core PRIVATE src/daw_render.cpp src/daw_render.hpp)
+if(VENTU_BUILD_VST3_HOST)
+    target_link_libraries(ventusample_core PUBLIC ventusample_vst3_host)
+endif()
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
