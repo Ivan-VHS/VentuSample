@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 namespace ventu::daw {
-inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxAutomationPoints=100000u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
+inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxAutomationPoints=100000u, kMaxInsertsPerTrack=32u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
 using TrackId=std::uint64_t;
 struct AudioAsset final { std::string id; unsigned sampleRate{48000u}; unsigned channels{2u}; std::vector<float> samples; [[nodiscard]] std::size_t frameCount() const noexcept; };
 enum class TrackKind : std::uint8_t { Audio, Bus, Midi };
@@ -18,7 +18,18 @@ struct AutomationLane final { AutomationTarget target{AutomationTarget::GainDb};
 struct Take final { std::string id; std::string name; std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
 struct Clip final { std::string id; std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; std::vector<Take> takes; std::size_t activeTake{0u}; };
 struct MixerSend final { TrackId targetBusId{0u}; float gainDb{0.0f}; bool preFader{false}; };
-struct Track final { TrackId id{0u}; std::string name; TrackKind kind{TrackKind::Audio}; float gainDb{0.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; TrackId outputBusId{0u}; std::vector<MixerSend> sends; std::vector<Clip> clips; std::vector<AutomationLane> automation; };
+class AudioProcessor {
+public:
+ virtual ~AudioProcessor() = default;
+ // Called on the edit thread before graph activation. Allocate all scratch memory here.
+ [[nodiscard]] virtual bool prepare(unsigned sampleRate, std::size_t maxBlockFrames, std::string& error) = 0;
+ // Called on the render thread. Must be bounded, allocation-free and non-blocking.
+ [[nodiscard]] virtual bool process(float* left, float* right, std::size_t frames) noexcept = 0;
+ virtual void reset() noexcept = 0;
+ [[nodiscard]] virtual std::size_t latencyFrames() const noexcept = 0;
+ [[nodiscard]] virtual std::size_t tailFrames() const noexcept = 0;
+};
+struct Track final { TrackId id{0u}; std::string name; TrackKind kind{TrackKind::Audio}; float gainDb{0.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; TrackId outputBusId{0u}; std::vector<MixerSend> sends; std::vector<Clip> clips; std::vector<AutomationLane> automation; std::vector<std::shared_ptr<AudioProcessor>> inserts; };
 struct Project final { std::string name{"Untitled"}; unsigned sampleRate{48000u}; double tempo{120.0}; unsigned numerator{4u}; unsigned denominator{4u}; std::vector<Track> tracks; };
 struct ValidationReport final { std::vector<std::string> errors; [[nodiscard]] bool valid() const noexcept { return errors.empty(); } };
 [[nodiscard]] ValidationReport validateProject(const Project& project);
@@ -43,6 +54,7 @@ public:
  [[nodiscard]] std::optional<RecordingResult> finishRecording(std::string takeId,std::string takeName,std::string* error=nullptr);
  void cancelRecording() noexcept; [[nodiscard]] std::size_t recordedFrames() const noexcept; [[nodiscard]] bool recordingOverflowed() const noexcept;
  [[nodiscard]] Meter masterMeter() const noexcept; [[nodiscard]] Meter trackMeter(TrackId trackId) const noexcept;
+ [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;
 private:
  struct RuntimeTake { std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
  struct RuntimeClip { std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; RuntimeTake activeTake; };
@@ -50,7 +62,7 @@ private:
  struct RuntimeAutomation { AutomationTarget target{AutomationTarget::GainDb}; std::vector<AutomationPoint> points; std::size_t cursor{0u}; };
  struct RuntimeTrack {
   TrackId id{0u}; TrackKind kind{TrackKind::Audio}; float gain{1.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; bool audibleInSolo{true};
-  std::size_t outputBusIndex{static_cast<std::size_t>(-1)}; std::vector<RuntimeSend> sends; std::vector<RuntimeClip> clips; std::vector<RuntimeAutomation> automation; std::vector<float> left,right;
+  std::size_t outputBusIndex{static_cast<std::size_t>(-1)}; std::vector<RuntimeSend> sends; std::vector<RuntimeClip> clips; std::vector<RuntimeAutomation> automation; std::vector<std::shared_ptr<AudioProcessor>> inserts; std::size_t insertLatencyFrames{0u},insertTailFrames{0u}; std::vector<float> left,right;
  };
  [[nodiscard]] static float automationValue(RuntimeAutomation&,std::uint64_t,float) noexcept;
  void clearMeters() noexcept;
