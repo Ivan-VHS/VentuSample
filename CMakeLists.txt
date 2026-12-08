@@ -101,7 +101,14 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_spatial_audio)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -269,6 +276,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
     add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
+    add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.cpp)
+    target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
+    add_test(NAME ventusample-spatial-audio-v1 COMMAND ventusample_spatial_audio_tests)
 
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
