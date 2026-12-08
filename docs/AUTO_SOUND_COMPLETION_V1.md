@@ -66,7 +66,7 @@ Use `autoCompleteSound(audio, profile)` for an explicit one-call in-app operatio
 - The proposal is regenerated before execution; changed plugin IDs, order, parameters or mastering options are rejected.
 - Mono material is never widened. Strongly anti-correlated stereo material triggers a warning and disables automatic widening.
 - Source clipping cannot be reconstructed; a limiter only contains output peaks.
-- Bounded to 20,000,000 frames, mono/stereo and 8–192 kHz.
+- Bounded to 20,000,000 frames, mono/stereo and 8–192 kHz. Mono input is exported as dual-mono stereo PCM16 because the existing shared WAV writer accepts stereo buffers only.
 
 ## Limitations
 
