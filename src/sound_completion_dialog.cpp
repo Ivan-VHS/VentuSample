@@ -1,5 +1,6 @@
 #include "sound_completion_dialog.hpp"
 
+#include <QByteArray>
 #include <QComboBox>
 #include <QFileDialog>
 #include <QFileInfo>
@@ -13,6 +14,7 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <utility>
 
 namespace {
 std::filesystem::path pathFromQString(const QString& value) {
