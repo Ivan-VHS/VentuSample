@@ -58,6 +58,19 @@ endif()
 
 add_subdirectory(modules/budget-planner)
 
+# Standalone multitrack DAW graph and transport; intentionally independent of Qt.
+add_library(ventusample_daw STATIC
+    src/daw_engine.cpp
+    src/daw_engine.hpp
+)
+target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_daw PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 # Independent domain and runtime modules; none calls generator implementation symbols.
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
@@ -149,7 +162,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -239,6 +252,10 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    add_executable(ventusample_daw_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_tests PRIVATE ventusample_daw)
+    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_tests)
+
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
