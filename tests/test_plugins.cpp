@@ -390,6 +390,55 @@ void testInvalidAndUnknownPlugin() {
     const auto unknown = manager.execute("does-not-exist", context);
     require(!unknown.success, "unknown plugin should return a bounded error");
 }
+
+void testExecutionBudgetsAndHealth() {
+    ventu::PluginManager manager;
+    const auto initialHealth = manager.health();
+    require(initialHealth.registered == manager.plugins().size(),
+            "plugin health should report the complete registered inventory");
+    require(initialHealth.ready && initialHealth.handlerAttached == initialHealth.registered,
+            "every enabled built-in plugin must have a reviewed handler");
+
+    bool handlerCalled = false;
+    ventu::PluginDescriptor descriptor{
+        "budget-probe", "Budget Probe", "Diagnostics", "1.0.0",
+        "Exercises host-side plugin admission limits.", "budget-probe", {"bounded-output"}
+    };
+    require(manager.registerPlugin(
+        descriptor,
+        [&](const ventu::PluginContext& context) {
+            handlerCalled = true;
+            constexpr std::uint64_t estimatedBytes = 1024u;
+            if (estimatedBytes > context.executionPolicy.maxEstimatedOutputBytes) {
+                return ventu::PluginResult{false, "output budget exceeded", {}};
+            }
+            ventu::PluginResult result{true, "bounded execution accepted", {}};
+            result.estimatedOutputBytes = estimatedBytes;
+            return result;
+        }),
+        "budget probe should register through the same public plugin SDK");
+
+    const auto registeredHealth = manager.health();
+    require(registeredHealth.ready &&
+            registeredHealth.registered == initialHealth.registered + 1u,
+            "plugin health should include a newly registered host extension");
+
+    ventu::PluginContext context;
+    context.executionPolicy.maxEstimatedOutputBytes = 512u;
+    const auto rejected = manager.execute("budget-probe", context);
+    require(handlerCalled && !rejected.success &&
+            rejected.summary.find("budget exceeded") != std::string::npos,
+            "plugin handler should reject an estimated output larger than its host budget");
+
+    handlerCalled = false;
+    context.executionPolicy.maxEstimatedOutputBytes = 2048u;
+    const auto accepted = manager.execute("budget-probe", context);
+    require(handlerCalled && accepted.success && accepted.estimatedOutputBytes == 1024u,
+            "plugin handler should accept a result inside the declared host budget");
+    require(manager.health().ready,
+            "budget rejection must not corrupt the plugin manager's healthy registration state");
+}
+
 }
 
 int main() {
