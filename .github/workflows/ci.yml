@@ -20,8 +20,9 @@ jobs:
   python-contract:
     name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-24.04
-    strategy:
+    timeout-minutes: 30\n    strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
         python-version: ['3.10', '3.11', '3.12']
     steps:
@@ -59,7 +60,7 @@ jobs:
     # The actual compiled product engine is C++20 and is built/tested below.
     name: Native C
     runs-on: ubuntu-24.04
-    steps:
+    timeout-minutes: 35\n    steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Configure native C++20 engine
@@ -72,7 +73,7 @@ jobs:
   linux-core-and-desktop:
     name: Linux DSP + Qt desktop build
     runs-on: ubuntu-24.04
-    steps:
+    timeout-minutes: 40\n    steps:
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Install toolchain and Qt 6
@@ -89,7 +90,7 @@ jobs:
   windows-native-desktop:
     name: Windows 11 native Qt desktop build
     runs-on: windows-2022
-    permissions:
+    timeout-minutes: 40\n    permissions:
       contents: write
     steps:
       - name: Checkout
