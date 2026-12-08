@@ -14,6 +14,7 @@
 #include <thread>
 #include <vector>
 
+class QAction;
 class QCloseEvent;
 class QComboBox;
 class QCheckBox;
@@ -38,11 +39,20 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
+    struct ViewSnapshot {
+        int tabIndex{};
+        QString themeId;
+        ventu::ui_motion::Preferences motion;
+    };
+
     void buildUi();
     void loadSettings();
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
+    void saveViewSnapshot();
+    void restoreViewSnapshot();
+    void applyMotionPreferences();
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -116,6 +126,8 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
+    QAction* restoreViewAction_{};
+    std::optional<ViewSnapshot> viewSnapshot_;
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
