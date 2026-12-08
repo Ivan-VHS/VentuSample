@@ -56,7 +56,7 @@ private:
  void clearMeters() noexcept;
  std::vector<RuntimeTrack> tracks_; std::vector<std::size_t> renderOrder_; std::size_t maxBlockFrames_{0u}; unsigned sampleRate_{0u};
  std::atomic<bool> prepared_{false},playing_{false}; std::atomic<std::uint64_t> positionFrames_{0u}; bool hasSolo_{false}; std::atomic<float> masterGain_{1.0f};
- std::array<std::atomic<float>,kMaxTracks> trackPeak_{}; std::atomic<float> masterPeak_{0.0f},masterRms_{0.0f};
+ std::array<std::atomic<float>,kMaxTracks> trackPeak_{},trackRms_{}; std::atomic<float> masterPeak_{0.0f},masterRms_{0.0f};
  std::vector<float> recordingBuffer_; std::atomic<bool> recording_{false},recordingOverflow_{false}; std::atomic<std::size_t> recordingFrames_{0u}; std::size_t recordingCapacityFrames_{0u}; TrackId recordingTrackId_{0u};
 };
 } // namespace ventu::daw
