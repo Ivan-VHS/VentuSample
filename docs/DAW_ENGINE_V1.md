@@ -27,11 +27,10 @@ This is an allocation-free callback contract, not hard-real-time certification. 
 
 This module does not yet provide:
 - Qt audio-device input/output, device selection or low-latency monitoring.
-- VST3 module discovery, instantiation, processing, host automation or editor embedding.
 - MIDI event scheduling, instrument hosting, piano roll or MIDI recording.
-- VST3-specific module loading, controller/state/parameter automation and editor embedding; sidechain processing and plug-in delay compensation. The generic realtime insert interface is ready for an adapter but is not a VST3 host.
+- VST3-specific module loading, controller/state/parameter automation and editor embedding; sidechain processing and automatic plug-in delay compensation. The generic real-time insert interface is ready for an adapter but is not itself a VST3 host.
 - Project file serialization/recovery, undo/redo, waveform UI, clip editing or a complete timeline/mixer GUI.
-- Real-time master insert chain, multiband mastering, loudness-target workflow or final deliverable profiles. Offline DAW bounces can use the existing linked true-peak mastering pass; this is an offline print stage, not a live master insert.
+- A dedicated real-time true-peak limiter, multiband mastering, loudness-target workflow or final deliverable profiles. The generic master insert chain can host processors, while the existing linked true-peak mastering pass is currently available for offline prints only.
 
 These features must be connected to the shared graph rather than represented by metadata-only plugin manifests. The Steinberg SDK remains an explicit optional dependency; the existing workflow PluginManager does not load arbitrary native binaries.
 
