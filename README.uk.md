@@ -1,51 +1,37 @@
-# VentuSample
+# VentuSample — офлайн-генератор семплів і DSP-робоча станція
 
-
-## 🧸 Дитячий куточок
-
-**Що це?** VentuSample — невелика звукова майстерня. Вона створює аудіосемпли з налаштувань та обробляє звук на комп’ютері без живого аудіорушія.
-
-**Як почати?** Почни з розділу **Build and try** вище й дотримуйся описаних кроків. Зберігай seed і налаштування, якщо хочеш повторити той самий результат.
-
-**Важливо пам’ятати:** Це інструмент для офлайн-створення семплів, а не DAW реального часу, не хост плагінів і не аудіодрайвер. Пресет — це рецепт, а не готовий запис.
-
-**Маленький словничок:** семпл — короткий шматочок звуку; seed — початкове число для повторюваного результату; offline — створення файла на комп’ютері.
-
-
-<p align="center">[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
-
-VentuSample — процедурна аудіомайстерня для створення й обробки семплів за допомогою детермінованої генерації та офлайн-DSP. Ядро на C++20, DSP-шар на C11 і необов’язковий інтерфейс Qt 6 об’єднують саунд-дизайн у зрозумілий процес: від seed і звукового профілю до готового WAV-файлу.
-
-Це інструмент для свідомого створення звуку, а не імітація повноцінної DAW. Кожен рендер виконується офлайн, з обмеженою обробкою та явно визначеним форматом результату.
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+VentuSample створює відтворювані аудіосемпли з явного seed, стилістичних профілів і обмежених параметрів. Переносимий рушій поєднує DSP-шар C11 і аудіоядро C++20 для генерації, slicing, resampling, offline effects та експорту PCM16 WAV. Qt 6 desktop є необов’язковим інтерфейсом, а не real-time DAW чи plugin host.
 
 ## Від ідеї до готового семпла
 
-- **Генерація за seed.** Створюйте детермінований стереоматеріал із параметрів і документованих звукових профілів. Шість незалежних потоків розділяють ритм, висоту, огинаючі, шум, модуляцію та мікротаймінг.
-- **Естетика sample crate.** Збирайте текстури в дусі золотої ери, формуйте зважене звучання ударних і створюйте контрольовані варіації.
-- **Редагування семплів.** Імпортуйте й експортуйте обмежені PCM16 WAV-файли, розміщуйте чотири зрізи та змінюйте висоту тону з кроком у півтон.
-- **Офлайн-DSP.** Будуйте граф обробки з обмеженими рівнями wet і feedback, вирівнюванням RMS та захистом пікового рівня.
-- **Переносні звукові паки.** Обмінюйтеся версіонованими маніфестами й WAV-ресурсами через формати ventusample.pack.
-- **Необов’язковий desktop-інтерфейс.** Використовуйте застосунок на Qt 6 Widgets за наявності SDK або збирайте переносне ядро без Qt.
+- Генеруйте аудіо детерміновано з seed, профілю та параметрів.
+- Імпортуйте обмежені mono/stereo PCM16 WAV, розміщуйте slices і змінюйте висоту на півтони.
+- Поєднуйте loops, melody, drums і bass зі спільним timing, swing і контрольованою варіативністю.
+- Маршрутизуйте аудіо через offline DSP graph з обмеженнями wet/feedback та peak protection.
+- Експортуйте PCM16 WAV і версійовані pack manifests з метаданими джерела та рендеру.
+- Генерація працює локально й офлайн; прихованого аудіозахоплення чи фонового мережевого сервісу немає.
 
 ## Передбачуваний шлях сигналу
 
-Seed, профіль і набір параметрів надходять до детермінованого генератора. DSP-шар C11 та ядро C++20 формують результат, після чого створюються обмежені PCM16 WAV-файли й версіонований маніфест пакета. Desktop-інтерфейс задає параметри процесу, але не перетворює рушій на real-time аудіохост.
+    Seed + profile + parameters
+              │
+              ▼
+    Deterministic generator
+              │
+              ▼
+    C11 DSP layer → C++20 audio core
+              │
+              ├─ offline effects and analysis
+              ▼
+    PCM16 WAV assets + versioned pack manifest
 
-VentuSample — не real-time DAW, не VST/AU-хост, не хмарний сервіс і не аудіодрайвер. Рендеринг виконується офлайн. В аудіоконвеєрі немає фонового запису звуку, мережевої телеметрії чи неявного завантаження нативних бібліотек.
+VentuSample не є real-time DAW, VST/AU host, cloud service чи апаратним audio driver. Однакові підтримувані входи й seed забезпечують відтворюваність у межах реалізації та формату.
 
 ## Збирання майстерні
 
-**Вимоги:** CMake 3.21+, компілятор C++20 і компілятор C для DSP-шару C11. Qt 6 Widgets необов’язковий. Для Linux рекомендовано Ninja.
+**Вимоги:** CMake 3.21+, компілятор C11, компілятор C++20 і Git. Qt 6 Widgets необов’язковий для desktop.
 
-~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-~~~
-
-Збирання переносного ядра без Qt:
+Зберіть переносиме ядро без Qt і запустіть тести:
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -53,16 +39,25 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-Desktop-ціль створюється, якщо знайдено Qt 6 Widgets; інакше використовуйте збирання переносного ядра.
+Необов’язкова desktop-конфігурація з Qt 6:
+
+~~~sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+~~~
+
+У перевіреному mainline запуску 2026-12-08 CI завершився помилкою, тоді як Quality, Repeatability and Native Contract пройшов. Windows desktop build повідомив про помилки компіляції C++ у src/mainwindow.cpp; тому portable core та desktop UI слід перевіряти окремо. Актуальні стани показані у live badges.
 
 ## Досліджуйте аудіорушій
 
-[Можливості](docs/FEATURES.md) · [CRATE Production Suite](docs/CRATE_PRODUCTION_SUITE.md) · [Хіп-хоп-пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Індекс документації](docs/README.md)
-
-Формати й точки розширення описані в документі [інтеграція вихідного коду та ліцензування](docs/SOURCE_INTEGRATION.md).
+- [Матриця можливостей](docs/FEATURES.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md)
+- [Архітектура](docs/ARCHITECTURE.md) · [DSP та resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md) · [Індекс документації](docs/README.md)
 
 ## Творчий контракт
 
-Детерміновані вхідні дані. Обмежена обробка. Явні формати файлів. Офлайн-рендеринг. Жодного прихованого запису, неявного керування пристроями або фонової мережевої активності.
+Детерміновані входи. Обмежена обробка. Явні формати файлів. Офлайн-рендеринг. Без прихованого захоплення, неявного керування пристроями чи фонового мережевого трафіку.
 
-Перед зміною рушія чи форматів паків прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). Ліцензія VentuSample — [Apache-2.0](LICENSE).
+Перед зміною рушія, DSP або pack formats прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). Ліцензія VentuSample — [Apache-2.0](LICENSE).
