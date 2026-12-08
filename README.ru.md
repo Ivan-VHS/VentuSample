@@ -1,5 +1,7 @@
 # VentuSample
 
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+
 
 ## 🧸 Детский отдел
 
