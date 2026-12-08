@@ -133,6 +133,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
+    src/sound_completion.cpp
+    src/sound_completion.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -357,4 +359,8 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
+
+    add_executable(ventusample_sound_completion_tests tests/test_sound_completion.cpp)
+    target_link_libraries(ventusample_sound_completion_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
 endif()
