@@ -254,6 +254,17 @@ struct Vst3AudioInsert::Impl final {
             read = (read + 1u) & kParameterQueueMask;
             ++consumed;
 
+            bool parameterQueueExists = false;
+            const auto existingCount = inputParameters.getParameterCount();
+            for (int32 parameterIndex = 0; parameterIndex < existingCount; ++parameterIndex) {
+                const auto* existing = inputParameters.getParameterData(parameterIndex);
+                if (existing && existing->getParameterId() == event.id) {
+                    parameterQueueExists = true;
+                    break;
+                }
+            }
+            if (!parameterQueueExists &&
+                static_cast<std::size_t>(existingCount) >= kMaximumParametersPerBlock) continue;
             int32 queueIndex = 0;
             IParamValueQueue* queue = inputParameters.addParameterData(event.id, queueIndex);
             if (!queue || queue->getPointCount() >= kMaximumPointsPerParameter) continue;
