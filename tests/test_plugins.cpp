@@ -185,6 +185,15 @@ void testManifestDiscoveryAndLifecycle() {
     const auto swapped = manager.execute("hello-extension", {});
     require(swapped.success && swapped.summary == "hot-swapped reviewed handler",
             "dispatch should use the replacement handler after the guarded swap");
+    require(manager.shutdownPlugin("hello-extension"),
+            "an initialized plugin should support an explicit shutdown");
+    bool stoppedStateFound = false;
+    for (const auto& status : manager.statuses()) {
+        if (status.descriptor.id == "hello-extension") {
+            stoppedStateFound = status.enabled && !status.initialized && !status.handlerAttached == false;
+        }
+    }
+    require(stoppedStateFound, "explicit shutdown should clear initialized state without disabling its handler");
     fs::remove_all(root, ec);
 }
 
