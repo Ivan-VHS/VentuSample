@@ -50,9 +50,9 @@ jobs:
             git commit -m "docs(readme): refresh live VentuSample screenshot"
             if ($LASTEXITCODE -ne 0) { throw "Could not commit the live screenshot." }
             git reset --hard HEAD
-            if ($LASTEXITCODE -ne 0) { throw "Could not clean generated build changes after committing the screenshot." }
+            if ($LASTEXITCODE -ne 0) { throw "Could not discard generated build and bytecode changes." }
             git clean -fd
-            if ($LASTEXITCODE -ne 0) { throw "Could not clean generated untracked build changes." }
+            if ($LASTEXITCODE -ne 0) { throw "Could not remove generated untracked build changes." }
             git fetch origin "$env:TARGET_BRANCH"
             if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
             git rebase "origin/$env:TARGET_BRANCH"
