@@ -2,10 +2,6 @@
 
 VentuSample is an offline audio sample generator and DSP workstation for creating repeatable loops, chops, beats and production assets from explicit seeds, style profiles and bounded parameters. Its portable engine combines C11 DSP components with a C++20 audio core; the optional Qt 6 desktop application provides a user-facing workstation.
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
-
 ## What VentuSample generates
 
 VentuSample turns a repeatable configuration into local audio files and versioned pack metadata. The same supported inputs and seed are intended to reproduce the same generated result under the same implementation.
