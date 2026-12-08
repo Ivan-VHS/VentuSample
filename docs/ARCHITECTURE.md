@@ -8,13 +8,14 @@
 - [Mathematical traceability](../math/README.md)
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
 
-**Baseline:** C++20 scalar offline renderer · Qt 6 Widgets · PCM16 WAV · manifest v2.
+**Baseline:** C++20 offline generator plus a separate bounded DAW graph/transport library · Qt 6 Widgets · PCM16 WAV · manifest v2. Hardware audio I/O and VST3 processing are not yet integrated.
 
 ## Build-level module ownership
 
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
+| `ventusample_daw` | Multitrack project graph, transport, take comping, bus mixer, automation and bounded recording capture | Standalone C++20 library; no Qt dependency; real device I/O and plug-in processing are separate adapters |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
