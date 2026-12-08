@@ -33,7 +33,7 @@ void testRoutingMixerSolo(){
  p.tracks[1].outputBusId=1u;require(!validateProject(p).valid(),"routing cycle should be rejected");
  auto m=makeProject();Track second;second.id=2u;second.name="Right";second.gainDb=-6.0206f;second.pan=1.0f;Clip c;c.id="right-clip";c.lengthFrames=256u;c.takes.push_back({"right-take","Right take",makeTone("right-source",0.5f),0u,256u});second.clips.push_back(c);m.tracks.push_back(second);
  require(e.prepare(m,128u,&error),"mixer project should prepare");require(e.start(),"mixer should start");require(e.renderBlock(out.data(),128u),"mixer should render");
- require(std::fabs(out[0]-0.25f)<0.0001f&&std::fabs(out[1]-0.50f)<0.002f,"pan and gain should mix both tracks");require(e.masterMeter().peak>=0.49f,"master peak meter should be updated");
+ require(std::fabs(out[0]-0.25f)<0.0001f&&std::fabs(out[1]-0.50f)<0.002f,"pan and gain should mix both tracks");require(e.masterMeter().peak>=0.49f,"master peak meter should be updated");require(std::fabs(e.trackMeter(1u).rms-0.25f)<0.0001f,"track RMS meter should be available");
  e.stop();m.tracks[0].solo=true;require(e.prepare(m,128u,&error),"solo graph should prepare");require(e.start(),"solo should start");require(e.renderBlock(out.data(),128u),"solo should render");
  require(std::fabs(out[0]-0.25f)<0.0001f&&std::fabs(out[1]-0.25f)<0.0001f,"solo should mute unrelated tracks");
 }
