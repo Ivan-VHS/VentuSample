@@ -212,7 +212,7 @@ else()
 endif()
 
 if(VENTU_BUILD_DESKTOP)
-    find_package(Qt6 QUIET COMPONENTS Widgets)
+    find_package(Qt6 QUIET COMPONENTS Widgets Multimedia)
     if(Qt6Widgets_FOUND)
         set(CMAKE_AUTOMOC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
@@ -238,6 +238,21 @@ if(VENTU_BUILD_DESKTOP)
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
         )
+        if(Qt6Multimedia_FOUND)
+            target_sources(VentuSample PRIVATE
+                src/daw_audio_device.cpp
+                src/daw_audio_device.hpp
+                src/daw_studio_widget.cpp
+                src/daw_studio_widget.hpp
+            )
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_compile_definitions(VentuSample PRIVATE VENTU_HAS_DAW_STUDIO=1)
+            if(VENTU_BUILD_VST3_HOST)
+                target_compile_definitions(VentuSample PRIVATE VENTU_BUILD_VST3_HOST=1)
+            endif()
+        else()
+            message(WARNING "Qt Multimedia was not found; the Ventu DAW tab will be omitted.")
+        endif()
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)

@@ -7,6 +7,9 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#ifdef VENTU_HAS_DAW_STUDIO
+#include "daw_studio_widget.hpp"
+#endif
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -228,7 +231,7 @@ void MainWindow::buildUi() {
     auto* title = new QLabel("VENTUSAMPLE");
     title->setFont(QFont(brandFont, 90, QFont::DemiBold));
     title->setObjectName("brandTitle");
-    auto* subtitle = new QLabel("CINEFORGE  /  HOLLYWOOD STEMS  /  OFFLINE DSP STUDIO");
+    auto* subtitle = new QLabel("SAMPLE GENERATION  /  MULTITRACK DAW  /  MIX + MASTER");
     subtitle->setObjectName("brandSubtitle");
     brand->addWidget(title);
     brand->addWidget(subtitle);
@@ -464,6 +467,9 @@ void MainWindow::buildUi() {
     studioScroll->setFrameShape(QFrame::NoFrame);
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
+#ifdef VENTU_HAS_DAW_STUDIO
+    tabs->addTab(new ventu::daw::DawStudioWidget(), "Ventu DAW");
+#endif
 
     auto* outputTab = new QWidget();
     auto* outputLayout = new QVBoxLayout(outputTab);
