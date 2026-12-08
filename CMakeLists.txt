@@ -163,6 +163,7 @@ add_library(ventusample_core STATIC
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
 target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_sources(ventusample_core PRIVATE src/daw_render.cpp src/daw_render.hpp)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -255,6 +256,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_daw_tests tests/test_daw_engine.cpp)
     target_link_libraries(ventusample_daw_tests PRIVATE ventusample_daw)
     add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_tests)
+
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
 
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
