@@ -11,7 +11,7 @@
 - Gain and pan automation with frame-based interpolation.
 - Audio-track record arming and bounded preallocated stereo input capture, finalized as a reusable take.
 - Project validation for IDs, source ranges, sample rates, automation, routing targets, feedback cycles and numeric limits.
-- Track peak and master peak/RMS snapshots.
+- Per-track peak/RMS and master peak/RMS snapshots.
 
 The standalone target has no Qt dependency. Legacy generator behavior, presets and PCM pack formats remain separate.
 
