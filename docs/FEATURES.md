@@ -1,35 +1,28 @@
 # Feature matrix
 
-| Feature | Contract |
-|---|---|
-| Generator | loops, melody, drums, bass, 8-hit kits |
-| Profiles | 14 procedural styles incl. Billionaire Golden Era |
-| Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
-| Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
-| Chop | 4 slices, semitone resampling ±12; speed changes with pitch |
-| Variation | fixed/derived seeds, phrase turns every 4 bars |
-| Timing | shared drum/melody swing, snare offset, micro-humanization |
-| Processing | filters, saturation, linked stereo bus compression |
-| Export | PCM16 WAV + manifest v2; v1 compatibility retained |
-| Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | bounded in-memory analysis; no audio-device access |
-| Key labels | key/mode on pitched material; no fabricated drum key |
-| Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
-| Ventu Audio Script v1 | bounded .vas source compiler; plugin catalogue resolution; offline transactional DSP plans; no general-purpose execution or real-time callback |
-| QMR-20 | 20 quality × cohesion × rhythm controls and regression gates |
+| Feature | Contract | Status / boundary |
+|---|---|---|
+| Generator | loops, melody, drums, bass, one-shot kits; deterministic profile/seed | Implemented; offline render |
+| Profiles | 14 procedural styles incl. Billionaire Golden Era | Implemented |
+| Source/chop | bounded PCM16 WAV import, four slices, semitone resampling ±12 | Implemented in generator |
+| Variation/timing | fixed/derived seeds, phrase turns every four bars, swing and humanization | Implemented |
+| Offline DSP | filters, saturation, linked stereo compression, stochastic effect graphs | Implemented |
+| Pack export | PCM16 WAV + manifest v2; v1 compatibility | Implemented |
+| Analysis | peak, RMS, crest, integrated LUFS, mastering true-peak/gain-reduction report | Implemented offline |
+| DAW project graph | up to 64 tracks, audio clips, takes, transport, buses, sends, automation and insert chains | Native C++20 engine |
+| DAW arrangement UI | track/bus list, clip/take hierarchy, active-take selection and WAV import | Qt DAW tab; no waveform editing or project persistence yet |
+| DAW playback | Qt Multimedia device selection and block rendering through QAudioSink | Implemented in desktop adapter; mono/stereo Float32 or Int16 at session rate; not hard-real-time certified |
+| DAW recording | QAudioSource input to an armed audio track; preallocated stereo capture finalized as a take | Implemented in desktop adapter; bounded to 20 million frames per capture |
+| DAW mixer | track gain/pan/mute/solo, record arm, bus output routing, master gain, peak/RMS meter | Basic UI implemented; engine API also supports pre/post sends and gain/pan automation |
+| VST3 effect hosting | official Steinberg SDK scan/load, mono/stereo Float32 audio processing and normalized parameter updates | Optional build; one main audio bus; no instruments, embedded editor, persistent state, sidechain or automatic PDC |
+| Mastering / print | shared offline mix graph, linked true-peak mastering and PCM16 WAV bounce | Implemented; DAW print currently uses a fixed starting preset |
+| MIDI | deterministic generator-side MIDI sidecar export | Implemented for generator; DAW MIDI playback/instrument hosting/piano roll not implemented |
+| Project persistence | portable session file, asset relinking, autosave and recovery | Planned |
+| QMR-20 | 20 quality × cohesion × rhythm controls and regression gates | Implemented |
 
-Integrated LUFS is reported for outputs at least 400 ms long. The opt-in mastering pass does not apply LUFS targets or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md) for its exact signal path and bounds.
+Integrated LUFS is reported for outputs at least 400 ms long. The opt-in offline mastering pass does not apply a programme-loudness target or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md).
 
-Profiles are original procedural patterns, not artist or recording emulations.
-
-## CRATE Hip-Hop Production Suite
-
-- Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print rooms mapped to the existing offline audio core.
-- Four starter presets using the current `ventusample.preset.v1` contract: East Coast 93, Boom Bap 88, G-Unit 93 and Golden Era 90.
-- Native preset tests load all four JSON examples through the application preset parser.
-- Production checks cover source bounds, chop placement, groove, drum balance, loop roles, texture, mix, WAV print and replay.
-- This is a hip-hop workflow layer, not a real-time DAW, live recorder or VST/AU host.
-
-Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) · [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+The CRATE workflow remains the deterministic sample-generation room inside Ventu. The DAW tab adds multitrack arrangement, device playback/recording, mixing and master print.
 
 ## Stochastic Router
 
@@ -46,4 +39,3 @@ Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE
 - Ordered offline WAV processing chain with per-module Amount, Tone, Rate and Wet/Dry controls.
 - Local chain and module-control persistence, signal scope and PCM16 WAV export.
 - Independent native test target exercises every catalogue entry and invalid-input guards.
-

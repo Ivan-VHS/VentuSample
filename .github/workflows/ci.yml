@@ -78,7 +78,7 @@ jobs:
       - name: Install toolchain and Qt 6
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev
+          sudo apt-get install -y cmake ninja-build g++ qt6-base-dev qt6-multimedia-dev
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
       - name: Build
@@ -98,10 +98,11 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Qt 6 Widgets
+      - name: Install Qt 6 Widgets + Multimedia
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
+          modules: qtmultimedia
           host: windows
           target: desktop
           arch: win64_msvc2022_64
