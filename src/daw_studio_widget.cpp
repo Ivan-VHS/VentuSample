@@ -22,6 +22,7 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSpinBox>
 #include <QSignalBlocker>
 #include <QTimer>
 #include <QTreeWidget>
@@ -141,6 +142,26 @@ void DawStudioWidget::buildUi() {
     root->addWidget(arrangement_, 1);
     connect(arrangement_, &QTreeWidget::currentItemChanged, this,
         [this](QTreeWidgetItem*, QTreeWidgetItem*) { updateSelection(); });
+
+    auto* compTools = new QHBoxLayout();
+    compTools->addWidget(new QLabel(QStringLiteral("TAKE COMP · CLIP-RELATIVE [IN, OUT)")));
+    compInBox_ = new QSpinBox(this);
+    compInBox_->setRange(0, static_cast<int>(kMaxAudioFrames));
+    compInBox_->setPrefix(QStringLiteral("IN "));
+    compOutBox_ = new QSpinBox(this);
+    compOutBox_->setRange(0, static_cast<int>(kMaxAudioFrames));
+    compOutBox_->setPrefix(QStringLiteral("OUT "));
+    compApplyButton_ = new QPushButton(QStringLiteral("COMP RANGE"), this);
+    compClearButton_ = new QPushButton(QStringLiteral("CLEAR COMP"), this);
+    compStatusLabel_ = new QLabel(QStringLiteral("Select a clip and a take to create a comp region."), this);
+    compTools->addWidget(compInBox_);
+    compTools->addWidget(compOutBox_);
+    compTools->addWidget(compApplyButton_);
+    compTools->addWidget(compClearButton_);
+    compTools->addWidget(compStatusLabel_, 1);
+    root->addLayout(compTools);
+    connect(compApplyButton_, &QPushButton::clicked, this, [this] { applyCompRegion(); });
+    connect(compClearButton_, &QPushButton::clicked, this, [this] { clearComping(); });
 
     auto* mixer = new QHBoxLayout();
     auto* gainBox = new QVBoxLayout();
@@ -339,7 +360,8 @@ void DawStudioWidget::refreshArrangement() {
             clipItem->setText(1, frameTime(clip.positionFrames));
             clipItem->setText(2, frameTime(clip.lengthFrames));
             clipItem->setText(3, QStringLiteral("%1 take(s)").arg(clip.takes.size()));
-            clipItem->setText(4, QStringLiteral("ACTIVE %1").arg(clip.activeTake + 1u));
+            clipItem->setText(4, QStringLiteral("ACTIVE %1 · COMP %2")
+                .arg(clip.activeTake + 1u).arg(clip.compRegions.size()));
             clipItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
             clipItem->setData(0, Qt::UserRole + 1, QStringLiteral("clip"));
             clipItem->setData(0, Qt::UserRole + 2, QString::fromStdString(clip.id));
@@ -352,8 +374,12 @@ void DawStudioWidget::refreshArrangement() {
                     .arg(QString::fromStdString(take.name)));
                 takeItem->setText(2, frameTime(take.lengthFrames));
                 takeItem->setText(3, QString::fromStdString(take.id));
-                takeItem->setText(4, i == clip.activeTake ? QStringLiteral("ACTIVE")
-                                                         : QStringLiteral("ALTERNATE"));
+                const auto compCount = static_cast<std::size_t>(std::count_if(
+                    clip.compRegions.begin(), clip.compRegions.end(),
+                    [i](const CompRegion& region) { return region.takeIndex == i; }));
+                takeItem->setText(4, i == clip.activeTake
+                    ? QStringLiteral("ACTIVE · COMP %1").arg(compCount)
+                    : QStringLiteral("ALTERNATE · COMP %1").arg(compCount));
                 takeItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
                 takeItem->setData(0, Qt::UserRole + 1, QStringLiteral("take"));
                 takeItem->setData(0, Qt::UserRole + 2, QString::fromStdString(clip.id));
@@ -369,12 +395,51 @@ void DawStudioWidget::refreshArrangement() {
 void DawStudioWidget::refreshMixer() {
     auto* track = selectedTrack();
     const bool enabled = track && !engine_.isPlaying() && !recording_;
+    const bool audioTrack = track && track->kind == TrackKind::Audio;
     trackGainSlider_->setEnabled(enabled);
-    trackPanSlider_->setEnabled(enabled && track->kind == TrackKind::Audio);
+    trackPanSlider_->setEnabled(enabled && audioTrack);
     muteCheck_->setEnabled(enabled);
     soloCheck_->setEnabled(enabled);
-    armCheck_->setEnabled(enabled && track->kind == TrackKind::Audio);
-    outputBusBox_->setEnabled(enabled && track->kind == TrackKind::Audio);
+    armCheck_->setEnabled(enabled && audioTrack);
+    outputBusBox_->setEnabled(enabled && audioTrack);
+
+    Clip* selectedClip = nullptr;
+    if (audioTrack && !selectedClipId_.empty()) {
+        const auto found = std::find_if(track->clips.begin(), track->clips.end(),
+            [this](const Clip& clip) { return clip.id == selectedClipId_; });
+        if (found != track->clips.end()) selectedClip = &*found;
+    }
+    const bool canComp = enabled && selectedClip && !selectedClip->takes.empty();
+    compInBox_->setEnabled(canComp);
+    compOutBox_->setEnabled(canComp);
+    compApplyButton_->setEnabled(canComp);
+    compClearButton_->setEnabled(canComp && !selectedClip->compRegions.empty());
+
+    if (!selectedClip) {
+        compStatusLabel_->setText(QStringLiteral("Select an audio clip and a take row."));
+        if (!track) {
+            trackGainSlider_->setValue(0);
+            trackPanSlider_->setValue(0);
+            muteCheck_->setChecked(false);
+            soloCheck_->setChecked(false);
+            armCheck_->setChecked(false);
+            outputBusBox_->clear();
+        }
+    } else {
+        const QSignalBlocker inBlocker(compInBox_), outBlocker(compOutBox_);
+        compInBox_->setRange(0, static_cast<int>(selectedClip->lengthFrames));
+        compOutBox_->setRange(0, static_cast<int>(selectedClip->lengthFrames));
+        compInBox_->setValue(std::min(compInBox_->value(),
+            static_cast<int>(selectedClip->lengthFrames)));
+        if (compOutBox_->value() <= 0 ||
+            compOutBox_->value() > static_cast<int>(selectedClip->lengthFrames))
+            compOutBox_->setValue(static_cast<int>(selectedClip->lengthFrames));
+        const auto takeIndex = std::min(selectedTakeIndex_, selectedClip->takes.size() - 1u);
+        compStatusLabel_->setText(QStringLiteral("Take %1 · %2 comp region(s) · %3 frames")
+            .arg(takeIndex + 1u).arg(selectedClip->compRegions.size())
+            .arg(selectedClip->lengthFrames));
+    }
+
     if (!track) return;
     const QSignalBlocker a(trackGainSlider_), b(trackPanSlider_), c(muteCheck_), d(soloCheck_), e(armCheck_), f(outputBusBox_);
     trackGainSlider_->setValue(static_cast<int>(std::lrint(track->gainDb * 100.0f)));
@@ -397,10 +462,21 @@ void DawStudioWidget::updateSelection() {
     if (!item) return;
     const auto kind = item->data(0, Qt::UserRole + 1).toString();
     selectedTrackId_ = static_cast<TrackId>(item->data(0, Qt::UserRole).toULongLong());
-    if (kind == QStringLiteral("track")) selectedClipId_.clear();
-    else selectedClipId_ = item->data(0, Qt::UserRole + 2).toString().toStdString();
+    if (kind == QStringLiteral("track")) {
+        selectedClipId_.clear();
+        selectedTakeIndex_ = 0u;
+    } else {
+        selectedClipId_ = item->data(0, Qt::UserRole + 2).toString().toStdString();
+        auto* track = selectedTrack();
+        if (track) {
+            const auto clip = std::find_if(track->clips.begin(), track->clips.end(),
+                [this](const Clip& value) { return value.id == selectedClipId_; });
+            if (clip != track->clips.end()) selectedTakeIndex_ = clip->activeTake;
+        }
+    }
     if (kind == QStringLiteral("take")) {
         const auto index = item->data(0, Qt::UserRole + 3).toULongLong();
+        selectedTakeIndex_ = static_cast<std::size_t>(index);
         auto* track = selectedTrack();
         if (track) {
             auto clip = std::find_if(track->clips.begin(), track->clips.end(),
@@ -429,6 +505,43 @@ void DawStudioWidget::applyTrackControls() {
     rebuildEngine();
     refreshArrangement();
 }
+void DawStudioWidget::applyCompRegion() {
+    if (engine_.isPlaying() || recording_) return;
+    auto* track = selectedTrack();
+    if (!track || track->kind != TrackKind::Audio || selectedClipId_.empty()) return;
+    const auto clip = std::find_if(track->clips.begin(), track->clips.end(),
+        [this](const Clip& value) { return value.id == selectedClipId_; });
+    if (clip == track->clips.end()) return;
+
+    const auto startFrame = static_cast<std::size_t>(compInBox_->value());
+    const auto endFrame = static_cast<std::size_t>(compOutBox_->value());
+    std::string error;
+    if (!setCompRegion(project_, track->id, clip->id, startFrame, endFrame,
+                       selectedTakeIndex_, &error)) {
+        QMessageBox::warning(this, QStringLiteral("Comp region rejected"),
+            QString::fromStdString(error));
+        return;
+    }
+    rebuildEngine();
+    refreshArrangement();
+    refreshMixer();
+}
+
+void DawStudioWidget::clearComping() {
+    if (engine_.isPlaying() || recording_) return;
+    auto* track = selectedTrack();
+    if (!track || track->kind != TrackKind::Audio || selectedClipId_.empty()) return;
+    std::string error;
+    if (!clearCompRegions(project_, track->id, selectedClipId_, &error)) {
+        QMessageBox::warning(this, QStringLiteral("Comp reset failed"),
+            QString::fromStdString(error));
+        return;
+    }
+    rebuildEngine();
+    refreshArrangement();
+    refreshMixer();
+}
+
 void DawStudioWidget::rebuildEngine() {
     if (recording_) return;
     audioDevice_.stopAll();
