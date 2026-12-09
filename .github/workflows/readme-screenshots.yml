@@ -41,41 +41,37 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.head_ref }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/screenshots/ventusample-studio.png
+          $sourceImage = "assets/screenshots/ventusample-studio.png"
+          if (-not (Test-Path -LiteralPath $sourceImage -PathType Leaf)) {
+            throw "The captured screenshot is missing."
+          }
+
+          $savedImage = Join-Path $env:RUNNER_TEMP "ventusample-studio.png"
+          Copy-Item -LiteralPath $sourceImage -Destination $savedImage -Force
+
+          git fetch origin "$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the latest PR branch." }
+
+          git reset --hard "origin/$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not reset the ephemeral runner to the latest PR branch." }
+
+          Copy-Item -LiteralPath $savedImage -Destination $sourceImage -Force
+          git add -- "$sourceImage"
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) {
             Write-Output "The captured studio screenshot is unchanged; no commit is needed."
             exit 0
           }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "docs(readme): refresh live VentuSample screenshot"
           if ($LASTEXITCODE -ne 0) { throw "Could not commit the refreshed desktop screenshot." }
 
-          git fetch origin "$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
-
-          $dirty = git status --porcelain
-          $stashed = -not [string]::IsNullOrWhiteSpace(($dirty -join [Environment]::NewLine))
-          if ($stashed) {
-            git stash push --include-untracked --message "VentuSample screenshot workflow workspace"
-            if ($LASTEXITCODE -ne 0) { throw "Could not safely stash generated workspace files before rebase." }
-          }
-
-          git rebase "origin/$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) {
-            git rebase --abort
-            if ($stashed) { git stash pop }
-            throw "Screenshot commit could not be rebased onto the latest PR head; refusing to force-push."
-          }
-
-          if ($stashed) {
-            git stash pop
-            if ($LASTEXITCODE -ne 0) { throw "Could not restore generated workspace files after rebase." }
-          }
-
           git push origin "HEAD:$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fast-forward the refreshed screenshot to the PR branch." }
+          if ($LASTEXITCODE -ne 0) {
+            throw "Screenshot update was not a fast-forward; refusing to force-push."
+          }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
