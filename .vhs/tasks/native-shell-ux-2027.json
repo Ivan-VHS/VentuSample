@@ -1,0 +1,12 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "native-shell-ux-2027",
+  "repository": "Ivan-VHS/VentuSample",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "c++",
+  "selected_languages": [
+    "c++"
+  ],
+  "rationale": "The active Qt CINEFORGE dialog and Qt widget accessibility regression test are updated; offline DSP/export behavior stays unchanged."
+}
