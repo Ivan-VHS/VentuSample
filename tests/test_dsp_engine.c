@@ -15,7 +15,7 @@ int main(void) {
     float input[128];
     float output[128];
     float state[4];
-    const float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
+    float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
     size_t i;
 
     assert(ventu_dsp_engine_init(&engine, 48000u, 128u) == 0);
@@ -39,9 +39,17 @@ int main(void) {
     assert(ventu_dsp_engine_fir_process(&engine, &fir, input, output, 128u) == 0);
     {
         size_t cursor = fir.cursor;
-        float state0 = state[0];
+        float saved_state[4];
+        memcpy(saved_state, state, sizeof(state));
+        for (i = 0u; i < 128u; ++i) output[i] = -123.0f;
+        coefficients[2] = NAN;
+        assert(ventu_dsp_fir_process(&fir, input, output, 128u) == -1);
+        assert(fir.cursor == cursor);
+        assert(memcmp(state, saved_state, sizeof(state)) == 0);
+        for (i = 0u; i < 128u; ++i) assert(output[i] == -123.0f);
+        coefficients[2] = 0.25f;
         assert(ventu_dsp_engine_fir_process(&engine, &fir, input, output, 129u) != 0);
-        assert(fir.cursor == cursor && state[0] == state0);
+        assert(fir.cursor == cursor && memcmp(state, saved_state, sizeof(state)) == 0);
     }
     ventu_dsp_fir_reset(&fir);
 
