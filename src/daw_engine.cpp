@@ -220,6 +220,19 @@ bool setCompRegion(Project& project, TrackId trackId, const std::string& clipId,
                 setError(error, "clip comp-region state exceeds the 4096-region limit");
                 return false;
             }
+            std::size_t previousEnd = 0u;
+            bool firstRegion = true;
+            for (const auto& existing : clip.compRegions) {
+                if (existing.startFrame >= existing.endFrame ||
+                    existing.endFrame > clip.lengthFrames ||
+                    existing.takeIndex >= clip.takes.size() ||
+                    (!firstRegion && existing.startFrame < previousEnd)) {
+                    setError(error, "existing comp-region state is invalid; repair or clear it before editing");
+                    return false;
+                }
+                previousEnd = existing.endFrame;
+                firstRegion = false;
+            }
             if (startFrame >= endFrame || endFrame > clip.lengthFrames) {
                 setError(error, "comp region must be a non-empty clip-relative [start, end) range");
                 return false;
