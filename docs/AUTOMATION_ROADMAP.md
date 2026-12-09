@@ -63,3 +63,11 @@ python scripts/validate_automation_roadmap.py --strict
 ```
 
 The validator uses only the Python standard library and checks all 20 identifiers, project metadata, safety settings, documentation coverage, and the existence of every referenced evidence file.
+
+
+## 2026-12-09 — candidate implementation sync (not yet accepted)
+
+- PR [#358](https://github.com/Ivan-VHS/VentuSample/pull/358) makes FIR block processing transactional for invalid/non-finite coefficients and verifies that output and filter state remain unchanged on rejection.
+- The core target now includes the audio-script implementation required by its consumers; the mastering export test uses the current pack-export API and parameter contract.
+- The README screenshot workflow now avoids committing unchanged captures and safely handles generated workspace files before rebasing its PR branch.
+- **Status:** all changes remain candidates pending the complete Windows/native test matrix. No automation has been granted permission to rewrite or commit directly to `main`.
