@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 namespace ventu::daw {
-inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxAutomationPoints=100000u, kMaxInsertsPerTrack=32u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
+inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxCompRegions=4096u, kMaxAutomationPoints=100000u, kMaxInsertsPerTrack=32u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
 using TrackId=std::uint64_t;
 struct AudioAsset final { std::string id; unsigned sampleRate{48000u}; unsigned channels{2u}; std::vector<float> samples; [[nodiscard]] std::size_t frameCount() const noexcept; };
 enum class TrackKind : std::uint8_t { Audio, Bus, Midi };
@@ -16,7 +16,9 @@ enum class AutomationTarget : std::uint8_t { GainDb, Pan };
 struct AutomationPoint final { std::uint64_t frame{0u}; float value{0.0f}; };
 struct AutomationLane final { AutomationTarget target{AutomationTarget::GainDb}; std::vector<AutomationPoint> points; };
 struct Take final { std::string id; std::string name; std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
-struct Clip final { std::string id; std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; std::vector<Take> takes; std::size_t activeTake{0u}; };
+// Clip-relative comp range: startFrame is inclusive, endFrame is exclusive.
+struct CompRegion final { std::size_t startFrame{0u}; std::size_t endFrame{0u}; std::size_t takeIndex{0u}; };
+struct Clip final { std::string id; std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; std::vector<Take> takes; std::size_t activeTake{0u}; std::vector<CompRegion> compRegions; };
 struct MixerSend final { TrackId targetBusId{0u}; float gainDb{0.0f}; bool preFader{false}; };
 class AudioProcessor {
 public:
@@ -36,6 +38,12 @@ struct ValidationReport final { std::vector<std::string> errors; [[nodiscard]] b
 [[nodiscard]] bool addTrack(Project& project, Track track, std::string* error=nullptr);
 [[nodiscard]] bool addTake(Project& project, TrackId trackId, const std::string& clipId, Take take, bool makeActive=true, std::string* error=nullptr);
 [[nodiscard]] bool selectTake(Project& project, TrackId trackId, const std::string& clipId, std::size_t takeIndex, std::string* error=nullptr);
+// Edit-thread operation; replaces overlapping ranges transactionally and keeps regions sorted.
+[[nodiscard]] bool setCompRegion(Project& project, TrackId trackId, const std::string& clipId,
+                                 std::size_t startFrame, std::size_t endFrame,
+                                 std::size_t takeIndex, std::string* error=nullptr);
+[[nodiscard]] bool clearCompRegions(Project& project, TrackId trackId, const std::string& clipId,
+                                    std::string* error=nullptr);
 struct Meter final { float peak{0.0f}; float rms{0.0f}; };
 struct RecordingResult final { TrackId trackId{0u}; Take take; };
 class AudioEngine final {
@@ -57,7 +65,11 @@ public:
  [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;\n [[nodiscard]] std::size_t masterInsertLatencyFrames() const noexcept; [[nodiscard]] std::size_t masterInsertTailFrames() const noexcept;
 private:
  struct RuntimeTake { std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
- struct RuntimeClip { std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u}; RuntimeTake activeTake; };
+ struct RuntimeClip {
+  std::uint64_t positionFrames{0u}; std::size_t lengthFrames{0u};
+  std::vector<RuntimeTake> takes; std::size_t activeTake{0u};
+  std::vector<CompRegion> compRegions;
+ };
  struct RuntimeSend { std::size_t targetIndex{0u}; float gain{1.0f}; bool preFader{false}; };
  struct RuntimeAutomation { AutomationTarget target{AutomationTarget::GainDb}; std::vector<AutomationPoint> points; std::size_t cursor{0u}; };
  struct RuntimeTrack {
