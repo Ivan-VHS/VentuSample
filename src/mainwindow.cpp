@@ -7,6 +7,8 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "arrangement_store.hpp"
+#include "musical_time.hpp"
 
 #include <QCheckBox>
 #include <QCloseEvent>
@@ -156,6 +158,12 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
 void MainWindow::buildUi() {
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+
+    auto* arrangementMenu = menuBar()->addMenu("Композиция");
+    arrangementMenu->addAction("Загрузить музыкальную карту…", this,
+                               &MainWindow::loadArrangementTimebase);
+    arrangementMenu->addAction("Сохранить музыкальную карту…", this,
+                               &MainWindow::saveArrangementTimebase);
 
     auto* pluginsMenu = menuBar()->addMenu("Плагины");
     pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
@@ -557,6 +565,80 @@ void MainWindow::buildUi() {
             if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
         });
     }
+}
+
+void MainWindow::saveArrangementTimebase() {
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json)")
+    );
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".ventu.json"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".ventu.json");
+    }
+
+    if (!arrangementTimebase_) {
+        const auto current = parameters();
+        ventu::music::MusicalTimeline timeline;
+        timeline.sampleRate = current.sampleRate;
+        timeline.fallbackTempo = static_cast<double>(current.bpm);
+        timeline.fallbackNumerator = 4u;
+        timeline.fallbackDenominator = 4u;
+        timeline.tempoMap.push_back({0u, timeline.fallbackTempo});
+        timeline.meterMap.push_back({0u, 4u, 4u});
+        arrangementTimebase_ = std::move(timeline);
+    }
+
+    QString error;
+    if (!ventu::arrangement::saveToFile(path, *arrangementTimebase_, error)) {
+        QMessageBox::critical(
+            this, QStringLiteral("Не удалось сохранить музыкальную карту"), error
+        );
+        return;
+    }
+
+    statusLabel_->setText(QStringLiteral("Музыкальная карта сохранена локально."));
+    appendLog(QStringLiteral("ARRANGEMENT  saved %1 · %2 tempo points · %3 meter points · %4 sections")
+        .arg(path)
+        .arg(arrangementTimebase_->tempoMap.size())
+        .arg(arrangementTimebase_->meterMap.size())
+        .arg(arrangementTimebase_->sections.size()));
+}
+
+void MainWindow::loadArrangementTimebase() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Загрузить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json);;JSON (*.json)")
+    );
+    if (path.isEmpty()) return;
+
+    ventu::music::MusicalTimeline candidate;
+    QString error;
+    if (!ventu::arrangement::loadFromFile(path, candidate, error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Музыкальная карта отклонена"), error
+        );
+        return;
+    }
+
+    arrangementTimebase_ = std::move(candidate);
+    const auto& timeline = *arrangementTimebase_;
+    const QString summary = QStringLiteral(
+        "Timebase loaded · %1 Hz · %2 BPM base · %3 tempo points · %4 meter points · %5 sections"
+    ).arg(timeline.sampleRate)
+     .arg(timeline.fallbackTempo, 0, 'f', 2)
+     .arg(timeline.tempoMap.size())
+     .arg(timeline.meterMap.size())
+     .arg(timeline.sections.size());
+    statusLabel_->setText(summary);
+    appendLog(QStringLiteral("ARRANGEMENT  %1 · %2").arg(path, summary));
+    QMessageBox::information(
+        this, QStringLiteral("Музыкальная карта загружена"),
+        summary + QStringLiteral(
+            "\n\nКарта сохранена в рабочем контексте. Текущий генератор по-прежнему "
+            "использует одиночный BPM; многотемповая транспортная синхронизация ещё не подключена."
+        )
+    );
 }
 
 void MainWindow::exportMidi() {
