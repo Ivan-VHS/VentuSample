@@ -262,6 +262,8 @@ if(VENTU_BUILD_TESTS)
         set_tests_properties(ventusample-preset-store PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
+        set_tests_properties(ventusample-ui-ux-40026 PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
