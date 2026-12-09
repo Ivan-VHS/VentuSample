@@ -9,7 +9,7 @@
 
 int main() {
     const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777");
-    const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3");
+    const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3"), navy("#17212B");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
     assert(ventu::ui_ux::meetsTextContrast(white, gold));
     assert(!ventu::ui_ux::meetsTextContrast(QColor("#808080"), white));
