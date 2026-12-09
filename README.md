@@ -139,3 +139,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 - [Contributing](CONTRIBUTING.md)
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
+
+## Shared visual system
+
+This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
