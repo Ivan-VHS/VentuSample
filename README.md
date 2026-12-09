@@ -128,7 +128,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 
 ## Folder Command Deck
 
-See [COMMAND_DECK.md](../COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. The deck preserves the current implementation and adapter boundaries.
+See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. The deck preserves the current implementation and adapter boundaries.
 
 ## Documentation
 
