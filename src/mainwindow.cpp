@@ -9,6 +9,8 @@
 #include "audio_suite_dialog.hpp"
 
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -208,8 +210,8 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#0A0A0A"),
-             QStringLiteral("#FFE600"),
+             QStringLiteral("#050505"),
+             QStringLiteral("#FFD700"),
              QStringLiteral("#FFFFFF")
          }) {
         auto* segment = new QFrame(brandStripe);
