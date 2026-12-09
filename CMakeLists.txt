@@ -141,6 +141,8 @@ add_library(ventusample_core STATIC
     src/quantum_audio.cpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
+    src/audio_script.cpp
+    src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
