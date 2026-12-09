@@ -63,6 +63,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
+- [Cinematic arrangement and musical timebase v1](CINEMATIC_ARRANGEMENT_V1.md) — source-informed long-form structure, variable tempo/meter and bounded musical-to-audio coordinates.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
 - [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md) — twenty named audio duties mapped to bounded C11 offline DSP APIs and a Reaper control contract.
 - [NTSR / КНФ-20 scientific corpus review](https://github.com/Ivan-VHS/DAK/blob/main/docs/SCIENTIFIC_CORPUS_REVISION_STANDARD_V1.md) — provenance, terminology, measurement limits, reproducibility and controlled compaction for DSP, loudness, stochastic routing and genre-scoring claims (dependency: DAK #282).
