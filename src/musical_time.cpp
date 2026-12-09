@@ -181,13 +181,18 @@ bool validate(const MusicalTimeline& project, std::string& error) {
         error = "section marker count exceeds the project limit.";
         return false;
     }
+    std::uint64_t previousSectionTick = 0u;
+    bool firstSection = true;
     for (const SectionMarker& marker : project.sections) {
         if (marker.tick >= MaxTimelineTicks || !validSectionKind(marker.kind)
             || marker.label.empty() || marker.label.size() > 128u
-            || marker.label.find_first_of("\r\n\t") != std::string::npos) {
-            error = "section marker contains an invalid position, kind or label.";
+            || marker.label.find_first_of("\r\n\t") != std::string::npos
+            || (!firstSection && marker.tick <= previousSectionTick)) {
+            error = "section markers must be strictly ordered and contain valid positions, kinds and labels.";
             return false;
         }
+        previousSectionTick = marker.tick;
+        firstSection = false;
     }
     return true;
 }
