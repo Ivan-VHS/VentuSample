@@ -797,12 +797,13 @@ void MainWindow::loadSettings() {
     }
     settings.endGroup();
     settings.beginGroup("ui");
+    const bool hasSavedFontSize = settings.contains("font_size");
     int savedFontSize = settings.value("font_size", 10).toInt();
-    const int fontScaleVersion = settings.value("font_scale_version", settings.contains("font_size") ? 3 : 4).toInt();
-    if (fontScaleVersion < 3) {
+    const int fontScaleVersion = settings.value("font_scale_version", hasSavedFontSize ? 3 : 4).toInt();
+    if (hasSavedFontSize && fontScaleVersion < 3) {
         savedFontSize = (savedFontSize * 5 + 1) / 2;
     }
-    if (fontScaleVersion < 4) {
+    if (hasSavedFontSize && fontScaleVersion < 4) {
         savedFontSize = (savedFontSize + 2) / 5;
         settings.setValue("font_scale_version", 4);
     }
