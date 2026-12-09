@@ -82,7 +82,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
 - [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
-- [Browse by topic
+## Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
@@ -97,3 +97,9 @@ Start with the [root README](../README.md) in your preferred language for build 
 Offline DSP, asset ownership, format limits and implemented behavior must be checked against source, schemas and tests. The index is navigation, not proof of implementation.
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
+
+
+## Documentation quality
+
+- [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
+- [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
