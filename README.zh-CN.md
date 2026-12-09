@@ -22,6 +22,12 @@ VentuSample 使用显式 seed、风格配置和有界参数生成可重复的 lo
 
 CRATE 将制作流程划分为 Crate、Chop、Pocket、Drum、Loop、Arrangement、Texture、Beat Routing、Mix 和 Print。
 
+## 音乐时间轴与作品结构
+
+Ventu 现在包含一个可移植的 C++20 音乐坐标模块：每四分音符 960 tick、有界变速图、拍号变化、命名段落标记，以及音乐 tick 与音频帧之间的双向转换。这样可以规划长篇结构，而不必强行使用单一 BPM 或固定拍号。
+
+这是时间坐标契约，并不表示已经具备完整编曲编辑器、自动转录或自动速度检测。现有离线渲染器和按帧寻址的音频路径保持不变，直到后续集成经过独立验证。
+
 ## 音频与文件契约
 
 | 范围 | 当前契约 |
@@ -111,6 +117,7 @@ ctest --test-dir build --output-on-failure
 
 ## 文档与许可证
 
+- [电影化编曲与音乐时间轴 v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
 - [架构与音频契约](docs/ARCHITECTURE.md)
 - [功能矩阵](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
