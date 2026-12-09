@@ -9,6 +9,11 @@ enum class Theme {
     Imperial,
 };
 
+// New installations use the audio-derived Imperial Noir profile.
+// C/G tonic maps to the neutral work surface; the fifth is the action signal.
+inline constexpr Theme defaultTheme = Theme::Imperial;
+inline constexpr char defaultThemeId[] = "imperial";
+
 struct Palette {
     const char* page;
     const char* surface;
