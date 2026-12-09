@@ -8,6 +8,7 @@
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 
+#include <QApplication>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -26,6 +27,7 @@
 #include <QListWidget>
 #include <QMessageBox>
 #include <QInputDialog>
+#include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QPushButton>
@@ -155,7 +157,67 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
 
 void MainWindow::buildUi() {
     auto* fileMenu = menuBar()->addMenu("Файл");
+    fileMenu->addAction("Выбрать папку экспорта…", this, [this] {
+        const QString directory = QFileDialog::getExistingDirectory(
+            this, "Папка экспорта", outputPath_ ? outputPath_->text() : QString());
+        if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
+    });
+    fileMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+
+    auto* editMenu = menuBar()->addMenu("Изменить");
+    auto* cutAction = editMenu->addAction("Вырезать");
+    cutAction->setShortcut(QKeySequence::Cut);
+    connect(cutAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->cut();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->cut();
+    });
+    auto* copyAction = editMenu->addAction("Копировать");
+    copyAction->setShortcut(QKeySequence::Copy);
+    connect(copyAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->copy();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->copy();
+    });
+    auto* pasteAction = editMenu->addAction("Вставить");
+    pasteAction->setShortcut(QKeySequence::Paste);
+    connect(pasteAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->paste();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->paste();
+    });
+    auto* selectAllAction = editMenu->addAction("Выделить всё");
+    selectAllAction->setShortcut(QKeySequence::SelectAll);
+    connect(selectAllAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
+    });
+    editMenu->addSeparator();
+    editMenu->addAction("Очистить журнал", this, [this] {
+        if (log_) log_->clear();
+    });
+
+    auto* profileMenu = menuBar()->addMenu("Профиль");
+    profileMenu->addAction("Сохранить профиль…", this, &MainWindow::savePreset);
+    profileMenu->addAction("Загрузить профиль…", this, &MainWindow::loadPreset);
+    profileMenu->addSeparator();
+    profileMenu->addAction("Сохранить текущую конфигурацию как A", this, &MainWindow::capturePresetA);
+    profileMenu->addAction("Сохранить текущую конфигурацию как B", this, &MainWindow::capturePresetB);
+    profileMenu->addAction("Переключить профиль A / B", this, &MainWindow::switchPresetSlots);
+
+    auto* settingsMenu = menuBar()->addMenu("Настройки");
+    settingsMenu->addAction("Цветовая схема…", this, [this] {
+        if (themeBox_) themeBox_->showPopup();
+    });
+    settingsMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
+    settingsMenu->addSeparator();
+    settingsMenu->addAction("Сохранить настройки", this, &MainWindow::saveSettings);
+    settingsMenu->addAction("Восстановить настройки", this, [this] {
+        loadSettings();
+        applyTheme();
+    });
 
     auto* pluginsMenu = menuBar()->addMenu("Плагины");
     pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
@@ -166,16 +228,7 @@ void MainWindow::buildUi() {
         ventu::showBudgetPlanner(this);
     });
 
-    auto* presetMenu = menuBar()->addMenu("Пресеты");
-    presetMenu->addAction("Сохранить пресет…", this, &MainWindow::savePreset);
-    presetMenu->addAction("Загрузить пресет…", this, &MainWindow::loadPreset);
-    presetMenu->addSeparator();
-    presetMenu->addAction("Сохранить текущие параметры как A", this, &MainWindow::capturePresetA);
-    presetMenu->addAction("Сохранить текущие параметры как B", this, &MainWindow::capturePresetB);
-    presetMenu->addAction("Переключить A / B", this, &MainWindow::switchPresetSlots);
-
     auto* viewMenu = menuBar()->addMenu("Вид");
-    viewMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
     pluginsMenu->addSeparator();
     pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
     pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
