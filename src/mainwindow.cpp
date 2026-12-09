@@ -162,7 +162,6 @@ void MainWindow::buildUi() {
             this, "Папка экспорта", outputPath_ ? outputPath_->text() : QString());
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
-    fileMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
 
     auto* editMenu = menuBar()->addMenu("Изменить");
@@ -194,12 +193,70 @@ void MainWindow::buildUi() {
         if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
         else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
     });
-    editMenu->addSeparator();
-    editMenu->addAction("Очистить журнал", this, [this] {
+
+    auto* viewMenu = menuBar()->addMenu("Вид и навигация");
+    viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
+    viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
+    viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Показать / скрыть список файлов", this, [this] {
+        if (filesList_) filesList_->setVisible(!filesList_->isVisible());
+    });
+    viewMenu->addAction("Показать / скрыть журнал", this, [this] {
+        if (log_) log_->setVisible(!log_->isVisible());
+    });
+
+    auto* structureMenu = menuBar()->addMenu("Структура и объекты");
+    connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
+        structureMenu->clear();
+        if (!tabs_ || tabs_->count() == 0) {
+            auto* unavailable = structureMenu->addAction("Разделы ещё не загружены");
+            unavailable->setEnabled(false);
+            return;
+        }
+        for (int index = 0; index < tabs_->count(); ++index) {
+            const QString label = tabs_->tabText(index);
+            auto* action = structureMenu->addAction(label);
+            action->setCheckable(true);
+            action->setChecked(index == tabs_->currentIndex());
+            connect(action, &QAction::triggered, this, [this, index] {
+                if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
+            });
+        }
+    });
+
+    auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
+    processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+
+    auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
+    analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
+        ventu::showQuantumAudioLab(this);
+    });
+    analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
     });
 
-    auto* profileMenu = menuBar()->addMenu("Профиль");
+    auto* toolsMenu = menuBar()->addMenu("Инструменты и автоматизация");
+    toolsMenu->addAction("Планировщик бюджета…", this, [this] {
+        ventu::showBudgetPlanner(this);
+    });
+
+    auto* ioMenu = menuBar()->addMenu("Устройства и ввод-вывод");
+    ioMenu->addAction("Выбрать исходный сэмпл…", this, [this] {
+        const QString source = QFileDialog::getOpenFileName(
+            this,
+            "Исходный сэмпл",
+            sourceSamplePath_ ? sourceSamplePath_->text() : QString(),
+            "Audio files (*.wav *.aif *.aiff *.flac *.mp3 *.ogg);;All files (*.*)");
+        if (!source.isEmpty() && sourceSamplePath_) sourceSamplePath_->setText(source);
+    });
+    ioMenu->addAction("Выбрать папку экспорта…", this, [this] {
+        const QString directory = QFileDialog::getExistingDirectory(
+            this, "Папка экспорта", outputPath_ ? outputPath_->text() : QString());
+        if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
+    });
+
+    auto* profileMenu = menuBar()->addMenu("Профиль и окружения");
     profileMenu->addAction("Сохранить профиль…", this, &MainWindow::savePreset);
     profileMenu->addAction("Загрузить профиль…", this, &MainWindow::loadPreset);
     profileMenu->addSeparator();
@@ -207,7 +264,13 @@ void MainWindow::buildUi() {
     profileMenu->addAction("Сохранить текущую конфигурацию как B", this, &MainWindow::capturePresetB);
     profileMenu->addAction("Переключить профиль A / B", this, &MainWindow::switchPresetSlots);
 
-    auto* settingsMenu = menuBar()->addMenu("Настройки");
+    auto* objectMenu = menuBar()->addMenu("Параметры объекта");
+    objectMenu->addAction("Темп / BPM", this, [this] { if (bpmSpin_) bpmSpin_->setFocus(); });
+    objectMenu->addAction("Длина / такты", this, [this] { if (barsSpin_) barsSpin_->setFocus(); });
+    objectMenu->addAction("Количество вариаций", this, [this] { if (variationsSpin_) variationsSpin_->setFocus(); });
+    objectMenu->addAction("Seed генерации", this, [this] { if (seedSpin_) seedSpin_->setFocus(); });
+
+    auto* settingsMenu = menuBar()->addMenu("Настройка");
     settingsMenu->addAction("Цветовая схема…", this, [this] {
         if (themeBox_) themeBox_->showPopup();
     });
@@ -219,35 +282,34 @@ void MainWindow::buildUi() {
         applyTheme();
     });
 
-    auto* pluginsMenu = menuBar()->addMenu("Плагины");
-    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
-        ventu::showQuantumAudioLab(this);
-    });
-    auto* planningMenu = menuBar()->addMenu("Планирование");
-    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
-        ventu::showBudgetPlanner(this);
-    });
-
-    auto* viewMenu = menuBar()->addMenu("Вид");
-    pluginsMenu->addSeparator();
-    pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
-    pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
+    auto* extensionsMenu = menuBar()->addMenu("Расширения и ресурсы");
+    extensionsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
+    extensionsMenu->addAction("CineForge Stem Engine…", this, [this] {
         CineForgeDialog dialog(this);
         dialog.exec();
     });
-    pluginsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
+    extensionsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
         StochasticDialog dialog(this);
         dialog.exec();
     });
-    pluginsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
+    extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
         AudioSuiteDialog dialog(this);
         dialog.exec();
     });
-    pluginsMenu->addSeparator();
     for (const auto& plugin : pluginManager_.plugins()) {
         const QString id = QString::fromStdString(plugin.id);
-        pluginsMenu->addAction(QString::fromStdString(plugin.name), this, [this, id] { showPlugins(id); });
+        extensionsMenu->addAction(QString::fromStdString(plugin.name), this, [this, id] {
+            showPlugins(id);
+        });
     }
+
+    auto* helpMenu = menuBar()->addMenu("Справка и система");
+    helpMenu->addAction("О VentuSample", this, [this] {
+        QMessageBox::about(
+            this,
+            "VentuSample",
+            "VentuSample — рабочая среда генерации sample packs, MIDI-экспорта и локальной аудиообработки.");
+    });
 
     auto* central = new QWidget(this);
     auto* root = new QVBoxLayout(central);
