@@ -139,6 +139,8 @@ add_library(ventusample_core STATIC
     src/native_dsp/block_engine.c
     src/native_dsp/ventu_block_engine.h
     src/quantum_audio.cpp
+    src/audio_script.cpp
+    src/audio_script.hpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
