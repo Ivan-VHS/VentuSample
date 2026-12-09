@@ -121,11 +121,11 @@ void testOfflineRenderUsesCompRegions() {
     clip.lengthFrames = 256u;
     clip.takes.push_back({"base-take", "Base", base, 0u, 256u});
     clip.takes.push_back({"alternate-take", "Alternate", alternate, 0u, 256u});
+    track.clips.push_back(std::move(clip));
+    project.tracks.push_back(std::move(track));
     std::string error;
     require(setCompRegion(project, 1u, "comp-clip", 64u, 128u, 1u, &error),
         "offline comp region should be accepted");
-    track.clips.push_back(std::move(clip));
-    project.tracks.push_back(std::move(track));
 
     OfflineRenderOptions options;
     options.blockFrames = 128u;
