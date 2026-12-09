@@ -27,6 +27,87 @@ void testTakesAutomation(){
  AudioEngine e;require(e.prepare(p,128u,&error),"take/automation project should prepare");require(e.start(),"engine should start");std::vector<float> out(256u);
  require(e.renderBlock(out.data(),128u),"automated render should work");require(std::fabs(out[0]-0.125f)<0.002f,"active take and gain automation should apply");
 }
+void testRegionCompingRender() {
+ using namespace ventu::daw;
+ auto project = makeProject();
+ std::string error;
+ require(addTake(project, 1u, "clip-1",
+     {"take-b", "Take B", makeTone("asset-b", 0.75f), 0u, 256u},
+     false, &error), "alternate take should be added without changing the active take");
+ require(setCompRegion(project, 1u, "clip-1", 64u, 128u, 1u, &error),
+     "first comp region should be accepted");
+ require(setCompRegion(project, 1u, "clip-1", 192u, 256u, 1u, &error),
+     "second comp region should be accepted");
+ require(validateProject(project).valid(), "comp regions should satisfy project validation");
+
+ AudioEngine engine;
+ require(engine.prepare(project, 128u, &error), "comp project should prepare");
+ require(engine.start(), "comp project should start");
+ std::vector<float> output(256u);
+ require(engine.renderBlock(output.data(), 128u), "first comp block should render");
+ require(std::fabs(output[0] - 0.25f) < 0.0001f, "base take should render before the first comp region");
+ require(std::fabs(output[63u * 2u] - 0.25f) < 0.0001f, "base take should render through the frame before comp-in");
+ require(std::fabs(output[64u * 2u] - 0.75f) < 0.0001f, "alternate take should start at the inclusive comp-in frame");
+ require(std::fabs(output[127u * 2u] - 0.75f) < 0.0001f, "alternate take should render through the frame before comp-out");
+
+ require(engine.renderBlock(output.data(), 128u), "second comp block should render");
+ require(std::fabs(output[0] - 0.25f) < 0.0001f, "base take should resume after comp-out");
+ require(std::fabs(output[63u * 2u] - 0.25f) < 0.0001f, "base take should render before the second comp region");
+ require(std::fabs(output[64u * 2u] - 0.75f) < 0.0001f, "comp region should render across an audio block boundary");
+}
+
+void testCompRegionReplacementIsTransactional() {
+ using namespace ventu::daw;
+ auto project = makeProject();
+ std::string error;
+ require(addTake(project, 1u, "clip-1",
+     {"take-b", "Take B", makeTone("asset-b", 0.5f), 0u, 256u}, false, &error),
+     "second take should be added");
+ require(addTake(project, 1u, "clip-1",
+     {"take-c", "Take C", makeTone("asset-c", 0.75f), 0u, 256u}, false, &error),
+     "third take should be added");
+ require(setCompRegion(project, 1u, "clip-1", 32u, 96u, 1u, &error),
+     "initial comp region should be added");
+ require(setCompRegion(project, 1u, "clip-1", 48u, 80u, 0u, &error),
+     "overlap should replace only the requested range");
+ require(setCompRegion(project, 1u, "clip-1", 96u, 128u, 1u, &error),
+     "adjacent regions from the same take should be accepted");
+
+ const auto regions = project.tracks[0].clips[0].compRegions;
+ require(regions.size() == 3u, "overlap splitting and adjacent coalescing should produce three regions");
+ require(regions[0].startFrame == 32u && regions[0].endFrame == 48u && regions[0].takeIndex == 1u,
+     "left fragment should preserve its original take");
+ require(regions[1].startFrame == 48u && regions[1].endFrame == 80u && regions[1].takeIndex == 0u,
+     "replacement should occupy the exact requested range");
+ require(regions[2].startFrame == 80u && regions[2].endFrame == 128u && regions[2].takeIndex == 1u,
+     "right fragment and adjacent same-take range should be coalesced");
+
+ const auto beforeInvalidEdit = project.tracks[0].clips[0].compRegions;
+ require(!setCompRegion(project, 1u, "clip-1", 96u, 96u, 2u, &error),
+     "empty comp range must be rejected");
+ require(project.tracks[0].clips[0].compRegions.size() == beforeInvalidEdit.size(),
+     "rejected edit must not mutate the region count");
+ for (std::size_t index = 0u; index < beforeInvalidEdit.size(); ++index) {
+     const auto& actual = project.tracks[0].clips[0].compRegions[index];
+     const auto& expected = beforeInvalidEdit[index];
+     require(actual.startFrame == expected.startFrame && actual.endFrame == expected.endFrame
+             && actual.takeIndex == expected.takeIndex,
+         "rejected edit must preserve all existing regions");
+ }
+ require(clearCompRegions(project, 1u, "clip-1", &error),
+     "comp regions should be clearable");
+ require(project.tracks[0].clips[0].compRegions.empty(),
+     "clearing comping should restore active-take rendering");
+}
+
+void testProjectRejectsOverlappingCompRegions() {
+ using namespace ventu::daw;
+ auto project = makeProject();
+ project.tracks[0].clips[0].compRegions = {{32u, 96u, 0u}, {80u, 128u, 0u}};
+ require(!validateProject(project).valid(),
+     "project validation must reject overlapping comp regions supplied outside the edit API");
+}
+
 void testRoutingMixerSolo(){
  using namespace ventu::daw;auto p=makeProject();Track bus;bus.id=2u;bus.name="Bus";bus.kind=TrackKind::Bus;p.tracks.push_back(bus);p.tracks[0].outputBusId=2u;
  std::string error;AudioEngine e;require(e.prepare(p,128u,&error),"one-way bus should prepare");require(e.start(),"engine should start");std::vector<float> out(256u);
@@ -101,4 +182,4 @@ void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
 }
-int main(){testTransport();testTakesAutomation();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
+int main(){testTransport();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\\n";return EXIT_SUCCESS;}
