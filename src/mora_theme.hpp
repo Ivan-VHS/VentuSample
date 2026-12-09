@@ -9,8 +9,8 @@ enum class Theme {
     Imperial,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
+// New installations use the calibrated Cyber Gold / Imperial Noir profile.
+// The nine-color brand scale is independent from semantic success/error colors.
 inline constexpr Theme defaultTheme = Theme::Imperial;
 inline constexpr char defaultThemeId[] = "imperial";
 
@@ -31,6 +31,33 @@ struct Palette {
     const char* secondaryAccent;
     const char* onSecondaryAccent;
 };
+
+struct BrandScale {
+    const char* black1;
+    const char* black2;
+    const char* black3;
+    const char* yellow1;
+    const char* yellow2;
+    const char* yellow3;
+    const char* white1;
+    const char* white2;
+    const char* white3;
+};
+
+inline constexpr BrandScale brandScale{
+    "#050507", "#101116", "#1E2028",
+    "#FFD600", "#FFF07A", "#B88600",
+    "#FFFFFF", "#F2F3F5", "#A1A6B3"
+};
+
+inline constexpr const char darkGlass[] = "#101116B8";
+inline constexpr const char darkGlassBorder[] = "#FFFFFF1F";
+inline constexpr const char darkGlassTopHighlight[] = "#FFFFFF29";
+inline constexpr const char activeGlass[] = "#FFD60024";
+inline constexpr const char activeGlassBorder[] = "#FFD60073";
+inline constexpr const char lightGlass[] = "#FFFFFFD1";
+inline constexpr const char lightGlassBorder[] = "#0505071F";
+inline constexpr int backdropBlurPx = 18;
 
 inline constexpr int nativeBackdropAttribute = 38;
 inline constexpr int nativeBackdropMainWindow = 2;
@@ -66,10 +93,10 @@ inline Palette palette(Theme theme) noexcept {
         };
     case Theme::Imperial:
         return {
-            "#050505", "#101010", "#F5F5F5", "#D8DADF", "#979BA4",
-            "#34373D", "#FFD700", "#FFE36A", "#070707",
-            "#FF7777", "#070707", "#332A00", "#FFD700",
-            "#79B8FF", "#070707"
+            "#050507", "#101116", "#FFFFFF", "#F2F3F5", "#A1A6B3",
+            "#1E2028", "#FFD600", "#FFF07A", "#050507",
+            "#FF7777", "#FFFFFF", "#B88600", "#FFD600",
+            "#B88600", "#050507"
         };
     case Theme::Amber:
     default:
