@@ -62,7 +62,8 @@ public:
  [[nodiscard]] std::optional<RecordingResult> finishRecording(std::string takeId,std::string takeName,std::string* error=nullptr);
  void cancelRecording() noexcept; [[nodiscard]] std::size_t recordedFrames() const noexcept; [[nodiscard]] bool recordingOverflowed() const noexcept;
  [[nodiscard]] Meter masterMeter() const noexcept; [[nodiscard]] Meter trackMeter(TrackId trackId) const noexcept;
- [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;\n [[nodiscard]] std::size_t masterInsertLatencyFrames() const noexcept; [[nodiscard]] std::size_t masterInsertTailFrames() const noexcept;
+ [[nodiscard]] std::size_t trackInsertLatencyFrames(TrackId trackId) const noexcept; [[nodiscard]] std::size_t trackInsertTailFrames(TrackId trackId) const noexcept;
+ [[nodiscard]] std::size_t masterInsertLatencyFrames() const noexcept; [[nodiscard]] std::size_t masterInsertTailFrames() const noexcept;
 private:
  struct RuntimeTake { std::shared_ptr<const AudioAsset> source; std::size_t sourceOffsetFrames{0u}; std::size_t lengthFrames{0u}; };
  struct RuntimeClip {
