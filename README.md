@@ -126,6 +126,10 @@ If Qt 6 Widgets is unavailable, CMake can still configure the portable core, but
 
 The optional Reaper integration uses a caller-supplied local source tree. The build does not fetch peer repositories automatically.
 
+## Folder Command Deck
+
+See [COMMAND_DECK.md](../COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. The deck preserves the current implementation and adapter boundaries.
+
 ## Documentation
 
 - [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
