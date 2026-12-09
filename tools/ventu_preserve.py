@@ -220,3 +220,53 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+def preserve_media(
+    source_root: Path,
+    archive_root: Path,
+    relative_paths: list[str],
+    manifest_destination: Path,
+    *,
+    verify: bool = True,
+) -> dict[str, Any]:
+    """Run a complete offline preservation pass with one call.
+
+    The workflow validates disjoint source/archive roots, creates
+    content-addressed copies, atomically writes a portable manifest, and
+    optionally verifies every archived object before reporting integrity.
+    The original source tree is never used as an output location.
+    """
+    if not isinstance(verify, bool):
+        raise TypeError("verify must be a boolean")
+    source = source_root.expanduser().resolve(strict=True)
+    if not source.is_dir():
+        raise PreservationError("source_root must be a directory")
+
+    archive = archive_root.expanduser().resolve()
+    manifest_path = manifest_destination.expanduser().resolve()
+    if archive == source or source in archive.parents:
+        raise PreservationError("archive_root must not be inside source_root")
+    if manifest_path == source or source in manifest_path.parents:
+        raise PreservationError("manifest destination must not be inside source_root")
+
+    manifest = create_manifest(source, archive, relative_paths)
+    write_manifest(manifest, manifest_path)
+
+    verification = verify_manifest(archive, manifest) if verify else None
+    verified = verification["valid"] if verification is not None else None
+    return {
+        "schema": "ventusample.preservation-run.v1",
+        "source_modified": False,
+        "archive_root": archive.as_posix(),
+        "manifest_path": manifest_path.as_posix(),
+        "record_count": len(manifest["records"]),
+        "verification_requested": verify,
+        "verified": verified,
+        "integrity": (
+            "verified" if verified is True
+            else "failed" if verified is False
+            else "not_requested"
+        ),
+        "verification": verification,
+    }
