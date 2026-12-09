@@ -59,6 +59,7 @@ private:
     void exportMidi();
     void saveArrangementTimebase();
     void loadArrangementTimebase();
+    void resetArrangementTimebase();
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
