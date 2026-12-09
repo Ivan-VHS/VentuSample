@@ -22,6 +22,12 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 
 The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
 
+## Musical timebase and composition structure
+
+Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
+
+This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
+
 ## Audio and file contracts
 
 | Area | Current contract |
@@ -115,6 +121,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 
 ## Documentation
 
+- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
