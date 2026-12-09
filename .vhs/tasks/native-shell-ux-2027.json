@@ -4,9 +4,9 @@
   "repository": "Ivan-VHS/VentuSample",
   "task_kind": "code",
   "primary_workstream": "domain-integration-engineering",
-  "primary_language": "c++",
+  "primary_language": "cpp20",
   "selected_languages": [
-    "c++"
+    "cpp20"
   ],
-  "rationale": "The active Qt CINEFORGE dialog and Qt widget accessibility regression test are updated; offline DSP/export behavior stays unchanged."
+  "rationale": "The active Qt CINEFORGE dialog and widget accessibility regression test use the repository's declared C++20 domain host; offline DSP and export behavior stay unchanged."
 }
