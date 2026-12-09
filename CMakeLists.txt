@@ -58,6 +58,14 @@ endif()
 
 add_subdirectory(modules/budget-planner)
 
+# Independent musical coordinate model; no DSP, UI or device dependency.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
 # Independent domain and runtime modules; none calls generator implementation symbols.
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
@@ -90,6 +98,8 @@ target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 add_library(ventusample_stochastic_router STATIC
     src/stochastic_router.cpp
     src/stochastic_router.hpp
+    src/stochastic_routing.cpp
+    src/stochastic_routing.hpp
 )
 target_include_directories(ventusample_stochastic_router PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
@@ -101,7 +111,7 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -111,6 +121,9 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/reaper_expression.cpp
+    src/cineforge.cpp
+    src/audio_suite.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -129,6 +142,8 @@ add_library(ventusample_core STATIC
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/mastering.cpp
@@ -143,7 +158,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -176,6 +191,14 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
+            src/midi_export.cpp
+            src/midi_export.hpp
+            src/cineforge_dialog.cpp
+            src/cineforge_dialog.hpp
+            src/stochastic_dialog.cpp
+            src/stochastic_dialog.hpp
+            src/audio_suite_dialog.cpp
+            src/audio_suite_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -217,7 +240,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -225,6 +248,9 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
+    target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
+    add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)

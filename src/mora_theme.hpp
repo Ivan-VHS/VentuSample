@@ -6,7 +6,13 @@ enum class Theme {
     Amber,
     Light,
     Dark,
+    Imperial,
 };
+
+// New installations use the audio-derived Imperial Noir profile.
+// C/G tonic maps to the neutral work surface; the fifth is the action signal.
+inline constexpr Theme defaultTheme = Theme::Imperial;
+inline constexpr char defaultThemeId[] = "imperial";
 
 struct Palette {
     const char* page;
@@ -46,25 +52,26 @@ inline Palette palette(Theme theme) noexcept {
     switch (theme) {
     case Theme::Light:
         return {
-            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
-            "#C7D5E1", "#2C6BA5", "#4789C2", "#FFFFFF",
-            "#B83F54", "#FFFFFF", "#D9E9F7", "#087B9B",
-            "#B84E83", "#FFFFFF"
+            "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
+            "#D4D4D4", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#FFF9B0", "#0A0A0A",
+            "#CCA000", "#0A0A0A"
         };
     case Theme::Dark:
+    case Theme::Imperial:
         return {
-            "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
-            "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
-            "#65C8BE", "#0C2528"
+            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
+            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
+            "#CCA000", "#0A0A0A"
         };
     case Theme::Amber:
     default:
         return {
-            "#090D12", "#151E28", "#F3F5F7", "#CAD4DF", "#94A3B2",
-            "#3A4A5B", "#C9A15A", "#E0BD7B", "#15110A",
-            "#BD4250", "#FFFFFF", "#2D3A4B", "#8FC7D9",
-            "#8FC7D9", "#0D1820"
+            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
+            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
+            "#CCA000", "#0A0A0A"
         };
     }
 }

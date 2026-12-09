@@ -43,6 +43,7 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
+    void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -119,9 +120,10 @@ private:
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{20};
+    int interfaceFontSize_{10};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
+    ventu::PluginManager pluginManager_{};
     std::thread worker_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;

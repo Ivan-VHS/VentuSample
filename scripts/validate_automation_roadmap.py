@@ -48,6 +48,25 @@ def load_json(path: Path) -> dict:
     except json.JSONDecodeError as exc:
         fail(f"invalid JSON in {path.relative_to(ROOT)}: {exc}")
 
+
+def validate_task_status(task: dict) -> list[str]:
+    """Validate a workstream lifecycle state and its conditional rationale."""
+    if not isinstance(task, dict):
+        return ["task must be an object"]
+    status = task.get("status")
+    if status in {"active", "extend", "planned"}:
+        return []
+    if status == "not_applicable":
+        reason = task.get("not_applicable_reason")
+        if not isinstance(reason, str) or not reason.strip():
+            return [f"task {task.get('id', '<unknown>')} must explain why it is not applicable"]
+        if len(reason.strip()) < 80:
+            return [f"task {task.get('id', '<unknown>')} must explain why it is not applicable with a specific reason of at least 80 characters"]
+        return []
+    return [f"task {task.get('id', '<unknown>')} has an invalid status"]
+
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--strict", action="store_true", help="fail on missing evidence or documentation drift")
@@ -89,8 +108,9 @@ def main() -> int:
         missing = [field for field in REQUIRED_FIELDS if field not in task]
         if missing:
             fail(f"task {index:02d} is missing fields: {', '.join(missing)}")
-        if task["status"] not in {"active", "extend", "planned"}:
-            fail(f"task {task['id']} has an invalid status")
+        status_errors = validate_task_status(task)
+        if status_errors:
+            fail("; ".join(status_errors))
         if task["priority"] not in {"P0", "P1", "P2"}:
             fail(f"task {task['id']} has an invalid priority")
         for field in ("automation", "trigger", "current_controls", "guardrails"):
