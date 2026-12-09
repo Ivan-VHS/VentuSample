@@ -52,32 +52,26 @@ inline Palette palette(Theme theme) noexcept {
     switch (theme) {
     case Theme::Light:
         return {
-            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
-            "#C7D5E1", "#2C6BA5", "#4789C2", "#FFFFFF",
-            "#B83F54", "#FFFFFF", "#D9E9F7", "#087B9B",
-            "#B84E83", "#FFFFFF"
+            "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
+            "#D4D4D4", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#FFF9B0", "#0A0A0A",
+            "#CCA000", "#0A0A0A"
         };
     case Theme::Dark:
-        return {
-            "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
-            "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
-            "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
-            "#65C8BE", "#0C2528"
-        };
     case Theme::Imperial:
         return {
-            "#050505", "#101010", "#F5F5F5", "#D8DADF", "#979BA4",
-            "#34373D", "#FFD700", "#FFE36A", "#070707",
-            "#FF7777", "#070707", "#332A00", "#FFD700",
-            "#79B8FF", "#070707"
+            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
+            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
+            "#CCA000", "#0A0A0A"
         };
     case Theme::Amber:
     default:
         return {
-            "#211913", "#33261D", "#FFF3E2", "#E7D2B8", "#C4A98A",
-            "#75543A", "#D58B3D", "#EAA653", "#211913",
-            "#B64A40", "#FFFFFF", "#60442E", "#F3C16B",
-            "#526347", "#FFF3E2"
+            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
+            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
+            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
+            "#CCA000", "#0A0A0A"
         };
     }
 }
