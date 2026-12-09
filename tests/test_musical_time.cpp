@@ -99,6 +99,10 @@ void testSectionsAndMalformedMaps() {
     timeline.meterMap.clear();
     timeline.sections[0].label.clear();
     require(!validate(timeline, error), "section markers require a non-empty label");
+
+    timeline.sections[0].label = "Opening";
+    timeline.sections[1].tick = 0u;
+    require(!validate(timeline, error), "section markers must be strictly ordered");
 }
 
 void testRoundTripAcrossTempoSegments() {
