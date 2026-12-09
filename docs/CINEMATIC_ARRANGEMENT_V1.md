@@ -1,6 +1,6 @@
 # Cinematic arrangement and musical timebase v1
 
-**Status:** implementation slice added to the portable VentuSample core; DAW project serialization and desktop arrangement editing remain future integration work.
+**Status:** portable musical timebase and a versioned, atomic timebase-project store are implemented; desktop arrangement editing, media registry and multitrack DAW behavior remain future integration work.
 
 ## Source composition observations
 
@@ -47,9 +47,11 @@ A possible track palette is sustained strings or pads, low strings, brass/impact
 
 ## Integration boundary
 
-This slice is deliberately separate from the existing frame-addressed renderer and from the multitrack DAW proposal. It does **not** yet:
+The first durable project slice is `ventusample.arrangement-timebase.v1`. It persists sample rate, fallback tempo/meter, ordered tempo and meter maps, and named section markers. Unknown schema versions and fields, malformed maps, unsupported section categories and files larger than 1 MiB are rejected. Saving uses Qt `QSaveFile` atomic commit semantics. This is a timing/structure document, not a complete DAW project.
 
-- serialize tempo maps, meter maps or section markers into a durable project format;
+This slice remains separate from the existing frame-addressed renderer and the multitrack DAW proposal. It does **not** yet:
+
+- persist tracks, clips, media paths, plugin state, automation or undo history; or
 - drive the DAW transport, clip snapping, waveform editor, MIDI scheduler or automation lanes;
 - perform automatic BPM/key/transient/section detection;
 - import MP3 or perform high-quality time-stretching;
@@ -77,4 +79,4 @@ This table is a scope map, not a claim that these cross-repository integrations 
 
 The focused test executable is registered as `ventusample-musical-time` in CTest. It covers fallback timing, variable tempo, meter changes, section marker validation, malformed maps and tick/frame round trips. The module is compiled as a standalone C++20 library and is included in the repository's warning and sanitizer target lists.
 
-A successful focused compile/test does not certify the full repository build, Qt UI, audio-device behavior or the separate DAW branch. Those remain CI and hardware validation gates.
+The arrangement-store Qt test covers round trips, unknown schema/field rejection, malformed tempo/meter/section data, atomic file save/load and the file-size limit. A successful focused compile/test does not certify the full repository build, desktop arrangement editing, audio-device behavior or the separate DAW branch. Those remain CI and hardware validation gates.

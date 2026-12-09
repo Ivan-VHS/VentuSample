@@ -183,6 +183,8 @@ if(VENTU_BUILD_DESKTOP)
             src/mainwindow.hpp
             src/preset_store.cpp
             src/preset_store.hpp
+            src/arrangement_store.cpp
+            src/arrangement_store.hpp
             src/ui_motion.cpp
             src/ui_motion.hpp
             src/ui_ux.cpp
@@ -210,6 +212,18 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_preset_tests PRIVATE ventusample_core Qt6::Core)
             target_include_directories(ventusample_preset_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+            add_executable(ventusample_arrangement_store_tests
+                tests/test_arrangement_store.cpp
+                src/arrangement_store.cpp
+                src/arrangement_store.hpp
+            )
+            target_link_libraries(ventusample_arrangement_store_tests PRIVATE
+                ventusample_musical_time Qt6::Core
+            )
+            target_include_directories(ventusample_arrangement_store_tests PRIVATE
+                ${CMAKE_CURRENT_SOURCE_DIR}/src
+            )
             add_executable(ventusample_ui_motion_tests
                 tests/test_ui_motion.cpp
                 src/ui_motion.cpp
@@ -260,6 +274,7 @@ if(VENTU_BUILD_TESTS)
     if(VENTU_BUILD_DESKTOP AND Qt6Widgets_FOUND)
         add_test(NAME ventusample-preset-store COMMAND ventusample_preset_tests)
         set_tests_properties(ventusample-preset-store PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+        add_test(NAME ventusample-arrangement-store COMMAND ventusample_arrangement_store_tests)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
     endif()
