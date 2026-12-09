@@ -144,6 +144,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
+    src/audio_script.cpp
+    src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/mastering.cpp
