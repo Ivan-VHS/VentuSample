@@ -76,7 +76,10 @@ class ScannerRegressionTests(unittest.TestCase):
     def test_correlations_ignore_scanner_and_policy_metadata(self):
         findings = []
         sources = {
-            "security/beelzebul/scanner.py": "password token sha1 logger.info(value)",
+            "security/beelzebul/scanner.py": (
+                "password token sha1 "
+                "logger.info(value)"
+            ),
             ".beelzebul/policy.v1.json": '{"password": "token", "sha1": "auth"}',
         }
         correlate(findings, sources, set(sources))
