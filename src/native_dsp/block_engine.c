@@ -120,11 +120,6 @@ void ventu_dsp_biquad_reset(ventu_dsp_biquad *filter)
     }
 }
 
-int ventu_dsp_biquad_process(const ventu_dsp_biquad *unused,
-                            const float *input,
-                            float *output,
-                            size_t count);
-
 int ventu_dsp_biquad_process(ventu_dsp_biquad *filter,
                              const float *input,
                              float *output,
