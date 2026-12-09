@@ -7,12 +7,13 @@ enum class Theme {
     Light,
     Dark,
     Imperial,
+    Triad1, Triad2, Triad3, Triad4, Triad5, Triad6, Triad7, Triad8, Triad9,
 };
 
 // New installations use the audio-derived Imperial Noir profile.
 // C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+inline constexpr Theme defaultTheme = Theme::Triad1;
+inline constexpr char defaultThemeId[] = "triad-1-volcanic-amber";
 
 struct Palette {
     const char* page;
@@ -71,6 +72,44 @@ inline Palette palette(Theme theme) noexcept {
             "#FF7777", "#070707", "#332A00", "#FFD700",
             "#79B8FF", "#070707"
         };
+
+    case Theme::Triad1:
+        return {"#0A0B0E","#212225","#FFFFFF","#E2E2E2","#B6B6B7","#4C4D4F",
+            "#FFB800","#EBA900","#000000","#FF7B7B","#000000","#47360A","#FFB800",
+            "#79B8FF","#000000"};
+    case Theme::Triad2:
+        return {"#0D1B2A","#222F3E","#FFFFFF","#E2E4E5","#B6BBBF","#485461",
+            "#FF6B35","#FF7745","#000000","#FF7B7B","#000000","#4A2F2D","#FF6B35",
+            "#79B8FF","#000000"};
+    case Theme::Triad3:
+        return {"#11221B","#283730","#FFFFFF","#E2E4E4","#B8BDBB","#515D56",
+            "#F2A900","#F3B014","#000000","#FF7B7B","#000000","#494414","#F2A900",
+            "#79B8FF","#000000"};
+    case Theme::Triad4:
+        return {"#F8FAFC","#E1E3E7","#000000","#1E1E1E","#4A4B4C","#B7BAC1",
+            "#0066FF","#1472FF","#FFFFFF","#A52A2A","#FFFFFF","#BAD5FD","#0066FF",
+            "#1658A5","#FFFFFF"};
+    case Theme::Triad5:
+        return {"#FAF6F0","#E4E0DB","#000000","#1E1E1D","#4B4A48","#BEBAB6",
+            "#D94E34","#DC5C44","#000000","#A52A2A","#FFFFFF","#F2CCC1","#D94E34",
+            "#1658A5","#FFFFFF"};
+    case Theme::Triad6:
+        return {"#EEF4F2","#D8DFDE","#000000","#1D1D1D","#474949","#B2BABB",
+            "#FF4F5E","#FF5D6B","#000000","#A52A2A","#FFFFFF","#F2CBCD","#FF4F5E",
+            "#1658A5","#FFFFFF"};
+    case Theme::Triad7:
+        return {"#06121E","#1C2933","#FFFFFF","#E1E3E4","#B4B8BC","#455159",
+            "#00E5A8","#00D39B","#000000","#FF7B7B","#000000","#044740","#00E5A8",
+            "#79B8FF","#000000"};
+    case Theme::Triad8:
+        return {"#1B1026","#31273A","#FFFFFF","#E4E2E5","#BBB7BE","#59505F",
+            "#F5B700","#E1A800","#000000","#FF7B7B","#000000","#523A1C","#F5B700",
+            "#79B8FF","#000000"};
+    case Theme::Triad9:
+        return {"#0C0F0D","#232624","#FFFFFF","#E2E2E2","#B6B7B6","#4C4F4D",
+            "#A3E635","#96D431","#000000","#FF7B7B","#000000","#324517","#A3E635",
+            "#79B8FF","#000000"};
+
     case Theme::Amber:
     default:
         return {
