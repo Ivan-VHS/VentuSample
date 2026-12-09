@@ -182,4 +182,4 @@ void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
 }
-int main(){testTransport();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\\n";return EXIT_SUCCESS;}
+int main(){testTransport();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
