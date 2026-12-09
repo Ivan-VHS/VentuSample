@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <limits>
+#include <type_traits>
 #include <utility>
 
 namespace ventu::arrangement {
@@ -225,7 +226,7 @@ QJsonObject toJson(const music::MusicalTimeline& timeline, QString& error) {
     }
 
     return {
-        {QStringLiteral("schema"), QLatin1String(SchemaId)},
+        {QStringLiteral("schema"), QString::fromLatin1(SchemaId)},
         {QStringLiteral("version"), SchemaVersion},
         {QStringLiteral("sample_rate_hz"), static_cast<int>(timeline.sampleRate)},
         {QStringLiteral("fallback_tempo_bpm"), timeline.fallbackTempo},
@@ -251,7 +252,7 @@ bool fromJson(const QJsonObject& document, music::MusicalTimeline& restored,
     if (!knownFieldsOnly(document, fields, error)) return false;
     if (document.value(QStringLiteral("schema")).toString() != QLatin1String(SchemaId)) {
         error = QStringLiteral("Unsupported arrangement schema. Expected %1.")
-                    .arg(QLatin1String(SchemaId));
+                    .arg(QString::fromLatin1(SchemaId));
         return false;
     }
     std::uint64_t version = 0u;
