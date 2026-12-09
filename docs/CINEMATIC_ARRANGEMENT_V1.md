@@ -47,9 +47,10 @@ A possible track palette is sustained strings or pads, low strings, brass/impact
 
 ## Integration boundary
 
-This slice is deliberately separate from the existing frame-addressed renderer and from the multitrack DAW proposal. It does **not** yet:
+The first durable project slice is `ventusample.arrangement-timebase.v1`. It persists sample rate, fallback tempo/meter, ordered tempo and meter maps, and named section markers. Unknown schema versions and fields, malformed maps, unsupported section categories and files larger than 1 MiB are rejected. Saving uses Qt `QSaveFile` atomic commit semantics. This is a timing/structure document, not a complete DAW project.
 
-- serialize tempo maps, meter maps or section markers into a durable project format;
+This slice remains separate from the existing frame-addressed renderer and the multitrack DAW proposal. It does **not** yet:
+
 - persist tracks, clips, media paths, plugin state, automation or undo history; or
 - drive the DAW transport, clip snapping, waveform editor, MIDI scheduler or automation lanes;
 - perform automatic BPM/key/transient/section detection;
