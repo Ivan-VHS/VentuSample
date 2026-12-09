@@ -236,6 +236,7 @@ void MainWindow::buildUi() {
     header->addStretch();
     themeBox_ = new QComboBox();
     themeBox_->addItem("Mora · янтарная", "mora");
+    themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
@@ -920,11 +921,13 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("dark")
-        ? mora::ui::Theme::Dark
-        : selectedTheme == QStringLiteral("light")
-            ? mora::ui::Theme::Light
-            : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("imperial")
+        ? mora::ui::Theme::Imperial
+        : selectedTheme == QStringLiteral("dark")
+            ? mora::ui::Theme::Dark
+            : selectedTheme == QStringLiteral("light")
+                ? mora::ui::Theme::Light
+                : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);

@@ -30,6 +30,15 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
+    const auto imperial = mora::ui::palette(mora::ui::Theme::Imperial);
+    assert(QString::fromLatin1(imperial.page) == QStringLiteral("#050505"));
+    assert(QString::fromLatin1(imperial.surface) == QStringLiteral("#101010"));
+    assert(QString::fromLatin1(imperial.accent) == QStringLiteral("#FFD700"));
+    assert(QString::fromLatin1(imperial.signal) == QStringLiteral("#FF7777"));
+    assert(ventu::ui_ux::contrastRatio(QColor(imperial.ink), QColor(imperial.page)) >= 7.0);
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onAccent), QColor(imperial.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onSignal), QColor(imperial.signal)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onSecondaryAccent), QColor(imperial.secondaryAccent)));
     const auto moraDark = mora::ui::palette(true);
     const auto moraLight = mora::ui::palette(false);
     assert(QColor(moraDark.page) == QColor("#050505"));

@@ -6,6 +6,7 @@ enum class Theme {
     Amber,
     Light,
     Dark,
+    Imperial,
 };
 
 struct Palette {
@@ -58,13 +59,20 @@ inline Palette palette(Theme theme) noexcept {
             "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
             "#65C8BE", "#0C2528"
         };
+    case Theme::Imperial:
+        return {
+            "#050505", "#101010", "#F5F5F5", "#D8DADF", "#979BA4",
+            "#34373D", "#FFD700", "#FFE36A", "#070707",
+            "#FF7777", "#070707", "#332A00", "#FFD700",
+            "#79B8FF", "#070707"
+        };
     case Theme::Amber:
     default:
         return {
-            "#090D12", "#151E28", "#F3F5F7", "#CAD4DF", "#94A3B2",
-            "#3A4A5B", "#C9A15A", "#E0BD7B", "#15110A",
-            "#BD4250", "#FFFFFF", "#2D3A4B", "#8FC7D9",
-            "#8FC7D9", "#0D1820"
+            "#211913", "#33261D", "#FFF3E2", "#E7D2B8", "#C4A98A",
+            "#75543A", "#D58B3D", "#EAA653", "#211913",
+            "#B64A40", "#FFFFFF", "#60442E", "#F3C16B",
+            "#526347", "#FFF3E2"
         };
     }
 }
