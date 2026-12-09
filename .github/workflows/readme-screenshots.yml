@@ -45,18 +45,37 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/screenshots/ventusample-studio.png
           git diff --cached --quiet
-          if ($LASTEXITCODE -ne 0) {
-            git commit -m "docs(readme): refresh live VentuSample screenshot"
-            git fetch origin "$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-            git rebase "origin/$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-            git fetch origin "$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-          git rebase "origin/$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-          git push origin "HEAD:$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output "The captured studio screenshot is unchanged; no commit is needed."
+            exit 0
           }
+          git commit -m "docs(readme): refresh live VentuSample screenshot"
+          if ($LASTEXITCODE -ne 0) { throw "Could not commit the refreshed desktop screenshot." }
+
+          git fetch origin "$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
+
+          $dirty = git status --porcelain
+          $stashed = -not [string]::IsNullOrWhiteSpace(($dirty -join [Environment]::NewLine))
+          if ($stashed) {
+            git stash push --include-untracked --message "VentuSample screenshot workflow workspace"
+            if ($LASTEXITCODE -ne 0) { throw "Could not safely stash generated workspace files before rebase." }
+          }
+
+          git rebase "origin/$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) {
+            git rebase --abort
+            if ($stashed) { git stash pop }
+            throw "Screenshot commit could not be rebased onto the latest PR head; refusing to force-push."
+          }
+
+          if ($stashed) {
+            git stash pop
+            if ($LASTEXITCODE -ne 0) { throw "Could not restore generated workspace files after rebase." }
+          }
+
+          git push origin "HEAD:$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fast-forward the refreshed screenshot to the PR branch." }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
