@@ -23,6 +23,13 @@ int main() {
     static_assert(mora::ui::spacingAt(99) == 48);
 
     const auto amber = mora::ui::palette(mora::ui::Theme::Amber);
+    const auto defaultPalette = mora::ui::palette(mora::ui::defaultTheme);
+    assert(std::strcmp(mora::ui::defaultThemeId, "imperial") == 0);
+    assert(std::strcmp(defaultPalette.page, "#050505") == 0);
+    assert(std::strcmp(defaultPalette.surface, "#101010") == 0);
+    assert(std::strcmp(defaultPalette.ink, "#F5F5F5") == 0);
+    assert(std::strcmp(defaultPalette.accent, "#FFD700") == 0);
+    assert(std::strcmp(defaultPalette.onAccent, "#070707") == 0);
     const auto lightByEnum = mora::ui::palette(mora::ui::Theme::Light);
     const auto darkByEnum = mora::ui::palette(mora::ui::Theme::Dark);
     assert(light.page != nullptr && dark.page != nullptr && amber.page != nullptr);

@@ -776,7 +776,9 @@ void MainWindow::loadSettings() {
                 themeBox_->findData(settings.value("dark", false).toBool() ? "dark" : "light")
             );
         } else {
-            themeBox_->setCurrentIndex(themeBox_->findData("mora"));
+            themeBox_->setCurrentIndex(
+                themeBox_->findData(QString::fromLatin1(mora::ui::defaultThemeId))
+            );
         }
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
