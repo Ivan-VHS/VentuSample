@@ -6,6 +6,56 @@
 #include <math.h>
 #include <string.h>
 
+
+static void test_fir_ring_wrap_matches_reference(void) {
+    const float coefficients[5] = {0.13f, -0.21f, 0.37f, 0.49f, -0.11f};
+    const size_t chunk_sizes[5] = {3u, 7u, 1u, 11u, 15u};
+    float input[37];
+    float actual[37];
+    float expected[37];
+    float actual_state[5];
+    float expected_state[5] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    ventu_dsp_fir filter;
+    size_t expected_cursor = 0u;
+    size_t offset = 0u;
+    size_t i;
+    size_t chunk;
+
+    for (i = 0u; i < 37u; ++i) {
+        input[i] = (float)((int)(i % 9u) - 4) * 0.125f;
+    }
+    assert(ventu_dsp_fir_init(&filter, coefficients, 5u, actual_state, 5u) == 0);
+
+    for (chunk = 0u; chunk < 5u; ++chunk) {
+        const size_t count = chunk_sizes[chunk];
+        size_t frame;
+        assert(ventu_dsp_fir_process(
+            &filter, input + offset, actual + offset, count) == 0);
+        for (frame = 0u; frame < count; ++frame) {
+            size_t tap;
+            double accumulator = 0.0;
+            expected_state[expected_cursor] = input[offset + frame];
+            for (tap = 0u; tap < 5u; ++tap) {
+                const size_t position = (expected_cursor + 5u - tap) % 5u;
+                accumulator += (double)coefficients[tap] *
+                    expected_state[position];
+            }
+            expected[offset + frame] = (float)accumulator;
+            expected_cursor = (expected_cursor + 1u) % 5u;
+        }
+        offset += count;
+    }
+
+    assert(offset == 37u);
+    assert(filter.cursor == expected_cursor);
+    for (i = 0u; i < 37u; ++i) {
+        assert(actual[i] == expected[i]);
+    }
+    for (i = 0u; i < 5u; ++i) {
+        assert(actual_state[i] == expected_state[i]);
+    }
+}
+
 int main(void) {
     ventu_dsp_engine engine;
     ventu_dsp_biquad biquad;
@@ -18,6 +68,7 @@ int main(void) {
     const float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
     size_t i;
 
+    test_fir_ring_wrap_matches_reference();
     assert(ventu_dsp_engine_init(&engine, 48000u, 128u) == 0);
     assert(strcmp(ventu_dsp_backend_name(engine.backend), "portable-c11-scalar") == 0);
     assert(ventu_dsp_engine_init(&engine, 1000u, 128u) != 0);
