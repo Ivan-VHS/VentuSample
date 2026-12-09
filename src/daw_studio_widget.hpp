@@ -10,6 +10,7 @@ class QComboBox;
 class QLabel;
 class QPushButton;
 class QSlider;
+class QSpinBox;
 class QTimer;
 class QTreeWidget;
 class QTreeWidgetItem;
@@ -37,6 +38,8 @@ private:
     void insertVst3();
     void editVst3Parameters();
     void applyTrackControls();
+    void applyCompRegion();
+    void clearComping();
     void rebuildEngine();
     [[nodiscard]] bool prepareEngine();
     [[nodiscard]] Track* selectedTrack() noexcept;
@@ -52,6 +55,11 @@ private:
     QComboBox* outputDeviceBox_{nullptr};
     QComboBox* inputDeviceBox_{nullptr};
     QTreeWidget* arrangement_{nullptr};
+    QSpinBox* compInBox_{nullptr};
+    QSpinBox* compOutBox_{nullptr};
+    QPushButton* compApplyButton_{nullptr};
+    QPushButton* compClearButton_{nullptr};
+    QLabel* compStatusLabel_{nullptr};
     QSlider* trackGainSlider_{nullptr};
     QSlider* trackPanSlider_{nullptr};
     QSlider* masterGainSlider_{nullptr};
@@ -67,6 +75,7 @@ private:
     TrackId selectedTrackId_{0u};
     TrackId nextTrackId_{1u};
     std::string selectedClipId_;
+    std::size_t selectedTakeIndex_{0u};
     std::uint64_t cursorFrame_{0u};
     std::uint64_t recordStartFrame_{0u};
     std::uint64_t nextObjectId_{1u};
