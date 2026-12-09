@@ -33,7 +33,7 @@ The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loo
 
 Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
 
-This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
+A versioned `ventusample.arrangement-timebase.v1` store now saves and reloads the fallback timing, tempo map, meter map and named section markers with strict validation and atomic Qt file commits. It does not yet contain tracks, clips or media references. This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
 
 ## Audio and file contracts
 
