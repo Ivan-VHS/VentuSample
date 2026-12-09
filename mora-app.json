@@ -5,7 +5,7 @@
   "summary": "Процедурная аудиостанция",
   "description": "Нативная C++20-станция для генерации сэмпл-паков, офлайн-DSP, WAV-анализа и локальных пресетов.",
   "category": "audio",
-  "accent": "#266FC7",
+  "accent": "#FFD700",
   "capabilities": ["Sample generation", "Offline DSP", "WAV processing", "Presets A/B", "JSON manifests"],
   "entrypoint": {
     "kind": "native",
