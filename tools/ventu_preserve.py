@@ -193,35 +193,6 @@ def verify_manifest(archive_root: Path, manifest: dict[str, Any]) -> dict[str, A
     return {"schema":SCHEMA,"valid":all(item["status"] == "PASS" for item in results),
             "checked":len(results),"results":results}
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="ventu-preserve")
-    sub = parser.add_subparsers(dest="command", required=True)
-    create = sub.add_parser("create")
-    create.add_argument("--source-root", required=True, type=Path)
-    create.add_argument("--archive-root", required=True, type=Path)
-    create.add_argument("--manifest", required=True, type=Path)
-    create.add_argument("paths", nargs="+")
-    verify = sub.add_parser("verify")
-    verify.add_argument("--archive-root", required=True, type=Path)
-    verify.add_argument("--manifest", required=True, type=Path)
-    args = parser.parse_args(argv)
-    try:
-        if args.command == "create":
-            report = create_manifest(args.source_root, args.archive_root, args.paths)
-            write_manifest(report, args.manifest)
-            result = {"created":True,"records":len(report["records"]),"manifest":str(args.manifest)}
-        else:
-            data = json.loads(args.manifest.read_text(encoding="utf-8"))
-            result = verify_manifest(args.archive_root, data)
-        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
-        return 0 if result.get("valid", result.get("created", False)) else 2
-    except (OSError, json.JSONDecodeError, PreservationError) as error:
-        parser.exit(2, f"ventu-preserve: {error}\n")
-
-if __name__ == "__main__":
-    raise SystemExit(main())
-
-
 def preserve_media(
     source_root: Path,
     archive_root: Path,
@@ -270,3 +241,33 @@ def preserve_media(
         ),
         "verification": verification,
     }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="ventu-preserve")
+    sub = parser.add_subparsers(dest="command", required=True)
+    create = sub.add_parser("create")
+    create.add_argument("--source-root", required=True, type=Path)
+    create.add_argument("--archive-root", required=True, type=Path)
+    create.add_argument("--manifest", required=True, type=Path)
+    create.add_argument("paths", nargs="+")
+    verify = sub.add_parser("verify")
+    verify.add_argument("--archive-root", required=True, type=Path)
+    verify.add_argument("--manifest", required=True, type=Path)
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "create":
+            report = create_manifest(args.source_root, args.archive_root, args.paths)
+            write_manifest(report, args.manifest)
+            result = {"created":True,"records":len(report["records"]),"manifest":str(args.manifest)}
+        else:
+            data = json.loads(args.manifest.read_text(encoding="utf-8"))
+            result = verify_manifest(args.archive_root, data)
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+        return 0 if result.get("valid", result.get("created", False)) else 2
+    except (OSError, json.JSONDecodeError, PreservationError) as error:
+        parser.exit(2, f"ventu-preserve: {error}\n")
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
