@@ -365,7 +365,10 @@ void DawStudioWidget::refreshArrangement() {
             clipItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
             clipItem->setData(0, Qt::UserRole + 1, QStringLiteral("clip"));
             clipItem->setData(0, Qt::UserRole + 2, QString::fromStdString(clip.id));
-            if (track.id == selectedTrackId_ && clip.id == selectedClipId_) select = clipItem;
+            if (track.id == selectedTrackId_ && clip.id == selectedClipId_) {
+                select = clipItem;
+                selectedTakeIndex_ = clip.activeTake;
+            }
             for (std::size_t i = 0; i < clip.takes.size(); ++i) {
                 const auto& take = clip.takes[i];
                 auto* takeItem = new QTreeWidgetItem(clipItem);
