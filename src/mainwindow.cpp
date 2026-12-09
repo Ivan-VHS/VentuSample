@@ -44,6 +44,7 @@
 #include <QWidget>
 #include <QDir>
 #include <QMetaObject>
+#include <QMenu>
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
