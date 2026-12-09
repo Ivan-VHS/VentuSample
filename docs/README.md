@@ -4,8 +4,6 @@
 
 - [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
 
-
-
 ## 🧸 Kids’ Corner
 
 ## Research-data presentation
@@ -36,7 +34,6 @@
 **Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
-
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
@@ -90,7 +87,6 @@ Start with the [root README](../README.md) in your preferred language for build 
 Offline DSP, asset ownership, format limits and implemented behavior must be checked against source, schemas and tests. The index is navigation, not proof of implementation.
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
-
 
 ## Documentation quality
 
