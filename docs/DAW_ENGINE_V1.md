@@ -5,7 +5,7 @@
 ## Implemented native contracts
 
 - Project tempo, meter and bounded track identities.
-- Audio clips with non-destructive take lists and active-take selection.
+- Audio clips with non-destructive take lists, active-take selection and bounded region comping. Clip-relative `[IN, OUT)` regions select different takes without changing source recordings.
 - Frame-based arrangement, transport, and bounded stereo-float rendering.
 - Channel gain, pan, mute, solo, master trim, bus outputs and pre/post-fader sends.
 - Ordered stereo insert-processor chains on audio tracks and the master bus. Processor preparation is off-thread; processing receives preallocated planar float blocks in the render path. Declared track/master latency and tail are reported.
@@ -21,7 +21,7 @@ The standalone ventusample_daw target has no Qt dependency. Generator behavior, 
 
 The Qt desktop DAW tab currently exposes:
 - Audio output and input device selection through QMediaDevices.
-- Audio/bus track creation, bounded PCM16 WAV import, clip/take hierarchy and active-take selection.
+- Audio/bus track creation, bounded PCM16 WAV import, clip/take hierarchy, active-take selection and clip-relative take comping. Select a take row, enter `[IN, OUT)` frame bounds and apply the comp range while transport is stopped.
 - Transport playback through QAudioSink.
 - Recording from QAudioSource to a record-armed audio track. A recording can become a new clip or an alternate take.
 - Track gain/pan/mute/solo/record-arm controls, bus output assignment, master gain and peak/RMS metering.
@@ -51,7 +51,7 @@ The SDK is never downloaded implicitly.
 ## Current v1 limits
 
 - Session save/load, media relinking, autosave, undo/redo and crash recovery.
-- Waveform drawing/editing, drag/drop clip moves, trim/fade tools, grid/snap, loop ranges and sample-accurate edit handles.
+- Waveform drawing/editing, drag/drop clip moves, trim/fade tools, grid/snap, loop ranges and sample-accurate edit handles. Comp regions currently use explicit clip-relative frame bounds; timeline ruler/drag editing remains future work.
 - High-quality automatic sample-rate conversion; DAW imports must match the active session rate. The current source loader accepts bounded PCM16 WAV.
 - MIDI playback, MIDI recording, piano roll, virtual instruments and external MIDI devices.
 - Mixer send editor, automation lane editor, sidechain UI, multi-bus VST3 routing and automatic plug-in delay compensation.
