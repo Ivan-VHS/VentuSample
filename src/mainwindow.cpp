@@ -47,6 +47,7 @@
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
+#include <utility>
 
 namespace {
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
@@ -164,6 +165,8 @@ void MainWindow::buildUi() {
                                &MainWindow::loadArrangementTimebase);
     arrangementMenu->addAction("Сохранить музыкальную карту…", this,
                                &MainWindow::saveArrangementTimebase);
+    arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
+                               &MainWindow::resetArrangementTimebase);
 
     auto* pluginsMenu = menuBar()->addMenu("Плагины");
     pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
@@ -639,6 +642,14 @@ void MainWindow::loadArrangementTimebase() {
             "использует одиночный BPM; многотемповая транспортная синхронизация ещё не подключена."
         )
     );
+}
+
+void MainWindow::resetArrangementTimebase() {
+    arrangementTimebase_.reset();
+    statusLabel_->setText(QStringLiteral(
+        "Музыкальная карта сброшена · следующий Save создаст карту из текущих параметров"
+    ));
+    appendLog(QStringLiteral("ARRANGEMENT  reset to current single-tempo generator settings"));
 }
 
 void MainWindow::exportMidi() {
