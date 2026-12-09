@@ -9,6 +9,9 @@
 #include "audio_suite_dialog.hpp"
 
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
