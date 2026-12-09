@@ -96,6 +96,50 @@ void testOfflineMasteredBounce() {
     require(result.mastering.outputTruePeakDbtp <= -0.9,
             "mastered bounce should respect its true-peak ceiling");
 }
+void testOfflineRenderUsesCompRegions() {
+    using namespace ventu::daw;
+    Project project;
+    project.name = "Offline comp render";
+    Track track;
+    track.id = 1u;
+    track.name = "Comp source";
+
+    auto base = std::make_shared<AudioAsset>();
+    base->id = "base";
+    base->sampleRate = 48000u;
+    base->channels = 2u;
+    base->samples.assign(256u * 2u, 0.25f);
+
+    auto alternate = std::make_shared<AudioAsset>();
+    alternate->id = "alternate";
+    alternate->sampleRate = 48000u;
+    alternate->channels = 2u;
+    alternate->samples.assign(256u * 2u, 0.75f);
+
+    Clip clip;
+    clip.id = "comp-clip";
+    clip.lengthFrames = 256u;
+    clip.takes.push_back({"base-take", "Base", base, 0u, 256u});
+    clip.takes.push_back({"alternate-take", "Alternate", alternate, 0u, 256u});
+    std::string error;
+    require(setCompRegion(project, 1u, "comp-clip", 64u, 128u, 1u, &error),
+        "offline comp region should be accepted");
+    track.clips.push_back(std::move(clip));
+    project.tracks.push_back(std::move(track));
+
+    OfflineRenderOptions options;
+    options.blockFrames = 128u;
+    const auto result = renderOffline(project, options);
+    require(result.valid, "offline render should accept a comped project");
+    require(result.audio.samples.size() == 256u * 2u,
+        "offline comp render should preserve the clip's frame length");
+    require(std::fabs(result.audio.samples[0] - 0.25f) < 0.0001f,
+        "offline render should use the base take before the comp region");
+    require(std::fabs(result.audio.samples[64u * 2u] - 0.75f) < 0.0001f,
+        "offline render should use the alternate take inside the comp region");
+    require(std::fabs(result.audio.samples[128u * 2u] - 0.25f) < 0.0001f,
+        "offline render should return to the base take after the comp region");
+}
 void testEmptyProjectRejected() {
     const auto result = ventu::daw::renderOffline(ventu::daw::Project{});
     require(!result.valid && !result.error.empty(), "empty project should not render a silent deliverable");
@@ -103,6 +147,7 @@ void testEmptyProjectRejected() {
 }
 int main() {
     testOfflineMasteredBounce();
+    testOfflineRenderUsesCompRegions();
     testEmptyProjectRejected();
     std::cout << "Ventu DAW offline render tests passed\n";
     return EXIT_SUCCESS;
