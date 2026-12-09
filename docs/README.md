@@ -4,8 +4,6 @@
 
 - [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
 
-
-
 ## 🧸 Kids’ Corner
 
 ## Research-data presentation
@@ -29,13 +27,6 @@
 - [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
 
-## Engineering governance
-
-- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — CMake SSOT, CTest, file hygiene and release evidence.
-- [Architecture Decision Records](adr/README.md) — offline-core/Qt and deterministic DSP decisions.
-- [Mathematical traceability](../math/README.md) — numeric and signal-processing contracts.
-- [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
-
 ## Implementation maturity
 
 **How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
@@ -43,7 +34,6 @@
 **Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
-
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
@@ -82,8 +72,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
 - [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
-- [Browse by topic
-
+## Browse by topic
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
 - [Quality and engineering evidence](clusters/quality-engineering.md) · [Integration, governance and planning](clusters/integration-governance.md)
