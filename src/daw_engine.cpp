@@ -585,7 +585,7 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
             output[frame*2u+1u]=masterRight_[frame];
         }
     }
-    for(std::size_t f=0u;f<frames;++f){float& l=output[f*2u];float& r=output[f*2u+1u];if(!std::isfinite(l))l=0.0f;if(!std::isfinite(r))r=0.0f;const float p=std::max(std::fabs(l),std::fabs(r));peak=std::max(peak,p);sumSquares+=static_cast<double>(l)*l+static_cast<double>(r)*r);}
+    for(std::size_t f=0u;f<frames;++f){float& l=output[f*2u];float& r=output[f*2u+1u];if(!std::isfinite(l))l=0.0f;if(!std::isfinite(r))r=0.0f;const float p=std::max(std::fabs(l),std::fabs(r));peak=std::max(peak,p);sumSquares+=static_cast<double>(l)*l+static_cast<double>(r)*r;}
     masterPeak_.store(peak,std::memory_order_relaxed);masterRms_.store(static_cast<float>(std::sqrt(sumSquares/(static_cast<double>(frames)*2.0))),std::memory_order_relaxed);
     positionFrames_.store(end,std::memory_order_release);return true;
 }
