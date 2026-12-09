@@ -97,7 +97,7 @@ def inspect_file(path,data,max_bytes):
                     if suffix not in {".py",".pyi",".js",".jsx",".ts",".tsx",".mjs",".cjs"}:
                         continue
                     regex_literals = re.findall(
-                        r"""(?:re\\.compile|RegExp|new\\s+RegExp)\\s*\\(\\s*[rubfRUBF]*(['"])(.*?)\\1""",
+                        r"""(?:re\.compile|RegExp|new\s+RegExp)\s*\(\s*[rubfRUBF]*(['"])(.*?)\1""",
                         line,
                     )
                     if not any(pattern.search(match[1]) for match in regex_literals):
