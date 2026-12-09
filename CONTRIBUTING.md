@@ -68,3 +68,7 @@ To wrap an existing JSON result in the common report metadata contract, run pyth
 ## Independent approval
 
 All non-trivial changes follow the [PNO independent approval protocol](docs/INDEPENDENT_APPROVAL_PROTOCOL.md). Automated CI success is not independent approval. Reviews count only when they attest the exact current head SHA, declare conflicts and identify concrete evidence. VentuSample changes affecting DSP, buffer safety, native engine, pack schemas or federation use the high-assurance path. Numerical checks and acoustic listening evidence are recorded separately.
+
+## Approval, budget and language policy
+
+Follow [APPROVAL_BUDGET_LANGUAGE_POLICY_V1](docs/APPROVAL_BUDGET_LANGUAGE_POLICY_V1.md). C/C++/C# selection is module- and target-driven; preserve read-only/device or audio/threading boundaries as applicable. Non-zero spending remains disallowed until financial thresholds are explicitly configured. A green CI run is not independent approval.
