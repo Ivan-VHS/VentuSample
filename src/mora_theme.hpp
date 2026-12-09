@@ -95,7 +95,7 @@ inline Palette palette(Theme theme) noexcept {
             "#1658A5","#FFFFFF"};
     case Theme::Triad6:
         return {"#EEF4F2","#D8DFDE","#000000","#1D1D1D","#474949","#CBD3D3",
-            "#FF4F5E","#FF5D6B","#000000","#A52A2A","#FFFFFF","#F2CBCD","#FF4F5E",
+            "#FF4F5E","#FF5D6B","#000000","#A52A2A","#FFFFFF","#F2CBCD","#CC3F4B",
             "#1658A5","#FFFFFF"};
     case Theme::Triad7:
         return {"#06121E","#1C2933","#FFFFFF","#E1E3E4","#B4B8BC","#2A3640",
