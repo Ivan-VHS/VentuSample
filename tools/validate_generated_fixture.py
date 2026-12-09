@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = Path(__import__("tempfile").gettempdir()) / "ventusample-tests" / "pack"
+FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
