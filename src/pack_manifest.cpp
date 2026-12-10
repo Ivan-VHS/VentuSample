@@ -1,6 +1,7 @@
 #include "pack_manifest.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <chrono>
 #include <cctype>
@@ -10,6 +11,12 @@
 #include <set>
 #include <sstream>
 #include <system_error>
+#include <utility>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#endif
 
 namespace ventu::pack {
 namespace {
@@ -308,12 +315,25 @@ ValidationReport validate(const Manifest& manifest)
     if (manifest.assets.size() > MaxAssets)
         appendIssue(report.errors, "VSP-0008", "assets",
                     "asset count exceeds the manifest safety limit", "Split the content into smaller packs.");
+    if (id.sampleRate == 0u)
+        appendIssue(report.errors, "VSP-0009", "identity.sample_rate",
+                    "pack sample rate cannot be zero", "Choose a supported non-zero sample rate.");
 
     std::set<std::string> identifiers;
     std::set<std::string> paths;
     for (std::size_t index = 0u; index < manifest.assets.size(); ++index) {
         const auto& item = manifest.assets[index];
         const auto base = "assets[" + std::to_string(index) + "]";
+        if (static_cast<unsigned>(item.kind) >
+            static_cast<unsigned>(AssetKind::Documentation))
+            appendIssue(report.errors, "VSP-0024", base + ".kind",
+                        "asset kind is outside the supported enum range",
+                        "Use one of the declared AssetKind values.");
+        if (static_cast<unsigned>(item.rights.status) >
+            static_cast<unsigned>(RightsStatus::Restricted))
+            appendIssue(report.errors, "VSP-0025", base + ".rights.status",
+                        "rights status is outside the supported enum range",
+                        "Use one of the declared RightsStatus values.");
         if (!validIdentifier(item.assetId))
             appendIssue(report.errors, "VSP-0010", base + ".asset_id",
                         "asset id is invalid", "Use a unique stable asset identifier.");
@@ -464,6 +484,7 @@ bool writeAtomically(const std::filesystem::path& destination,
                      std::string_view contents,
                      std::string& error)
 {
+    static std::atomic<std::uint64_t> nextTemporaryId{1u};
     std::error_code ec;
     const auto parent = destination.has_parent_path()
         ? destination.parent_path() : std::filesystem::current_path(ec);
@@ -472,7 +493,9 @@ bool writeAtomically(const std::filesystem::path& destination,
         return false;
     }
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const auto temporary = destination.string() + ".tmp-" + std::to_string(stamp);
+    const auto serial = nextTemporaryId.fetch_add(1u, std::memory_order_relaxed);
+    auto temporary = destination;
+    temporary += ".tmp-" + std::to_string(stamp) + "-" + std::to_string(serial);
     {
         std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
         if (!output) {
@@ -487,13 +510,30 @@ bool writeAtomically(const std::filesystem::path& destination,
             error = "failed to flush temporary manifest file";
             return false;
         }
+        output.close();
+        if (!output) {
+            std::filesystem::remove(temporary, ec);
+            error = "failed to close temporary manifest file";
+            return false;
+        }
     }
+#ifdef _WIN32
+    if (!MoveFileExW(temporary.c_str(), destination.c_str(),
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        const auto code = GetLastError();
+        std::filesystem::remove(temporary, ec);
+        error = "atomic manifest replacement failed with Win32 error " +
+                std::to_string(static_cast<unsigned long>(code));
+        return false;
+    }
+#else
     std::filesystem::rename(temporary, destination, ec);
     if (ec) {
-        std::filesystem::remove(temporary);
+        std::filesystem::remove(temporary, ec);
         error = "atomic manifest rename failed: " + ec.message();
         return false;
     }
+#endif
     error.clear();
     return true;
 }
