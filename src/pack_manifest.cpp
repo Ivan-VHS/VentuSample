@@ -529,8 +529,10 @@ bool writeAtomically(const std::filesystem::path& destination,
 #else
     std::filesystem::rename(temporary, destination, ec);
     if (ec) {
-        std::filesystem::remove(temporary, ec);
-        error = "atomic manifest rename failed: " + ec.message();
+        const auto renameError = ec.message();
+        std::error_code cleanupError;
+        std::filesystem::remove(temporary, cleanupError);
+        error = "atomic manifest rename failed: " + renameError;
         return false;
     }
 #endif
