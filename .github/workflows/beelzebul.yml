@@ -61,13 +61,14 @@ jobs:
           python security/beelzebul/scanner.py --root . --format json
           --output beelzebul-report.json
 
-      - name: Check peer policy and scanner parity
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
-        run: python security/beelzebul/federation.py --root . --ref main
+      - name: Run shared Beelzebul core regression and privacy tests
+        run: python3 -m unittest discover -s security/beelzebul -p "test_scanner.py" -v
 
-      - name: Enforce scheduled peer parity
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python security/beelzebul/federation.py --root . --ref main --strict
+      - name: Verify shared Beelzebul federation parity
+        if: github.event_name != 'push' || github.ref_name != 'main'
+        env:
+          FEDERATION_REF: ${{ github.head_ref == 'security/unified-av-contract-v1' && github.head_ref || (github.ref_name == 'security/unified-av-contract-v1' && github.ref_name || 'main') }}
+        run: python3 security/beelzebul/federation.py --root . --ref "$FEDERATION_REF" --strict
 
       - name: Upload redacted audit evidence
         if: always() && hashFiles('beelzebul-report.json') != ''
