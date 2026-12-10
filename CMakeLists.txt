@@ -343,6 +343,13 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
+
+    add_executable(ventusample_audio_script_example_tests tests/test_audio_script_example.cpp)
+    target_link_libraries(ventusample_audio_script_example_tests PRIVATE ventusample_core)
+    target_compile_definitions(ventusample_audio_script_example_tests PRIVATE
+        VENTUSAMPLE_VAS_EXAMPLE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/examples/audio-scripts/east-coast-sample-bus.vas"
+    )
+    add_test(NAME ventusample-vas-example-compile COMMAND ventusample_audio_script_example_tests)
     add_executable(ventusample_budget_tests tests/test_budget_planner.cpp)
     target_link_libraries(ventusample_budget_tests PRIVATE ventusample_budget_planner)
     add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
