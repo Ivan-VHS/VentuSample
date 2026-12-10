@@ -33,3 +33,16 @@ assert(not shell["job_transition_valid"]("completed", "rendering"), "completed r
 assert(shell["audio_transport_decision"]("network.send", "audio_callback") == "deny-realtime-unsafe-operation", "network IO forbidden in callback")
 assert(shell["audio_transport_decision"]("filesystem.read", "offline_worker") == "route-to-context-owner", "file reads remain offline-worker only")
 emit "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS"
+
+
+# SaaS Common v1 offline audio metadata bridge. These are local policy calculations only.
+assert(shell["saas_audio_manifest_valid"]({pack_id:"pack-1", version:"2"}, ["pack_id", "version"]), "audio manifest required fields pass")
+assert(not shell["saas_audio_manifest_valid"]({pack_id:""}, ["pack_id"]), "empty audio pack identity is rejected")
+assert(shell["saas_audio_source_label"]("<kick>&bass") == "&lt;kick&gt;&amp;bass", "source labels are escaped")
+make asset_page := shell["saas_audio_asset_page"]([{id:"a"}, {id:"b", archived:true}, {id:"c"}], 1, 1)
+assert(asset_page.total == 2 and asset_page.items[0].id == "a", "offline audio assets are filtered and paginated")
+make public_pack := shell["saas_audio_public_metadata"]({pack_id:"pack-1", version:"2", secret:"hidden"}, ["pack_id", "version"])
+assert(has_key(public_pack, "pack_id") and not has_key(public_pack, "secret"), "pack projection is allowlist-only")
+assert(shell["saas_offline_render_budget"](5, 10).allowed, "offline render budget remains within configured bounds")
+assert(not shell["saas_offline_render_budget"](11, 10).allowed, "offline render budget rejects over-limit request")
+emit "VENTUSAMPLE_SAAS_COMMON_V1:PASS"

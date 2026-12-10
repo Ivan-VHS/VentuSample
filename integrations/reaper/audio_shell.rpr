@@ -1,3 +1,4 @@
+import "saas_common.rpr" as saas
 # VentuSample workstation shell — Reaper policy, native DSP execution boundary.
 # C++20/C17 engines own synthesis, processing and rendering.
 # Shell and Reaper never perform DSP work in the audio callback.
@@ -132,4 +133,23 @@ export craft audio_transport_decision(operation, context) {
     when context == "audio_callback" and (operation == "filesystem.read" or operation == "filesystem.write" or operation == "network.send" or operation == "ui.update" or operation == "blocking.wait" or operation == "allocate") { yield "deny-realtime-unsafe-operation" }
     when context != "audio_callback" and context != "offline_worker" and context != "ui_thread" { yield "deny-unknown-context" }
     yield "route-to-context-owner"
+}
+
+# SaaS Common v1 adapters: bounded offline metadata helpers only; no cloud services.
+export craft saas_audio_manifest_valid(manifest, required_keys) {
+    make validation := saas["validate_required_fields"](manifest, required_keys)
+    yield result_is_ok(validation)
+}
+export craft saas_audio_source_label(raw_text) {
+    yield saas["sanitize_text"](raw_text)
+}
+export craft saas_audio_asset_page(records, page, page_size) {
+    make active := saas["filter_active_records"](records)
+    yield saas["paginate_items"](active, page, page_size)
+}
+export craft saas_audio_public_metadata(record, allowed_fields) {
+    yield saas["pick_public_fields"](record, allowed_fields)
+}
+export craft saas_offline_render_budget(used_units, budget_limit) {
+    yield saas["check_quota_usage"](used_units, budget_limit)
 }
