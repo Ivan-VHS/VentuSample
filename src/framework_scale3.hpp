@@ -18,7 +18,7 @@ struct FrameworkContract {
     std::string domain;
     std::vector<std::string> dependencies;
     std::vector<std::string> provides;
-    std::vector<std::string> requires;
+    std::vector<std::string> requirements;
     std::vector<std::string> effects{"audio.analysis", "artifact.plan"};
     std::uint64_t estimatedOutputBytes{0};
     std::uint64_t estimatedDurationMs{0};
@@ -105,7 +105,7 @@ inline Error validate(const std::vector<FrameworkContract>& contracts) {
             return true;
         };
         if (!validUnique(item.dependencies) || !validUnique(item.provides) ||
-            !validUnique(item.requires) || !validUnique(item.effects)) {
+            !validUnique(item.requirements) || !validUnique(item.effects)) {
             return Error::invalid_contract;
         }
     }
@@ -173,7 +173,7 @@ inline Plan resolve(
     std::unordered_set<std::string> effects;
     for (const auto& id : plan.orderedIds) {
         const auto& item = *catalog.at(id);
-        for (const auto& capability : item.requires) {
+        for (const auto& capability : item.requirements) {
             if (!available.contains(capability)) {
                 plan.error = Error::missing_capability;
                 return plan;
