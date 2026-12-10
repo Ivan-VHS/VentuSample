@@ -2,6 +2,10 @@
 
 This directory contains the shared repository/runtime security contract for **VentuSample**.
 
+## BAV suite role
+
+Veelsevul is VentuSample's **application-policy / AppGuard component** in the Ivan-VHS BAV suite; it is not an endpoint malware scanner. The canonical endpoint engine and component boundaries are documented in [DAK](https://github.com/Ivan-VHS/DAK/blob/main/docs/BAV_REPOSITORY_INTEGRATION.md). Preserve VentuSample's own wired call-site evidence and C11 runtime integration here. A registry entry alone is not proof that a control is active, and AppGuard decisions must not be mixed into a malware verdict.
+
 ## Coverage model
 
 - **66 repository rules**: A-01..A-15, M-01..M-15, Я-01..Я-15, K-01..K-15 and O-01..O-06.
