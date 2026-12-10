@@ -12,6 +12,9 @@
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
