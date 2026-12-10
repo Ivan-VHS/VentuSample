@@ -8,6 +8,11 @@
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 
+#include <QApplication>
+#include <QCoreApplication>
+#include <QDialogButtonBox>
+#include <QKeySequence>
+
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
