@@ -1,3 +1,7 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
 #include "pack_manifest.hpp"
 
 #include <cassert>
