@@ -406,3 +406,22 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_pack_manifest_tests PRIVATE ventusample_pack_manifest)
     add_test(NAME ventusample-pack-manifest-contracts COMMAND ventusample_pack_manifest_tests)
 endif()
+
+# Safe, metadata-only RIFF/WAVE probe for pack validation and sample inspection.
+add_library(ventusample_wav_probe STATIC
+    src/wav_probe.cpp
+    src/wav_probe.hpp
+)
+target_include_directories(ventusample_wav_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_wav_probe PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_wav_probe PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_wav_probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_wav_probe_tests tests/test_wav_probe.cpp)
+    target_link_libraries(ventusample_wav_probe_tests PRIVATE ventusample_wav_probe)
+    add_test(NAME ventusample-wav-probe-contracts COMMAND ventusample_wav_probe_tests)
+endif()
