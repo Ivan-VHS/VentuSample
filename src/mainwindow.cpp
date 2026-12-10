@@ -353,10 +353,19 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Mora · янтарная", "mora");
-    themeBox_->addItem("Imperial Noir · золотая", "imperial");
-    themeBox_->addItem("Светлая", "light");
-    themeBox_->addItem("Тёмная", "dark");
+    themeBox_->addItem("01 · Вулканический базальт / янтарь", "triad-1-volcanic-amber");
+    themeBox_->addItem("02 · Северный фьорд / медь", "triad-2-fjord-copper");
+    themeBox_->addItem("03 · Хвойный лес / шафран", "triad-3-pine-saffron");
+    themeBox_->addItem("04 · Альпийский ледник / кобальт", "triad-4-alpine-cobalt");
+    themeBox_->addItem("05 · Песчаная дюна / терракота", "triad-5-dune-terracotta");
+    themeBox_->addItem("06 · Эвкалипт / коралл", "triad-6-eucalyptus-coral");
+    themeBox_->addItem("07 · Ночной океан / биолюминесценция", "triad-7-ocean-bioluminescence");
+    themeBox_->addItem("08 · Спелый инжир / золотой нектар", "triad-8-fig-nectar");
+    themeBox_->addItem("09 · Мокрый базальт / лаймовый мох", "triad-9-basalt-moss");
+    themeBox_->addItem("Mora · янтарная (legacy)", "mora");
+    themeBox_->addItem("Imperial Noir (legacy)", "imperial");
+    themeBox_->addItem("Светлая (legacy)", "light");
+    themeBox_->addItem("Тёмная (legacy)", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
     themeBox_->setMinimumHeight(40);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
@@ -1045,13 +1054,31 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("imperial")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
-            ? mora::ui::Theme::Dark
-            : selectedTheme == QStringLiteral("light")
-                ? mora::ui::Theme::Light
-                : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("triad-9-basalt-moss")
+        ? mora::ui::Theme::Triad9
+        : selectedTheme == QStringLiteral("triad-8-fig-nectar")
+            ? mora::ui::Theme::Triad8
+            : selectedTheme == QStringLiteral("triad-7-ocean-bioluminescence")
+                ? mora::ui::Theme::Triad7
+                : selectedTheme == QStringLiteral("triad-6-eucalyptus-coral")
+                    ? mora::ui::Theme::Triad6
+                    : selectedTheme == QStringLiteral("triad-5-dune-terracotta")
+                        ? mora::ui::Theme::Triad5
+                        : selectedTheme == QStringLiteral("triad-4-alpine-cobalt")
+                            ? mora::ui::Theme::Triad4
+                            : selectedTheme == QStringLiteral("triad-3-pine-saffron")
+                                ? mora::ui::Theme::Triad3
+                                : selectedTheme == QStringLiteral("triad-2-fjord-copper")
+                                    ? mora::ui::Theme::Triad2
+                                    : selectedTheme == QStringLiteral("imperial")
+                                        ? mora::ui::Theme::Imperial
+                                        : selectedTheme == QStringLiteral("dark")
+                                            ? mora::ui::Theme::Dark
+                                            : selectedTheme == QStringLiteral("light")
+                                                ? mora::ui::Theme::Light
+                                                : selectedTheme == QStringLiteral("mora")
+                                                    ? mora::ui::Theme::Amber
+                                                    : mora::ui::Theme::Triad1;
     const auto palette = mora::ui::palette(theme);
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);

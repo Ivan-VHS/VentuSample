@@ -3,6 +3,7 @@
 
 #include <QColor>
 
+#include <array>
 #include <cassert>
 #include <cmath>
 #include <string>
@@ -31,6 +32,18 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
+    const std::array<mora::ui::Theme, 9> naturalThemes{
+        mora::ui::Theme::Triad1, mora::ui::Theme::Triad2, mora::ui::Theme::Triad3,
+        mora::ui::Theme::Triad4, mora::ui::Theme::Triad5, mora::ui::Theme::Triad6,
+        mora::ui::Theme::Triad7, mora::ui::Theme::Triad8, mora::ui::Theme::Triad9
+    };
+    for (const auto selected : naturalThemes) {
+        const auto palette = mora::ui::palette(selected);
+        assert(ventu::ui_ux::contrastRatio(QColor(palette.ink), QColor(palette.page)) >= 4.5);
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onAccent), QColor(palette.accent)));
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onSignal), QColor(palette.signal)));
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onSecondaryAccent), QColor(palette.secondaryAccent)));
+    }
     const auto imperial = mora::ui::palette(mora::ui::Theme::Imperial);
     assert(QString::fromLatin1(imperial.page) == QStringLiteral("#050505"));
     assert(QString::fromLatin1(imperial.surface) == QStringLiteral("#101010"));
