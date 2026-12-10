@@ -128,3 +128,8 @@ ctest --test-dir build --output-on-failure
 - [贡献指南](CONTRIBUTING.md)
 
 许可证：[Apache-2.0](LICENSE)。
+
+## 新手资源
+
+- [入门指南](GETTING_STARTED.zh-CN.md)
+- [常见问题](FAQ.zh-CN.md)
