@@ -1,13 +1,25 @@
 #include "ui_ux.hpp"
 #include "../src/mora_theme.hpp"
 
+#include <QApplication>
 #include <QColor>
+#include <QComboBox>
+#include <QLabel>
+#include <QLineEdit>
+#include <QProgressBar>
+#include <QPushButton>
+#include <QSlider>
+#include <QSpinBox>
+#include <QVBoxLayout>
+#include <QWidget>
 
 #include <cassert>
 #include <cmath>
 #include <string>
 
-int main() {
+int main(int argc, char** argv) {
+    QApplication app(argc, argv);
+    (void)app;
     const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777");
     const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3"), navy("#17212B");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
@@ -54,5 +66,35 @@ int main() {
     assert(ventu::ui_ux::meetsTextContrast(red, canvas));
     assert(ventu::ui_ux::meetsTextContrast(blue, canvas));
     assert(ventu::ui_ux::meetsTextContrast(muted, canvas));
+
+    // Exercise the real widget defaults used by both the main window and
+    // the separately constructed CINEFORGE dialog.
+    QWidget root;
+    auto* input = new QLineEdit(&root);
+    input->setPlaceholderText(QStringLiteral("Scene description"));
+    auto* button = new QPushButton(QStringLiteral("Generate pack"), &root);
+    auto* combo = new QComboBox(&root);
+    combo->addItem(QStringLiteral("Stereo"));
+    auto* slider = new QSlider(Qt::Horizontal, &root);
+    auto* progress = new QProgressBar(&root);
+    auto* label = new QLabel(QStringLiteral("Seed"), &root);
+    auto* spin = new QSpinBox(&root);
+    label->setBuddy(spin);
+
+    ventu::ui_ux::applyAccessibleDefaults(&root);
+
+    assert(input->accessibleName() == QStringLiteral("Scene description"));
+    assert(button->accessibleName() == QStringLiteral("Generate pack"));
+    assert(combo->accessibleName() == QStringLiteral("Выбор: Stereo"));
+    assert(progress->accessibleName() == QStringLiteral("Ход выполнения операции"));
+    assert(spin->accessibleName() == QStringLiteral("Seed"));
+    for (const QWidget* control : {static_cast<const QWidget*>(input),
+                                   static_cast<const QWidget*>(button),
+                                   static_cast<const QWidget*>(combo),
+                                   static_cast<const QWidget*>(slider),
+                                   static_cast<const QWidget*>(spin)}) {
+        assert(control->minimumHeight() >= 44);
+        assert(control->focusPolicy() == Qt::StrongFocus);
+    }
     return 0;
 }
