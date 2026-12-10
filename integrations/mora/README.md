@@ -22,3 +22,7 @@ Use the project's current CMake workflow. For Windows, configure with MSVC and Q
 A native launcher must validate the manifest and executable path under a trusted installation root, choose only the entry point for the current platform, pass arguments without shell interpolation and request explicit operator approval. VentuSample's audio generation and DSP remain offline; this manifest does not turn it into a DAW, real-time audio host or audio-device service.
 
 Project: [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample). Project author/developer: Ivan-VHS.
+
+## Mora window profile
+
+See [window-profile.v1.json](window-profile.v1.json). The VentuSample workspace uses the primary surface for cohesive packs and waveform/sample preview, with generation settings and source lineage in the context panel and offline render/export actions in the action row. A floating preview may be used only as a non-blocking, explicitly controlled audition surface. Mora supplies global task switching; VentuSample remains an offline sample-generation tool, not a real-time DAW or audio-device service. The profile remains **specified, not activated**.
