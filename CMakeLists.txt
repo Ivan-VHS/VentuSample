@@ -387,3 +387,16 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
 endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_framework_scale3_tests tests/test_framework_scale3.cpp)
+    target_include_directories(ventusample_framework_scale3_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    if(MSVC)
+        target_compile_options(ventusample_framework_scale3_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ventusample_framework_scale3_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
+endif()
