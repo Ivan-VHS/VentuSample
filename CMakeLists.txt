@@ -387,3 +387,22 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
 endif()
+
+# Deterministic sample-pack manifest, integrity and rights metadata.
+add_library(ventusample_pack_manifest STATIC
+    src/pack_manifest.cpp
+    src/pack_manifest.hpp
+)
+target_include_directories(ventusample_pack_manifest PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_pack_manifest PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_pack_manifest PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_pack_manifest PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_pack_manifest_tests tests/test_pack_manifest.cpp)
+    target_link_libraries(ventusample_pack_manifest_tests PRIVATE ventusample_pack_manifest)
+    add_test(NAME ventusample-pack-manifest-contracts COMMAND ventusample_pack_manifest_tests)
+endif()
