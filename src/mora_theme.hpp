@@ -9,8 +9,8 @@ enum class Theme {
     Imperial,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
+// The default profile translates the reference photographs into a quiet studio:
+// warm paper text, dark timber surfaces, brushed-brass actions and separate signal hues.
 inline constexpr Theme defaultTheme = Theme::Imperial;
 inline constexpr char defaultThemeId[] = "imperial";
 
@@ -52,26 +52,20 @@ inline Palette palette(Theme theme) noexcept {
     switch (theme) {
     case Theme::Light:
         return {
-            "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
-            "#D4D4D4", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#FFF9B0", "#0A0A0A",
-            "#CCA000", "#0A0A0A"
+            "#F1EAE0", "#FBF7F0", "#201913", "#4B3B2D", "#625140",
+            "#CCBDAA", "#80502C", "#704323", "#FFFFFF",
+            "#923D34", "#FFFFFF", "#E8D5B8", "#70471F",
+            "#305D72", "#FFFFFF"
         };
     case Theme::Dark:
     case Theme::Imperial:
-        return {
-            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
-            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
-            "#CCA000", "#0A0A0A"
-        };
     case Theme::Amber:
     default:
         return {
-            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
-            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
-            "#CCA000", "#0A0A0A"
+            "#0C0B09", "#181511", "#F3EDE4", "#D8C9B6", "#B3A18D",
+            "#5A4937", "#E8BE76", "#F1D39A", "#21180F",
+            "#E8897D", "#210F0D", "#403326", "#E8BE76",
+            "#78B5AC", "#10211E"
         };
     }
 }
