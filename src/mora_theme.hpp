@@ -7,12 +7,13 @@ enum class Theme {
     Light,
     Dark,
     Imperial,
+    Veles,
 };
 
 // New installations use the audio-derived Imperial Noir profile.
 // C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+inline constexpr Theme defaultTheme = Theme::Veles;
+inline constexpr char defaultThemeId[] = "veles";
 
 struct Palette {
     const char* page;
@@ -50,6 +51,13 @@ inline constexpr int spacingAt(int index) noexcept {
 
 inline Palette palette(Theme theme) noexcept {
     switch (theme) {
+    case Theme::Veles:
+        return {
+            "#17100B", "#281A12", "#362318", "#F1E0C1", "#D2B78C",
+            "#B8A17D", "#705037", "#B17A38", "#D39A52", "#140E09",
+            "#D7B66A", "#17100B", "#47301E", "#F2CF78",
+            "#5F7440", "#F2E4C7"
+        };
     case Theme::Light:
         return {
             "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
