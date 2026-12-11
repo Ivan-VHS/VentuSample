@@ -14,3 +14,10 @@ assert(shell["shell_component_valid"]("waveform-view"), "waveform view is regist
 assert(shell["shell_component_valid"]("render-queue"), "render queue is registered")
 assert(not shell["shell_component_valid"]("live-input-monitor"), "live input monitor is absent")
 emit "VENTUSAMPLE_REAPER_STUDIO_SHELL:PASS"
+
+make manifest := shell["shell_manifest"]()
+assert(manifest["schema"] == "vhs.application-shell.v1", "VentuSample shell manifest schema")
+assert(manifest["layout"] == "offline-audio-workstation", "VentuSample is an offline workstation")
+assert(size(manifest["navigation"]) == 11, "VentuSample navigation is complete")
+assert(manifest["interaction"]["audio_mode"] == "offline", "VentuSample remains offline")
+assert(manifest["interaction"]["device_hosting"] == false, "VentuSample does not host devices")
