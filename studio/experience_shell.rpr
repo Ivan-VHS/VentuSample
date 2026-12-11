@@ -71,16 +71,16 @@ export craft command_decision(page, action, capability_granted, confirmed) {
     when capability_granted != true {
         yield "deny-capability"
     }
-    when action == "preview" or action == "preview-generation" or action == "preview-route" or action == "preview-print" or action == "preview-import" or action == "preview-chop" or action == "preview-export" or action == "preview-process" or action == "preview-plugin-change" or action == "preview-tempo-map" or action == "preview-preset" or action == "preview-render" {
+    when action == "create-draft" or action == "preview" or action == "preview-generation" or action == "preview-route" or action == "preview-print" or action == "preview-import" or action == "preview-chop" or action == "preview-export" or action == "preview-process" or action == "preview-plugin-change" or action == "preview-tempo-map" or action == "preview-preset" or action == "preview-render" {
         yield "allow-preview-only"
     }
-    when action == "generate-offline" or action == "save-route" or action == "export-print" or action == "import-local" or action == "save-chops" or action == "resample-slice" or action == "export-midi" or action == "process-offline" or action == "export-analysis" or action == "set-plugin-state" or action == "save-preset" or action == "duplicate-preset" or action == "render-offline" or action == "export-pack" or action == "retry-local" or action == "save-preferences" {
+    when action == "edit-local" or action == "cancel-local" or action == "generate-offline" or action == "save-route" or action == "export-print" or action == "import-local" or action == "save-chops" or action == "resample-slice" or action == "export-midi" or action == "process-offline" or action == "export-analysis" or action == "set-plugin-state" or action == "save-preset" or action == "duplicate-preset" or action == "render-offline" or action == "export-pack" or action == "retry-local" or action == "save-preferences" {
         when confirmed != true {
             yield "deny-confirmation-required"
         }
         yield "request-confirmed-offline-operation"
     }
-    when action == "export-metadata" {
+    when action == "export-analysis" or action == "export-metadata" {
         when confirmed != true {
             yield "deny-confirmation-required"
         }
