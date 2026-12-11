@@ -1,0 +1,10 @@
+{
+  "schema": "vhs.task-language-plan.v1",
+  "task_id": "studio-shell-v1",
+  "repository": "Ivan-VHS/VentuSample",
+  "task_kind": "code",
+  "primary_workstream": "domain-integration-engineering",
+  "primary_language": "reaper",
+  "selected_languages": ["reaper"],
+  "rationale": "Reaper owns project, preset and offline-render orchestration; VentuSample retains offline audio and DSP domain ownership."
+}
