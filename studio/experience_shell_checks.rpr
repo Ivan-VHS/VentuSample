@@ -8,6 +8,13 @@ assert(shell["page_valid"]("texture") and shell["page_valid"]("beat-routing") an
 assert(shell["page_valid"]("midi-export") and shell["page_valid"]("audio-suite") and shell["page_valid"]("plugins") and shell["page_valid"]("timebase"), "native workstation panels")
 assert(not shell["page_valid"]("live-input"), "live hardware audio page rejected")
 assert(shell["command_decision"]("queue", "preview-render", true, false) == "allow-preview-only", "render preview is non-mutating")
+
+assert(shell["command_decision"]("projects", "create-draft", true, false) == "allow-preview-only", "draft creation is non-persistent preview")
+assert(shell["command_decision"]("arrangement", "edit-local", true, false) == "deny-confirmation-required", "local edits require confirmation")
+assert(shell["command_decision"]("queue", "cancel-local", true, false) == "deny-confirmation-required", "render cancellation requires confirmation")
+assert(shell["command_decision"]("audio-suite", "export-analysis", true, false) == "deny-confirmation-required", "analysis export requires confirmation")
+assert(shell["command_decision"]("audio-suite", "export-analysis", true, true) == "allow-confirmed-metadata-export", "confirmed analysis export")
+
 assert(shell["command_decision"]("queue", "render-offline", true, false) == "deny-confirmation-required", "offline render requires confirmation")
 assert(shell["command_decision"]("queue", "render-offline", true, true) == "request-confirmed-offline-operation", "approved offline render routes to host")
 assert(shell["command_decision"]("queue", "export-pack", true, false) == "deny-confirmation-required", "pack export requires confirmation")
