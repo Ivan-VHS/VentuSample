@@ -59,3 +59,22 @@ export craft shell_component_valid(component) {
     when kind(component) != "text" { yield false }
     yield component == "transport-strip" or component == "pattern-grid" or component == "sample-browser" or component == "preset-shelf" or component == "effect-rack" or component == "waveform-view" or component == "render-queue" or component == "loudness-meter" or component == "session-inspector" or component == "notification-center"
 }
+
+export craft shell_manifest() {
+    yield {
+        "schema": "vhs.application-shell.v1",
+        "product": "VentuSample Studio",
+        "layout": "offline-audio-workstation",
+        "navigation": ["studio", "generator", "sampler", "patterns", "session", "presets", "effects", "offline_render", "analysis", "exports", "settings"],
+        "chrome": ["title-bar", "project-switcher", "transport-strip", "command-palette", "notification-center", "status-bar"],
+        "panels": [
+            {"id": "arrangement", "dock": "center", "role": "pattern-and-session-timeline"},
+            {"id": "sample-browser", "dock": "left", "role": "local-sample-library"},
+            {"id": "effect-rack", "dock": "right", "role": "offline-effect-chain"},
+            {"id": "render-queue", "dock": "bottom", "role": "offline-render-jobs"},
+            {"id": "audio-analysis", "dock": "bottom", "role": "waveform-spectrum-loudness"}
+        ],
+        "interaction": {"minimum_target_px": 44, "audio_mode": "offline", "device_hosting": false},
+        "accessibility": {"reduced_motion": true, "keyboard_transport": true, "accessible_meters": true}
+    }
+}
