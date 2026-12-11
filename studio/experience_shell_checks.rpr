@@ -1,0 +1,17 @@
+# VentuSample offline studio shell regressions.
+import "experience_shell.rpr" as shell
+
+assert(shell["page_valid"]("samples") and shell["page_valid"]("presets"), "asset and preset pages")
+assert(shell["page_valid"]("render") and shell["page_valid"]("queue"), "offline render pages")
+assert(not shell["page_valid"]("live-input"), "live hardware audio page rejected")
+assert(shell["command_decision"]("render", "preview-render", true, false) == "allow-preview-only", "render preview is non-mutating")
+assert(shell["command_decision"]("render", "render-offline", true, false) == "deny-confirmation-required", "offline render requires confirmation")
+assert(shell["command_decision"]("render", "render-offline", true, true) == "request-confirmed-offline-operation", "approved offline render routes to host")
+assert(shell["command_decision"]("queue", "export-pack", true, false) == "deny-confirmation-required", "pack export requires confirmation")
+assert(shell["command_decision"]("queue", "export-pack", true, true) == "request-confirmed-offline-operation", "confirmed export")
+assert(shell["command_decision"]("presets", "preview-preset", true, false) == "allow-preview-only", "preset preview")
+assert(shell["realtime_audio_allowed"]() == false, "no real-time DAW claim")
+assert(shell["hardware_capture_allowed"]() == false, "no hardware recording claim")
+assert(shell["default_render_mode"]() == "offline-deterministic", "offline mode is default")
+
+emit "VENTUSAMPLE_STUDIO_SHELL:PASS"
