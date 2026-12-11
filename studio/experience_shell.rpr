@@ -1,0 +1,82 @@
+# VentuSample offline audio studio shell policy.
+# Reaper owns project, preset and render orchestration; DSP stays VentuSample-owned.
+
+export craft app_id() {
+    yield "ventusample-studio"
+}
+
+export craft page_valid(page) {
+    when kind(page) != "text" {
+        yield false
+    }
+    yield page == "projects" or page == "packs" or page == "samples" or page == "arrangement" or page == "presets" or page == "render" or page == "queue" or page == "history" or page == "diagnostics" or page == "settings"
+}
+
+export craft page_capability(page) {
+    when not page_valid(page) {
+        yield ""
+    }
+    when page == "render" or page == "queue" {
+        yield "ventusample.offline_render"
+    }
+    when page == "presets" {
+        yield "ventusample.presets.write"
+    }
+    yield "ventusample.project.read"
+}
+
+export craft action_valid(page, action) {
+    when not page_valid(page) or kind(action) != "text" {
+        yield false
+    }
+    when page == "projects" or page == "packs" or page == "samples" or page == "arrangement" or page == "history" or page == "diagnostics" {
+        yield action == "list" or action == "inspect" or action == "search-local" or action == "preview" or action == "compare" or action == "export-metadata"
+    }
+    when page == "presets" {
+        yield action == "list" or action == "inspect" or action == "preview-preset" or action == "save-preset" or action == "duplicate-preset"
+    }
+    when page == "render" or page == "queue" {
+        yield action == "inspect" or action == "preview-render" or action == "render-offline" or action == "cancel-local" or action == "export-pack" or action == "retry-local"
+    }
+    yield action == "inspect" or action == "save-preferences"
+}
+
+export craft command_decision(page, action, capability_granted, confirmed) {
+    when not action_valid(page, action) {
+        yield "deny-unknown-action"
+    }
+    when kind(capability_granted) != "boolean" or kind(confirmed) != "boolean" {
+        yield "deny-invalid-authority"
+    }
+    when capability_granted != true {
+        yield "deny-capability"
+    }
+    when action == "preview" or action == "preview-preset" or action == "preview-render" {
+        yield "allow-preview-only"
+    }
+    when action == "render-offline" or action == "export-pack" or action == "save-preset" or action == "duplicate-preset" or action == "save-preferences" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "request-confirmed-offline-operation"
+    }
+    when action == "export-metadata" {
+        when confirmed != true {
+            yield "deny-confirmation-required"
+        }
+        yield "allow-confirmed-metadata-export"
+    }
+    yield "allow-local-read"
+}
+
+export craft realtime_audio_allowed() {
+    yield false
+}
+
+export craft hardware_capture_allowed() {
+    yield false
+}
+
+export craft default_render_mode() {
+    yield "offline-deterministic"
+}
