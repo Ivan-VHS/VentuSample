@@ -1,7 +1,9 @@
 # Ventu DAK Audio Graph Language Profile v1
 
+**Language identity:** Ventu is the syntax-oriented language track of the Ivan-VHS ecosystem.  
 **Language contract:** `ventu.audio-graph/v1`  
 **Source extension proposal:** `.vnt`  
+**Current domain profile:** typed audio graphs and deterministic offline audio work.  
 **Status:** specified profile; no .vnt parser or language runtime is currently claimed  
 **Owner:** VentuSample / Ventu audio domain  
 **DAK placement:** bounded user-space audio and media workloads  
