@@ -1,6 +1,5 @@
-# VentuSample offline audio studio shell policy.
-# Reaper owns project, preset and render orchestration; DSP stays VentuSample-owned.
-
+# VentuSample offline production workstation shell.
+# Reaper routes orchestration; the C11/C++20 engine owns generation and DSP.
 export craft app_id() {
     yield "ventusample-studio"
 }
@@ -9,18 +8,21 @@ export craft page_valid(page) {
     when kind(page) != "text" {
         yield false
     }
-    yield page == "projects" or page == "packs" or page == "samples" or page == "arrangement" or page == "presets" or page == "render" or page == "queue" or page == "history" or page == "diagnostics" or page == "settings"
+    yield page == "projects" or page == "sessions" or page == "generation" or page == "crate" or page == "chop" or page == "pocket" or page == "drum" or page == "loop" or page == "arrangement" or page == "texture" or page == "beat-routing" or page == "mix" or page == "print" or page == "source-samples" or page == "midi-export" or page == "audio-suite" or page == "plugins" or page == "timebase" or page == "outputs" or page == "presets" or page == "queue" or page == "history" or page == "diagnostics" or page == "settings"
 }
 
 export craft page_capability(page) {
     when not page_valid(page) {
         yield ""
     }
-    when page == "render" or page == "queue" {
+    when page == "generation" or page == "queue" or page == "print" {
         yield "ventusample.offline_render"
     }
-    when page == "presets" {
-        yield "ventusample.presets.write"
+    when page == "presets" or page == "sessions" {
+        yield "ventusample.session.write"
+    }
+    when page == "source-samples" {
+        yield "ventusample.source.import"
     }
     yield "ventusample.project.read"
 }
@@ -29,14 +31,32 @@ export craft action_valid(page, action) {
     when not page_valid(page) or kind(action) != "text" {
         yield false
     }
-    when page == "projects" or page == "packs" or page == "samples" or page == "arrangement" or page == "history" or page == "diagnostics" {
-        yield action == "list" or action == "inspect" or action == "search-local" or action == "preview" or action == "compare" or action == "export-metadata"
+    when page == "projects" or page == "sessions" or page == "crate" or page == "chop" or page == "pocket" or page == "drum" or page == "loop" or page == "arrangement" or page == "texture" or page == "mix" or page == "outputs" or page == "history" or page == "diagnostics" {
+        yield action == "list" or action == "inspect" or action == "search-local" or action == "preview" or action == "create-draft" or action == "edit-local" or action == "export-metadata"
+    }
+    when page == "generation" or page == "beat-routing" or page == "print" {
+        yield action == "inspect" or action == "preview-generation" or action == "preview-route" or action == "preview-print" or action == "generate-offline" or action == "save-route" or action == "export-print" or action == "cancel-local"
+    }
+    when page == "source-samples" {
+        yield action == "list" or action == "inspect" or action == "preview-import" or action == "import-local" or action == "preview-chop" or action == "save-chops" or action == "resample-slice"
+    }
+    when page == "midi-export" {
+        yield action == "preview-export" or action == "export-midi" or action == "inspect"
+    }
+    when page == "audio-suite" {
+        yield action == "inspect" or action == "preview-process" or action == "process-offline" or action == "export-analysis"
+    }
+    when page == "plugins" {
+        yield action == "list" or action == "inspect" or action == "preview-plugin-change" or action == "set-plugin-state"
+    }
+    when page == "timebase" {
+        yield action == "inspect" or action == "preview-tempo-map" or action == "validate-time-map"
     }
     when page == "presets" {
         yield action == "list" or action == "inspect" or action == "preview-preset" or action == "save-preset" or action == "duplicate-preset"
     }
-    when page == "render" or page == "queue" {
-        yield action == "inspect" or action == "preview-render" or action == "render-offline" or action == "cancel-local" or action == "export-pack" or action == "retry-local"
+    when page == "queue" {
+        yield action == "inspect" or action == "preview-render" or action == "render-offline" or action == "export-pack" or action == "retry-local" or action == "cancel-local"
     }
     yield action == "inspect" or action == "save-preferences"
 }
@@ -51,10 +71,10 @@ export craft command_decision(page, action, capability_granted, confirmed) {
     when capability_granted != true {
         yield "deny-capability"
     }
-    when action == "preview" or action == "preview-preset" or action == "preview-render" {
+    when action == "preview" or action == "preview-generation" or action == "preview-route" or action == "preview-print" or action == "preview-import" or action == "preview-chop" or action == "preview-export" or action == "preview-process" or action == "preview-plugin-change" or action == "preview-tempo-map" or action == "preview-preset" or action == "preview-render" {
         yield "allow-preview-only"
     }
-    when action == "render-offline" or action == "export-pack" or action == "save-preset" or action == "duplicate-preset" or action == "save-preferences" {
+    when action == "generate-offline" or action == "save-route" or action == "export-print" or action == "import-local" or action == "save-chops" or action == "resample-slice" or action == "export-midi" or action == "process-offline" or action == "export-analysis" or action == "set-plugin-state" or action == "save-preset" or action == "duplicate-preset" or action == "render-offline" or action == "export-pack" or action == "retry-local" or action == "save-preferences" {
         when confirmed != true {
             yield "deny-confirmation-required"
         }
@@ -65,6 +85,9 @@ export craft command_decision(page, action, capability_granted, confirmed) {
             yield "deny-confirmation-required"
         }
         yield "allow-confirmed-metadata-export"
+    }
+    when action == "validate-time-map" {
+        yield "allow-pure-contract-validation"
     }
     yield "allow-local-read"
 }
@@ -77,6 +100,14 @@ export craft hardware_capture_allowed() {
     yield false
 }
 
+export craft cloud_render_allowed() {
+    yield false
+}
+
 export craft default_render_mode() {
     yield "offline-deterministic"
+}
+
+export craft crate_workflow_sections() {
+    yield ["crate", "chop", "pocket", "drum", "loop", "arrangement", "texture", "beat-routing", "mix", "print"]
 }
