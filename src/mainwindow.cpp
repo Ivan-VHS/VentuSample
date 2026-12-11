@@ -353,6 +353,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
+    themeBox_->addItem("Veles · древние сэмплы", "veles");
     themeBox_->addItem("Mora · янтарная", "mora");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
@@ -1045,9 +1046,11 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("imperial")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
+    const auto theme = selectedTheme == QStringLiteral("veles")
+        ? mora::ui::Theme::Veles
+        : selectedTheme == QStringLiteral("imperial")
+            ? mora::ui::Theme::Imperial
+            : selectedTheme == QStringLiteral("dark")
             ? mora::ui::Theme::Dark
             : selectedTheme == QStringLiteral("light")
                 ? mora::ui::Theme::Light
