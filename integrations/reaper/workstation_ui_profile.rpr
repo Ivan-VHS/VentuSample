@@ -6,6 +6,14 @@ export craft ui_profile() {
         "schema": "ivan-vhs.ui-profile.v1",
         "id": "ventusample.workstation",
         "title": "VentuSample Workstation",
+        "theme": {
+            "token_set": "ivhs-triad-22",
+            "base": "near-black",
+            "surface": "white",
+            "accent": "signal-yellow",
+            "material": "bounded-glass",
+            "fallback": "solid-high-contrast"
+        },
         "shared_shell": "https://github.com/Ivan-VHS/Reaper/blob/main/studio/shell_component_catalog.rpr",
         "navigation": ["library", "generator", "sample_editor", "pattern_lab", "dsp_chain", "render_queue", "pack_export"],
         "panels": [
