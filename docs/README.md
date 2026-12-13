@@ -16,6 +16,10 @@
 
 - [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
 
+## Local signal integration
+
+- [CHRONO-SYNAPSE audio boundary v1](CHRONO_SYNAPSE_AUDIO_BOUNDARY_V1.md) — prepared graph sonification boundary, real-time callback constraints and the DAK haptics ownership split.
+
 ## Project quality and identity
 
 - [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
