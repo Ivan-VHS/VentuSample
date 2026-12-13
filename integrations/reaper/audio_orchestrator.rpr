@@ -2,10 +2,9 @@
 # The specialized C++20 DSP engine owns synthesis, signal processing and render.
 # This module validates plans and dispatches bounded host requests; it runs no DSP.
 import "audio_shell.rpr" as audio
-import "audio_contract.rpr" as contract
 
 export craft audio_profile_admission(profile) {
-    when not contract["valid_audio_profile"](profile) { yield "deny-invalid-audio-profile" }
+    when not audio["audio_profile_valid"](profile) { yield "deny-invalid-audio-profile" }
     yield "admit-audio-profile-contract"
 }
 
