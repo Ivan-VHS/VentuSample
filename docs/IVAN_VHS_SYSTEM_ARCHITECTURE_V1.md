@@ -34,16 +34,16 @@ This repository remains authoritative for its domain. Peer contributions are rev
 
 ## Peer contribution routes
 
-- **Reaper — incoming, candidate:** Optional automation/expression contracts; audio semantics remain local.
-- **Pytyliki — incoming, candidate:** Generic CPU/SIMD and memory primitives only via explicit ABI and parity gates.
-- **Pytyliki — outgoing, candidate:** Optional host capability profile for render planning.
-- **Kaskad — incoming, candidate:** Exact numeric reference vectors and independent checks.
-- **DAK — incoming, candidate:** Future platform ABI/service declarations only.
-- **SAM — incoming, candidate:** Deterministic build and release evidence patterns.
-- **Ynifed — outgoing, candidate:** Optional session and render decision receipts.
-
-Every transfer requires source/owner inspection, provenance and license review, compatibility analysis, adaptation, tests and a recorded ownership decision. Existing federations and language boundaries remain authoritative until explicitly versioned.
-
+- **Reaper — incoming, candidate:** Optional automation/expression contracts; audio semantics remain local
+- **Pytyliki — incoming, candidate:** Generic CPU/SIMD and memory primitives only via explicit ABI and parity gates
+- **Pytyliki — outgoing, candidate:** Optional host capability profile for render planning
+- **Kaskad — incoming, candidate:** Exact numeric reference vectors and independent checks
+- **DAK — incoming, candidate:** Future platform ABI/service declarations only
+- **SAM — incoming, candidate:** Deterministic build and release evidence patterns
+- **Ynifed — outgoing, candidate:** Optional session and render decision receipts
+- **OPlague — incoming, candidate:** Read-only device inventory may supply platform evidence for future device-aware render profiles; no device mutation or DSP is transferred.
+- **MEMENTO — incoming, candidate:** Optional task/reminder references for render queues and pack delivery; render state remains canonical in VentuSample.
+- **Kungen — outgoing, reference_only:** Audio assets may be provided as authored lesson resources when explicitly requested; no curriculum dependency is introduced.
 ## Local guardrails
 
 - VentuSample owns audio and DSP algorithms across the portfolio.
