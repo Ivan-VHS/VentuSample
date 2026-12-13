@@ -44,3 +44,8 @@ The CSV enumerates every tracked file in the captured tree. Owner area and role 
 ## Remediation tickets (deep CI inspection)
 
 - P1: [#407 — native DSP, CTest and Qt verification](https://github.com/Ivan-VHS/VentuSample/issues/407). The observed run includes failing native C/C++ builds, deterministic DSP tests and Linux/Windows Qt desktop builds. Keep deterministic render and sample-integrity checks mandatory.
+
+
+## Main-branch protection remediation
+
+- P1: [#409 — enforce default-branch review and required CI protection](https://github.com/Ivan-VHS/VentuSample/issues/409). This issue is an administrator action; branch protection/ruleset writes are not available through the connected GitHub integration in this session.
