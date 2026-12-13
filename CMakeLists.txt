@@ -228,27 +228,6 @@ if(VENTU_BUILD_DESKTOP)
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
-
-    # Migrated Pytyliki C11 ABI: retained only as a compatibility surface.
-    add_executable(ventusample_legacy_audio_dsp_tests tests/compat/pytyliki_analysis/test_audio_dsp.c)
-    target_link_libraries(ventusample_legacy_audio_dsp_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-analysis-v1 COMMAND ventusample_legacy_audio_dsp_tests)
-
-    add_executable(ventusample_legacy_audio_genre_tests tests/compat/pytyliki_analysis/test_audio_genre.c)
-    target_link_libraries(ventusample_legacy_audio_genre_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-genre-v1 COMMAND ventusample_legacy_audio_genre_tests)
-
-    add_executable(ventusample_legacy_audio_loudness_tests tests/compat/pytyliki_analysis/test_audio_loudness.c)
-    target_link_libraries(ventusample_legacy_audio_loudness_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-loudness-v1 COMMAND ventusample_legacy_audio_loudness_tests)
-
-    add_executable(ventusample_legacy_genreflow_boundary_tests tests/compat/pytyliki_analysis/test_genreflow_boundary.c)
-    target_link_libraries(ventusample_legacy_genreflow_boundary_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-genreflow-pcm-boundary COMMAND ventusample_legacy_genreflow_boundary_tests)
-
-    add_executable(ventusample_legacy_audio_analysis_example examples/compat/pytyliki_audio_analysis.c)
-    target_link_libraries(ventusample_legacy_audio_analysis_example PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-analysis-example COMMAND ventusample_legacy_audio_analysis_example)
             add_executable(ventusample_preset_tests
                 tests/test_preset_store.cpp
                 src/preset_store.cpp
@@ -286,7 +265,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_legacy_analysis_compat ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -294,6 +273,27 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    # Migrated Pytyliki C11 ABI: retained only as a compatibility surface.
+    add_executable(ventusample_legacy_audio_dsp_tests tests/compat/pytyliki_analysis/test_audio_dsp.c)
+    target_link_libraries(ventusample_legacy_audio_dsp_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-analysis-v1 COMMAND ventusample_legacy_audio_dsp_tests)
+
+    add_executable(ventusample_legacy_audio_genre_tests tests/compat/pytyliki_analysis/test_audio_genre.c)
+    target_link_libraries(ventusample_legacy_audio_genre_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-genre-v1 COMMAND ventusample_legacy_audio_genre_tests)
+
+    add_executable(ventusample_legacy_audio_loudness_tests tests/compat/pytyliki_analysis/test_audio_loudness.c)
+    target_link_libraries(ventusample_legacy_audio_loudness_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-loudness-v1 COMMAND ventusample_legacy_audio_loudness_tests)
+
+    add_executable(ventusample_legacy_genreflow_boundary_tests tests/compat/pytyliki_analysis/test_genreflow_boundary.c)
+    target_link_libraries(ventusample_legacy_genreflow_boundary_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-genreflow-pcm-boundary COMMAND ventusample_legacy_genreflow_boundary_tests)
+
+    add_executable(ventusample_legacy_audio_analysis_example examples/compat/pytyliki_audio_analysis.c)
+    target_link_libraries(ventusample_legacy_audio_analysis_example PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-analysis-example COMMAND ventusample_legacy_audio_analysis_example)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
