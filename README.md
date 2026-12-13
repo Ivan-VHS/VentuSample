@@ -1,5 +1,7 @@
 # VentuSample
 
+![Ivan-VHS](assets/ivan-vhs-brand.svg)
+
 **Deterministic offline audio generation, sample processing and production workstation.**
 
 VentuSample creates repeatable loops, chops, beats and production assets from explicit seeds, style profiles and bounded parameters. The portable engine combines C11 DSP components with a C++20 core. When Qt 6 is available, the repository also builds a native desktop workstation.
