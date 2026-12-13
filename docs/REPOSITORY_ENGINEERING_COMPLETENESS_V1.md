@@ -18,6 +18,16 @@ This profile turns the repository-wide 0→100 engineering standard into a local
 
 Build and test commands remain owned by the project getting-started guide and native CI workflows. This profile deliberately does not invent replacement commands or claim that a command was run locally.
 
+## Living knowledge engine
+
+This repository has a verifiable local textbook layer:
+
+- [Knowledge map](KNOWLEDGE_MAP.md) — reading routes through the audio engine and creative workflow.
+- [Document graph](../.knowledge/graph.json), [learning paths](../.knowledge/curriculum.yaml) and [glossary](../.knowledge/glossary.toml).
+- [Knowledge CLI](../tools/repository_knowledge.py) — offline validation and Markdown search.
+
+Run `python tools/repository_knowledge.py verify` to validate the map. The curriculum is valid YAML 1.2 represented as a JSON subset, so no YAML dependency is required. Browser-based audio labs and interactive stem previews remain product features only where they fit the native audio architecture and repeatability requirements.
+
 ## Project map
 
 The directories below are the current architectural landmarks, not a mandate to flatten or rename the codebase:
