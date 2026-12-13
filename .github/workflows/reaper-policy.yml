@@ -6,11 +6,15 @@ on:
     paths:
       - "examples/reaper_offline_render_policy.rpr"
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
+      - "integrations/reaper/audio_orchestrator.rpr"
+      - "tests/reaper_audio_orchestrator_checks.rpr"
       - ".github/workflows/reaper-policy.yml"
   pull_request:
     paths:
       - "examples/reaper_offline_render_policy.rpr"
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
+      - "integrations/reaper/audio_orchestrator.rpr"
+      - "tests/reaper_audio_orchestrator_checks.rpr"
       - ".github/workflows/reaper-policy.yml"
   workflow_dispatch:
 
@@ -49,3 +53,18 @@ jobs:
           set -euo pipefail
           python -m reaper examples/reaper_offline_render_policy.rpr | tee reaper-offline-policy.txt
           grep -qx "VENTUSAMPLE_REAPER_POLICY:PASS" reaper-offline-policy.txt
+
+      - name: Validate Reaper offline audio orchestrator
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          python -m reaper --check integrations/reaper/audio_orchestrator.rpr
+          python -m reaper --check tests/reaper_audio_orchestrator_checks.rpr
+      - name: Execute Reaper offline audio orchestration checks
+        shell: bash
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper tests/reaper_audio_orchestrator_checks.rpr | tee reaper-audio-orchestrator.txt
+          grep -qx "VENTUSAMPLE_REAPER_AUDIO_ORCHESTRATOR:PASS" reaper-audio-orchestrator.txt
