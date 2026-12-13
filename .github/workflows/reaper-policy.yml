@@ -12,6 +12,7 @@ on:
       - ".github/workflows/reaper-policy.yml"
   pull_request:
     paths:
+      - "integrations/reaper/audio_orchestrator_main.rpr"
       - "examples/reaper_offline_render_policy.rpr"
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
       - "integrations/reaper/audio_orchestrator.rpr"
