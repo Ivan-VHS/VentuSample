@@ -87,3 +87,7 @@ Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS
 - Validate PCM dimensions, sample/frame counts, channels, sample rates and byte arithmetic before allocation, parsing or copying.
 - Make DSP graph constraints and render identity explicit; retain golden audio vectors and deterministic pack/export verification.
 - Preserve the declared C++20 DSP exception until a Pytyliki replacement passes numerical, audio, performance and output-parity gates.
+
+## Ivan-VHS naming
+
+Apply the [Ivan-VHS Naming Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_NAMING_STANDARD_V1.md) to code and repository structure. For each candidate rename, record A/B/C alternatives, the selected name, rationale, semantic invariant, compatibility impact, affected callers and verification. Preserve established language idioms, domain terminology, public contracts and repository-specific boundaries; do not rename for decoration.
