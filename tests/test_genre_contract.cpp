@@ -1,6 +1,7 @@
 #include "genre_contract.hpp"
 
 #include <cmath>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -80,8 +81,13 @@ void report_is_versioned_and_deterministic()
 
 int main()
 {
-    style_contracts_are_distinct();
-    compliance_and_strict_mode();
-    report_is_versioned_and_deterministic();
-    return 0;
+    try {
+        style_contracts_are_distinct();
+            compliance_and_strict_mode();
+            report_is_versioned_and_deterministic();
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr, "genre contract test failed: %s\\n", error.what());
+        return 1;
+    }
 }
