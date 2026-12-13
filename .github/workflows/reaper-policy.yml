@@ -8,6 +8,7 @@ on:
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
       - "integrations/reaper/audio_orchestrator.rpr"
       - "tests/reaper_audio_orchestrator_checks.rpr"
+      - "integrations/reaper/audio_orchestrator_main.rpr"
       - ".github/workflows/reaper-policy.yml"
   pull_request:
     paths:
@@ -68,3 +69,16 @@ jobs:
           set -euo pipefail
           python -m reaper tests/reaper_audio_orchestrator_checks.rpr | tee reaper-audio-orchestrator.txt
           grep -qx "VENTUSAMPLE_REAPER_AUDIO_ORCHESTRATOR:PASS" reaper-audio-orchestrator.txt
+
+      - name: Validate Reaper application CLI entry point
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: python -m reaper --check integrations/reaper/audio_orchestrator_main.rpr
+      - name: Execute Reaper application CLI entry point
+        shell: bash
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper integrations/reaper/audio_orchestrator_main.rpr | tee reaper-application-main.txt
+          grep -qx "VENTUSAMPLE_REAPER_AUDIO_APP:REQUEST_ONLY" reaper-application-main.txt
