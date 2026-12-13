@@ -181,6 +181,30 @@
       "transfer_mode": "reference_artifact",
       "maturity": "candidate",
       "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/OPlague",
+      "direction": "incoming",
+      "artifact": "Read-only device inventory may supply platform evidence for future device-aware render profiles; no device mutation or DSP is transferred.",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "read_only"
+    },
+    {
+      "peer": "Ivan-VHS/MEMENTO",
+      "direction": "incoming",
+      "artifact": "Optional task/reminder references for render queues and pack delivery; render state remains canonical in VentuSample.",
+      "transfer_mode": "reference_artifact",
+      "maturity": "candidate",
+      "effect": "artifact_only"
+    },
+    {
+      "peer": "Ivan-VHS/Kungen",
+      "direction": "outgoing",
+      "artifact": "Audio assets may be provided as authored lesson resources when explicitly requested; no curriculum dependency is introduced.",
+      "transfer_mode": "reference_artifact",
+      "maturity": "reference_only",
+      "effect": "artifact_only"
     }
   ],
   "guardrails": [
