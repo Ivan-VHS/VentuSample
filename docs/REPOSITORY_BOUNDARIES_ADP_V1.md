@@ -16,7 +16,8 @@
 - Fleet auto-merge automation (SAM).
 
 ## Permitted collaboration
-- Use Reaper language tooling through pinned versioned contracts.
+- Provide the versioned `RPR-FED-005 / ventusample.audio` backend contract to Reaper for typed orchestration and capability-gated offline work. VentuSample remains the sole owner of audio algorithms, DSP graphs, rendering, presets and audio state.
+- Reaper may consume shared language/work-routing policy, but those contracts do not transfer VENTU language semantics or audio implementation ownership.
 - Consume Pytyliki generic numeric/native primitives only after ABI, numerical-parity and regression evidence.
 - Publish sample packs and audio artifacts with explicit metadata, version and provenance.
 
