@@ -8,11 +8,11 @@ VentuSample creates repeatable loops, chops, beats and production assets from ex
 [![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
 [![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
 
-## Desktop application
+## Desktop build and release
 
-[**VentuSample desktop releases and downloads**](https://github.com/Ivan-VHS/VentuSample/releases)
+[**Windows x64 release workflow**](.github/workflows/release.yml) · [GitHub Releases](https://github.com/Ivan-VHS/VentuSample/releases)
 
-The Windows x64 package is built by `.github/workflows/release.yml` from an exact `vX.Y.Z` tag after explicit release confirmation. The workflow creates a draft release containing VentuSample-windows-x64.zip and SHA256SUMS.txt; review and publish that draft before treating it as a public download. Build locally with the Qt 6 instructions below.
+The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` tag and explicit release confirmation. It builds and verifies `VentuSample-windows-x64.zip` with `SHA256SUMS.txt`, then creates a draft GitHub Release for human review and publication. As of 2026-12-09, the published Releases page contains only a source-only preview; no Windows application package has been published. Build locally with the Qt 6 instructions below.
 
 
 ## Production workflow
