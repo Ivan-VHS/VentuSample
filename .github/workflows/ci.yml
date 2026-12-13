@@ -127,7 +127,7 @@ jobs:
         shell: pwsh
         run: |
           $exe = (Resolve-Path "build/Release/VentuSample.exe").Path
-          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $exe -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25
+          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $exe -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25 -WindowTitlePattern '^VentuSample — рабочая станция аудиопаков$'
           if ($LASTEXITCODE -ne 0) { throw "VentuSample live-window qualification failed." }
       - name: Capture live desktop window
         shell: pwsh
