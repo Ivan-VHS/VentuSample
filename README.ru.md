@@ -1,5 +1,9 @@
 # VentuSample
 
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проект входит в инженерный портфель с общей визуальной оболочкой; аудиопродукционная идентичность VentuSample и семантика звуковых данных остаются определяющими. [Стандарт портфельного бренда](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
 **Детерминированная offline-генерация аудио, обработка сэмплов и production-workstation.**
 
 VentuSample создаёт повторяемые лупы, chops, биты и production-материалы из явного seed, style-профилей и ограниченных параметров. Переносимый движок объединяет DSP-компоненты на C11 и ядро на C++20. При наличии Qt 6 собирается нативная desktop-workstation.
