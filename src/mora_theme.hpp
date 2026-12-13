@@ -9,10 +9,10 @@ enum class Theme {
     Imperial,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+// New installations use the high-contrast, light-first IVHS Triad 22 profile.
+// Dark/Imperial remains available as an explicit user preference.
+inline constexpr Theme defaultTheme = Theme::Light;
+inline constexpr char defaultThemeId[] = "light";
 
 struct Palette {
     const char* page;
