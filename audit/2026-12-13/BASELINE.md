@@ -39,3 +39,8 @@ The CSV enumerates every tracked file in the captured tree. Owner area and role 
 3. Consolidate code only after proving behavioral equivalence; preserve migration and compatibility paths.
 4. Remediate each failing CI gate in a focused PR. Do not silence or skip a real test to obtain a green badge.
 5. Complete security, license and third-party notices review before release.
+
+
+## Remediation tickets (deep CI inspection)
+
+- P1: [#407 — native DSP, CTest and Qt verification](https://github.com/Ivan-VHS/VentuSample/issues/407). The observed run includes failing native C/C++ builds, deterministic DSP tests and Linux/Windows Qt desktop builds. Keep deterministic render and sample-integrity checks mandatory.
