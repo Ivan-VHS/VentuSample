@@ -1,5 +1,8 @@
 # VentuSample
 
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 作品集采用统一的视觉外壳；每个产品自身的用途、技术边界、成熟度与身份仍是首要准则。
 **确定性离线音频生成、采样处理与制作工作站。**
 
 VentuSample 使用显式 seed、风格配置和有界参数生成可重复的 loop、chop、beat 与制作素材。可移植引擎由 C11 DSP 组件和 C++20 核心组成；检测到 Qt 6 时还可构建原生桌面工作站。
