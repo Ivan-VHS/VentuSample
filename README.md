@@ -136,6 +136,8 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 - [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
 - [Preset collection](examples/hip-hop-presets/README.md)
 - [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
 - [Contributing](CONTRIBUTING.md)
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
