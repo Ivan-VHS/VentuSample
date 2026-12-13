@@ -97,6 +97,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Checkout DAK desktop qualification tools
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/DAK
+          ref: feat/native-desktop-window-qualification
+          path: .dak-qa
       - name: Checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -117,6 +123,12 @@ jobs:
         run: cmake --build build --config Release --parallel 2
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Qualify the real Qt window, DPI and monitor transitions
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path "build/Release/VentuSample.exe").Path
+          & pwsh -NoProfile -File ".dak-qa/tools/desktop-qa/Invoke-WindowQualification.ps1" -FilePath $exe -WorkingDirectory (Resolve-Path ".").Path -StartupSeconds 25
+          if ($LASTEXITCODE -ne 0) { throw "VentuSample live-window qualification failed." }
       - name: Capture live desktop window
         shell: pwsh
         run: .github/scripts/capture_desktop_screenshot.ps1 -FilePath "build/Release/VentuSample.exe" -OutputPath "assets/screenshots/ventusample-studio.png" -StartupSeconds 15
