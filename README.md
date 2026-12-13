@@ -1,5 +1,8 @@
 # VentuSample
 
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** This repository is part of an evidence-led engineering portfolio. The shared parent layer unifies contrast, typography and a restrained gold signal; VentuSample's audio-production identity and sound-data semantics remain authoritative. [Portfolio brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
