@@ -1,5 +1,6 @@
 #include "cineforge_dialog.hpp"
 #include "cineforge.hpp"
+#include "ui_ux.hpp"
 
 #include <QByteArray>
 #include <QComboBox>
@@ -36,7 +37,9 @@ QString pathToQString(const std::filesystem::path& value) {
 }
 
 CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
-    setWindowTitle("AETHER-ANAS // CINEFORGE QUANTUM");
+    setWindowTitle("CINEFORGE · Offline Pack Generator");
+    setAccessibleName("CINEFORGE sample pack generator");
+    setAccessibleDescription("Local deterministic audio-pack rendering. No network transport is used.");
     setMinimumSize(620, 520);
     resize(760, 600);
 
@@ -54,16 +57,24 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
     prompt_ = new QLineEdit("Dark industrial thriller");
     prompt_->setMaxLength(512);
     prompt_->setPlaceholderText("Опиши сцену (сохраняется в manifest как metadata)");
+    prompt_->setAccessibleName("Описание сцены");
     bpm_ = new QSpinBox(); bpm_->setRange(60, 190); bpm_->setValue(92); bpm_->setSuffix(" BPM");
+    bpm_->setAccessibleName("Темп в ударах в минуту");
     bars_ = new QSpinBox(); bars_->setRange(1, 16); bars_->setValue(4);
+    bars_->setAccessibleName("Длина в тактах");
     packSize_ = new QSpinBox(); packSize_->setRange(8, 12); packSize_->setValue(10);
+    packSize_->setAccessibleName("Количество элементов в паке");
     seed_ = new QSpinBox(); seed_->setRange(0, 2147483647); seed_->setValue(920501);
+    seed_->setAccessibleName("Детерминированное зерно генерации");
     key_ = new QComboBox();
     key_->addItems({"C minor","C# minor","D minor","D# minor","E minor","F minor",
                     "F# minor","G minor","G# minor","A minor","A# minor","B minor"});
     key_->setCurrentIndex(5);
+    key_->setAccessibleName("Музыкальная тональность");
     sampleRate_ = new QComboBox(); sampleRate_->addItems({"48000","96000"});
+    sampleRate_->setAccessibleName("Частота дискретизации");
     encoding_ = new QComboBox(); encoding_->addItems({"24-bit PCM","32-bit float"});
+    encoding_->setAccessibleName("Формат WAV");
     form->addRow("SCENE PROMPT", prompt_);
     form->addRow("TEMPO", bpm_);
     form->addRow("MUSICAL KEY", key_);
@@ -77,7 +88,9 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
     auto* outputRow = new QHBoxLayout();
     output_ = new QLineEdit();
     output_->setPlaceholderText("Локальная папка, в которой будет создан новый пак");
+    output_->setAccessibleName("Локальная папка экспорта");
     auto* browse = new QPushButton("Выбрать…");
+    browse->setAccessibleDescription("Выбрать существующую локальную папку для нового пака");
     outputRow->addWidget(output_, 1);
     outputRow->addWidget(browse);
     root->addLayout(outputRow);
@@ -92,10 +105,12 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
 
     status_ = new QLabel("Готово. Существующие папки паков не перезаписываются.", this);
     status_->setWordWrap(true);
+    status_->setAccessibleName("Состояние генератора CINEFORGE");
     root->addWidget(status_);
 
     auto* actions = new QHBoxLayout();
-    generateButton_ = new QPushButton("GENERATE CINEFORGE PACK");
+    generateButton_ = new QPushButton("Создать аудиопак");
+    generateButton_->setAccessibleDescription("Начать локальную генерацию WAV-стемов и manifest");
     generateButton_->setStyleSheet("background:#B51A10;color:white;font-weight:800;padding:11px;");
     auto* close = new QPushButton("Закрыть");
     actions->addStretch();
@@ -106,6 +121,10 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
     connect(browse, &QPushButton::clicked, this, [this] { chooseOutput(); });
     connect(generateButton_, &QPushButton::clicked, this, [this] { generate(); });
     connect(close, &QPushButton::clicked, this, &QDialog::accept);
+
+    // Apply the same native focus, target-size and accessible-name contract as
+    // the main VentuSample window to this separately constructed dialog.
+    ventu::ui_ux::applyAccessibleDefaults(this);
 }
 
 CineForgeDialog::~CineForgeDialog() {

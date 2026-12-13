@@ -113,6 +113,10 @@ jobs:
           cache: true
       - name: Configure
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+      - name: Build focused native UI accessibility test
+        run: cmake --build build --config Release --target ventusample_ui_ux_tests --parallel 2
+      - name: Run focused native UI accessibility test
+        run: ctest --test-dir build -C Release -R "^ventusample-ui-ux-40026$" --output-on-failure
       - name: Build native app and tests
         run: cmake --build build --config Release --parallel 2
       - name: Test
