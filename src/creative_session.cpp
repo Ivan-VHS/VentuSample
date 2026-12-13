@@ -185,6 +185,7 @@ std::string canonicalJson(const CreativeSession& session, std::string& error) {
 
 } // namespace ventu::session
 
+namespace ventu::session {
 
 bool validateBranch(const TimelineBranch& branch, std::string& error) {
     error.clear();
@@ -269,3 +270,6 @@ bool previewMerge(const TimelineBranch& branch, const CreativeSession& current,
     preview.state = preview.stagedEvents.empty() ? MergeState::NoChanges : MergeState::Ready;
     return true;
 }
+
+
+} // namespace ventu::session
