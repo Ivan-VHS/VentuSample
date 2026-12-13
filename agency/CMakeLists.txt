@@ -1,0 +1,13 @@
+cmake_minimum_required(VERSION 3.21)
+project(VentuSampleAgency LANGUAGES CXX)
+
+enable_testing()
+add_executable(ventu_agency_tests tests/test_agency.cpp)
+target_include_directories(ventu_agency_tests PRIVATE include)
+target_compile_features(ventu_agency_tests PRIVATE cxx_std_20)
+if(MSVC)
+  target_compile_options(ventu_agency_tests PRIVATE /W4 /permissive-)
+else()
+  target_compile_options(ventu_agency_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+add_test(NAME ventu_agency_contracts COMMAND ventu_agency_tests)
