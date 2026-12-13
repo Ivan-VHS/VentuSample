@@ -641,7 +641,7 @@ void MainWindow::buildUi() {
 
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
     connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
-    connect(pluginsButton, &QPushButton::clicked, this, &MainWindow::showPlugins);
+    connect(pluginsButton, &QPushButton::clicked, this, [this] { showPlugins(); });
     connect(motionButton, &QPushButton::clicked, this, &MainWindow::showMotionSettings);
     connect(browseButton, &QPushButton::clicked, this, [this] {
         const QString initial = outputPath_->text().isEmpty()
