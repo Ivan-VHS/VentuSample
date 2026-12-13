@@ -107,10 +107,12 @@ ctest --preset portable-release
 
 ## Build the Qt workstation
 
+With Qt 6 Widgets installed, use the same preset-driven configure/build/test flow:
+
 ~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
+cmake --preset desktop-release
+cmake --build --preset desktop-release --parallel 2
+ctest --preset desktop-release
 ~~~
 
 If Qt 6 Widgets is unavailable, CMake can still configure the portable core, but it will not produce the desktop executable.
