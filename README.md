@@ -13,6 +13,11 @@ VentuSample creates repeatable loops, chops, beats and production assets from ex
 [![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
 [![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
 
+
+## Repository handbook
+
+Russian-language guide: [start](docs/handbook/index.md) · [learning path](docs/handbook/LEARNING_PATH.md) · [architecture](docs/handbook/ARCHITECTURE_MAP.md) · [verification](docs/handbook/QUALITY_AND_COMPLETION.md).
+
 ## Desktop application
 
 [**VentuSample desktop releases and downloads**](https://github.com/Ivan-VHS/VentuSample/releases)
