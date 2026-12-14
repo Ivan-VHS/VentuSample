@@ -1,5 +1,15 @@
 # VentuSample
 
+> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
+![VentuSample unified UI/UX hero](docs/uiux/hero.svg)
+
+**Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
+
+
 **Deterministic offline audio generation, sample processing and production workstation.**
 
 VentuSample creates repeatable loops, chops, beats and production assets from explicit seeds, style profiles and bounded parameters. The portable engine combines C11 DSP components with a C++20 core. When Qt 6 is available, the repository also builds a native desktop workstation.
@@ -136,6 +146,8 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 - [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
 - [Preset collection](examples/hip-hop-presets/README.md)
 - [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
 - [Contributing](CONTRIBUTING.md)
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
