@@ -513,6 +513,20 @@ void MainWindow::buildUi() {
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
+    auto* quickActions = new QHBoxLayout();
+    auto* saveProfileButton = new QPushButton("Сохранить профиль");
+    auto* loadProfileButton = new QPushButton("Загрузить профиль");
+    auto* pluginsButton = new QPushButton("Менеджер плагинов");
+    auto* motionButton = new QPushButton("Настройки движения");
+    for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
+        button->setMinimumHeight(38);
+    }
+    quickActions->addWidget(saveProfileButton, 1);
+    quickActions->addWidget(loadProfileButton, 1);
+    quickActions->addWidget(pluginsButton, 1);
+    quickActions->addWidget(motionButton, 1);
+    studioLayout->addLayout(quickActions);
+
     auto* sourceGrid = new QGridLayout();
     sourceSamplePath_ = new QLineEdit();
     sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
@@ -625,6 +639,10 @@ void MainWindow::buildUi() {
     root->addWidget(tabs, 1);
     setCentralWidget(central);
 
+    connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
+    connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
+    connect(pluginsButton, &QPushButton::clicked, this, [this] { showPlugins(); });
+    connect(motionButton, &QPushButton::clicked, this, &MainWindow::showMotionSettings);
     connect(browseButton, &QPushButton::clicked, this, [this] {
         const QString initial = outputPath_->text().isEmpty()
             ? QStandardPaths::writableLocation(QStandardPaths::MusicLocation) : outputPath_->text();
