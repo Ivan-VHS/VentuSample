@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 11a53eb880f031ea0b66c0693656de319f1b11ff
+          ref: bd18da5677d0c2db039531ec74a6401bc97f706b
           path: _deps/Reaper-genreflow
           persist-credentials: false
       - name: Verify and extract the pinned C17 GENREFLOW source
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
-          ref: 11a53eb880f031ea0b66c0693656de319f1b11ff
+          ref: bd18da5677d0c2db039531ec74a6401bc97f706b
           path: _deps/Reaper
       - uses: actions/setup-python@v7
         with:
