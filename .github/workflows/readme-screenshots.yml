@@ -41,17 +41,23 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.head_ref }}
         run: |
-          git stash push --include-untracked -m "ventusample-live-capture"
-          if ($LASTEXITCODE -ne 0) { throw "Could not preserve generated capture and build outputs." }
+          $capture = Join-Path $env:RUNNER_TEMP "ventusample-studio.png"
+          Copy-Item "assets/screenshots/ventusample-studio.png" $capture -Force
+
+          # This Actions workspace is disposable. Preserve the verified image
+          # outside it, then remove generated build state before rebasing.
+          git reset --hard HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Could not reset the disposable Actions workspace." }
+          git clean -fd
+          if ($LASTEXITCODE -ne 0) { throw "Could not remove generated untracked workspace files." }
 
           git fetch origin "$env:TARGET_BRANCH"
           if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
           git rebase "origin/$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Screenshot workspace conflicts with newer PR changes; refusing to rewrite history." }
+          if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to rewrite history." }
 
-          git stash pop
-          if ($LASTEXITCODE -ne 0) { throw "Could not restore the generated desktop capture after rebase." }
-
+          New-Item -ItemType Directory -Force -Path "assets/screenshots" | Out-Null
+          Copy-Item $capture "assets/screenshots/ventusample-studio.png" -Force
           git add assets/screenshots/ventusample-studio.png
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
