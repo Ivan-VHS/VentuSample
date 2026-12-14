@@ -120,6 +120,7 @@ foreach(target ventusample_musical_time ventusample_occasion_planner ventusample
 endforeach()
 
 add_library(ventusample_core STATIC
+    src/clife.cpp
     src/generator.cpp
     src/reaper_expression.cpp
     src/cineforge.cpp
