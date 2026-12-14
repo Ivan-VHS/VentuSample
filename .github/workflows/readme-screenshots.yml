@@ -41,21 +41,24 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.head_ref }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash push --include-untracked -m "ventusample-live-capture"
+          if ($LASTEXITCODE -ne 0) { throw "Could not preserve generated capture and build outputs." }
+
+          git fetch origin "$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
+          git rebase "origin/$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Screenshot workspace conflicts with newer PR changes; refusing to rewrite history." }
+
+          git stash pop
+          if ($LASTEXITCODE -ne 0) { throw "Could not restore the generated desktop capture after rebase." }
+
           git add assets/screenshots/ventusample-studio.png
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "docs(readme): refresh live VentuSample screenshot"
-            git fetch origin "$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-            git rebase "origin/$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-            git fetch origin "$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-          git rebase "origin/$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-          git push origin "HEAD:$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Could not commit the refreshed desktop capture." }
+            git push origin "HEAD:$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Could not fast-forward the PR branch with the refreshed screenshot." }
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
