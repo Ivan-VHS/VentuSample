@@ -560,6 +560,9 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.strictGenreContract) {
+        if (const auto issue = validateGenreContractStrict(p); !issue.empty()) return issue;
+    }
     return {};
 }
 
