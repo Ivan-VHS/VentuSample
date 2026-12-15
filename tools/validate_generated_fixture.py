@@ -30,9 +30,11 @@ def main() -> int:
             if "enum" in rule: assert value in rule["enum"], (key, value)
     params = pack["parameters"]
     parameter_schema = schema["properties"]["parameters"]
-    assert set(parameter_schema["required"]) == set(params), (set(parameter_schema["required"]) - set(params), set(params) - set(parameter_schema["required"]))
-    for key, rule in parameter_schema["properties"].items():
-        value = params[key]
+    required_parameters = set(parameter_schema["required"])
+    assert required_parameters.issubset(params), (required_parameters - set(params))
+    assert set(params).issubset(parameter_schema["properties"]), "manifest contains an unknown parameter"
+    for key, value in params.items():
+        rule = parameter_schema["properties"][key]
         if "minimum" in rule:
             assert value >= rule["minimum"], (key, value)
         if "maximum" in rule:
@@ -43,8 +45,13 @@ def main() -> int:
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_fields = set(file_schema["required"])
+    allowed_file_fields = set(file_properties)
     for entry in pack["files"]:
-        assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
+        assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
+        assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
