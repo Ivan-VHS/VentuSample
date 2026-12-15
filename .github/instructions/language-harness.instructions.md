@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.cpp,**/*.hpp,**/*.c,**/*.h,**/*.py,**/*.rpr,**/*.lua,**/*.swift,**/*.mjs,**/*.js,**/*.sh,**/*.qss,**/*.css,**/*.html"
+applyTo: "**/*.cpp,**/*.hpp,**/*.c,**/*.h,**/*.py,**/*.rpr,**/*.vas,**/*.lua,**/*.swift,**/*.mjs,**/*.js,**/*.sh,**/*.qss,**/*.css,**/*.html"
 ---
 
 # VentuSample — language-aware engineering harness
