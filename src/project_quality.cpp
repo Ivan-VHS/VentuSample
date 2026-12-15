@@ -208,9 +208,13 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     }
     std::set<std::string> exclusionIds;
     for (const auto& item : profile.exclusions) {
-        if (!text(item, 160u) || !exclusionIds.insert(item).second ||
-            scopeIds.contains(item))
-            return reject("specialization exclusions must be unique and disjoint from scope");
+        if (!text(item, 160u) || !exclusionIds.insert(item).second)
+            return reject("specialization exclusions must be non-empty and unique");
+        const bool overlapsScope = std::any_of(
+            profile.scope.begin(), profile.scope.end(),
+            [&](const std::string& scopeItem) { return phrasesOverlap(scopeItem, item); });
+        if (overlapsScope)
+            return reject("specialization exclusions must be disjoint from scope");
     }
     const bool audienceValid =
         profile.audience == QualityAudience::EndUser ||
