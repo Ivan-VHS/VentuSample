@@ -95,6 +95,24 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
+# Optional Reaper audio-stream bridge; a trusted OS audio adapter still owns the device.
+if(TARGET reaper_platform_runtime)
+    add_library(ventusample_reaper_audio_bridge STATIC
+        src/reaper_platform_audio_bridge.cpp
+        src/reaper_platform_audio_bridge.hpp
+    )
+    target_include_directories(ventusample_reaper_audio_bridge PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    target_link_libraries(ventusample_reaper_audio_bridge PUBLIC reaper_platform_runtime)
+    target_compile_features(ventusample_reaper_audio_bridge PUBLIC cxx_std_20)
+    if(MSVC)
+        target_compile_options(ventusample_reaper_audio_bridge PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ventusample_reaper_audio_bridge PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endif()
+
 add_library(ventusample_stochastic_router STATIC
     src/stochastic_router.cpp
     src/stochastic_router.hpp
@@ -251,6 +269,14 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    if(TARGET ventusample_reaper_audio_bridge)
+        add_executable(ventusample_reaper_platform_audio_tests
+            tests/test_reaper_platform_audio_bridge.cpp)
+        target_link_libraries(ventusample_reaper_platform_audio_tests
+            PRIVATE ventusample_reaper_audio_bridge)
+        add_test(NAME reaper-platform-audio-bridge
+            COMMAND ventusample_reaper_platform_audio_tests)
+    endif()
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
