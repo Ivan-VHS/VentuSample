@@ -107,20 +107,22 @@ The current audio contract is offline rendering. This README does not claim a re
 
 ## Build the portable core
 
-This configuration does not require Qt:
+The portable engine and all enabled contract tests share the `portable-release` preset; Qt is not required:
 
 ~~~sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
 ~~~
 
 ## Build the Qt workstation
 
+With Qt 6 Widgets installed, use the same preset-driven configure/build/test flow:
+
 ~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
+cmake --preset desktop-release
+cmake --build --preset desktop-release --parallel 2
+ctest --preset desktop-release
 ~~~
 
 If Qt 6 Widgets is unavailable, CMake can still configure the portable core, but it will not produce the desktop executable.
