@@ -28,6 +28,9 @@ static int audio_valid(const ventu_audio_buffer *audio) {
         return 0;
     }
 
+    wav_sample_rate = (uint32_t)audio->sample_rate;
+    if ((unsigned)wav_sample_rate != audio->sample_rate) return -2;
+
     sample_count = audio->frames * (size_t)audio->channels;
     if (sample_count > SIZE_MAX / sizeof(*audio->samples)) return 0;
 
@@ -169,6 +172,7 @@ int ventu_audio_load_wav(const char *path, ventu_audio_buffer *audio) {
     while (1) {
         unsigned char chunk[8];
         uint32_t chunk_size;
+        size_t chunk_size_native;
         uint64_t padded_size;
         int64_t chunk_position = tell_file(file);
 
@@ -183,6 +187,11 @@ int ventu_audio_load_wav(const char *path, ventu_audio_buffer *audio) {
         }
 
         chunk_size = read_u32(chunk + 4u);
+        chunk_size_native = (size_t)chunk_size;
+        if ((uint32_t)chunk_size_native != chunk_size) {
+            result = -3;
+            goto cleanup;
+        }
         padded_size = (uint64_t)chunk_size + (uint64_t)(chunk_size & 1u);
         chunk_position = tell_file(file);
         if (chunk_position < 0 ||
@@ -190,15 +199,11 @@ int ventu_audio_load_wav(const char *path, ventu_audio_buffer *audio) {
             padded_size > riff_end - (uint64_t)chunk_position) {
             goto malformed;
         }
-        if ((uintmax_t)chunk_size > (uintmax_t)SIZE_MAX) {
-            result = -3;
-            goto cleanup;
-        }
 
         if (memcmp(chunk, "fmt ", 4u) == 0) {
             unsigned char fmt[40];
-            size_t take = chunk_size < sizeof(fmt)
-                ? (size_t)chunk_size : sizeof(fmt);
+            size_t take = chunk_size_native < sizeof(fmt)
+                ? chunk_size_native : sizeof(fmt);
 
             if (format != 0u || take < 16u ||
                 fread(fmt, 1u, take, file) != take) {
@@ -210,25 +215,25 @@ int ventu_audio_load_wav(const char *path, ventu_audio_buffer *audio) {
             byte_rate = read_u32(fmt + 8u);
             align = read_u16(fmt + 12u);
             bits = read_u16(fmt + 14u);
-            if (chunk_size > take &&
-                seek_file(file, (int64_t)(chunk_size - (uint32_t)take),
+            if (chunk_size_native > take &&
+                seek_file(file, (int64_t)(chunk_size_native - take),
                           SEEK_CUR) != 0) {
                 goto malformed;
             }
         } else if (memcmp(chunk, "data", 4u) == 0) {
             if (pcm != NULL) goto malformed;
             pcm = (unsigned char *)malloc(
-                chunk_size != 0u ? (size_t)chunk_size : 1u
+                chunk_size_native != 0u ? chunk_size_native : 1u
             );
             if (pcm == NULL) {
                 result = -4;
                 goto cleanup;
             }
-            if (fread(pcm, 1u, (size_t)chunk_size, file) !=
-                (size_t)chunk_size) {
+            if (fread(pcm, 1u, chunk_size_native, file) !=
+                chunk_size_native) {
                 goto malformed;
             }
-            data_size = (size_t)chunk_size;
+            data_size = chunk_size_native;
         } else if (seek_file(file, (int64_t)chunk_size, SEEK_CUR) != 0) {
             goto malformed;
         }
@@ -300,12 +305,12 @@ int ventu_audio_write_wav(
     size_t sample_count;
     size_t data_bytes;
     uint16_t block_align;
+    uint32_t wav_sample_rate;
     uint64_t byte_rate;
     int failed = 0;
 
     if (path == NULL || !audio_valid(audio) ||
-        audio->channels > (unsigned)(UINT16_MAX / 2u) ||
-        (uintmax_t)audio->sample_rate > UINT32_MAX) {
+        audio->channels > (unsigned)(UINT16_MAX / 2u)) {
         return -1;
     }
 
@@ -327,7 +332,7 @@ int ventu_audio_write_wav(
     write_u32(file, 16u);
     write_u16(file, 1u);
     write_u16(file, (uint16_t)audio->channels);
-    write_u32(file, (uint32_t)audio->sample_rate);
+    write_u32(file, wav_sample_rate);
     write_u32(file, (uint32_t)byte_rate);
     write_u16(file, block_align);
     write_u16(file, 16u);
