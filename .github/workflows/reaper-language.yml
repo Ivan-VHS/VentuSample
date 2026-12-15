@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "automation/reaper/**"
+      - "reaper_ecosystem/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -59,3 +60,12 @@ jobs:
       - name: Verify both Reaper engines emitted the versioned report
         run: |
           python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
+
+      - name: Execute offline Reaper audio-domain contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
+          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
+          grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
