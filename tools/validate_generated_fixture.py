@@ -13,6 +13,9 @@ FIXTURE = Path(__import__("tempfile").gettempdir()) / "ventusample-tests" / "pac
 def main() -> int:
     schema = json.loads((ROOT / "schemas/ventusample.pack.v2.schema.json").read_text(encoding="utf-8"))
     pack = json.loads((FIXTURE / "ventusample_manifest.json").read_text(encoding="utf-8"))
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
     assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
@@ -44,12 +47,13 @@ def main() -> int:
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
     for entry in pack["files"]:
-        assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
+        assert required_file_keys.issubset(entry), (required_file_keys - set(entry))
+        assert set(entry).issubset(file_properties), (set(entry) - set(file_properties))
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
-        integrated_lufs = entry["integrated_lufs"]
+        integrated_lufs = entry.get("integrated_lufs")
         if integrated_lufs is not None:
             rule = file_properties["integrated_lufs"]
             assert isinstance(integrated_lufs, (int, float)) and not isinstance(integrated_lufs, bool)

@@ -120,6 +120,7 @@ foreach(target ventusample_musical_time ventusample_occasion_planner ventusample
 endforeach()
 
 add_library(ventusample_core STATIC
+    src/clife.cpp
     src/generator.cpp
     src/reaper_expression.cpp
     src/cineforge.cpp
@@ -360,6 +361,12 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_ventusample_pack_audit -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
+        set_tests_properties(
+            ventusample-pack-audit
+            ventusample-media-preservation
+            ventusample-lco-sonification
+            PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        )
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
     endif()
 endif()

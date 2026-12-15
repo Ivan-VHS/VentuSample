@@ -41,21 +41,30 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.head_ref }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $capture = Join-Path $env:RUNNER_TEMP "ventusample-studio.png"
+          Copy-Item "assets/screenshots/ventusample-studio.png" $capture -Force
+
+          # This Actions workspace is disposable. Preserve the verified image
+          # outside it, then remove generated build state before rebasing.
+          git reset --hard HEAD
+          if ($LASTEXITCODE -ne 0) { throw "Could not reset the disposable Actions workspace." }
+          git clean -fd
+          if ($LASTEXITCODE -ne 0) { throw "Could not remove generated untracked workspace files." }
+
+          git fetch origin "$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
+          git rebase "origin/$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to rewrite history." }
+
+          New-Item -ItemType Directory -Force -Path "assets/screenshots" | Out-Null
+          Copy-Item $capture "assets/screenshots/ventusample-studio.png" -Force
           git add assets/screenshots/ventusample-studio.png
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
             git commit -m "docs(readme): refresh live VentuSample screenshot"
-            git fetch origin "$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-            git rebase "origin/$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-            git fetch origin "$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-          git rebase "origin/$env:TARGET_BRANCH"
-          if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
-          git push origin "HEAD:$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Could not commit the refreshed desktop capture." }
+            git push origin "HEAD:$env:TARGET_BRANCH"
+            if ($LASTEXITCODE -ne 0) { throw "Could not fast-forward the PR branch with the refreshed screenshot." }
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

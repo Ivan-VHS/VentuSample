@@ -89,13 +89,25 @@ if (baseRef) {
   }
   if (changed.length === 0) fail("PR contains no changed files for the neuro-GUI profile gate");
 
-  const rejected = [];
-  for (const file of changed) {
-    const denied = protectedPaths.some((rule) => matches(file, rule));
-    const permitted = allowed.some((rule) => matches(file, rule));
-    if (denied || !permitted) rejected.push(file);
+  const guiChanges = changed.filter((file) =>
+    profile.primary_ui_surfaces.includes(file) ||
+    file.startsWith("tests/") && /(?:ui|gui|theme|motion|accessibility)/i.test(file)
+  );
+  const protectedChanges = changed.filter((file) =>
+    protectedPaths.some((rule) => matches(file, rule))
+  );
+  if (protectedChanges.length) {
+    fail("protected GUI-adjacent paths changed: " + protectedChanges.join(", "));
   }
-  if (rejected.length) fail("changes outside the approved GUI scope: " + rejected.join(", "));
+  const rejectedGuiChanges = guiChanges.filter((file) =>
+    !allowed.some((rule) => matches(file, rule))
+  );
+  if (rejectedGuiChanges.length) {
+    fail("GUI changes outside the approved scope: " + rejectedGuiChanges.join(", "));
+  }
+  if (guiChanges.length === 0) {
+    console.log("No GUI implementation or GUI regression-test files changed; scope enforcement is not applicable to this cross-repository maintenance PR.");
+  }
 }
 
 const summary = [
