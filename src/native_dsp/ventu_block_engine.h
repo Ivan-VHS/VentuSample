@@ -14,7 +14,9 @@ int ventu_dsp_engine_init(ventu_dsp_engine *,unsigned,unsigned);
 const char *ventu_dsp_backend_name(ventu_dsp_backend);
 int ventu_dsp_biquad_lowpass_init(ventu_dsp_biquad *,unsigned,double,double);
 void ventu_dsp_biquad_reset(ventu_dsp_biquad *);
-/* Low-level offline kernels do not apply an engine block limit. */
+/* Low-level offline kernels do not apply an engine block limit. Exact in-place
+ * input/output is supported by biquad and FIR. A -2 numerical-range failure
+ * leaves filter history and the output block unchanged. */
 int ventu_dsp_biquad_process(ventu_dsp_biquad *,const float *,float *,size_t);
 int ventu_dsp_fir_init(ventu_dsp_fir *,const float *,size_t,float *,size_t);
 void ventu_dsp_fir_reset(ventu_dsp_fir *);
