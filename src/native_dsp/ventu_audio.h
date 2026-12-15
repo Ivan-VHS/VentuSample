@@ -5,7 +5,6 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-#define VENTU_AUDIO_MAX_FRAMES 4800000u
 typedef struct { float *samples; size_t frames; unsigned sample_rate; unsigned channels; } ventu_audio_buffer;
 typedef struct { double peak; double rms; double dc; double crest_db; size_t clipped_samples; } ventu_audio_stats;
 void ventu_audio_free(ventu_audio_buffer *audio);
