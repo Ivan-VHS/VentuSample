@@ -41,6 +41,19 @@ jobs:
         env:
           TARGET_BRANCH: ${{ github.head_ref }}
         run: |
+          $generatedScreenshot = Join-Path $env:RUNNER_TEMP "ventusample-studio.png"
+          Copy-Item "assets/screenshots/ventusample-studio.png" $generatedScreenshot -Force
+
+          git fetch origin "$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch." }
+
+          # Start from the current PR branch and re-apply only the captured image.
+          git reset --hard "origin/$env:TARGET_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "Could not reset to the current PR branch." }
+          git clean -ffdx
+          if ($LASTEXITCODE -ne 0) { throw "Could not clean the build workspace." }
+
+          Copy-Item $generatedScreenshot "assets/screenshots/ventusample-studio.png" -Force
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/screenshots/ventusample-studio.png
@@ -48,21 +61,6 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             git commit -m "docs(readme): refresh live VentuSample screenshot"
             if ($LASTEXITCODE -ne 0) { throw "Could not commit the refreshed screenshot." }
-
-            # Build and capture tools may leave unrelated workspace changes.
-            # The screenshot is already committed; clean the disposable runner
-            # workspace before rebasing that single commit onto the current PR branch.
-            # The build may modify tracked files and nested submodules. Keep only
-            # the screenshot commit in this disposable runner workspace.
-            git reset --hard HEAD
-            git submodule foreach --recursive 'git reset --hard && git clean -ffdx'
-            git clean -ffdx
-            $workspaceStatus = git status --porcelain
-            if ($LASTEXITCODE -ne 0 -or $workspaceStatus) { throw "Workspace is not clean after build-output cleanup." }
-            git fetch origin "$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
-            git rebase "origin/$env:TARGET_BRANCH"
-            if ($LASTEXITCODE -ne 0) { throw "Screenshot commit conflicts with newer PR changes; refusing to force-push." }
             git push origin "HEAD:$env:TARGET_BRANCH"
             if ($LASTEXITCODE -ne 0) { throw "Could not push the refreshed screenshot to the PR branch." }
           }
