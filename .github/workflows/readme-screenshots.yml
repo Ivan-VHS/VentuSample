@@ -52,8 +52,13 @@ jobs:
             # Build and capture tools may leave unrelated workspace changes.
             # The screenshot is already committed; clean the disposable runner
             # workspace before rebasing that single commit onto the current PR branch.
-            git restore --worktree -- .
-            git clean -fd
+            # The build may modify tracked files and nested submodules. Keep only
+            # the screenshot commit in this disposable runner workspace.
+            git reset --hard HEAD
+            git submodule foreach --recursive 'git reset --hard && git clean -ffdx'
+            git clean -ffdx
+            $workspaceStatus = git status --porcelain
+            if ($LASTEXITCODE -ne 0 -or $workspaceStatus) { throw "Workspace is not clean after build-output cleanup." }
             git fetch origin "$env:TARGET_BRANCH"
             if ($LASTEXITCODE -ne 0) { throw "Could not fetch the current PR branch before adding the screenshot." }
             git rebase "origin/$env:TARGET_BRANCH"
