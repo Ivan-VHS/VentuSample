@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cctype>
 #include <iterator>
 #include <set>
+#include <sstream>
 #include <string_view>
 
 namespace ventu {
@@ -84,6 +86,29 @@ constexpr std::array<QualityConcept, 6> concepts{{
 bool text(const std::string& value, std::size_t limit) {
     return !value.empty() && value.size() <= limit &&
         value.find('\0') == std::string::npos;
+}
+
+std::set<std::string> normalizedWords(const std::string& value) {
+    std::istringstream input(value);
+    std::set<std::string> words;
+    std::string word;
+    while (input >> word) {
+        std::transform(word.begin(), word.end(), word.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        words.insert(word);
+    }
+    return words;
+}
+
+bool phrasesOverlap(const std::string& left, const std::string& right) {
+    const auto leftWords = normalizedWords(left);
+    const auto rightWords = normalizedWords(right);
+    std::size_t commonWords = 0u;
+    for (const auto& word : leftWords) {
+        if (rightWords.contains(word)) ++commonWords;
+    }
+    return commonWords >= 2u;
 }
 
 bool formulaValid(const FormulaContract& formula) {
