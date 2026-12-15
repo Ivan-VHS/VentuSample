@@ -152,6 +152,8 @@ add_library(ventusample_core STATIC
     src/mastering.cpp
     src/mastering.hpp
     src/runtime_transaction.cpp
+    src/clife.cpp
+    src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
     src/verse_product_catalog.cpp
