@@ -1264,6 +1264,21 @@ void MainWindow::applyTheme() {
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
         QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QFrame#shellNavigation, QFrame#shellInspector {
+            background: %3; border: 1px solid %4; border-radius: 12px;
+        }
+        QLabel#inspectorValue { color: %2; font-weight: 650; }
+        QListWidget#workspaceNavigation {
+            background: transparent; border: 0; padding: 4px;
+        }
+        QListWidget#workspaceNavigation::item {
+            min-height: 34px; padding: 8px; border-radius: 7px;
+        }
+        QListWidget#workspaceNavigation::item:selected {
+            background: %8; color: %6; border-left: 3px solid %6;
+        }
+        QSplitter::handle { background: %4; width: 3px; }
+        QSplitter::handle:hover { background: %6; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
