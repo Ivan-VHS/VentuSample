@@ -28,9 +28,6 @@ static int audio_valid(const ventu_audio_buffer *audio) {
         return 0;
     }
 
-    wav_sample_rate = (uint32_t)audio->sample_rate;
-    if ((unsigned)wav_sample_rate != audio->sample_rate) return -2;
-
     sample_count = audio->frames * (size_t)audio->channels;
     if (sample_count > SIZE_MAX / sizeof(*audio->samples)) return 0;
 
@@ -313,6 +310,9 @@ int ventu_audio_write_wav(
         audio->channels > (unsigned)(UINT16_MAX / 2u)) {
         return -1;
     }
+
+    wav_sample_rate = (uint32_t)audio->sample_rate;
+    if ((unsigned)wav_sample_rate != audio->sample_rate) return -2;
 
     sample_count = audio->frames * (size_t)audio->channels;
     if (sample_count > (SIZE_MAX / 2u)) return -2;
