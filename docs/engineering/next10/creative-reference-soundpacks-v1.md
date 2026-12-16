@@ -1,0 +1,55 @@
+# NEXT-10: Creative reference music and domain sound packs
+
+**Repository:** Ivan-VHS/VentuSample  
+**Branch:** feat/creative-reference-sound-packs-2026-12  
+**Primary workstream:** Domain & Integration Engineering  
+**Primary language:** C++20 domain implementation; C11 bounded analysis primitive  
+**Outcome:** Local reference-driven music creation and parameterized/random/reference-driven complete sound packages for games, operating systems and applications.
+
+## Known / Inferred / Unknown
+
+### Known
+
+- VentuSample's canonical audio core is C++20 with bounded C11 offline DSP; Qt 6 is an optional desktop target.
+- Existing import supports PCM16 mono/stereo WAV and existing music generation supports deterministic WAV/MIDI export.
+- CineForge already renders deterministic Dry/Wet/Attack/Body/Tail layers and has no neural prompt-to-audio backend.
+- Reference input remains explicit and local; the user selects the file in the visible Qt workflow.
+- New implementation files use C++20/C11 only. No Python implementation or helper scripts are added.
+
+### Inferred
+
+- Tempo autocorrelation, chroma scoring, offbeat timing and band/transient measurements provide useful adaptation cues without trying to reproduce the reference.
+- A single domain selector with domain-specific asset families is a clearer product contract than separate game/OS/application generators.
+- A fixed non-zero seed should reproduce random parameter selection; seed zero should request a new random seed.
+
+### Unknown
+
+- Whether BPM and tonal estimates remain reliable across dense percussion, atonal ambience, tempo changes and very short source clips; confidence thresholds must gate adaptation.
+- Whether future stems should become sample-exact additive outputs; current separate render passes do not claim that property.
+- Whether broader compressed formats (FLAC/MP3/OGG) should be imported later; the current reference contract stays PCM16 WAV.
+
+## Rolling ten-stage forecast
+
+| # | Stage / outcome | Acceptance gate | Risk / contingency | Confidence | Status |
+|---:|---|---|---|---|---|
+| 1 | Inspect Ventu ownership, generator, CineForge, C11 audio buffer contract, Qt workflow and build graph | Source/API/build entry points read; no new language or audio-owner boundary | Avoid parallel generator/DSP stack | High | Verified |
+| 2 | Define reference profile, mode and package-domain contracts | Versioned C++ API covers tempo/key/groove/texture, fixed/random/reference modes and three domains | Keep uncertain estimates confidence-gated | High | Verified |
+| 3 | Add C11 band/transient analysis and C++20 reference estimator | Valid input returns finite ratios; malformed/non-finite input is rejected | Preserve source buffer and frame bounds | Medium | Implemented; test added |
+| 4 | Extend CineForge with Game / OS / Application sound palettes | Each domain chooses its own 12 named families and retains five-layer export | Preserve existing Game family behavior | High | Implemented; test pending |
+| 5 | Add creative pack orchestration: music, stems, MIDI, one-shots, SFX, manifest | One call writes all selected assets and rejects output collisions | Retain partial folder on errors; no atomicity claims | Medium | Implemented; test added |
+| 6 | Connect optional Qt Foundry dialog and main menu entry | UI exposes domain/mode/parameters/reference/output/assets; worker keeps UI responsive | Qt may be unavailable in a target build | High | Implemented; build pending |
+| 7 | Add C and C++ regression fixtures | Reference metrics, deterministic replay, no-overwrite, manifest and domain outputs pass | Tune thresholds only from fixture evidence | Medium | Implemented; execution pending |
+| 8 | Publish user-facing workflow and architecture notes | README, docs index and architecture agree with implemented limits | Do not imply neural generation or additive stems | High | In progress |
+| 9 | Build portable core, run targeted CTest and full supported CI | Actual compiler and CTest output recorded; desktop build attempted where Qt exists | Remote runner needed; no network-enabled local clone is available | Medium | Blocked pending CI |
+| 10 | Review diff, resolve failures, refresh forecast and deliver PR | Clean review, exact test status, open PR with no overwrite of main | Keep merge/release separate from implementation | High | Pending |
+
+## Execution log
+
+- **Reconnaissance:** read AGENTS.md, workstream map/schema, language profile, router, architecture, CMake source/test registration, generator API/implementation, CineForge implementation/dialog, native C11 audio buffer and test, and MainWindow UI.
+- **C11 implementation:** added ventu_audio_reference_stats and ventu_audio_analyze_reference; the routine computes low/mid/high energy ratios and a bounded transient count without changing samples.
+- **C++20 implementation:** added reference BPM, chroma/tonal profile, swing estimate, texture adaptation and confidence gates.
+- **CineForge implementation:** added 12 named families each for Game, Operating System and Application domains; retained the original Game family set.
+- **Pack orchestration:** added Parameters / Random / Reference modes and Music / Stems / MIDI / OneShots / SoundFX / manifest output.
+- **Qt integration:** added Creative Pack Foundry dialog and main menu action.
+- **Tests:** added C11 analysis assertions and a C++20 test covering reference analysis, Application-domain pack creation, MIDI/stems/one-shots/SFX, manifest, no-overwrite and random-seed replay.
+- **Verification limitation:** the container cannot resolve GitHub for a source clone, so no local CMake build or CTest result is claimed. CI evidence is still required before merge.
