@@ -56,10 +56,10 @@ This task adds implementation and test code only in C++20 and C11, plus CMake re
 | 4 | Extend CineForge with Game / OS / Application sound palettes | Each domain chooses its own 12 named families and retains five-layer export | Preserve existing Game family behavior | High | Implemented; test pending |
 | 5 | Add creative pack orchestration: music, stems, MIDI, one-shots, SFX, manifest | One call writes all selected assets and rejects output collisions | Retain partial folder on errors; no atomicity claims | Medium | Implemented; test added |
 | 6 | Connect optional Qt Foundry dialog and main menu entry | UI exposes domain/mode/parameters/reference/output/assets; worker keeps UI responsive | Qt may be unavailable in a target build | High | Implemented; build pending |
-| 7 | Add C and C++ regression fixtures | Reference metrics, deterministic replay, no-overwrite, manifest and domain outputs pass | Tune thresholds only from fixture evidence | Medium | Implemented; execution pending |
+| 7 | Add C and C++ regression fixtures | Reference metrics, deterministic replay, no-overwrite, manifest and domain outputs pass | Tune thresholds only from fixture evidence | Medium | Verified — new tests pass |
 | 8 | Publish user-facing workflow and architecture notes | README, docs index and architecture agree with implemented limits | Do not imply neural generation or additive stems | High | Verified |
-| 9 | Build portable core, run targeted CTest and full supported CI | Actual compiler and CTest output recorded; desktop build attempted where Qt exists | Remote runner needed; no network-enabled local clone is available | Medium | Blocked pending CI |
-| 10 | Review diff, resolve failures, refresh forecast and deliver PR | Clean review, exact test status, open PR with no overwrite of main | Keep merge/release separate from implementation | High | Pending |
+| 9 | Build portable core, run targeted CTest and full supported CI | Actual compiler and CTest output recorded; desktop build attempted where Qt exists | Full suite contains known legacy failures; Windows job was still running at last inspection | Medium | Partial — native and Linux Qt builds pass; new tests pass |
+| 10 | Review diff, record exact verification and open a reviewable PR | No new CTest failures versus base; native build and feature tests pass; existing CI failures are recorded | Keep merge/release separate from implementation | High | In progress — draft PR #449 open; not merged |
 
 ## Execution log
 
@@ -71,3 +71,8 @@ This task adds implementation and test code only in C++20 and C11, plus CMake re
 - **Qt integration:** added Creative Pack Foundry dialog and main menu action.
 - **Tests:** added C11 analysis assertions and a C++20 test covering reference analysis, Application-domain pack creation, MIDI/stems/one-shots/SFX, manifest, no-overwrite and random-seed replay.
 - **Verification limitation:** the container cannot resolve GitHub for a source clone, so no local CMake build or CTest result is claimed. CI evidence is still required before merge.
+
+- **2026-12-16 — Native verification:** GitHub Actions compiled the C++20 core, the C11 DSP target and the Linux Qt 6 desktop application successfully. The C11 native-DSP test, existing generator test and new `ventusample-creative-reference-packs` test all passed. The creative-pack test verifies reference analysis, C-major key mapping, seeded replay, full Application pack output and the Operating System SFX palette.
+- **Full CTest comparison:** the branch reports the same seven legacy failures as the base commit `7c67c73`: `genre-contract-v1`, `project-quality-v1`, `manifest-fixture`, the three Python unittest module imports (`pack-audit`, `media-preservation`, `lco-sonification`) and `clife-checkpoint-recovery` (segfault). The branch adds one test and that new test passes; no additional CTest failure appeared relative to the base commit.
+- **Desktop verification:** Linux Qt 6 configure and build completed successfully; Qt/C++ compilation included `creative_pack_dialog.cpp`. Its CTest phase is subject to the same seven legacy failures. The Windows Qt build was still running at the last status check and is not reported as passed.
+- **Workflow notes:** repository-wide README parity, GUI-scope, and separate security/federation policy workflows also report failures outside the changed feature contract; the existing main README locale layout/policy checks are not rewritten in this task. No Python implementation or helper was added, and no Python command was run by this task.
