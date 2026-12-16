@@ -25,6 +25,11 @@ jobs:
     name: Build and verify Windows x64 distribution
     runs-on: windows-2022
     timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: Checkout the selected release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -117,6 +122,10 @@ jobs:
           $hash = (Get-FileHash VentuSample-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  VentuSample-windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
 
+      - name: Attest Windows release archive
+        uses: actions/attest@v4
+        with:
+          subject-path: VentuSample-windows-x64.zip
       - name: Verify archive checksum
         shell: pwsh
         run: |
@@ -134,9 +143,150 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-linux:
+    name: Build Linux x86_64 AppImage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Checkout the selected release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt 6 and native build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build qt6-base-dev qt6-base-dev-tools xvfb wget
+      - name: Configure, build and test Qt workstation
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+          cmake --build build --parallel 2
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Build portable AppImage with Qt runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p AppDir/usr/bin AppDir/usr/share/applications
+          cp build/VentuSample AppDir/usr/bin/VentuSample
+          cat > AppDir/usr/share/applications/ventusample.desktop <<'DESKTOP'
+          [Desktop Entry]
+          Type=Application
+          Name=VentuSample
+          Exec=VentuSample
+          Icon=applications-multimedia
+          Categories=AudioVideo;Audio;
+          DESKTOP
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage -O linuxdeploy
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage -O linuxdeploy-plugin-qt
+          chmod +x linuxdeploy linuxdeploy-plugin-qt
+          QMAKE=/usr/bin/qmake6 ./linuxdeploy --appdir AppDir --executable AppDir/usr/bin/VentuSample --desktop-file AppDir/usr/share/applications/ventusample.desktop --plugin qt --output appimage
+          mv VentuSample-x86_64.AppImage VentuSample.AppImage
+      - name: Smoke test AppImage under Xvfb
+        shell: bash
+        run: |
+          set +e
+          APPIMAGE_EXTRACT_AND_RUN=1 timeout 15s xvfb-run -a ./VentuSample.AppImage
+          status=$?
+          if [[ "$status" -ne 124 && "$status" -ne 137 ]]; then
+            echo "VentuSample AppImage failed before its GUI smoke-test timeout (exit $status)." >&2
+            exit 1
+          fi
+      - name: Prepare Linux application archive and release manifest
+        run: |
+          mkdir -p package
+          cp VentuSample.AppImage README.md LICENSE package/
+          mkdir -p package/schemas
+          cp schemas/ventusample.pack.v1.schema.json schemas/ventusample.pack.v2.schema.json schemas/ventusample.preset.v1.schema.json package/schemas/
+          python tools/create_release_manifest.py --package-dir package --version "${{ inputs.version }}" --commit "${{ github.sha }}" --platform linux-x86_64 --compiler "GCC/G++" --qt-version "$(pkg-config --modversion Qt6Core)"
+          python -m pip install --disable-pip-version-check jsonschema
+          python -c "import json, pathlib, jsonschema; schema=json.loads(pathlib.Path('schemas/ventusample.release.v1.schema.json').read_text(encoding='utf-8')); manifest=json.loads(pathlib.Path('package/release-manifest.json').read_text(encoding='utf-8')); jsonschema.validate(manifest, schema)"
+          tar -czf VentuSample-linux-x86_64.tar.gz -C package .
+          sha256sum VentuSample-linux-x86_64.tar.gz > SHA256SUMS-linux.txt
+      - name: Attest Linux release archive
+        uses: actions/attest@v4
+        with:
+          subject-path: VentuSample-linux-x86_64.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ventusample-linux-x86_64-release
+          path: |
+            VentuSample-linux-x86_64.tar.gz
+            SHA256SUMS-linux.txt
+          if-no-files-found: error
+          retention-days: 30
+
+  build-macos:
+    name: Build macOS arm64 application bundle
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - name: Checkout the selected release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Qt 6
+        run: brew install qt@6
+      - name: Configure, build and test Qt workstation
+        run: |
+          export CMAKE_PREFIX_PATH="$(brew --prefix qt@6)"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+          cmake --build build --parallel 2
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Deploy Qt frameworks into macOS application bundle
+        run: |
+          test -d build/VentuSample.app
+          "$(brew --prefix qt@6)/bin/macdeployqt" build/VentuSample.app
+      - name: Smoke test the macOS desktop executable
+        run: |
+          build/VentuSample.app/Contents/MacOS/VentuSample --version || true
+          open -n build/VentuSample.app
+          sleep 8
+          pgrep -f 'VentuSample.app/Contents/MacOS/VentuSample' >/dev/null
+          pkill -f 'VentuSample.app/Contents/MacOS/VentuSample' || true
+      - name: Prepare macOS application archive and manifest
+        run: |
+          mkdir -p package
+          ditto -c -k --sequesterRsrc --keepParent build/VentuSample.app package/VentuSample.app.zip
+          cp README.md LICENSE package/
+          mkdir -p package/schemas
+          cp schemas/ventusample.pack.v1.schema.json schemas/ventusample.pack.v2.schema.json schemas/ventusample.preset.v1.schema.json package/schemas/
+          python tools/create_release_manifest.py --package-dir package --version "${{ inputs.version }}" --commit "${{ github.sha }}" --platform macos-arm64 --compiler "Apple Clang" --qt-version "$(brew list --versions qt@6 | awk '{print $2}')"
+          python -m pip install --disable-pip-version-check jsonschema
+          python -c "import json, pathlib, jsonschema; schema=json.loads(pathlib.Path('schemas/ventusample.release.v1.schema.json').read_text(encoding='utf-8')); manifest=json.loads(pathlib.Path('package/release-manifest.json').read_text(encoding='utf-8')); jsonschema.validate(manifest, schema)"
+          ditto -c -k --sequesterRsrc package VentuSample-macos-arm64.zip
+          shasum -a 256 VentuSample-macos-arm64.zip > SHA256SUMS-macos.txt
+      - name: Attest macOS release archive
+        uses: actions/attest@v4
+        with:
+          subject-path: VentuSample-macos-arm64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ventusample-macos-arm64-release
+          path: |
+            VentuSample-macos-arm64.zip
+            SHA256SUMS-macos.txt
+          if-no-files-found: error
+          retention-days: 30
   create-draft-release:
     name: Create draft release for human publication
-    needs: build-windows
+    needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: release-review
@@ -147,6 +297,16 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: ventusample-windows-x64-release
+          path: release-assets
+      - name: Download Linux release candidate
+        uses: actions/download-artifact@v8
+        with:
+          name: ventusample-linux-x86_64-release
+          path: release-assets
+      - name: Download macOS release candidate
+        uses: actions/download-artifact@v8
+        with:
+          name: ventusample-macos-arm64-release
           path: release-assets
 
       - name: Verify archive checksum
@@ -166,3 +326,7 @@ jobs:
           files: |
             release-assets/VentuSample-windows-x64.zip
             release-assets/SHA256SUMS.txt
+            release-assets/VentuSample-linux-x86_64.tar.gz
+            release-assets/SHA256SUMS-linux.txt
+            release-assets/VentuSample-macos-arm64.zip
+            release-assets/SHA256SUMS-macos.txt
