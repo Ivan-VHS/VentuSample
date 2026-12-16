@@ -149,6 +149,43 @@ void testCompleteApplicationPack() {
     std::filesystem::remove_all(root, cleanupError);
 }
 
+void testOperatingSystemSoundBank() {
+    const auto root = std::filesystem::temp_directory_path() /
+        "ventusample-os-soundbank-tests";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    std::filesystem::create_directories(root, cleanupError);
+    require(!cleanupError, "OS soundbank root should be created");
+
+    ventu::CreativePackSettings settings;
+    settings.packName = "Operating System Cues";
+    settings.domain = ventu::CineForgeDomain::OperatingSystem;
+    settings.mode = ventu::CreativePackMode::Parameters;
+    settings.musicVariations = 1;
+    settings.music.sampleRate = 48000;
+    settings.outputDirectory = root;
+    settings.includeMusic = false;
+    settings.includeStems = false;
+    settings.includeMidi = false;
+    settings.includeOneShots = false;
+    settings.includeCineForge = true;
+
+    ventu::CreativePackResult result;
+    require(ventu::generateCreativePack(settings, result),
+            "operating-system SFX package should generate");
+    bool foundStartup = false;
+    bool foundDeviceConnect = false;
+    for (const auto& path : result.files) {
+        const auto name = path.filename().string();
+        foundStartup = foundStartup || name.find("SystemStartup") != std::string::npos;
+        foundDeviceConnect = foundDeviceConnect ||
+            name.find("DeviceConnect") != std::string::npos;
+    }
+    require(foundStartup && foundDeviceConnect,
+            "OS palette should contain startup and device lifecycle sounds");
+    std::filesystem::remove_all(root, cleanupError);
+}
+
 void testSeededRandomMode() {
     const auto root = std::filesystem::temp_directory_path() /
         "ventusample-random-pack-tests";
@@ -191,6 +228,7 @@ int main() {
     testReferenceAnalysis();
     testReferenceKeyEstimation();
     testCompleteApplicationPack();
+    testOperatingSystemSoundBank();
     testSeededRandomMode();
     std::cout << "VentuSample creative reference pack tests passed.\n";
     return 0;
