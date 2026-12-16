@@ -294,9 +294,7 @@ void estimateSwing(const AudioBuffer& audio, int bpm,
     swingPercent = std::clamp(static_cast<int>(std::lround(median)), 50, 68);
     const double coverage = static_cast<double>(offbeatRatios.size()) /
         static_cast<double>(std::max<std::size_t>(1u, beatCount));
-    const double activity = std::clamp(
-        (total / static_cast<double>(windows)) / maximum * 12.0, 0.0, 1.0);
-    confidence = std::clamp(coverage * activity, 0.0, 1.0);
+    confidence = std::clamp(coverage, 0.0, 1.0);
 }
 
 double stereoCorrelation(const AudioBuffer& audio) {
