@@ -44,6 +44,11 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/resample.h
     src/compat/pytyliki-dsp/midi_file.c
     src/compat/pytyliki-dsp/midi_file.h
+    src/compat/pytyliki-dsp/audio_dsp.c
+    src/compat/pytyliki-dsp/audio_dsp.h
+    src/compat/pytyliki-dsp/audio_genre.c
+    src/compat/pytyliki-dsp/audio_genre.h
+    src/compat/pytyliki-dsp/audio_loudness.c
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -283,6 +288,22 @@ if(VENTU_BUILD_TESTS)
     target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
     target_link_libraries(ventusample_native_dsp_engine_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-native-dsp-engine COMMAND ventusample_native_dsp_engine_tests)
+    add_executable(ventusample_pytyliki_audio_analysis_tests tests/compat/test_audio_dsp.c)
+    target_link_libraries(ventusample_pytyliki_audio_analysis_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-analysis-v1 COMMAND ventusample_pytyliki_audio_analysis_tests)
+    add_executable(ventusample_pytyliki_audio_genre_tests tests/compat/test_audio_genre.c)
+    target_link_libraries(ventusample_pytyliki_audio_genre_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-genre-v1 COMMAND ventusample_pytyliki_audio_genre_tests)
+    add_executable(ventusample_pytyliki_audio_loudness_tests tests/compat/test_audio_loudness.c)
+    target_link_libraries(ventusample_pytyliki_audio_loudness_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-loudness-v1 COMMAND ventusample_pytyliki_audio_loudness_tests)
+    add_executable(ventusample_genreflow_audio_boundary_tests tests/compat/test_genreflow_audio_boundary.c)
+    target_link_libraries(ventusample_genreflow_audio_boundary_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-genreflow-audio-boundary COMMAND ventusample_genreflow_audio_boundary_tests)
+    add_executable(ventusample_pytyliki_audio_analysis_example examples/compat/05_audio_analysis.c)
+    target_link_libraries(ventusample_pytyliki_audio_analysis_example PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-analysis-example COMMAND ventusample_pytyliki_audio_analysis_example)
+
     add_executable(ventusample_audio_error_tests tests/compat/test_audio_errors.c)
     target_link_libraries(ventusample_audio_error_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-audio-diagnostics COMMAND ventusample_audio_error_tests)
