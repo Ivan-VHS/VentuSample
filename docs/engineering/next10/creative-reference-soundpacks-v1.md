@@ -28,6 +28,24 @@
 - Whether future stems should become sample-exact additive outputs; current separate render passes do not claim that property.
 - Whether broader compressed formats (FLAC/MP3/OGG) should be imported later; the current reference contract stays PCM16 WAV.
 
+## Observed GitHub language inventory
+
+The GitHub Linguist Languages API was queried during this task. Its byte-count snapshot is repository-wide, not the selected implementation stack:
+
+| Language | Bytes |
+|---|---:|
+| C++ | 946,382 |
+| Python | 525,707 |
+| C | 138,792 |
+| CMake | 24,248 |
+| JavaScript | 18,054 |
+| CSS | 5,652 |
+| Lua | 4,592 |
+| Shell | 3,120 |
+| HTML | 2,523 |
+
+This task adds implementation and test code only in C++20 and C11, plus CMake registration. The pre-existing Python byte count reflects existing repository files/tooling; no Python source, Python helper, or Python test was added or executed for this task.
+
 ## Rolling ten-stage forecast
 
 | # | Stage / outcome | Acceptance gate | Risk / contingency | Confidence | Status |
@@ -39,7 +57,7 @@
 | 5 | Add creative pack orchestration: music, stems, MIDI, one-shots, SFX, manifest | One call writes all selected assets and rejects output collisions | Retain partial folder on errors; no atomicity claims | Medium | Implemented; test added |
 | 6 | Connect optional Qt Foundry dialog and main menu entry | UI exposes domain/mode/parameters/reference/output/assets; worker keeps UI responsive | Qt may be unavailable in a target build | High | Implemented; build pending |
 | 7 | Add C and C++ regression fixtures | Reference metrics, deterministic replay, no-overwrite, manifest and domain outputs pass | Tune thresholds only from fixture evidence | Medium | Implemented; execution pending |
-| 8 | Publish user-facing workflow and architecture notes | README, docs index and architecture agree with implemented limits | Do not imply neural generation or additive stems | High | In progress |
+| 8 | Publish user-facing workflow and architecture notes | README, docs index and architecture agree with implemented limits | Do not imply neural generation or additive stems | High | Verified |
 | 9 | Build portable core, run targeted CTest and full supported CI | Actual compiler and CTest output recorded; desktop build attempted where Qt exists | Remote runner needed; no network-enabled local clone is available | Medium | Blocked pending CI |
 | 10 | Review diff, resolve failures, refresh forecast and deliver PR | Clean review, exact test status, open PR with no overwrite of main | Keep merge/release separate from implementation | High | Pending |
 
