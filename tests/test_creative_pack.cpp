@@ -1,5 +1,6 @@
 #include "creative_pack.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -55,6 +56,31 @@ void testReferenceAnalysis() {
     ventu::applyReference(analysis, adapted);
     require(adapted.bpm >= 60 && adapted.bpm <= 190,
             "reference adaptation must preserve valid tempo settings");
+}
+
+void testReferenceKeyEstimation() {
+    ventu::AudioBuffer chord;
+    chord.sampleRate = 48000;
+    chord.channels = 2;
+    constexpr std::size_t frames = 48000u * 4u;
+    constexpr double pi = 3.14159265358979323846;
+    const std::array<double, 3> frequencies{261.625565, 329.627557, 391.995436};
+    chord.samples.resize(frames * 2u);
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        const double time = static_cast<double>(frame) / chord.sampleRate;
+        double sample = 0.0;
+        for (const double frequency : frequencies)
+            sample += 0.20 * std::sin(2.0 * pi * frequency * time);
+        chord.samples[frame * 2u] = static_cast<float>(sample);
+        chord.samples[frame * 2u + 1u] = static_cast<float>(sample);
+    }
+
+    ventu::ReferenceAnalysis analysis;
+    std::string error;
+    require(ventu::analyzeReference(chord, analysis, error),
+            "C-major reference chord should be accepted");
+    require(analysis.rootNote == 0 && analysis.scale == ventu::Scale::Major,
+            "chroma analysis should map a C-major triad to C major");
 }
 
 void testCompleteApplicationPack() {
@@ -163,6 +189,7 @@ void testSeededRandomMode() {
 
 int main() {
     testReferenceAnalysis();
+    testReferenceKeyEstimation();
     testCompleteApplicationPack();
     testSeededRandomMode();
     std::cout << "VentuSample creative reference pack tests passed.\n";
