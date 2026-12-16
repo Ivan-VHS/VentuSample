@@ -226,6 +226,79 @@ void estimateTempo(const AudioBuffer& audio, int& bpm, double& confidence) {
         std::max(0.0, selected->score - 0.18) * 0.35, 0.0, 1.0);
 }
 
+void estimateSwing(const AudioBuffer& audio, int bpm,
+                   int& swingPercent, double& confidence) {
+    if (bpm < 60 || bpm > 190) return;
+    const std::size_t hop = std::max<std::size_t>(
+        1u, static_cast<std::size_t>(audio.sampleRate / 100));
+    const std::size_t windows = (audio.frames() + hop - 1u) / hop;
+    const double beatWindows = static_cast<double>(audio.sampleRate) * 60.0 /
+        (static_cast<double>(bpm) * static_cast<double>(hop));
+    if (windows < 100u || beatWindows < 8.0) return;
+
+    std::vector<double> flux(windows, 0.0);
+    double maximum = 0.0;
+    double total = 0.0;
+    for (std::size_t window = 0; window < windows; ++window) {
+        const std::size_t first = window * hop;
+        const std::size_t last = std::min(audio.frames(), first + hop);
+        double energy = 0.0;
+        for (std::size_t frame = first; frame < last; ++frame) {
+            double mono = audio.samples[frame * static_cast<std::size_t>(audio.channels)];
+            if (audio.channels == 2)
+                mono = 0.5 * (mono + audio.samples[frame * 2u + 1u]);
+            energy += mono * mono;
+        }
+        const double rms = std::sqrt(energy / static_cast<double>(last - first));
+        const double previous = window == 0u ? 0.0 : flux[window - 1u];
+        flux[window] = std::max(0.0, rms - previous);
+        maximum = std::max(maximum, flux[window]);
+        total += flux[window];
+    }
+    if (maximum <= 1.0e-9) return;
+
+    std::vector<double> offbeatRatios;
+    const auto beatCount = static_cast<std::size_t>(
+        static_cast<double>(windows) / beatWindows);
+    offbeatRatios.reserve(beatCount);
+    for (std::size_t beat = 0; beat < beatCount; ++beat) {
+        const auto beatStart = static_cast<std::size_t>(
+            std::llround(static_cast<double>(beat) * beatWindows));
+        const auto searchStart = beatStart + static_cast<std::size_t>(
+            std::floor(beatWindows * 0.34));
+        const auto searchEnd = std::min(windows, beatStart + static_cast<std::size_t>(
+            std::ceil(beatWindows * 0.76)));
+        if (searchStart >= searchEnd) continue;
+
+        std::size_t peakWindow = searchStart;
+        double peak = 0.0;
+        for (std::size_t window = searchStart; window < searchEnd; ++window) {
+            if (flux[window] > peak) {
+                peak = flux[window];
+                peakWindow = window;
+            }
+        }
+        if (peak < maximum * 0.055) continue;
+        const double phase = static_cast<double>(peakWindow - beatStart) /
+            beatWindows;
+        if (phase >= 0.40 && phase <= 0.72)
+            offbeatRatios.push_back(phase * 100.0);
+    }
+
+    if (offbeatRatios.size() < 3u) return;
+    std::sort(offbeatRatios.begin(), offbeatRatios.end());
+    const std::size_t middle = offbeatRatios.size() / 2u;
+    const double median = offbeatRatios.size() % 2u == 0u
+        ? 0.5 * (offbeatRatios[middle - 1u] + offbeatRatios[middle])
+        : offbeatRatios[middle];
+    swingPercent = std::clamp(static_cast<int>(std::lround(median)), 50, 68);
+    const double coverage = static_cast<double>(offbeatRatios.size()) /
+        static_cast<double>(std::max<std::size_t>(1u, beatCount));
+    const double activity = std::clamp(
+        (total / static_cast<double>(windows)) / maximum * 12.0, 0.0, 1.0);
+    confidence = std::clamp(coverage * activity, 0.0, 1.0);
+}
+
 double stereoCorrelation(const AudioBuffer& audio) {
     if (audio.channels != 2) return 0.0;
     double leftSum = 0.0, rightSum = 0.0;
@@ -284,6 +357,8 @@ bool analyzeReference(const AudioBuffer& audio, ReferenceAnalysis& result,
     result.stereoCorrelation = stereoCorrelation(audio);
 
     estimateTempo(audio, result.estimatedBpm, result.tempoConfidence);
+    estimateSwing(audio, result.estimatedBpm, result.recommendedSwingPercent,
+                  result.grooveConfidence);
     estimateKey(audio, result.rootNote, result.scale, result.keyConfidence);
 
     result.recommendedDensityPercent = std::clamp(
@@ -314,6 +389,9 @@ void applyReference(const ReferenceAnalysis& reference, Parameters& parameters,
     if (options.matchKey && reference.keyConfidence >= 0.035) {
         parameters.rootNote = std::clamp(reference.rootNote, 0, 11);
         parameters.scale = reference.scale;
+    }
+    if (options.matchGroove && reference.grooveConfidence >= 0.15) {
+        parameters.swingPercent = std::clamp(reference.recommendedSwingPercent, 50, 68);
     }
     if (options.matchTexture) {
         parameters.densityPercent = reference.recommendedDensityPercent;
