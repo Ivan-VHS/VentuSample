@@ -147,6 +147,7 @@ void estimateTempo(const AudioBuffer& audio, int& bpm, double& confidence) {
     if (windows < 100u) return;
 
     std::vector<double> envelope(windows, 0.0);
+    double previousRms = 0.0;
     for (std::size_t window = 0; window < windows; ++window) {
         const std::size_t first = window * hop;
         const std::size_t last = std::min(frames, first + hop);
@@ -161,8 +162,8 @@ void estimateTempo(const AudioBuffer& audio, int& bpm, double& confidence) {
             energy += mono * mono;
         }
         const double rms = std::sqrt(energy / static_cast<double>(last - first));
-        const double previous = window == 0u ? 0.0 : envelope[window - 1u];
-        envelope[window] = std::max(0.0, rms - previous);
+        envelope[window] = std::max(0.0, rms - previousRms);
+        previousRms = rms;
     }
 
     const double mean = std::accumulate(envelope.begin(), envelope.end(), 0.0)
@@ -237,6 +238,7 @@ void estimateSwing(const AudioBuffer& audio, int bpm,
     if (windows < 100u || beatWindows < 8.0) return;
 
     std::vector<double> flux(windows, 0.0);
+    double previousRms = 0.0;
     double maximum = 0.0;
     double total = 0.0;
     for (std::size_t window = 0; window < windows; ++window) {
@@ -250,8 +252,8 @@ void estimateSwing(const AudioBuffer& audio, int bpm,
             energy += mono * mono;
         }
         const double rms = std::sqrt(energy / static_cast<double>(last - first));
-        const double previous = window == 0u ? 0.0 : flux[window - 1u];
-        flux[window] = std::max(0.0, rms - previous);
+        flux[window] = std::max(0.0, rms - previousRms);
+        previousRms = rms;
         maximum = std::max(maximum, flux[window]);
         total += flux[window];
     }
