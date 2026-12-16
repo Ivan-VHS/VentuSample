@@ -189,6 +189,7 @@ jobs:
           chmod +x linuxdeploy linuxdeploy-plugin-qt
           QMAKE=/usr/bin/qmake6 ./linuxdeploy --appdir AppDir --executable AppDir/usr/bin/VentuSample --desktop-file AppDir/usr/share/applications/ventusample.desktop --plugin qt --output appimage
           mv VentuSample-x86_64.AppImage VentuSample.AppImage
+          test -f AppDir/AppRun
       - name: Smoke test AppImage under Xvfb
         shell: bash
         run: |
@@ -202,7 +203,8 @@ jobs:
       - name: Prepare Linux application archive and release manifest
         run: |
           mkdir -p package
-          cp VentuSample.AppImage README.md LICENSE package/
+          cp -R AppDir/. package/
+          cp README.md LICENSE package/
           mkdir -p package/schemas
           cp schemas/ventusample.pack.v1.schema.json schemas/ventusample.pack.v2.schema.json schemas/ventusample.preset.v1.schema.json package/schemas/
           python tools/create_release_manifest.py --package-dir package --version "${{ inputs.version }}" --commit "${{ github.sha }}" --platform linux-x86_64 --compiler "GCC/G++" --qt-version "$(pkg-config --modversion Qt6Core)"
@@ -263,7 +265,7 @@ jobs:
       - name: Prepare macOS application archive and manifest
         run: |
           mkdir -p package
-          ditto -c -k --sequesterRsrc --keepParent build/VentuSample.app package/VentuSample.app.zip
+          ditto build/VentuSample.app package/VentuSample.app
           cp README.md LICENSE package/
           mkdir -p package/schemas
           cp schemas/ventusample.pack.v1.schema.json schemas/ventusample.pack.v2.schema.json schemas/ventusample.preset.v1.schema.json package/schemas/
