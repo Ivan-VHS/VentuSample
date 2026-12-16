@@ -7,7 +7,7 @@
 - Header: `src/compat/pytyliki-dsp/audio_genre.h`
 - Implementation: `src/compat/pytyliki-dsp/audio_genre.c`
 - Function: `pytyliki_audio_genre_compare_v1`
-- Library: `pytyliki_audio_dsp`
+- Library: `ventusample_pytyliki_dsp`
 
 The function consumes the existing `pytyliki_audio_analysis_v1` report and a caller-supplied profile. It derives normalized low/mid/high power shares from the descriptive band-RMS fields and evaluates those shares, crest-factor bounds and optional stereo-correlation bounds.
 

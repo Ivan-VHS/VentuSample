@@ -59,7 +59,7 @@ materialized and its actual allocation must contain at least
 ## 4. Verification and maturity
 
 The C11 analysis API has its own CMake target and focused CTests. The additional
-`tests/test_genreflow_audio_boundary.c` consumer test passes a synthetic
+`tests/compat/test_genreflow_audio_boundary.c` consumer test passes a synthetic
 rendered stereo PCM buffer through the existing ABI, checks stable metrics and
 byte-for-byte input immutability, then proves a NaN input leaves the output
 report untouched. GENREFLOW integration does not change that ABI or add a

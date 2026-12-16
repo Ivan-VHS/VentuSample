@@ -12,7 +12,7 @@ The API is deliberately separate from the existing processor-workstation core an
 
 Header: `src/compat/pytyliki-dsp/audio_dsp.h`  
 Function: `pytyliki_audio_analyze_v1`  
-Library target: `pytyliki_audio_dsp`
+Library target: `ventusample_pytyliki_dsp`
 
 Input is a caller-owned, interleaved mono/stereo `float` view. Supported sample rates are 8,000–192,000 Hz and the upper frame bound is 20,000,000. The function is synchronous, read-only, allocation-free and does not retain pointers after return.
 

@@ -18,8 +18,8 @@ The integrated calculation discards incomplete terminal blocks. Mono and stereo 
 
 Header: `src/compat/pytyliki-dsp/audio_dsp.h`  
 Implementation: `src/compat/pytyliki-dsp/audio_loudness.c`  
-Tests: `tests/test_audio_loudness.c`  
-Library: `pytyliki_audio_dsp`
+Tests: `tests/compat/test_audio_loudness.c`  
+Library: `ventusample_pytyliki_dsp`
 
 The input is a caller-owned, interleaved mono/stereo float view. The accepted sample rate is exactly 48,000 Hz because v1 uses the published 48 kHz filter coefficients without resampling or coefficient redesign. The frame limit is 20,000,000. The call is synchronous, read-only, performs no heap allocation and retains no pointers. Its integrated rolling window uses a four-slot 100 ms energy ring; the trailing 400 ms and 3 s windows are accumulated directly. Working storage is fixed and does not scale with the frame count.
 
