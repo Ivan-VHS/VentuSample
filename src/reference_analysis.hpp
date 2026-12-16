@@ -11,11 +11,13 @@ struct ReferenceAnalysis {
     int estimatedBpm{93};
     int rootNote{0};
     Scale scale{Scale::NaturalMinor};
+    int recommendedSwingPercent{58};
     int recommendedDensityPercent{64};
     int recommendedGritPercent{22};
     int recommendedSaturationPercent{24};
     int recommendedStereoPercent{72};
     double tempoConfidence{0.0};
+    double grooveConfidence{0.0};
     double keyConfidence{0.0};
     double transientsPerSecond{0.0};
     double lowBandRatio{0.0};
@@ -29,6 +31,7 @@ struct ReferenceAnalysis {
 struct ReferenceApplyOptions {
     bool matchTempo{true};
     bool matchKey{true};
+    bool matchGroove{true};
     bool matchTexture{true};
     bool useReferenceAsChopSource{true};
     int referenceMixPercent{28};
