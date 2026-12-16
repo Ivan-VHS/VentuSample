@@ -1,4 +1,5 @@
 #include "ventu_block_engine.h"
+#include "ventu_audio.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -15,6 +16,9 @@ int main(void) {
     float input[128];
     float output[128];
     float state[4];
+    float reference_samples[4800u * 2u];
+    ventu_audio_buffer reference_audio;
+    ventu_audio_reference_stats reference_stats;
     const float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
     size_t i;
 
@@ -70,6 +74,26 @@ int main(void) {
     for (i = 1u; i < 128u; ++i) {
         assert(fabs((double)output[i]) <= limiter.threshold + 1e-6);
     }
+
+    for (i = 0u; i < 4800u; ++i) {
+        const double time = (double)i / 48000.0;
+        const float sample = (float)(0.42 * sin(2.0 * 3.141592653589793 * 110.0 * time)
+            + 0.14 * sin(2.0 * 3.141592653589793 * 2100.0 * time));
+        reference_samples[i * 2u] = sample;
+        reference_samples[i * 2u + 1u] = sample;
+    }
+    reference_audio.samples = reference_samples;
+    reference_audio.frames = 4800u;
+    reference_audio.sample_rate = 48000u;
+    reference_audio.channels = 2u;
+    assert(ventu_audio_analyze_reference(&reference_audio, &reference_stats) == 0);
+    assert(reference_stats.rms > 0.0);
+    assert(reference_stats.low_band_ratio > reference_stats.high_band_ratio);
+    assert(fabs(reference_stats.low_band_ratio + reference_stats.mid_band_ratio
+        + reference_stats.high_band_ratio - 1.0) < 1.0e-6);
+    reference_samples[0] = NAN;
+    assert(ventu_audio_analyze_reference(&reference_audio, &reference_stats) != 0);
+    reference_samples[0] = 0.0f;
 
     input[0] = NAN;
     assert(ventu_dsp_measure_block(input, 128u, &stats) == 0 && stats.non_finite_samples == 1u);
