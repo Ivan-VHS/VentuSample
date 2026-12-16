@@ -2,6 +2,7 @@
 
 #include "creative_pack.hpp"
 
+#include <QByteArray>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFileDialog>
@@ -13,9 +14,11 @@
 #include <QMetaObject>
 #include <QPushButton>
 #include <QSpinBox>
+#include <QStringList>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <exception>
 #include <filesystem>
 
 namespace {
@@ -102,7 +105,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     variations_->setValue(4);
     seed_ = new QSpinBox();
     seed_->setRange(0, 2147483647);
-    seed_->setValue(2500);
+    seed_->setValue(0);
     sampleRate_ = new QComboBox();
     sampleRate_->addItems({"44100", "48000", "96000"});
     sampleRate_->setCurrentText("48000");
