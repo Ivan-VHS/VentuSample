@@ -41,3 +41,12 @@ The remaining C11 APIs formerly built by Pytyliki were consolidated into this re
 - `audio_loudness.c`: preserved v1 fixed-48-kHz EBU R128 compatibility API and JSON envelope. The primary VentuSample integrated-loudness path remains the C++20 implementation in `src/audio_loudness.cpp`.
 
 The original Pytyliki C tests and the analysis example now build and run from VentuSample CTest. The `pytyliki_*` symbol and schema names are retained solely for v1 compatibility; ownership and future changes belong to VentuSample. MIT provenance is preserved in `THIRD_PARTY_LICENSES/Pytyliki-MIT.txt`.
+
+The transferred v1 contracts and their source-level explanations are preserved under `docs/compat/`:
+
+- `AUDIO_DSP_CORE_V1.md`
+- `AUDIO_GENRE_FINGERPRINT_V1.md`
+- `AUDIO_LOUDNESS_V1.md`
+- `GENREFLOW_AUDIO_ANALYSIS_BOUNDARY_V1.md`
+
+The original v1 loudness schema remains at `schemas/pytyliki.audio-loudness.v1.schema.json` so existing consumers can validate historical reports. The `pytyliki` token is a compatibility contract identifier, not a statement of current repository ownership.
