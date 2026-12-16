@@ -247,6 +247,29 @@ bool generateCreativePack(const CreativePackSettings& settings,
         return false;
     }
 
+    const double musicDurationSeconds = 60.0 / static_cast<double>(parameters.bpm)
+        * 4.0 * static_cast<double>(parameters.bars);
+    const double musicOutputCount = settings.includeMusic
+        ? static_cast<double>(settings.musicVariations) *
+            (settings.includeStems ? 4.0 : 1.0)
+        : 0.0;
+    const double oneShotOutputCount = settings.includeOneShots
+        ? static_cast<double>(settings.musicVariations) * 8.0
+        : 0.0;
+    const double musicBytes = musicDurationSeconds * parameters.sampleRate
+        * 4.0 * musicOutputCount;
+    const double oneShotBytes = 1.35 * parameters.sampleRate
+        * 4.0 * oneShotOutputCount;
+    const int cineForgeRate = parameters.sampleRate == 96000 ? 96000 : 48000;
+    const double cineForgeEstimate = settings.includeCineForge
+        ? 140.0 * 1024.0 * 1024.0 * static_cast<double>(cineForgeRate) / 96000.0
+        : 0.0;
+    if (musicBytes + oneShotBytes + cineForgeEstimate > 512.0 * 1024.0 * 1024.0) {
+        result.error = "Расчётный объём полного creative pack превышает лимит 512 МиБ. "
+            "Уменьши длину, число вариаций или отключи ненужные слои.";
+        return false;
+    }
+
     result.packDirectory = settings.outputDirectory /
         (packSlug(settings.packName) + "_seed_" + std::to_string(result.seed));
     std::error_code existsError;
