@@ -156,6 +156,8 @@ bool writeManifest(const CreativePackSettings& settings,
                  << "    \"source_file\": \"" << jsonEscape(settings.referencePath.filename().string()) << "\",\n"
                  << "    \"estimated_bpm\": " << result.reference.estimatedBpm << ",\n"
                  << "    \"tempo_confidence\": " << result.reference.tempoConfidence << ",\n"
+                 << "    \"recommended_swing_percent\": " << result.reference.recommendedSwingPercent << ",\n"
+                 << "    \"groove_confidence\": " << result.reference.grooveConfidence << ",\n"
                  << "    \"root_note\": " << result.reference.rootNote << ",\n"
                  << "    \"scale\": \"" << jsonEscape(toString(result.reference.scale)) << "\",\n"
                  << "    \"key_confidence\": " << result.reference.keyConfidence << ",\n"
