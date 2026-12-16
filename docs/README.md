@@ -55,6 +55,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
+- [Creative Reference and Sound Pack Foundry v1](CREATIVE_REFERENCE_SOUNDPACKS_V1.md) — reference-informed music generation and complete Game / OS / Application packages.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
 - [Cinematic arrangement and musical timebase v1](CINEMATIC_ARRANGEMENT_V1.md) — source-informed long-form structure, variable tempo/meter and bounded musical-to-audio coordinates.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
