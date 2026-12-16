@@ -11,7 +11,6 @@
 #include <cctype>
 #include <fstream>
 #include <iomanip>
-#include <cctype>
 #include <limits>
 #include <random>
 #include <sstream>
