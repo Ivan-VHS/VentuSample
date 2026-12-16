@@ -55,7 +55,7 @@ double profileCorrelation(const std::array<double, 12>& chroma,
     double profileMean = 0.0;
     for (std::size_t i = 0; i < chroma.size(); ++i) {
         chromaMean += chroma[i];
-        profileMean += profile[(i + static_cast<std::size_t>(root)) % 12u];
+        profileMean += profile[(i + 12u - static_cast<std::size_t>(root)) % 12u];
     }
     chromaMean /= 12.0;
     profileMean /= 12.0;
@@ -65,7 +65,7 @@ double profileCorrelation(const std::array<double, 12>& chroma,
     double profilePower = 0.0;
     for (std::size_t i = 0; i < chroma.size(); ++i) {
         const double x = chroma[i] - chromaMean;
-        const double y = profile[(i + static_cast<std::size_t>(root)) % 12u]
+        const double y = profile[(i + 12u - static_cast<std::size_t>(root)) % 12u]
             - profileMean;
         numerator += x * y;
         chromaPower += x * x;
