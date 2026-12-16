@@ -22,7 +22,7 @@ struct CreativePackSettings {
     CineForgeDomain domain{CineForgeDomain::Game};
     CreativePackMode mode{CreativePackMode::Parameters};
     Parameters music{};
-    std::uint32_t seed{2500u};
+    std::uint32_t seed{0u};
     int musicVariations{4};
     bool includeMusic{true};
     bool includeStems{true};
