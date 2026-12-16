@@ -240,7 +240,6 @@ void estimateSwing(const AudioBuffer& audio, int bpm,
     std::vector<double> flux(windows, 0.0);
     double previousRms = 0.0;
     double maximum = 0.0;
-    double total = 0.0;
     for (std::size_t window = 0; window < windows; ++window) {
         const std::size_t first = window * hop;
         const std::size_t last = std::min(audio.frames(), first + hop);
@@ -255,7 +254,6 @@ void estimateSwing(const AudioBuffer& audio, int bpm,
         flux[window] = std::max(0.0, rms - previousRms);
         previousRms = rms;
         maximum = std::max(maximum, flux[window]);
-        total += flux[window];
     }
     if (maximum <= 1.0e-9) return;
 
