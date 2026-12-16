@@ -290,10 +290,11 @@ void CreativePackDialog::generate() {
                 .arg(pathToQString(result.packDirectory),
                      pathToQString(result.manifestPath));
             if (result.referenceAnalyzed) {
-                details += QString("\n\nРеференс: %1 BPM · confidence %2 · key %3")
+                details += QString("\n\nРеференс: %1 BPM · tempo %2 · key %3 · swing %4%%")
                     .arg(result.reference.estimatedBpm)
                     .arg(result.reference.tempoConfidence, 0, 'f', 2)
-                    .arg(QString::number(result.reference.rootNote));
+                    .arg(QString::number(result.reference.rootNote))
+                    .arg(result.reference.recommendedSwingPercent);
             }
             QMessageBox::information(this, "Creative Pack Foundry", details);
         }, Qt::QueuedConnection);
