@@ -157,3 +157,79 @@ int ventu_audio_apply_lowpass(ventu_audio_buffer*a,double cutoff){if(!audio_vali
 int ventu_audio_apply_compressor(ventu_audio_buffer*a,double db,double ratio){if(!audio_valid(a)||!isfinite(db)||!isfinite(ratio)||db< -60.0||db>0.0||ratio<1.0||ratio>20.0)return -1;double threshold=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>threshold){double compressed=threshold*pow(ax/threshold,1.0/ratio);a->samples[i]=(float)copysign(compressed,x);}}return 0;}
 int ventu_audio_apply_saturation(ventu_audio_buffer*a,double drive){if(!audio_valid(a)||!isfinite(drive)||drive<0.1||drive>12.0)return -1;double norm=tanh(drive);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++)a->samples[i]=(float)(tanh((double)a->samples[i]*drive)/norm);return 0;}
 int ventu_audio_measure(const ventu_audio_buffer*a,ventu_audio_stats*s){if(!audio_valid(a)||!s)return -1;memset(s,0,sizeof(*s));size_t n=a->frames*a->channels;double sum=0.0,squares=0.0;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>s->peak)s->peak=ax;if(ax>=1.0)s->clipped_samples++;sum+=x;squares+=x*x;}s->dc=sum/(double)n;s->rms=sqrt(squares/(double)n);s->crest_db=s->rms>0.0?20.0*log10(s->peak/s->rms):0.0;return 0;}
+
+
+int ventu_audio_analyze_reference(const ventu_audio_buffer *audio,
+                                  ventu_audio_reference_stats *stats) {
+    double low_alpha, mid_alpha;
+    double low_state = 0.0, mid_state = 0.0;
+    double low_energy = 0.0, mid_energy = 0.0, high_energy = 0.0;
+    double total_energy = 0.0;
+    double previous_window_rms = 0.0;
+    double window_energy = 0.0;
+    size_t window_frames, window_count = 0u, transient_count = 0u;
+    size_t frame;
+    double total_rms;
+
+    if (!audio_valid(audio) || stats == NULL) return -1;
+    memset(stats, 0, sizeof(*stats));
+
+    low_alpha = 1.0 - exp(-2.0 * PL_PI * 180.0 / (double)audio->sample_rate);
+    mid_alpha = 1.0 - exp(-2.0 * PL_PI * 2400.0 / (double)audio->sample_rate);
+    window_frames = (size_t)(audio->sample_rate / 100u);
+    if (window_frames == 0u) window_frames = 1u;
+
+    for (frame = 0u; frame < audio->frames; ++frame) {
+        const size_t offset = frame * (size_t)audio->channels;
+        double mono = (double)audio->samples[offset];
+        double low, mid, high;
+        if (audio->channels == 2u) mono = 0.5 * (mono + (double)audio->samples[offset + 1u]);
+
+        low_state += low_alpha * (mono - low_state);
+        mid_state += mid_alpha * (mono - mid_state);
+        low = low_state;
+        mid = mid_state - low_state;
+        high = mono - mid_state;
+
+        low_energy += low * low;
+        mid_energy += mid * mid;
+        high_energy += high * high;
+        total_energy += mono * mono;
+        window_energy += mono * mono;
+        if ((frame + 1u) % window_frames == 0u || frame + 1u == audio->frames) {
+            const size_t current_frames = (frame + 1u) % window_frames == 0u
+                ? window_frames : (frame + 1u) % window_frames;
+            const double current_rms = sqrt(window_energy / (double)current_frames);
+            if (window_count > 0u && current_rms > previous_window_rms * 1.65 &&
+                current_rms > 0.035) {
+                ++transient_count;
+            }
+            previous_window_rms = current_rms;
+            window_energy = 0.0;
+            ++window_count;
+        }
+    }
+
+    total_rms = sqrt(total_energy / (double)audio->frames);
+    stats->rms = total_rms;
+    stats->low_band_rms = sqrt(low_energy / (double)audio->frames);
+    stats->mid_band_rms = sqrt(mid_energy / (double)audio->frames);
+    stats->high_band_rms = sqrt(high_energy / (double)audio->frames);
+
+    if (total_energy > 1.0e-18) {
+        const double low_power = low_energy / total_energy;
+        const double mid_power = mid_energy / total_energy;
+        const double high_power = high_energy / total_energy;
+        const double sum = low_power + mid_power + high_power;
+        if (sum > 1.0e-18) {
+            stats->low_band_ratio = low_power / sum;
+            stats->mid_band_ratio = mid_power / sum;
+            stats->high_band_ratio = high_power / sum;
+        }
+    }
+
+    stats->transient_count = transient_count;
+    stats->transients_per_second = (double)transient_count *
+        (double)audio->sample_rate / (double)audio->frames;
+    return 0;
+}
