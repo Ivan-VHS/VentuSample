@@ -1,5 +1,9 @@
 # VentuSample documentation
 
+## Controlled architecture
+
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — deterministic session and offline-rendering convergence.
+
 ## Executable implementation
 
 - [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
