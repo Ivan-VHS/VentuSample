@@ -149,7 +149,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install native Qt and AppImage build dependencies
@@ -189,9 +189,9 @@ jobs:
       - name: Assemble and deploy AppImage
         shell: bash
         env:
-          LINUXDEPLOY: \${{ runner.temp }}/appimage-tools/linuxdeploy.AppImage
-          LINUXDEPLOY_PLUGIN_QT: \${{ runner.temp }}/appimage-tools/linuxdeploy-plugin-qt.AppImage
-          LINUXDEPLOY_PLUGIN_APPIMAGE: \${{ runner.temp }}/appimage-tools/linuxdeploy-plugin-appimage.AppImage
+          LINUXDEPLOY: ${{ runner.temp }}/appimage-tools/linuxdeploy.AppImage
+          LINUXDEPLOY_PLUGIN_QT: ${{ runner.temp }}/appimage-tools/linuxdeploy-plugin-qt.AppImage
+          LINUXDEPLOY_PLUGIN_APPIMAGE: ${{ runner.temp }}/appimage-tools/linuxdeploy-plugin-appimage.AppImage
         run: |
           set -euo pipefail
           mkdir -p AppDir/usr/bin AppDir/usr/share/icons/hicolor/scalable/apps
@@ -235,7 +235,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: \${{ github.ref }}
+          ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
       - name: Install Qt 6 Widgets toolchain
@@ -300,9 +300,9 @@ jobs:
           upload-artifact: false
       - name: Generate release manifest and SHA-256 checksums
         env:
-          RELEASE_VERSION: \${{ inputs.version }}
-          SOURCE_COMMIT: \${{ github.sha }}
-          SOURCE_REF: \${{ github.ref }}
+          RELEASE_VERSION: ${{ inputs.version }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          SOURCE_REF: ${{ github.ref }}
         run: |
           python - <<'PY'
           import hashlib, json, os
@@ -342,8 +342,8 @@ jobs:
       - name: Create GitHub draft release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
-          tag_name: \${{ inputs.version }}
-          name: VentuSample \${{ inputs.version }}
+          tag_name: ${{ inputs.version }}
+          name: VentuSample ${{ inputs.version }}
           draft: true
           generate_release_notes: true
           files: release-assets/*
