@@ -12,6 +12,12 @@ int main() {
     static_assert(mora::ui::spacingBasePx == 4);
     static_assert(mora::ui::minimumTargetPx == 44);
     static_assert(mora::ui::focusRingWidthPx == 2);
+    static_assert(mora::ui::shellNavigationMinimumPx == 188);
+    static_assert(mora::ui::shellNavigationPreferredPx == 224);
+    static_assert(mora::ui::shellInspectorMinimumPx == 220);
+    static_assert(mora::ui::shellInspectorPreferredPx == 256);
+    static_assert(mora::ui::shellWorkspaceMinimumPx == 520);
+    static_assert(mora::ui::shellFullLayoutBreakpointPx == 1000);
     static_assert(mora::ui::feedbackMotionMinMs == 80);
     static_assert(mora::ui::feedbackMotionMaxMs == 140);
     static_assert(mora::ui::panelMotionMaxMs == 240);

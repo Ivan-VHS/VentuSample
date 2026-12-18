@@ -37,6 +37,13 @@ inline constexpr int nativeBackdropMainWindow = 2;
 inline constexpr int spacingBasePx = 4;
 inline constexpr int minimumTargetPx = 44;
 inline constexpr int focusRingWidthPx = 2;
+inline constexpr int shellNavigationMinimumPx = 188;
+inline constexpr int shellNavigationPreferredPx = 224;
+inline constexpr int shellInspectorMinimumPx = 220;
+inline constexpr int shellInspectorPreferredPx = 256;
+inline constexpr int shellWorkspaceMinimumPx = 520;
+inline constexpr int shellFullLayoutBreakpointPx =
+    shellNavigationPreferredPx + shellInspectorPreferredPx + shellWorkspaceMinimumPx;
 inline constexpr int feedbackMotionMinMs = 80;
 inline constexpr int feedbackMotionMaxMs = 140;
 inline constexpr int panelMotionMaxMs = 240;
