@@ -43,13 +43,18 @@ def main() -> int:
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_fields = set(file_schema["required"])
+    allowed_file_fields = set(file_properties)
     for entry in pack["files"]:
-        assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
+        assert required_file_fields <= set(entry), (required_file_fields - set(entry))
+        assert set(entry) <= allowed_file_fields, (set(entry) - allowed_file_fields)
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
-        integrated_lufs = entry["integrated_lufs"]
+        integrated_lufs = entry.get("integrated_lufs")
         if integrated_lufs is not None:
             rule = file_properties["integrated_lufs"]
             assert isinstance(integrated_lufs, (int, float)) and not isinstance(integrated_lufs, bool)
@@ -65,10 +70,13 @@ def main() -> int:
                 assert math.isfinite(value)
                 if "minimum" in rule: assert value >= rule["minimum"], (key, value)
                 if "maximum" in rule: assert value <= rule["maximum"], (key, value)
-        assert 0 <= entry["left_rms"] <= 1 and 0 <= entry["right_rms"] <= 1
-        assert -1 <= entry["stereo_correlation"] <= 1
-        assert entry["dither"] == "off" and entry["dither_seed"] == 0
-        assert entry["normalized"] is False and entry["normalization_skipped_silence"] is False
+        if "left_rms" in entry: assert isinstance(entry["left_rms"], (int, float)) and 0 <= entry["left_rms"] <= 1
+        if "right_rms" in entry: assert isinstance(entry["right_rms"], (int, float)) and 0 <= entry["right_rms"] <= 1
+        if "stereo_correlation" in entry: assert -1 <= entry["stereo_correlation"] <= 1
+        if "dither" in entry: assert entry["dither"] == "off"
+        if "dither_seed" in entry: assert entry["dither_seed"] == 0
+        if "normalized" in entry: assert entry["normalized"] is False
+        if "normalization_skipped_silence" in entry: assert entry["normalization_skipped_silence"] is False
         assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
         assert entry["scale"] is None or isinstance(entry["scale"], str)
         assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")

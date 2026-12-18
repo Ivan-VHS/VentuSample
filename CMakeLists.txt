@@ -121,6 +121,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/clife.cpp
+    src/clife.hpp
     src/reaper_expression.cpp
     src/cineforge.cpp
     src/audio_suite.cpp
