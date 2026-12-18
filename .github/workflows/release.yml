@@ -134,7 +134,9 @@ jobs:
           $appVersion = $env:RELEASE_VERSION.TrimStart("v")
           $sourceRoot = (Resolve-Path "package").Path
           $iscc = "\${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          & $iscc "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "packaging/windows/installer.iss"
+          $outputRoot = Join-Path $PWD "dist/installer"
+          New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
+          & $iscc "/DOutputDir=$outputRoot" "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "packaging/windows/installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer compilation failed." }
 
       - name: Upload verified release candidate
