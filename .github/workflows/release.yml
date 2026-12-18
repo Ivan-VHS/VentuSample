@@ -1,6 +1,8 @@
 name: VentuSample Windows Release
 
 on:
+  push:
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       version:
@@ -17,7 +19,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ventusample-release-${{ inputs.version }}
+  group: ventusample-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -35,11 +37,11 @@ jobs:
       - name: Validate release tag and explicit confirmation
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
-          CONFIRM_RELEASE: ${{ inputs.confirm_release }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
+          CONFIRM_RELEASE: ${{ inputs.confirm_release || false }}
         run: |
-          if ($env:CONFIRM_RELEASE -ne "true") {
-            throw "The explicit confirm_release input must be true."
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -and $env:CONFIRM_RELEASE -ne "true") {
+            throw "Manual release dispatch requires explicit confirm_release=true."
           }
           if ($env:GITHUB_REF_TYPE -ne "tag") {
             throw "Release workflow must run from a Git tag, not a branch."
@@ -292,6 +294,7 @@ jobs:
 
   create-draft-release:
     name: Assemble verified cross-platform draft release
+    if: startsWith(github.ref, 'refs/tags/v')
     needs: [build-windows, build-linux, build-macos]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -357,8 +360,8 @@ jobs:
       - name: Create GitHub draft release
         uses: softprops/action-gh-release@72f2c25fcb47643c292f7107632f7a47c1df5cd8 # v2.3.2
         with:
-          tag_name: ${{ inputs.version }}
-          name: VentuSample ${{ inputs.version }}
+          tag_name: ${{ inputs.version || github.ref_name }}
+          name: VentuSample ${{ inputs.version || github.ref_name }}
           draft: true
           generate_release_notes: true
           files: release-assets/*
