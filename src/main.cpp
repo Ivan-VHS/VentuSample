@@ -16,14 +16,13 @@ int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Ivan-VHS");
     QCoreApplication::setApplicationName("VentuSample");
-    QCoreApplication::setApplicationVersion("0.1.0");
+    QCoreApplication::setApplicationVersion("0.2.0");
     QApplication::setFont(QFont("Segoe UI", 10));
     if (app.arguments().contains(QStringLiteral("--self-test"))) {
         // Construct the real window and all UI/domain adapters, but do not
         // show it or start the event loop. CI uses this to catch packaging
         // and Qt runtime failures without requiring an audio device.
         MainWindow window;
-        window.close();
         return 0;
     }
     if (app.arguments().contains(QStringLiteral("--version"))) {
