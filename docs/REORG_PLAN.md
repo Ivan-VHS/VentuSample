@@ -50,7 +50,7 @@ VentuSample — нативный аудио-продукт. Новые функ�
 
 ## 6. Что внедряет этот PR
 
-- docs/REPOSITORY_STRUCTURE_STANDARD.md — общий 38k-character стандарт организации дерева.
+- docs/REPOSITORY_TREE_IMPLEMENTATION_GUIDE_RU.md — общий 38k-character стандарт организации дерева.
 - docs/REORG_PLAN.md — план VentuSample с учётом native-аудио стека.
 - scripts/repository-layout-audit.sh — read-only аудит tracked paths.
 - .github/workflows/repository-layout-audit.yml — отдельный PR/manual audit.
