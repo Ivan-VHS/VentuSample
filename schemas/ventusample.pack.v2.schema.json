@@ -417,6 +417,54 @@
                 "maximum": 100
               }
             }
+          },
+          "seed_streams": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "algorithm",
+              "pattern",
+              "pitch",
+              "envelope",
+              "noise",
+              "modulation",
+              "jitter"
+            ],
+            "properties": {
+              "algorithm": {
+                "const": "vhs-domain-mix32-mt19937-v1"
+              },
+              "pattern": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "envelope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "noise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "modulation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "jitter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            }
           }
         }
       }
