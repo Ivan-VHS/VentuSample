@@ -130,6 +130,12 @@ jobs:
           $expected = (Get-Content SHA256SUMS.txt).Split(' ')[0]
           $actual = (Get-FileHash VentuSample-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "Release archive checksum mismatch." }
+          choco install innosetup --no-progress --yes
+          $appVersion = $env:RELEASE_VERSION.TrimStart("v")
+          $sourceRoot = (Resolve-Path "package").Path
+          $iscc = "\${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          & $iscc "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "packaging/windows/installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer compilation failed." }
 
       - name: Upload verified release candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
