@@ -220,6 +220,11 @@ jobs:
           export QMAKE="$QT_ROOT_DIR/bin/qmake"
           export LINUXDEPLOY_PLUGIN_QT
           export LINUXDEPLOY_PLUGIN_APPIMAGE
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export PATH="$RUNNER_TEMP/appimage-tools:$PATH"
+          ln -sf "$LINUXDEPLOY" "$RUNNER_TEMP/appimage-tools/linuxdeploy"
+          ln -sf "$LINUXDEPLOY_PLUGIN_QT" "$RUNNER_TEMP/appimage-tools/linuxdeploy-plugin-qt"
+          ln -sf "$LINUXDEPLOY_PLUGIN_APPIMAGE" "$RUNNER_TEMP/appimage-tools/linuxdeploy-plugin-appimage"
           "$LINUXDEPLOY" --appdir AppDir --plugin qt --output appimage
           appimage="$(find . -maxdepth 1 -type f -name '*.AppImage' -print -quit)"
           test -n "$appimage"
