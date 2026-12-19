@@ -65,6 +65,12 @@ jobs:
       PR_NUMBER: ${{ github.event.pull_request.number }}
       EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
+      - name: Check out trusted mainline automation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
       - name: Wait for every PR workflow on the exact head
         shell: bash
         run: |
