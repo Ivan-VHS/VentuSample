@@ -15,14 +15,23 @@ Branch: design/ventusample-physical-materials-2026-12-19
 |---|---|---|---|---|---|
 | 1 | Inspect current main and UI ownership | AGENTS, workstream map, continuity rules, Qt source and CMake reviewed | Concurrent ecosystem commits may supersede old design branch | High | Verified |
 | 2 | Define the material metaphor | Powder-coated chassis, brushed metal panels, rubber switch caps, recessed fader wells and glass-like lamps; palette remains Lobster Noir | Avoid a generic neumorphic gradient-only treatment | High | Verified |
-| 3 | Implement reusable painted surfaces | QPainter widgets produce deterministic texture, screws, bevels and tactile controls | Paint must remain bounded and avoid per-frame expensive allocations | High | Ready |
-| 4 | Integrate native controls | Existing QGroupBox/QPushButton/QSlider/QCheckBox behavior and signals remain intact | Preserve style metrics, mouse hit geometry and keyboard activation | High | Ready |
-| 5 | Apply materials to primary workstation | Chassis, all cards, sliders, action buttons and toggles use physical components | Dialogs and secondary surfaces should not become inconsistent | Medium | Predicted |
-| 6 | Add widget behavior/render test | Offscreen Qt test exercises click, toggle, slider and non-flat render output | CI may not ship offscreen platform plugin; make test headless-safe | Medium | Predicted |
-| 7 | Document actual material system | Finish, geometry, contrast and supported/deferred metaphors are explicit | Do not claim unsupported waveform editor, VU, tape or patch bay | High | Predicted |
-| 8 | Build desktop and test suite | Qt 6 Windows/Linux CI compiles and runs widget tests | Local Qt absence remains a verification limit | Medium | Predicted |
-| 9 | Inspect screenshot and refine material depth | CI screenshot or native preview shows texture, bevel, fasteners and tactile states | If CI screenshot tooling is unavailable, provide source-backed preview and disclose | Medium | Predicted |
-| 10 | Replace stale theme PR with current-main review | Open PR against current main; close older superseded PR; report all gates truthfully | Never claim merge/deploy before review and green CI | High | Predicted |
+| 3 | Implement reusable painted surfaces | MaterialChassis, MaterialGroupBox, MaterialButton, MaterialSlider and MaterialToggle added; cached deterministic texture tile and bounded QPainter geometry | Native Qt compile pending because Qt 6 is unavailable locally | High | Implemented / CI pending |
+| 4 | Integrate native controls | MainWindow factories now instantiate material subclasses; 12 action buttons, 12 switches, 2 sliders and both section groupbox paths were migrated | Mouse hit geometry and keyboard activation require native CI/render test | High | Implemented / CI pending |
+| 5 | Apply materials to primary workstation | Powder-coated chassis, rubber bumpers, screw-fastened brushed panels, raised buttons, recessed faders, domed switches and glass readouts are wired; secondary QSS surfaces also use bevels | Native visual screenshot still needed | Medium | Implemented / screenshot pending |
+| 6 | Add widget behavior/render test | tests/test_material_widgets.cpp covers click, toggle, slider value and non-flat rendering; ventusample-material-widgets registered in CTest | Execution pending Qt-enabled CI | High | Implemented / CI pending |
+| 7 | Document actual material system | PHYSICAL_MATERIAL_SYSTEM_V2.md added and indexed in docs/README.md; unsupported audio editor/tape/VU/patch features explicitly deferred | Documentation checks pending CI | High | Implemented |
+| 8 | Build desktop and test suite | PR #488 triggers Windows/Linux Qt desktop builds and CTest; local environment has no Qt6Widgets | Current PR checks are queued/pending | Medium | In progress / CI pending |
+| 9 | Inspect screenshot and refine material depth | Build and capture VentuSample CI job is queued; no native runtime image has yet been captured | Use CI screenshot if emitted; otherwise keep verification limitation explicit | Medium | Blocked by CI |
+| 10 | Replace stale theme PR with current-main review | PR #488 opened from current main; superseded PR #484 closed; new PR reports native CI as pending | Do not merge before all required checks pass | High | In progress |
 
 ## Scope boundary
 Presentation-only. Keep audio engine, DSP algorithms, deterministic seeds, preset serialization, worker scheduling, MIDI/WAV contracts and offline-only capability boundary unchanged.
+
+
+## Implementation update — 2026-12-19
+- Review PR: https://github.com/Ivan-VHS/VentuSample/pull/488 (open; not merged).
+- The superseded gradient-only PR #484 was closed and points to #488.
+- Changed native UI surface paths: src/material_widgets.hpp/.cpp, src/mainwindow.cpp, CMakeLists.txt, tests/test_material_widgets.cpp, docs/uiux/PHYSICAL_MATERIAL_SYSTEM_V2.md, docs/README.md and this forecast.
+- Material paint is deterministic and cached; no external texture files, GPU-only rendering or audio-engine changes were introduced.
+- Local verification limit: Qt6Widgets is unavailable in the execution container. The current source has not been compiled locally; Windows/Linux Qt builds and the offscreen material-render test are pending in PR CI.
+- Current visual truth: this is a real custom-painted Qt implementation in source, not just a static image. A native application screenshot is not yet available.
