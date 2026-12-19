@@ -268,6 +268,21 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    add_executable(ventusample_generation_provider_policy_tests
+        tests/test_generation_provider_policy.cpp
+    )
+    target_include_directories(ventusample_generation_provider_policy_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_features(ventusample_generation_provider_policy_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-generation-provider-policy
+        COMMAND ventusample_generation_provider_policy_tests
+    )
+    add_test(NAME ventusample-generation-provider-policy-config
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generation_provider_policy.cmake
+    )
+
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
