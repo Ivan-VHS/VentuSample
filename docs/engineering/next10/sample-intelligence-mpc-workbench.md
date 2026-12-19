@@ -1,0 +1,41 @@
+# Sample Intelligence & MPC Workbench — NEXT-10
+
+**Task:** Integrate a native offline sample-selection, chopping and groove workbench into CRATE.
+**Branch:** `feat/sample-intelligence-mpc-workbench-20261219`
+**Scope:** Existing C++20/C11 audio product and optional Qt 6 desktop. Preserve source WAVs and existing preset/pack contracts.
+
+## Rolling horizon
+
+| # | Stage / outcome | Dependency and acceptance gate | Risk / contingency | Confidence | Status |
+|---:|---|---|---|---|---|
+| 1 | Reconnaissance and invariants | Inspect audio buffer/WAV contracts, CRATE, phase and mastering modules, UI composition root and CMake. | Re-check actual declarations before integration. | High | Verified |
+| 2 | Typed sample-workbench contract | Bounded source, slice, analysis and render options; reject invalid values before allocation. | Cap slices, sequence and render frames. | High | Ready |
+| 3 | Core chop algorithms | Grid, transient, micro and asymmetric maps; zero-crossing alignment; deterministic results. | Enforce sensitivity, minimum spacing and 64-slice ceiling. | Medium | Predicted |
+| 4 | Groove and time processing | Per-sample swing, pitch/speed resampling, gate and tape-stop; deterministic output. | Fades and boundary tests. | Medium | Predicted |
+| 5 | Sample mix analysis and low-end controls | Peak/RMS/crest, 20–110 Hz and 200–450 Hz estimates, stereo correlation, optional HPF/mono-low. | Diagnostics, not mastering certification. | Medium | Predicted |
+| 6 | Qt workbench integration | Import WAV, analyze, create map, render and export. | Keep DSP APIs in portable core. | High | Predicted |
+| 7 | Native regression suite | Positive, malformed, silence, boundary, deterministic and signal-integrity tests. | Synthetic known signals and conservative tolerances. | Medium | Predicted |
+| 8 | CMake / CRATE / documentation integration | Core target, Qt target, CTest registration, feature and workflow docs updated. | No automatic BPM/key/licence or real-time claims. | High | Predicted |
+| 9 | Build and CI validation | Compile portable core and desktop where toolchains exist; run CTest/CI. | Report unavailable local toolchains honestly. | Medium | Predicted |
+| 10 | Review and delivery | Inspect branch diff, create reviewable PR, state verification. | Leave human review and CI gates intact. | High | Predicted |
+
+## Known / Inferred / Unknown
+
+**Known**
+- VentuSample is an offline C++20/C11 audio workstation with optional Qt 6.
+- AudioSuiteBuffer, bounded WAV import/export, stereo phase analysis and true-peak-aware mastering already exist.
+- The generator's imported source path currently uses four slices; CRATE does not claim automatic transient/BPM/key detection.
+- Existing preset/pack formats and deterministic rendering must remain compatible.
+
+**Inferred**
+- A separate CRATE Sample Workbench is the least disruptive place to introduce a richer slice map.
+- Diagnostic band measurements and a selectable sample-bus guard expose low-end and midrange conflicts without subjective source scoring.
+
+**Unknown**
+- Whether GitHub Actions provides a Qt 6 desktop build on this branch.
+- Transient-detection performance at the 20-million-frame import ceiling until measured.
+- Whether future presets should persist workbench chop maps; this task does not alter preset/pack schemas.
+
+## Implementation record
+
+- Initial repository reconnaissance completed against `main`.
