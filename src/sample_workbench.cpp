@@ -232,21 +232,36 @@ void highPass(AudioSuiteBuffer& audio, int cutoffHz) {
 }
 
 void monoLowEnd(AudioSuiteBuffer& audio, int cutoffHz) {
-    if (cutoffHz <= 0) return;
+    if (cutoffHz <= 0 || audio.frames() == 0u) return;
     const double coefficient = 1.0 - std::exp(
         -2.0 * kPi * static_cast<double>(cutoffHz) /
         static_cast<double>(audio.sampleRate));
-    double lowLeft = 0.0;
-    double lowRight = 0.0;
+
+    // Fold only the low-frequency side signal. Forward/backward smoothing
+    // keeps the crossover's phase aligned with the original offline signal.
+    std::vector<float> lowSide(audio.frames(), 0.0F);
+    double state = 0.0;
+    for (std::size_t frame = 0u; frame < audio.frames(); ++frame) {
+        const double side = 0.5 *
+            (static_cast<double>(audio.left[frame]) -
+             static_cast<double>(audio.right[frame]));
+        state += coefficient * (side - state);
+        lowSide[frame] = static_cast<float>(state);
+    }
+
+    state = static_cast<double>(lowSide.back());
+    for (std::size_t frame = audio.frames(); frame-- > 0u;) {
+        state += coefficient * (static_cast<double>(lowSide[frame]) - state);
+        lowSide[frame] = static_cast<float>(state);
+    }
 
     for (std::size_t frame = 0u; frame < audio.frames(); ++frame) {
-        const double inLeft = audio.left[frame];
-        const double inRight = audio.right[frame];
-        lowLeft += coefficient * (inLeft - lowLeft);
-        lowRight += coefficient * (inRight - lowRight);
-        const double center = 0.5 * (lowLeft + lowRight);
-        audio.left[frame] = static_cast<float>((inLeft - lowLeft) + center);
-        audio.right[frame] = static_cast<float>((inRight - lowRight) + center);
+        const double left = audio.left[frame];
+        const double right = audio.right[frame];
+        const double center = 0.5 * (left + right);
+        const double side = 0.5 * (left - right) - lowSide[frame];
+        audio.left[frame] = static_cast<float>(center + side);
+        audio.right[frame] = static_cast<float>(center - side);
     }
 }
 
