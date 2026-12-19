@@ -142,6 +142,31 @@
         "tests/test_pattern_cycle.cpp",
         "docs/PATTERN_CYCLE_ANALYSIS.md"
       ]
+    },
+    {
+      "id": "music_reference_dna",
+      "status": "implemented",
+      "summary": "Bounded offline WAV analysis estimates candidate BPM/confidence, transient density, low/mid/high energy and stereo width; a user-scaled Music DNA control blends supported BPM, swing and density guidance into generator parameters.",
+      "evidence": [
+        "src/music_reference.cpp",
+        "src/music_reference.hpp",
+        "src/mainwindow.cpp",
+        "tests/test_music_reference.cpp",
+        "docs/MUSIC_DNA_REFERENCE_ENGINE.md"
+      ]
+    },
+    {
+      "id": "source_mpc_chop_grid",
+      "status": "implemented",
+      "summary": "Deterministic 4/8/16/32-cut-per-bar source reconstruction with interpolation and short edge fades; legacy four-cut mode remains default and selected grid is saved in presets and pack v2 metadata.",
+      "evidence": [
+        "src/generator.cpp",
+        "src/generator.hpp",
+        "src/mainwindow.cpp",
+        "src/preset_store.cpp",
+        "tests/test_generator.cpp",
+        "schemas/ventusample.pack.v2.schema.json"
+      ]
     }
   ],
   "interfaces": [

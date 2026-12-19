@@ -32,6 +32,8 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Generate melody, drum, bass and phrase-level variations.
 - Import bounded PCM16 WAV material and split a source into four slices.
 - Resample slices by semitone with explicit pitch/speed coupling.
+- Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
+- Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
 - Export PCM16 WAV assets and a pack manifest.
