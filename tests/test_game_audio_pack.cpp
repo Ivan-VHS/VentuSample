@@ -59,10 +59,12 @@ int main() {
     require(first.success, "first deterministic pack must generate");
     require(first.assets.size() == 22u, "pack must contain one full master, five stems and sixteen effects");
     require(std::filesystem::is_regular_file(first.manifest_path), "manifest must be published");
+    require(std::filesystem::is_regular_file(first.pack_directory / "PACK_README.txt"),
+            "pack readme must be published");
     verifyWave(first.pack_directory / "music/main_theme_full.wav", settings.sample_rate);
     verifyWave(first.pack_directory / "music/stems/strings.wav", settings.sample_rate);
     verifyWave(first.pack_directory / "game/combat/blade_impact.wav", settings.sample_rate);
-    verifyWave(first.pack_directory / "os/startup.wav", settings.sample_rate);
+    verifyWave(first.pack_directory / "duck-os/startup.wav", settings.sample_rate);
 
     std::ifstream manifest_file(first.manifest_path, std::ios::binary);
     const std::string manifest((std::istreambuf_iterator<char>(manifest_file)), std::istreambuf_iterator<char>());
@@ -79,8 +81,8 @@ int main() {
     require(readBytes(first.pack_directory / "music/main_theme_full.wav") ==
             readBytes(second.pack_directory / "music/main_theme_full.wav"),
             "fixed seed must produce byte-identical music master");
-    require(readBytes(first.pack_directory / "os/notification.wav") ==
-            readBytes(second.pack_directory / "os/notification.wav"),
+    require(readBytes(first.pack_directory / "duck-os/notification.wav") ==
+            readBytes(second.pack_directory / "duck-os/notification.wav"),
             "fixed seed must produce byte-identical OS sounds");
 
     const auto duplicate = ventu::game_audio::generate(settings);
