@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "music_reference.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -250,7 +251,7 @@ void MainWindow::buildUi() {
             this,
             "Исходный сэмпл",
             sourceSamplePath_ ? sourceSamplePath_->text() : QString(),
-            "Audio files (*.wav *.aif *.aiff *.flac *.mp3 *.ogg);;All files (*.*)");
+            "WAV audio (*.wav *.WAV);;All files (*.*)");
         if (!source.isEmpty() && sourceSamplePath_) sourceSamplePath_->setText(source);
     });
     ioMenu->addAction("Выбрать папку экспорта…", this, [this] {
@@ -529,8 +530,8 @@ void MainWindow::buildUi() {
 
     auto* sourceGrid = new QGridLayout();
     sourceSamplePath_ = new QLineEdit();
-    sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
-    sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
+    sourceSamplePath_->setPlaceholderText("Необязательно: исходный WAV для нарезки и анализа Music DNA");
+    sourceSamplePath_->setAccessibleName("Исходный WAV");
     auto* sourceBrowse = new QPushButton("Загрузить WAV…");
     sourceMixSlider_ = new QSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
@@ -541,6 +542,21 @@ void MainWindow::buildUi() {
     sourcePitchSpin_->setRange(-12, 12);
     sourcePitchSpin_->setValue(0);
     sourcePitchSpin_->setSuffix(" полутонов");
+    sourceChopGridBox_ = new QComboBox();
+    addChoice(sourceChopGridBox_, {"4 / такт", "8 / такт", "16 / такт", "32 / такт"},
+              0, "Количество срезов исходного WAV на такт");
+    referenceInfluenceSlider_ = new QSlider(Qt::Horizontal);
+    referenceInfluenceSlider_->setRange(0, 100);
+    referenceInfluenceSlider_->setValue(75);
+    referenceInfluenceSlider_->setAccessibleName("Сила влияния Music DNA");
+    referenceInfluenceValue_ = new QLabel("75%");
+    referenceInfluenceValue_->setMinimumWidth(42);
+    analyzeReferenceButton_ = new QPushButton("Анализ Music DNA");
+    applyReferenceButton_ = new QPushButton("Применить профиль");
+    applyReferenceButton_->setEnabled(false);
+    referenceAnalysisLabel_ = new QLabel("Референс ещё не проанализирован.");
+    referenceAnalysisLabel_->setObjectName("mutedText");
+    referenceAnalysisLabel_->setWordWrap(true);
     sourceGrid->addWidget(sourceSamplePath_, 0, 0, 1, 3);
     sourceGrid->addWidget(sourceBrowse, 0, 3);
     auto* sourceMixLabel = new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА");
@@ -554,6 +570,18 @@ void MainWindow::buildUi() {
     sourcePitchSpin_->setAccessibleName("Сдвиг высоты в полутонах");
     sourceGrid->addWidget(sourcePitchLabel, 1, 3);
     sourceGrid->addWidget(sourcePitchSpin_, 1, 4);
+    auto* chopLabel = new QLabel("MPC CHOP GRID");
+    chopLabel->setBuddy(sourceChopGridBox_);
+    sourceGrid->addWidget(chopLabel, 2, 0);
+    sourceGrid->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
+    sourceGrid->addWidget(analyzeReferenceButton_, 2, 3);
+    sourceGrid->addWidget(applyReferenceButton_, 2, 4);
+    auto* influenceLabel = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
+    influenceLabel->setBuddy(referenceInfluenceSlider_);
+    sourceGrid->addWidget(influenceLabel, 3, 0);
+    sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
+    sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
+    sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
     studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
     auto* exportCardLayout = new QVBoxLayout();
@@ -652,11 +680,72 @@ void MainWindow::buildUi() {
     connect(sourceBrowse, &QPushButton::clicked, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, "Выбрать исходный WAV",
             QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
-            "WAV PCM16 (*.wav *.WAV)");
+            "WAV audio (*.wav *.WAV)");
         if (!path.isEmpty()) sourceSamplePath_->setText(path);
     });
     connect(sourceMixSlider_, &QSlider::valueChanged, this, [this](int value) {
         sourceMixValue_->setText(QString::number(value));
+    });
+    connect(sourceSamplePath_, &QLineEdit::textChanged, this, [this] {
+        referenceProfile_.reset();
+        applyReferenceButton_->setEnabled(false);
+        referenceAnalysisLabel_->setText("Путь изменён — запусти анализ Music DNA заново.");
+    });
+    connect(referenceInfluenceSlider_, &QSlider::valueChanged, this, [this](int value) {
+        referenceInfluenceValue_->setText(QString::number(value) + "%");
+    });
+    connect(analyzeReferenceButton_, &QPushButton::clicked, this, [this] {
+        const QString path = sourceSamplePath_->text().trimmed();
+        if (path.isEmpty()) {
+            QMessageBox::information(this, "Music DNA", "Сначала выбери исходный WAV-файл.");
+            return;
+        }
+        std::string error;
+        const auto audio = ventu::loadWave(pathFromQString(path), error);
+        if (!error.empty() || audio.samples.empty()) {
+            QMessageBox::warning(this, "Music DNA — ошибка чтения",
+                QString::fromUtf8(error.c_str()));
+            return;
+        }
+        auto profile = ventu::analyzeMusicReference(audio);
+        if (!profile.valid) {
+            QMessageBox::warning(this, "Music DNA — анализ не выполнен",
+                QString::fromUtf8(profile.error.c_str()));
+            return;
+        }
+        referenceProfile_ = profile;
+        const QString bpmText = profile.estimatedBpm > 0
+            ? QString("%1 BPM · confidence %2%")
+                .arg(profile.estimatedBpm)
+                .arg(profile.bpmConfidence * 100.0, 0, 'f', 0)
+            : QString("BPM не определён");
+        const QString swingText = profile.swingDetected
+            ? QString("swing %1%").arg(profile.estimatedSwingPercent)
+            : QString("swing — недостаточно данных");
+        referenceAnalysisLabel_->setText(
+            QString("%1 · %2 · атаки %3/с · LOW %4 / MID %5 / HIGH %6 · stereo %7%")
+                .arg(bpmText, swingText)
+                .arg(profile.transientPerSecond, 0, 'f', 1)
+                .arg(profile.lowBandPercent, 0, 'f', 0)
+                .arg(profile.midBandPercent, 0, 'f', 0)
+                .arg(profile.highBandPercent, 0, 'f', 0)
+                .arg(profile.stereoWidthPercent, 0, 'f', 0));
+        applyReferenceButton_->setEnabled(true);
+        appendLog(QString("MUSIC DNA  %1 · %2 · %3 attacks/sec")
+            .arg(QFileInfo(path).fileName(), bpmText, QString::number(profile.transientPerSecond, 'f', 1)));
+        statusLabel_->setText("Music DNA проанализирован. Выбери силу влияния и примени профиль.");
+    });
+    connect(applyReferenceButton_, &QPushButton::clicked, this, [this] {
+        if (!referenceProfile_) return;
+        const auto current = parameters();
+        const auto updated = ventu::applyMusicReference(
+            *referenceProfile_, current, referenceInfluenceSlider_->value());
+        applyParameters(updated);
+        saveSettings();
+        appendLog(QString("MUSIC DNA APPLIED  %1 BPM · swing %2% · density %3% · influence %4%")
+            .arg(updated.bpm).arg(updated.swingPercent).arg(updated.densityPercent)
+            .arg(referenceInfluenceSlider_->value()));
+        statusLabel_->setText("Музыкальный профиль референса применён к генератору.");
     });
     connect(rateBox_, &QComboBox::currentTextChanged, this, [this](const QString& text) {
         const int rate = text.toInt();
@@ -921,6 +1010,9 @@ void MainWindow::loadSettings() {
     sourceSamplePath_->setText(settings.value("source_sample", "").toString());
     sourceMixSlider_->setValue(settings.value("source_mix", 65).toInt());
     sourcePitchSpin_->setValue(settings.value("source_pitch", 0).toInt());
+    const int chopSteps = settings.value("source_chop_steps", 4).toInt();
+    sourceChopGridBox_->setCurrentIndex(chopSteps == 8 ? 1 : chopSteps == 16 ? 2 : chopSteps == 32 ? 3 : 0);
+    referenceInfluenceSlider_->setValue(settings.value("reference_influence", 75).toInt());
     settings.endGroup();
     settings.beginGroup("ui_motion");
     motionPreferences_.reduceMotion = settings.value("reduce_motion", false).toBool();
@@ -994,6 +1086,10 @@ void MainWindow::saveSettings() {
     settings.setValue("source_sample", sourceSamplePath_->text());
     settings.setValue("source_mix", sourceMixSlider_->value());
     settings.setValue("source_pitch", sourcePitchSpin_->value());
+    const std::array<int, 4> chopSteps{4, 8, 16, 32};
+    settings.setValue("source_chop_steps",
+        chopSteps[static_cast<std::size_t>(sourceChopGridBox_->currentIndex())]);
+    settings.setValue("reference_influence", referenceInfluenceSlider_->value());
     settings.endGroup();
     settings.beginGroup("plugins");
     for (const auto& plugin : pluginManager_.plugins())
@@ -1213,6 +1309,8 @@ ventu::Parameters MainWindow::parameters() const {
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
     p.sourcePitchSemitones = sourcePitchSpin_->value();
+    const std::array<int, 4> chopSteps{4, 8, 16, 32};
+    p.sourceChopSteps = chopSteps[static_cast<std::size_t>(sourceChopGridBox_->currentIndex())];
     p.busCompressionRatio = ratioSpin_->value();
     p.tripletRolls = tripletCheck_->isChecked();
     p.microHumanize = humanizeCheck_->isChecked();
@@ -1268,6 +1366,8 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     sourceMixSlider_->setValue(p.sourceMixPercent);
     sourceMixValue_->setText(QString::number(p.sourceMixPercent));
     sourcePitchSpin_->setValue(p.sourcePitchSemitones);
+    sourceChopGridBox_->setCurrentIndex(p.sourceChopSteps == 8 ? 1
+        : p.sourceChopSteps == 16 ? 2 : p.sourceChopSteps == 32 ? 3 : 0);
     updateBeatSync();
 }
 

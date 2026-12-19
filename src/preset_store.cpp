@@ -153,6 +153,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"sample_rate", p.sampleRate},
         {"source_mix_percent", p.sourceMixPercent},
         {"source_pitch_semitones", p.sourcePitchSemitones},
+        {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
@@ -200,7 +201,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "style","target","scale","sampler","timbre","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
-        "source_pitch_semitones","bus_compression_ratio","tpdf_dither","normalize_peak",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology"
     };
@@ -214,6 +215,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     }
 
     Parameters candidate = current;
+    candidate.sourceChopSteps = 4;
     int value = 0;
     if (!readEnum(values, "style", styles(), value, error)) return false;
     candidate.style = static_cast<Style>(value);
@@ -241,11 +243,17 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readInteger(values, "sample_rate", candidate.sampleRate, 22050, 96000, error)
         || !readInteger(values, "source_mix_percent", candidate.sourceMixPercent, 0, 100, error)
         || !readInteger(values, "source_pitch_semitones", candidate.sourcePitchSemitones, -12, 12, error)
+        || !readInteger(values, "source_chop_steps", candidate.sourceChopSteps, 4, 32, error, true)
         || !readInteger(values, "stochastic_intensity_percent", candidate.stochasticIntensityPercent, 0, 100, error)
         || !readInteger(values, "stochastic_trigger_mode", candidate.stochasticTriggerMode, 0, 2, error)
         || !readInteger(values, "stochastic_plugin_mask", value, 0, 255, error)
         || !readInteger(values, "stochastic_topology", candidate.stochasticTopology, 0, 2, error)) return false;
     candidate.stochasticPluginMask = static_cast<std::uint32_t>(value);
+    if (candidate.sourceChopSteps != 4 && candidate.sourceChopSteps != 8
+        && candidate.sourceChopSteps != 16 && candidate.sourceChopSteps != 32) {
+        error = QStringLiteral("Preset source_chop_steps must be 4, 8, 16 or 32.");
+        return false;
+    }
     if (hasSeed && !readInteger(values, "seed", candidate.seed, 0, std::numeric_limits<int>::max(), error))
         return false;
 
