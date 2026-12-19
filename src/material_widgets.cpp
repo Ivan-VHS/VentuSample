@@ -305,9 +305,11 @@ void MaterialButton::paintEvent(QPaintEvent*) {
     const bool primary = objectName() == QStringLiteral("primaryButton");
     const bool danger = objectName() == QStringLiteral("dangerButton");
     const QRectF outer = QRectF(rect()).adjusted(2.0, 2.0, -2.0, -3.0);
-    const QColor capColor = primary ? palette_.accent
-        : danger ? palette_.accent.darker(118)
-                 : palette_.panel.lighter(142);
+    const QColor capColor = primary
+        ? (underMouse() ? palette_.accentHover : palette_.accent)
+        : danger
+            ? palette_.accent.darker(underMouse() ? 105 : 118)
+            : palette_.panel.lighter(underMouse() ? 166 : 142);
     const QColor bezelColor = enabled ? palette_.edge.lighter(128) : palette_.edge.darker(110);
 
     painter.setPen(Qt::NoPen);
@@ -397,6 +399,7 @@ MaterialSlider::MaterialSlider(Qt::Orientation orientation, QWidget* parent)
     setObjectName(QStringLiteral("materialSlider"));
     setAttribute(Qt::WA_StyledBackground, false);
     setAttribute(Qt::WA_OpaquePaintEvent, false);
+    setAttribute(Qt::WA_Hover, true);
     setMinimumHeight(44);
     setMinimumWidth(76);
     setTracking(true);
@@ -412,6 +415,8 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
     painter.setRenderHint(QPainter::Antialiasing, true);
 
     const bool enabled = isEnabled();
+    const bool hovering = underMouse();
+    const bool pressed = isSliderDown();
     const QColor inactive = palette_.page.darker(135);
     const QColor railEdge = palette_.edge.darker(125);
     const QColor active = enabled ? palette_.accent : palette_.muted.darker(155);
@@ -461,10 +466,12 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         painter.drawRoundedRect(handle.translated(0.0, 2.0), 6.0, 6.0);
 
         QLinearGradient metal(handle.topLeft(), handle.topRight());
+        const QColor brushedHighlight = pressed ? QColor("#FFF8F3")
+            : hovering ? QColor("#F1E9E5") : QColor("#D6CECA");
         metal.setColorAt(0.0, QColor("#6D6262"));
-        metal.setColorAt(0.18, QColor("#D6CECA"));
-        metal.setColorAt(0.42, QColor("#766B6A"));
-        metal.setColorAt(0.72, QColor("#C4BAB6"));
+        metal.setColorAt(0.18, brushedHighlight);
+        metal.setColorAt(0.42, pressed ? QColor("#A79A96") : QColor("#766B6A"));
+        metal.setColorAt(0.72, pressed ? QColor("#E4DCD7") : QColor("#C4BAB6"));
         metal.setColorAt(1.0, QColor("#514849"));
         painter.setBrush(metal);
         painter.setPen(QPen(palette_.edge.lighter(155), 0.9));
@@ -482,6 +489,11 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         painter.setPen(QPen(QColor(255, 255, 255, 130), 0.7));
         painter.drawLine(QPointF(handle.left() + 7.0, handle.top() + 1.5),
                          QPointF(handle.right() - 7.0, handle.top() + 1.5));
+        if (hasFocus()) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(palette_.focus, 1.2, Qt::DashLine));
+            painter.drawRoundedRect(handle.adjusted(-2.5, -2.5, 2.5, 2.5), 7.0, 7.0);
+        }
     } else {
         const qreal sideInset = 14.0;
         const qreal centerX = width() / 2.0;
@@ -538,8 +550,10 @@ void MaterialToggle::paintEvent(QPaintEvent*) {
     const bool enabled = isEnabled();
     const QColor well = palette_.page.darker(165);
     const QRectF switchWell(indicator.adjusted(0, 1, 0, -1));
-    painter.setPen(QPen(palette_.edge.darker(140), 1.0));
-    painter.setBrush(verticalGradient(switchWell, palette_.edge.darker(125),
+    const bool hovering = underMouse();
+    painter.setPen(QPen(hovering ? palette_.accent : palette_.edge.darker(140), 1.0));
+    painter.setBrush(verticalGradient(switchWell,
+                                      hovering ? palette_.edge.lighter(145) : palette_.edge.darker(125),
                                       well, QColor("#050405")));
     painter.drawRoundedRect(switchWell, switchWell.height() / 2.0,
                             switchWell.height() / 2.0);
