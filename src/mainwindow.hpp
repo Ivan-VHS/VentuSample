@@ -8,6 +8,7 @@
 #include <QMainWindow>
 
 #include <array>
+#include <atomic>
 #include <optional>
 #include <QSettings>
 #include <QString>
@@ -111,6 +112,7 @@ private:
     QSpinBox* sourcePitchSpin_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
+    QPushButton* cancelButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
@@ -125,6 +127,7 @@ private:
     QPlainTextEdit* log_{};
     ventu::PluginManager pluginManager_{};
     std::thread worker_;
+    std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
     bool presetShowsA_{true};
