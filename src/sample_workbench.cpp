@@ -269,6 +269,7 @@ bool validRenderOptions(const RenderOptions& options, std::string& error) {
     if (options.bpm < kMinBpm || options.bpm > kMaxBpm ||
         options.pitchSemitones < -12 || options.pitchSemitones > 12 ||
         options.gainPercent < 0 || options.gainPercent > 100 ||
+        options.headroomTargetDbfs < -18 || options.headroomTargetDbfs > 0 ||
         options.groove.sampleSwingPercent < 54 || options.groove.sampleSwingPercent > 58 ||
         options.attackMs < 0 || options.attackMs > 40 ||
         options.releaseMs < 0 || options.releaseMs > 100 ||
@@ -741,6 +742,26 @@ bool renderChopSequence(const AudioSuiteBuffer& source, const ChopMap& map,
         !applyTapeStop(rendered, options.tapeStopTailPercent, error)) {
         rendered = {};
         return false;
+    }
+
+    if (options.headroomGuard) {
+        double peak = 0.0;
+        for (std::size_t frame = 0u; frame < rendered.frames(); ++frame) {
+            peak = std::max(peak, std::max(
+                std::abs(static_cast<double>(rendered.left[frame])),
+                std::abs(static_cast<double>(rendered.right[frame]))));
+        }
+        const double ceiling = std::pow(
+            10.0, static_cast<double>(options.headroomTargetDbfs) / 20.0);
+        if (peak > ceiling && peak > 0.0) {
+            const double attenuation = ceiling / peak;
+            for (std::size_t frame = 0u; frame < rendered.frames(); ++frame) {
+                rendered.left[frame] = static_cast<float>(
+                    static_cast<double>(rendered.left[frame]) * attenuation);
+                rendered.right[frame] = static_cast<float>(
+                    static_cast<double>(rendered.right[frame]) * attenuation);
+            }
+        }
     }
 
     for (std::size_t frame = 0u; frame < rendered.frames(); ++frame) {
