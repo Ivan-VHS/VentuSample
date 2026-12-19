@@ -38,7 +38,7 @@ int main(int argc, char **argv)
     if (!bundledDialog.isValid() || bundledDialog.hasLocalRepository() ||
         bundledDialog.componentCount() != dialog.componentCount()) {
         std::cerr << "Embedded portable Control Center catalogue failed: "
-                  << bundledDialog.errorString().toStdString() << '\\n';
+                  << bundledDialog.errorString().toStdString() << '\n';
         return 1;
     }
 
