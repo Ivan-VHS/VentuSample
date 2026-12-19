@@ -1143,8 +1143,12 @@ void MainWindow::applyTheme() {
         }
         QMainWindow { background: %1; }
         QGroupBox {
-            background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %4, stop:0.08 %3, stop:1 %1);
+            border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; border-left: 3px solid %6;
+            border-radius: 10px; margin-top: 14px;
+            padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1247,19 +1251,47 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
-            padding: 10px 16px; min-height: 30px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.12 %3, stop:1 %1);
+            color: %2; border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; border-radius: 8px;
+            padding: 10px 16px; min-height: 34px;
         }
-        QPushButton:hover { border-color: %6; background: %8; color: %2; }
-        QPushButton:pressed { background: %6; color: %11; }
-        QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; }
+        QPushButton:hover {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %7, stop:0.18 %8, stop:1 %3);
+            border-color: %6; color: %2;
+        }
+        QPushButton:pressed {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:1 %3);
+            border-top: 2px solid %1; border-bottom: 1px solid %5;
+            padding-top: 12px; padding-bottom: 8px;
+        }
+        QPushButton:disabled {
+            color: %13; background: %1; border: 1px solid %4;
+            border-top: 1px solid %4; border-bottom: 1px solid %4;
+        }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
         QPushButton#primaryButton:hover { background: %7; border-color: %7; color: %12; }
         QPushButton#dangerButton { background: %7; color: %12; border: 1px solid %7; font-weight: 700; }
         QPushButton#dangerButton:hover { border-color: %6; }
-        QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
-        QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
+        QSlider::groove:horizontal {
+            height: 8px; background: %1; border: 1px solid %4;
+            border-top: 1px solid %1; border-bottom: 1px solid %5; border-radius: 4px;
+        }
+        QSlider::sub-page:horizontal {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %7, stop:1 %6);
+            border-radius: 3px;
+        }
+        QSlider::handle:horizontal {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.42 %3, stop:1 %1);
+            border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; width: 22px; height: 22px;
+            margin: -8px 0; border-radius: 6px;
+        }
         QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
@@ -1285,8 +1317,28 @@ void MainWindow::applyTheme() {
         QTabBar::tab:hover { border-color: %6; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
-        QCheckBox::indicator { width: 20px; height: 20px; }
-        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 5px; }
+        QCheckBox::indicator {
+            width: 22px; height: 22px; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 5px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+        }
+        QCheckBox::indicator:checked {
+            background: qradialgradient(cx:0.35, cy:0.25, radius:1.0, fx:0.35, fy:0.25,
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border: 1px solid %6;
+        }
+        QPushButton#primaryButton, QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#primaryButton:hover, QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled, QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover, QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
+            background: transparent; border: 0;
+        }
         QListWidget::item { padding: 7px; }
         QListWidget::item:selected { background: %8; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
