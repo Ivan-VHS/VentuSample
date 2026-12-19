@@ -204,7 +204,7 @@ void testLowEndGuardAndInvalidInputs() {
         afterDifference += std::abs(static_cast<double>(
             source.left[frame] - source.right[frame]));
     }
-    require(afterDifference < beforeDifference * 0.2,
+    require(afterDifference < beforeDifference * 0.1,
             "mono low-end guard must substantially reduce opposite-polarity low content");
     require(!ventu::sample_workbench::applyLowEndGuard(source, 400, 120, error),
             "unsupported high-pass frequency must be rejected");
