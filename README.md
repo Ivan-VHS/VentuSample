@@ -30,14 +30,16 @@ The Windows x64 package is built by `.github/workflows/release.yml` from an exac
 A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
 
 - Generate melody, drum, bass and phrase-level variations.
-- Import bounded PCM16 WAV material and split a source into four slices.
+- Import bounded WAV material for the legacy four-slice generator, or use CRATE Sample Workbench for up to 64 transient/grid/micro/asymmetric chops.
+- Inspect sample peak/RMS/crest, opening energy, low/mid bands and stereo correlation before choosing and flipping a source.
+- Shape sample pocket, semitone repitching, gate, half-speed texture, tape-stop and low-frequency mono compatibility in an independent offline workflow.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
 - Export PCM16 WAV assets and a pack manifest.
 - Persist versioned creative-session and preset data.
 
-The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
+The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. See [Sample Intelligence & MPC Workbench](docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) for the new native chopping and pocket workflow.
 
 ## Musical timebase and composition structure
 
