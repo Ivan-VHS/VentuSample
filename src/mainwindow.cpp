@@ -729,6 +729,7 @@ void MainWindow::buildUi() {
     bindShortcut(QKeySequence(Qt::CTRL | Qt::Key_Comma), [this] { showMotionSettings(); });
     bindShortcut(QKeySequence(Qt::CTRL | Qt::Key_S), [this] { savePreset(); });
     bindShortcut(QKeySequence(Qt::CTRL | Qt::Key_O), [this] { loadPreset(); });
+    bindShortcut(QKeySequence(Qt::CTRL | Qt::Key_K), [this] { showCommandPalette(); });
     bindShortcut(QKeySequence(Qt::CTRL | Qt::Key_Return), [this] {
         if (generateButton_ && generateButton_->isEnabled()) generateButton_->click();
     });
@@ -908,9 +909,8 @@ void MainWindow::showPlugins(const QString& selected) {
     dialog.exec();
 }
 
-    auto* commandPaletteShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_K), this);
-    commandPaletteShortcut->setContext(Qt::WindowShortcut);
-    connect(commandPaletteShortcut, &QShortcut::activated, this, [this] {
+
+void MainWindow::showCommandPalette() {
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("VentuSample · Командная палитра"));
         dialog.setModal(true);
@@ -977,7 +977,8 @@ void MainWindow::showPlugins(const QString& selected) {
         refresh();
         search->setFocus();
         dialog.exec();
-    });
+}
+
 
 void MainWindow::loadSettings() {
     QSettings settings;
