@@ -141,7 +141,7 @@ void testDeterministicRenderAndEffects() {
             first.right == second.right,
             "same source, chop map and options must render bit-identically");
     require(first.frames() == 8u * 6000u,
-            "eight sixteenth-note slots at 120 BPM must produce one bar");
+            "eight sixteenth-note slots at 120 BPM must produce two beats");
     require(first.left.back() == 0.0F && first.right.back() == 0.0F,
             "tape-stop tail must finish at silence");
 }
