@@ -21,7 +21,7 @@ struct GrooveProfile {
     int snareSwingPercent{52};
     int hatSwingPercent{58};
     int percussionSwingPercent{57};
-    GrooveProfile groove{};
+    int sampleSwingPercent{56};
     int snareOffsetMs{5};
 };
 
@@ -58,7 +58,7 @@ struct RenderOptions {
     int bpm{93};
     int pitchSemitones{0};
     int gainPercent{100};
-    int sampleSwingPercent{56};
+    GrooveProfile groove{};
     int attackMs{1};
     int releaseMs{8};
     int highPassHz{0};
