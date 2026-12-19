@@ -32,7 +32,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Generate melody, drum, bass and phrase-level variations.
 - Import bounded WAV material for the legacy four-slice generator, or use CRATE Sample Workbench for up to 64 transient/grid/micro/asymmetric chops.
 - Inspect sample peak/RMS/crest, opening energy, low/mid bands and stereo correlation before choosing and flipping a source.
-- Shape sample pocket, semitone repitching, gate, half-speed texture, tape-stop and low-frequency mono compatibility in an independent offline workflow.
+- Shape sample pocket, semitone repitching, gate, half-speed texture, tape-stop, low-frequency mono compatibility and non-expanding −6 dBFS sample-peak headroom in an independent offline workflow.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
