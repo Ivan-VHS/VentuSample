@@ -3,16 +3,16 @@
 namespace mora::ui {
 
 enum class Theme {
+    CrateGraph,
     Amber,
     Light,
     Dark,
     Imperial,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+// New installations use the tactile CrateGraph workstation profile.
+inline constexpr Theme defaultTheme = Theme::CrateGraph;
+inline constexpr char defaultThemeId[] = "crategraph";
 
 struct Palette {
     const char* page;
@@ -50,6 +50,13 @@ inline constexpr int spacingAt(int index) noexcept {
 
 inline Palette palette(Theme theme) noexcept {
     switch (theme) {
+    case Theme::CrateGraph:
+        return {
+            "#0A0809", "#200C0C", "#F7EDEA", "#E8C4C1", "#C9ADAB",
+            "#443D3E", "#E95D5B", "#FF8078", "#0A0809",
+            "#E95D5B", "#0A0809", "#560E11", "#FFC4BE",
+            "#560E11", "#F7EDEA"
+        };
     case Theme::Light:
         return {
             "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
