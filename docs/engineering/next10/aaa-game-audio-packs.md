@@ -2,7 +2,7 @@
 
 **Branch:** \`feat/aaa-game-audio-pack-engine\`  
 **Owner:** VentuSample / domain-integration engineering  
-**Outcome:** deterministic native generation of a complete two-minute music cue, editable audio stems, game SFX and OS sound-theme WAV files.
+**Outcome:** deterministic native generation of a complete two-minute music cue, editable audio stems, game SFX and Duck OS sound-theme WAV files.
 
 ## Forecast and acceptance gates
 
