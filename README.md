@@ -138,6 +138,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 
 ## Documentation
 
+- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
 - [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURES.md)
@@ -155,6 +156,8 @@ VentuSample is distributed under [Apache-2.0](LICENSE).
 ## Shared visual system
 
 This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
+
+The Qt workstation uses its product-owned [Lobster Noir theme](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md): coffee-black surfaces, coral actions, bordeaux selection states and graphite borders. Audio measurements and rendered signal data retain their domain-specific colors.
 
 
 ## New contributor resources

@@ -7,12 +7,12 @@ enum class Theme {
     Light,
     Dark,
     Imperial,
+    LobsterNoir,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+// VentuSample's product-owned Lobster Noir profile is the default workstation theme.
+inline constexpr Theme defaultTheme = Theme::LobsterNoir;
+inline constexpr char defaultThemeId[] = "lobster";
 
 struct Palette {
     const char* page;
@@ -50,6 +50,13 @@ inline constexpr int spacingAt(int index) noexcept {
 
 inline Palette palette(Theme theme) noexcept {
     switch (theme) {
+    case Theme::LobsterNoir:
+        return {
+            "#0A0809", "#200C0C", "#FFFFFF", "#FFFFFF", "#E95D5B",
+            "#443D3E", "#E95D5B", "#560E11", "#0A0809",
+            "#560E11", "#FFFFFF", "#560E11", "#E95D5B",
+            "#E95D5B", "#0A0809"
+        };
     case Theme::Light:
         return {
             "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
