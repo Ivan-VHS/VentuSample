@@ -19,6 +19,7 @@
 ## Project quality and identity
 
 - [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
+- [Physical material system v2](uiux/PHYSICAL_MATERIAL_SYSTEM_V2.md) — native CrateGraph/Lobster Noir chassis, brushed panels, raised controls, recessed faders and glass readouts.
 
 ## Engineering governance
 
