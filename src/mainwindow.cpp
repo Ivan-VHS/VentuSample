@@ -9,6 +9,7 @@
 #include "audio_suite_dialog.hpp"
 
 #include <QApplication>
+#include <QGuiApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QCheckBox>
@@ -34,6 +35,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScreen>
 #include <QShortcut>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -105,8 +107,18 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(800, 560);
-    resize(1320, 900);
+    setMinimumSize(960, 540);
+    const QScreen* screen = QGuiApplication::primaryScreen();
+    const QRect available = screen ? screen->availableGeometry() : QRect(0, 0, 1920, 1080);
+    const int heightLimit = std::min(available.height() * 82 / 100, 1440);
+    const int windowWidth = std::min({
+        available.width() * 82 / 100,
+        2560,
+        heightLimit * 16 / 9
+    });
+    const int windowHeight = windowWidth * 9 / 16;
+    resize(windowWidth, windowHeight);
+    move(available.center() - rect().center());
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
