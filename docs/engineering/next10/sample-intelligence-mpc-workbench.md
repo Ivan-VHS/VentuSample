@@ -48,3 +48,10 @@
 - CRATE, feature matrix, README and documentation index updated. Legacy four-slice generator and preset/pack schemas intentionally preserved.
 
 **Current status:** stages 1–6 and 8 are implemented in the feature branch; stage 7 is authored but unverified; stage 9 awaits actual build/CI; stage 10 awaits review. Known unknown: no local compile result yet.
+
+## Latest implementation note
+
+- The Qt chop list now supports drag-and-drop sequence ordering; export reads the stored source-slice identity from the reordered rows.
+- Sample-bus headroom guard defaults to −6 dBFS sample peak, is configurable from −18 to 0 dBFS, and only attenuates hot material; it does not normalize quiet material up or replace true-peak mastering.
+- Tape-stop now follows the entire selected tail with an ease-out source trajectory; a regression test checks the tail traversal and terminal fade.
+- Native C++ build / full test / Qt jobs are being checked on the current PR head. Earlier run's sample-workbench low-end test failure was addressed with an offline forward/backward low-side fold; the four unrelated full-suite failures are also present on the unchanged main baseline.
