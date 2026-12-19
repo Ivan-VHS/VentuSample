@@ -6,7 +6,7 @@
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
 | Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
-| Chop | Legacy generator: 4 slices. CRATE Sample Workbench: up to 64 transient/grid/micro/asymmetric slices, bounded zero-area alignment and deterministic sequence rendering |
+| Chop | Legacy generator: 4 slices. CRATE Sample Workbench: up to 64 transient/grid/micro/asymmetric slices, bounded low-amplitude boundary alignment and deterministic sequence rendering |
 | MPC sample workbench | Per-lane sixteenth-step offset helper; Sample lane swing 54–58%; semitone resampling ±12; cut-on-next; attack/release shaping; rhythmic gate, parallel half-speed layer and tape-stop |
 | Sample intelligence | Peak/RMS/crest, opening 150 ms RMS, approximate 20–110 Hz and 200–450 Hz bands, stereo correlation and source advisories; diagnostics only, not auto BPM/key/licence detection |
 | Low-end guard | Optional sample-bus high-pass and low-frequency mono fold; HPF off by default, mono fold default 120 Hz |
