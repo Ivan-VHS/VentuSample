@@ -81,11 +81,12 @@ The optional sample-bus guard provides:
 
 - A second-order high-pass filter with a bounded cutoff up to 300 Hz.
 - A low-frequency mono fold below a bounded cutoff up to 300 Hz.
+- A configurable sample-peak headroom guard, enabled by default at −6 dBFS; it attenuates hot prints only and never boosts quiet samples.
 - A default mono fold at 120 Hz, with no high-pass applied by default.
 
 Keep the 32 Hz sub lane deliberate: the sample workbench is intended to prepare a sample lane, not automatically remove the song's sub fundamental. The default HPF is off. Apply a high-pass only when the selected sample has unwanted low-frequency content and audition the result against the kick and sub.
 
-The low-band and stereo-correlation metrics are diagnostic estimates. Use the existing offline stereo phase monitor and mastering report for their dedicated contracts. VentuSample's existing mastering stage performs linked-channel true-peak-aware limiting; this workbench export remains a draft/sample-flip print and does not silently run the full mastering stage or promise a −6 dBFS pre-limiter state.
+The low-band and stereo-correlation metrics are diagnostic estimates. Use the existing offline stereo phase monitor and mastering report for their dedicated contracts. The Workbench sample-peak guard defaults to −6 dBFS and only applies attenuation when needed; it is not a true-peak limiter. VentuSample's existing mastering stage performs linked-channel true-peak-aware limiting and remains a separate final-print stage.
 
 ## Determinism and verification
 
