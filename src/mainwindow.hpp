@@ -44,6 +44,7 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
+    void showCommandPalette();
     void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
