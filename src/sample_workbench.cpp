@@ -594,7 +594,7 @@ bool applyTapeStop(AudioSuiteBuffer& audio, int tailPercent, std::string& error)
         const double t = static_cast<double>(offset) /
                          static_cast<double>(std::max<std::size_t>(1u, tailFrames - 1u));
         const double sourceOffset = static_cast<double>(tailFrames) *
-                                    (t - 0.5 * t * t);
+                                    (2.0 * t - t * t);
         const double sourcePosition = static_cast<double>(tailStart) + sourceOffset;
         double envelope = 1.0;
         if (t > 0.82) {
