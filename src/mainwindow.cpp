@@ -915,6 +915,8 @@ void MainWindow::loadSettings() {
                 ? QStringLiteral("lobster") : savedTheme;
             const int index = themeBox_->findData(migratedTheme);
             themeBox_->setCurrentIndex(index >= 0 ? index : 0);
+            if (migratedTheme != savedTheme)
+                settings.setValue("theme", migratedTheme);
         } else if (settings.contains("dark")) {
             themeBox_->setCurrentIndex(
                 themeBox_->findData(settings.value("dark", false).toBool() ? "dark" : "light")
