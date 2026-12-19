@@ -63,6 +63,9 @@ The UI's Sample swing defaults to 56%. It remains an intentional timing displace
 
 ## Chop rendering and time effects
 
+The Qt dialog exposes the chop map as a drag-reorderable list. The item identity is kept separately from its row position, so moving a chop changes the exported playback sequence without changing its source range. The default order remains the original ascending chop order.
+
+
 - Semitone repitching is implemented by resampling from −12 to +12 semitones. Pitch and duration therefore move together; this is not formant-preserving time-stretch.
 - \`cutOnNext\` limits a chop's tail at the next scheduled event.
 - Bounded attack and release ramps reduce discontinuities at slice boundaries.
