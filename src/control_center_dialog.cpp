@@ -3,6 +3,7 @@
 #include "native_dsp/repository_path_policy.h"
 
 #include <QByteArray>
+#include <QComboBox>
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
@@ -232,9 +233,20 @@ void ControlCenterDialog::buildUi()
     layout->addWidget(tagline);
     layout->addWidget(description);
 
+    auto *controls = new QHBoxLayout;
     search_ = new QLineEdit(this);
     search_->setPlaceholderText(QStringLiteral("Найти инструмент, DSP-модуль или путь…"));
-    layout->addWidget(search_);
+    groupFilter_ = new QComboBox(this);
+    groupFilter_->setObjectName(QStringLiteral("controlCenterGroupFilter"));
+    groupFilter_->addItem(QStringLiteral("Все слои"), QStringLiteral("all"));
+    for (const QJsonValue &value : groups_) {
+        const QJsonObject group = value.toObject();
+        groupFilter_->addItem(group.value(QStringLiteral("title")).toString(),
+                              group.value(QStringLiteral("id")).toString());
+    }
+    controls->addWidget(search_, 1);
+    controls->addWidget(groupFilter_);
+    layout->addLayout(controls);
 
     auto *split = new QHBoxLayout;
     tree_ = new QTreeWidget(this);
@@ -280,6 +292,7 @@ void ControlCenterDialog::buildUi()
     layout->addLayout(footer);
 
     connect(search_, &QLineEdit::textChanged, this, [this] { rebuildTree(); });
+    connect(groupFilter_, &QComboBox::currentTextChanged, this, [this] { rebuildTree(); });
     connect(tree_, &QTreeWidget::currentItemChanged, this,
             [this](QTreeWidgetItem *, QTreeWidgetItem *) { updateSelection(); });
     connect(openLocal_, &QPushButton::clicked, this, [this] { openSelectedLocal(); });
@@ -291,10 +304,15 @@ void ControlCenterDialog::rebuildTree()
 {
     tree_->clear();
     const QString query = search_->text().trimmed().toCaseFolded();
+    const QString selectedGroup = groupFilter_->currentData().toString();
     int visible = 0;
 
     for (const QJsonValue &groupValue : groups_) {
         const QJsonObject group = groupValue.toObject();
+        if (selectedGroup != QStringLiteral("all") &&
+            selectedGroup != group.value(QStringLiteral("id")).toString()) {
+            continue;
+        }
         auto *groupItem = new QTreeWidgetItem(tree_, QStringList{group.value(QStringLiteral("title")).toString()});
         groupItem->setFlags(groupItem->flags() & ~Qt::ItemIsSelectable);
         for (const QJsonValue &entryValue : group.value(QStringLiteral("items")).toArray()) {
