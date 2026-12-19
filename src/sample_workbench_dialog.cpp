@@ -147,6 +147,10 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     highPassSpin_ = makeSpin(renderForm, "Sample HPF", 0, 300, 0, " Hz");
     monoBelowSpin_ = makeSpin(renderForm, "Mono below", 0, 300, 120, " Hz");
     halfSpeedSpin_ = makeSpin(renderForm, "Half-speed parallel", 0, 35, 0, "%");
+    headroomCheck_ = new QCheckBox("Сохранять запас по пику sample bus", renderGroup);
+    headroomCheck_->setChecked(true);
+    renderForm->addRow(headroomCheck_);
+    headroomSpin_ = makeSpin(renderForm, "Peak ceiling", -18, 0, -6, " dBFS");
     gateCheck_ = new QCheckBox("Включить rhythmic gate", renderGroup);
     renderForm->addRow(gateCheck_);
     gateDivisionBox_ = makeCombo(renderForm, "Gate subdivision",
@@ -198,6 +202,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     connect(analyzeButton_, &QPushButton::clicked, this, [this] { analyzeSource(); });
     connect(chopButton_, &QPushButton::clicked, this, [this] { buildMap(); });
     connect(renderButton_, &QPushButton::clicked, this, [this] { renderAndExport(); });
+    connect(headroomCheck_, &QCheckBox::toggled, headroomSpin_, &QWidget::setEnabled);
 }
 
 SampleWorkbenchDialog::~SampleWorkbenchDialog() {
@@ -257,6 +262,8 @@ ventu::sample_workbench::RenderOptions SampleWorkbenchDialog::renderOptions() co
     options.highPassHz = highPassSpin_->value();
     options.monoBelowHz = monoBelowSpin_->value();
     options.halfSpeedBlendPercent = halfSpeedSpin_->value();
+    options.headroomGuard = headroomCheck_->isChecked();
+    options.headroomTargetDbfs = headroomSpin_->value();
     options.gateEnabled = gateCheck_->isChecked();
     options.gateSubdivisionsPerBeat = gateDivisionBox_->currentData().toInt();
     options.gateOpenPercent = gateOpenSpin_->value();
@@ -439,6 +446,8 @@ void SampleWorkbenchDialog::setBusy(bool busy) {
     highPassSpin_->setEnabled(!busy);
     monoBelowSpin_->setEnabled(!busy);
     halfSpeedSpin_->setEnabled(!busy);
+    headroomCheck_->setEnabled(!busy);
+    headroomSpin_->setEnabled(!busy && headroomCheck_->isChecked());
     gateCheck_->setEnabled(!busy);
     gateDivisionBox_->setEnabled(!busy);
     gateOpenSpin_->setEnabled(!busy);
