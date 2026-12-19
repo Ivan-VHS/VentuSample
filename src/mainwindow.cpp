@@ -1148,6 +1148,52 @@ void MainWindow::applyTheme() {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
             font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 10pt; font-weight: 700;
         }
+        QWidget#materialChassis { background: transparent; }
+        QGroupBox#materialPanel {
+            background: transparent; border: 0; margin-top: 18px;
+            padding: 24px 16px 15px; border-radius: 0;
+        }
+        QGroupBox#materialPanel::title {
+            color: transparent; background: transparent; border: 0;
+            padding: 0; margin: 0;
+        }
+        QPushButton#materialButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#materialButton:hover,
+        QPushButton#materialButton:pressed,
+        QPushButton#materialButton:disabled,
+        QPushButton#materialButton:focus {
+            background: transparent; border: 0; color: %2;
+        }
+        QSlider#materialSlider {
+            background: transparent; border: 0; min-height: 46px;
+        }
+        QSlider#materialSlider::groove:horizontal {
+            height: 9px; margin: 0 14px; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:horizontal {
+            width: 28px; height: 28px; margin: -10px 0;
+            background: transparent; border: 0;
+        }
+        QSlider#materialSlider::groove:vertical {
+            width: 9px; margin: 14px 0; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:vertical {
+            width: 28px; height: 28px; margin: 0 -10px;
+            background: transparent; border: 0;
+        }
+        QCheckBox#materialToggle {
+            background: transparent; border: 0; spacing: 10px; padding: 4px 2px;
+            min-height: 30px;
+        }
+        QCheckBox#materialToggle::indicator,
+        QCheckBox#materialToggle::indicator:checked,
+        QCheckBox#materialToggle::indicator:unchecked,
+        QCheckBox#materialToggle::indicator:disabled {
+            width: 42px; height: 24px; background: transparent; border: 0;
+        }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px; background: %3; color: %2; border: 1px solid %4;
             border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
