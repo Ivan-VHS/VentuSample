@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "sample_workbench_dialog.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -297,6 +298,10 @@ void MainWindow::buildUi() {
     });
     extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
         AudioSuiteDialog dialog(this);
+        dialog.exec();
+    });
+    extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
+        SampleWorkbenchDialog dialog(this);
         dialog.exec();
     });
     for (const auto& plugin : pluginManager_.plugins()) {
