@@ -39,3 +39,12 @@
 ## Implementation record
 
 - Initial repository reconnaissance completed against `main`.
+
+## Milestone update — implementation and integration
+
+- Core API and offline DSP implementation added: source diagnostics, transient/grid/micro/asymmetric chop maps, bounded boundary alignment, per-lane sixteenth-step offset calculation, sample-lane swing, semitone repitch/resample, fades, half-speed parallel layer, rhythmic gate, tape-stop and sample-bus low-end guard.
+- Qt 6 dialog added and connected to the desktop Extensions menu. Source import, analysis, map building and rendering use worker-thread processing where appropriate.
+- CTest target and synthetic native regression suite added. The suite has not yet been executed against a CMake build; CI evidence is pending.
+- CRATE, feature matrix, README and documentation index updated. Legacy four-slice generator and preset/pack schemas intentionally preserved.
+
+**Current status:** stages 1–6 and 8 are implemented in the feature branch; stage 7 is authored but unverified; stage 9 awaits actual build/CI; stage 10 awaits review. Known unknown: no local compile result yet.
