@@ -76,7 +76,7 @@ void drawTexture(QPainter& painter, const QRectF& bounds, bool brushed) {
     QPainterPath clip;
     clip.addRoundedRect(bounds, 9.0, 9.0);
     painter.setClipPath(clip);
-    painter.setOpacity(brushed ? 0.30 : 0.38);
+    painter.setOpacity(brushed ? 0.70 : 0.66);
     painter.drawTiledPixmap(bounds, brushed ? brushedTexture() : powderTexture());
     painter.restore();
 }
@@ -339,6 +339,13 @@ void MaterialButton::paintEvent(QPaintEvent*) {
     painter.setPen(QPen(translucent(palette_.text, pressed ? 10 : 22), 0.65));
     for (qreal x = cap.left() + 8.0; x < cap.right() - 5.0; x += 9.0) {
         painter.drawLine(QPointF(x, cap.top() + 3.0), QPointF(x + 5.0, cap.top() + 3.0));
+    }
+    for (qreal x = cap.left() + 7.0; x < cap.right() - 5.0; x += 8.0) {
+        painter.setPen(QPen(QColor(255, 248, 242, 24), 0.55));
+        painter.drawLine(QPointF(x, cap.top() + 6.0), QPointF(x, cap.bottom() - 6.0));
+        painter.setPen(QPen(QColor(0, 0, 0, 24), 0.55));
+        painter.drawLine(QPointF(x + 1.2, cap.top() + 6.0),
+                         QPointF(x + 1.2, cap.bottom() - 6.0));
     }
     painter.restore();
 
