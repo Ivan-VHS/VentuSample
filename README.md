@@ -96,6 +96,8 @@ seed + profile + bounded parameters
 
 The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
 
+The repository catalogue is available as a native Qt dialog from **Вид и навигация → Открыть нативный Control Center…**. It uses the existing catalogue and C11 path-validation boundary; the HTML page remains an optional browser preview, not a required desktop surface.
+
 The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
 
 ## Requirements
