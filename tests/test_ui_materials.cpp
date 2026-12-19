@@ -40,13 +40,13 @@ int main() {
     const auto darkByEnum = mora::ui::palette(mora::ui::Theme::Dark);
     assert(light.page != nullptr && dark.page != nullptr && amber.page != nullptr);
     assert(light.accent != nullptr && dark.accent != nullptr && amber.accent != nullptr);
-    assert(std::strcmp(light.page, "#F2F6FA") == 0);
-    assert(std::strcmp(dark.page, "#0B1018") == 0);
-    assert(std::strcmp(amber.accent, "#C9A15A") == 0);
-    assert(std::strcmp(lightByEnum.accent, "#2C6BA5") == 0);
-    assert(std::strcmp(darkByEnum.accent, "#A78BFA") == 0);
-    assert(std::strcmp(amber.signal, "#BD4250") == 0);
-    assert(std::strcmp(dark.focus, "#6CD9C2") == 0);
-    assert(std::strcmp(amber.onAccent, "#15110A") == 0);
+    assert(std::strcmp(light.page, "#FCFBF7") == 0);
+    assert(std::strcmp(dark.page, "#050505") == 0);
+    assert(std::strcmp(amber.accent, "#FFE600") == 0);
+    assert(std::strcmp(lightByEnum.accent, "#FFE600") == 0);
+    assert(std::strcmp(darkByEnum.accent, "#FFE600") == 0);
+    assert(std::strcmp(amber.signal, "#FFC400") == 0);
+    assert(std::strcmp(dark.focus, "#F7FF00") == 0);
+    assert(std::strcmp(amber.onAccent, "#0A0A0A") == 0);
     return 0;
 }
