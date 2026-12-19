@@ -24,12 +24,18 @@ int main() {
 
     const auto amber = mora::ui::palette(mora::ui::Theme::Amber);
     const auto defaultPalette = mora::ui::palette(mora::ui::defaultTheme);
-    assert(std::strcmp(mora::ui::defaultThemeId, "imperial") == 0);
-    assert(std::strcmp(defaultPalette.page, "#050505") == 0);
-    assert(std::strcmp(defaultPalette.surface, "#101010") == 0);
-    assert(std::strcmp(defaultPalette.ink, "#F5F5F5") == 0);
-    assert(std::strcmp(defaultPalette.accent, "#FFD700") == 0);
-    assert(std::strcmp(defaultPalette.onAccent, "#070707") == 0);
+    const auto imperial = mora::ui::palette(mora::ui::Theme::Imperial);
+    assert(std::strcmp(mora::ui::defaultThemeId, "crategraph") == 0);
+    assert(std::strcmp(defaultPalette.page, "#0A0809") == 0);
+    assert(std::strcmp(defaultPalette.surface, "#200C0C") == 0);
+    assert(std::strcmp(defaultPalette.ink, "#F7EDEA") == 0);
+    assert(std::strcmp(defaultPalette.accent, "#E95D5B") == 0);
+    assert(std::strcmp(defaultPalette.onAccent, "#0A0809") == 0);
+    assert(std::strcmp(defaultPalette.selection, "#560E11") == 0);
+    assert(std::strcmp(defaultPalette.border, "#443D3E") == 0);
+    assert(std::strcmp(imperial.page, "#050505") == 0);
+    assert(std::strcmp(imperial.surface, "#141414") == 0);
+    assert(std::strcmp(imperial.accent, "#FFE600") == 0);
     const auto lightByEnum = mora::ui::palette(mora::ui::Theme::Light);
     const auto darkByEnum = mora::ui::palette(mora::ui::Theme::Dark);
     assert(light.page != nullptr && dark.page != nullptr && amber.page != nullptr);
