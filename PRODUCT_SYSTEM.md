@@ -34,3 +34,5 @@ Use Ivan-VHS black / white / yellow as the product shell palette while preservin
 ## Application access and writable projects
 
 VentuSample Workstation is a **read/write application**. Users MUST be able to create, edit and save projects, arrangements, sample maps, patterns, instrument/effect presets, routing graphs and export/render jobs. Project state, undo/history and generated media are application-owned writable resources. Real-time audio callbacks remain free of filesystem/network I/O and blocking operations; project saving and asset management run on the control/UI side. A real-time safety boundary does not make the Workstation read-only.
+
+Normative access rule: [Universal Application Access Policy v1](https://github.com/Ivan-VHS/DAK/blob/main/docs/APPLICATION_ACCESS_POLICY_V1.md) applies to this product and every application across the Ivan-VHS ecosystem. Every application must have meaningful writable application-owned state; `read-only` is operation-level only.
