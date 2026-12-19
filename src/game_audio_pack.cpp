@@ -57,14 +57,14 @@ constexpr std::array<EffectRecipe, 16> kEffects{{
     {"game/movement", "stone_footsteps", 2.40, false, EffectKind::Footsteps},
     {"game/environment", "dark_engine_room_loop", 4.00, true, EffectKind::EngineRoom},
     {"game/environment", "portal_open", 2.60, false, EffectKind::PortalOpen},
-    {"os", "startup", 3.20, false, EffectKind::Startup},
-    {"os", "shutdown", 2.40, false, EffectKind::Shutdown},
-    {"os", "notification", 0.85, false, EffectKind::Notification},
-    {"os", "success", 1.20, false, EffectKind::Success},
-    {"os", "warning", 1.25, false, EffectKind::Warning},
-    {"os", "error", 1.10, false, EffectKind::Error},
-    {"os", "navigation", 0.18, false, EffectKind::Navigation},
-    {"os", "selection", 0.42, false, EffectKind::Selection}
+    {"duck-os", "startup", 3.20, false, EffectKind::Startup},
+    {"duck-os", "shutdown", 2.40, false, EffectKind::Shutdown},
+    {"duck-os", "notification", 0.85, false, EffectKind::Notification},
+    {"duck-os", "success", 1.20, false, EffectKind::Success},
+    {"duck-os", "warning", 1.25, false, EffectKind::Warning},
+    {"duck-os", "error", 1.10, false, EffectKind::Error},
+    {"duck-os", "navigation", 0.18, false, EffectKind::Navigation},
+    {"duck-os", "selection", 0.42, false, EffectKind::Selection}
 }};
 
 std::string jsonEscape(std::string_view value) {
@@ -595,6 +595,24 @@ PackResult generate(const PackSettings& settings) {
             }
         }
 
+        {
+            std::ofstream readme(staging_directory / "PACK_README.txt", std::ios::binary | std::ios::trunc);
+            readme << "VentuSample AAA Game + Duck OS Audio Starter Pack\n\n"
+                   << "Music: Apex of Dusk — 120-second cinematic instrumental cue, 96 BPM.\n"
+                   << "Master: music/main_theme_full.wav\n"
+                   << "Stems: strings, lead, bass, percussion, atmosphere.\n"
+                   << "Game SFX: combat, energy, movement and environment.\n"
+                   << "Duck OS sound theme: startup, shutdown, notification, success, warning, error, navigation and selection.\n\n"
+                   << "Format: stereo 48 kHz / 24-bit PCM WAV.\n"
+                   << "See game_audio_manifest.json for provenance and measured output metadata.\n"
+                   << "Original deterministic procedural synthesis; not a final shipping mix/master approval.\n";
+            if (!readme) {
+                result.error = "Could not write pack readme.";
+                cleanup();
+                return result;
+            }
+        }
+
         result.manifest_path = staging_directory / "game_audio_manifest.json";
         {
             std::ofstream manifest(result.manifest_path, std::ios::binary | std::ios::trunc);
@@ -628,7 +646,7 @@ PackResult generate(const PackSettings& settings) {
             }
             manifest << "  ],\n"
                      << "  \"quality_boundary\": \"Procedural starter content for integration and iteration; final shipping mix, game-context tuning, loudness targets and platform compliance require project-specific audio direction and review.\",\n"
-                     << "  \"os_boundary\": \"OS entries are standalone sound-theme WAV files only; this pack does not alter operating-system settings or device state.\"\n"
+                     << "  \"os_boundary\": \"Duck OS entries are standalone sound-theme WAV files only; this pack does not alter operating-system settings or device state.\"\n"
                      << "}\n";
             manifest.flush();
             if (!manifest) {
