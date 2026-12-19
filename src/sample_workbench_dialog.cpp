@@ -247,7 +247,7 @@ ventu::sample_workbench::RenderOptions SampleWorkbenchDialog::renderOptions() co
     ventu::sample_workbench::RenderOptions options;
     options.bpm = bpmSpin_->value();
     options.pitchSemitones = pitchSpin_->value();
-    options.sampleSwingPercent = swingSpin_->value();
+    options.groove.sampleSwingPercent = swingSpin_->value();
     options.attackMs = attackSpin_->value();
     options.releaseMs = releaseSpin_->value();
     options.highPassHz = highPassSpin_->value();
