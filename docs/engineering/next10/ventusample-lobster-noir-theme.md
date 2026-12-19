@@ -15,9 +15,9 @@
 | 5 | Unify secondary dialogs and animated brand artwork | Audio Suite, CineForge, Stochastic Routing and banner use shared semantic colors | Keep processing and worker behavior untouched | High | Implemented |
 | 6 | Update product artwork and documentation | Hero SVG, README and product-specific theme contract | Keep shared IVHS Triad contract unchanged | High | Implemented |
 | 7 | Refresh palette and contrast regressions | Native palette and UX tests assert new defaults and accessible foregrounds | Build may reveal Qt/toolchain differences | High | Implemented |
-| 8 | Run native build and targeted CTest checks | Qt workstation build plus UI material, motion and UX tests | Connector can write code but may not provide a local compiler | Medium | Ready |
-| 9 | Inspect complete branch diff and check data-visualization boundaries | No unrelated DSP, render, waveform or export changes; no stale blue/gold dialog overrides | SVG brand artwork is not a measured audio view | High | Ready |
-| 10 | Open PR and inspect GitHub CI evidence | PR includes exact changed-file list and actual workflow status | If CI is pending, report it as pending rather than passing | Medium | Ready |
+| 8 | Run native build and targeted CTest checks | Qt workstation build plus UI material, motion and UX tests | Connector can write code but may not provide a local compiler | Medium | In progress |
+| 9 | Inspect complete branch diff and check data-visualization boundaries | 13-file compare reviewed; former blue/red dialog overrides no longer match in repository code search; DSP and measured-data files remain untouched | Visual runtime review still depends on desktop CI | High | Verified |
+| 10 | Open PR and inspect GitHub CI evidence | [PR #483](https://github.com/Ivan-VHS/VentuSample/pull/483) opened; workflow runs are queued | Report only completed CI conclusions | Medium | In progress |
 
 ## Known / Inferred / Unknown
 
