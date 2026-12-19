@@ -1324,8 +1324,8 @@ void MainWindow::applyTheme() {
         }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-    )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
-        .arg(onAccent).arg(onSignal).arg(muted)
+    )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus)
+        .arg(accentHover).arg(onAccent).arg(onSignal).arg(muted)
         .arg(panelHighlight).arg(panelShadow).arg(edgeHighlight);
     QString scalableStyle = style;
     scalableStyle.replace(QStringLiteral("font-size: 10pt"),
