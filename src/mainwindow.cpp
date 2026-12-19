@@ -52,6 +52,7 @@
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
+#include <cmath>
 
 namespace {
 class VentuSignalGraphic final : public QWidget {
@@ -79,9 +80,9 @@ protected:
         const qreal span = qMax(1, width() - 36);
         for (int index = 0; index <= 160; ++index) {
             const qreal x = 18.0 + span * index / 160.0;
-            const qreal envelope = 0.18 + 0.82 * qSin(M_PI * index / 160.0);
-            const qreal y = center - qSin(index * 0.39) * envelope * 17.0
-                                  - qSin(index * 0.91) * envelope * 5.0;
+            const qreal envelope = 0.18 + 0.82 * std::sin(3.14159265358979323846 * index / 160.0);
+            const qreal y = center - std::sin(index * 0.39) * envelope * 17.0
+                                  - std::sin(index * 0.91) * envelope * 5.0;
             if (index == 0) waveform.moveTo(x, y);
             else waveform.lineTo(x, y);
         }
