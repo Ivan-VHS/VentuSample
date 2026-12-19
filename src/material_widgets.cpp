@@ -8,6 +8,7 @@
 #include <QPainterPath>
 #include <QRadialGradient>
 #include <QStyle>
+#include <QStyleOptionSlider>
 #include <QStyleOptionButton>
 
 #include <algorithm>
@@ -417,6 +418,8 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
     const bool enabled = isEnabled();
     const bool hovering = underMouse();
     const bool pressed = isSliderDown();
+    QStyleOptionSlider sliderOption;
+    initStyleOption(&sliderOption);
     const QColor inactive = palette_.page.darker(135);
     const QColor railEdge = palette_.edge.darker(125);
     const QColor active = enabled ? palette_.accent : palette_.muted.darker(155);
@@ -428,7 +431,7 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         const qreal range = std::max(1, maximum() - minimum());
         qreal ratio = static_cast<qreal>(sliderPosition() - minimum()) / range;
         ratio = std::clamp(ratio, 0.0, 1.0);
-        if (invertedAppearance()) ratio = 1.0 - ratio;
+        if (sliderOption.upsideDown) ratio = 1.0 - ratio;
 
         const QRectF rail(sideInset, centerY - 4.5, railWidth, 9.0);
         painter.setPen(QPen(railEdge, 1.0));
