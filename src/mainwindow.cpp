@@ -105,6 +105,44 @@ QWidget* makeCard(const QString& title, QLayout* content) {
     card->setLayout(content);
     return card;
 }
+
+ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
+    const auto theme = themeId == QStringLiteral("lobster")
+        ? mora::ui::Theme::LobsterNoir
+        : themeId == QStringLiteral("imperial")
+            ? mora::ui::Theme::Imperial
+            : themeId == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : themeId == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
+    const auto colors = mora::ui::palette(theme);
+    return {
+        QColor(QString::fromLatin1(colors.page)),
+        QColor(QString::fromLatin1(colors.surface)),
+        QColor(QString::fromLatin1(colors.ink)),
+        QColor(QString::fromLatin1(colors.secondary)),
+        QColor(QString::fromLatin1(colors.border)),
+        QColor(QString::fromLatin1(colors.accent)),
+        QColor(QString::fromLatin1(colors.accentHover)),
+        QColor(QString::fromLatin1(colors.focus))
+    };
+}
+
+void applyMaterialPalette(QWidget* root,
+                          const ventu::ui_materials::MaterialPalette& palette) {
+    if (!root) return;
+    if (auto* materialSurface =
+            dynamic_cast<ventu::ui_materials::MaterialSurface*>(root)) {
+        materialSurface->setMaterialPalette(palette);
+    }
+    for (QWidget* child : root->findChildren<QWidget*>()) {
+        if (auto* materialSurface =
+                dynamic_cast<ventu::ui_materials::MaterialSurface*>(child)) {
+            materialSurface->setMaterialPalette(palette);
+        }
+    }
+}
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
@@ -879,6 +917,8 @@ void MainWindow::showPlugins(const QString& selected) {
                                                result.success ? "OK" : "FAILED"));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    applyMaterialPalette(&dialog,
+        materialPaletteForTheme(themeBox_->currentData().toString()));
     updateDetails();
     dialog.exec();
 }
@@ -1063,6 +1103,8 @@ void MainWindow::showMotionSettings() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+    applyMaterialPalette(&dialog,
+        materialPaletteForTheme(themeBox_->currentData().toString()));
     if (dialog.exec() != QDialog::Accepted) return;
     motionPreferences_.reduceMotion = reduce->isChecked();
     motionPreferences_.ecoVisuals = eco->isChecked();
@@ -1378,20 +1420,8 @@ void MainWindow::applyTheme() {
                           QString("font-size: %8pt").arg(interfaceFontSize_));
     setStyleSheet(scalableStyle);
 
-    const ventu::ui_materials::MaterialPalette materialPalette{
-        QColor(page), QColor(surface), QColor(ink), QColor(secondary),
-        QColor(border), QColor(accent), QColor(accentHover), QColor(focus)
-    };
-    for (QWidget* child : findChildren<QWidget*>()) {
-        if (auto* materialSurface =
-                dynamic_cast<ventu::ui_materials::MaterialSurface*>(child)) {
-            materialSurface->setMaterialPalette(materialPalette);
-        }
-    }
-    if (auto* materialRoot =
-            dynamic_cast<ventu::ui_materials::MaterialSurface*>(centralWidget())) {
-        materialRoot->setMaterialPalette(materialPalette);
-    }
+    applyMaterialPalette(this,
+        materialPaletteForTheme(selectedTheme));
 }
 
 void MainWindow::adjustInterfaceFont(int delta) {
