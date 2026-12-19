@@ -196,12 +196,14 @@ if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets)
     if(Qt6Widgets_FOUND)
         set(CMAKE_AUTOMOC ON)
+        set(CMAKE_AUTORCC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
             src/control_center_dialog.cpp
             src/control_center_dialog.hpp
+            src/control_center.qrc
             src/material_widgets.cpp
             src/material_widgets.hpp
             src/preset_store.cpp
@@ -261,6 +263,7 @@ if(VENTU_BUILD_DESKTOP)
                 tests/test_control_center_dialog.cpp
                 src/control_center_dialog.cpp
                 src/control_center_dialog.hpp
+                src/control_center.qrc
             )
             target_link_libraries(ventusample_control_center_tests PRIVATE
                 ventusample_repository_path_policy Qt6::Widgets
@@ -285,7 +288,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
