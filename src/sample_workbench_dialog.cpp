@@ -11,6 +11,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QAbstractItemView>
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QPushButton>
@@ -171,6 +172,9 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     auto* mapLayout = new QVBoxLayout(mapGroup);
     chopList_ = new QListWidget(mapGroup);
     chopList_->setAlternatingRowColors(true);
+    chopList_->setDragDropMode(QAbstractItemView::InternalMove);
+    chopList_->setDefaultDropAction(Qt::MoveAction);
+    chopList_->setToolTip("Перетаскивай срезы мышью, чтобы менять MPC-последовательность перед рендером.");
     mapLayout->addWidget(chopList_, 1);
     chopButton_ = new QPushButton("ПОСТРОИТЬ CHOP MAP", mapGroup);
     mapLayout->addWidget(chopButton_);
@@ -337,11 +341,17 @@ void SampleWorkbenchDialog::buildMap() {
                                      static_cast<double>(sourceBuffer_.sampleRate);
                 const double end = static_cast<double>(slice.endFrame) /
                                    static_cast<double>(sourceBuffer_.sampleRate);
-                chopList_->addItem(QString("CHOP %1  ·  %2–%3 s  ·  %4 frames")
-                    .arg(static_cast<qulonglong>(index + 1u), 2, 10, QChar('0'))
-                    .arg(start, 0, 'f', 3)
-                    .arg(end, 0, 'f', 3)
-                    .arg(static_cast<qulonglong>(slice.endFrame - slice.startFrame)));
+                auto* item = new QListWidgetItem(
+                    QString("CHOP %1  ·  %2–%3 s  ·  %4 frames")
+                        .arg(static_cast<qulonglong>(index + 1u), 2, 10, QChar('0'))
+                        .arg(start, 0, 'f', 3)
+                        .arg(end, 0, 'f', 3)
+                        .arg(static_cast<qulonglong>(slice.endFrame - slice.startFrame)));
+                item->setData(Qt::UserRole, static_cast<qulonglong>(index));
+                item->setToolTip("Исходный срез " + QString::number(index + 1u) +
+                                 ". Перетащи строку, чтобы изменить порядок рендера.");
+                item->setFlags(item->flags() | Qt::ItemIsDragEnabled);
+                chopList_->addItem(item);
             }
             renderButton_->setEnabled(!chopMap_.slices.empty());
             const QString fallback = chopMap_.usedTransientFallback
@@ -366,8 +376,20 @@ void SampleWorkbenchDialog::renderAndExport() {
         "WAV audio (*.wav)");
     if (destination.isEmpty()) return;
 
-    std::vector<std::size_t> sequence(chopMap_.slices.size());
-    std::iota(sequence.begin(), sequence.end(), std::size_t{0});
+    std::vector<std::size_t> sequence;
+    sequence.reserve(static_cast<std::size_t>(chopList_->count()));
+    for (int row = 0; row < chopList_->count(); ++row) {
+        const auto item = chopList_->item(row);
+        bool ok = false;
+        const qulonglong originalIndex = item->data(Qt::UserRole).toULongLong(&ok);
+        if (!ok || originalIndex >= static_cast<qulonglong>(chopMap_.slices.size())) {
+            QMessageBox::warning(this, "Некорректная Chop Map",
+                                 "В последовательности обнаружен неизвестный индекс среза.");
+            return;
+        }
+        sequence.push_back(static_cast<std::size_t>(originalIndex));
+    }
+    if (sequence.empty()) return;
     const auto source = sourceBuffer_;
     const auto map = chopMap_;
     const auto options = renderOptions();
