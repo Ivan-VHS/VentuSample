@@ -39,6 +39,7 @@ protected:
 
 private:
     void buildUi();
+    void showControlCenter();
     void loadSettings();
     void saveSettings();
     void applyTheme();
