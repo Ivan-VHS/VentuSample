@@ -56,6 +56,22 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+add_library(ventusample_repository_path_policy STATIC
+    src/native_dsp/repository_path_policy.c
+    src/native_dsp/repository_path_policy.h
+)
+target_include_directories(ventusample_repository_path_policy PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp
+)
+set_target_properties(ventusample_repository_path_policy PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(MSVC)
+    target_compile_options(ventusample_repository_path_policy PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_subdirectory(modules/budget-planner)
 
 # Independent musical coordinate model; no DSP, UI or device dependency.
@@ -184,6 +200,8 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/control_center_dialog.cpp
+            src/control_center_dialog.hpp
             src/material_widgets.cpp
             src/material_widgets.hpp
             src/preset_store.cpp
@@ -205,7 +223,9 @@ if(VENTU_BUILD_DESKTOP)
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
         )
-        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        target_link_libraries(VentuSample PRIVATE
+            ventusample_core ventusample_repository_path_policy Qt6::Widgets
+        )
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests
@@ -236,6 +256,19 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+            add_executable(ventusample_control_center_tests
+                tests/test_control_center_dialog.cpp
+                src/control_center_dialog.cpp
+                src/control_center_dialog.hpp
+            )
+            target_link_libraries(ventusample_control_center_tests PRIVATE
+                ventusample_repository_path_policy Qt6::Widgets
+            )
+            target_include_directories(ventusample_control_center_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            target_compile_definitions(ventusample_control_center_tests PRIVATE
+                VENTUSAMPLE_TEST_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
+            )
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -260,6 +293,10 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    add_executable(ventusample_repository_path_policy_tests tests/test_repository_path_policy.c)
+    target_link_libraries(ventusample_repository_path_policy_tests PRIVATE ventusample_repository_path_policy)
+    add_test(NAME ventusample-repository-path-policy COMMAND ventusample_repository_path_policy_tests)
+
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
@@ -275,7 +312,8 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
         add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
-        set_tests_properties(ventusample-material-widgets PROPERTIES
+        add_test(NAME ventusample-native-control-center COMMAND ventusample_control_center_tests)
+        set_tests_properties(ventusample-material-widgets ventusample-native-control-center PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
