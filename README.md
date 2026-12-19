@@ -144,6 +144,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
 - [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
 - [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Game and OS audio packs](docs/GAME_AUDIO_PACKS.md)
 - [Preset collection](examples/hip-hop-presets/README.md)
 - [Documentation index](docs/README.md)
 - [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)

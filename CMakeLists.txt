@@ -111,6 +111,19 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
+# Independent deterministic renderer for complete game and OS sound-theme packs.
+add_library(ventusample_game_audio STATIC
+    src/game_audio_pack.cpp
+    src/game_audio_pack.hpp
+)
+target_include_directories(ventusample_game_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_game_audio PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_game_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
@@ -175,6 +188,10 @@ if(MSVC)
 else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
+
+add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
+target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
+target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
 
 if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets)
@@ -302,6 +319,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+
+    add_executable(ventusample_game_audio_pack_tests tests/test_game_audio_pack.cpp)
+    target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
+    add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
