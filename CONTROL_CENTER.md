@@ -1,19 +1,36 @@
 # VentuSample — System Control Center
 
-**Главное приложение-навигатор:** control-center/index.html
+**Основное приложение-навигатор:** VentuSample Studio → **Вид и навигация → Открыть нативный Control Center…**
 
-Единая навигация по desktop-приложению, генератору, sampler/DSP-движку, plugin manager, маршрутизации и производственным интеграциям.
+Каталог компонентов работает как отдельный Qt 6 Widgets-диалог внутри аудиостанции. Он использует существующий `control-center/catalog.json`, отображает слои, состояние и пути, поддерживает поиск и открывает GitHub/local entries с проверкой относительных путей. Ни WebView, ни локальный HTTP-сервер для desktop-сценария не нужны.
 
-## Запуск
-Из корня репозитория: python -m http.server 8080 --directory control-center
-Откройте http://localhost:8080.
+## Запуск нативного Control Center
 
-## Проверка
-python control-center/validate.py
+Требуются CMake 3.21+, C11/C++20 и Qt 6 Widgets:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --target VentuSample ventusample_repository_path_policy_tests ventusample_control_center_tests --parallel 2
+ctest --test-dir build --output-on-failure -R "ventusample-repository-path-policy|ventusample-native-control-center"
+```
+
+Запусти `build/VentuSample` (на Windows — `build/Release/VentuSample.exe`) и выбери **Вид и навигация → Открыть нативный Control Center…**. Когда приложение запускается вне checkout, укажи каталог исходников через `VENTUSAMPLE_ROOT`.
+
+## Необязательный HTML preview
+
+`control-center/index.html` сохранён как отдельная браузерная справка. Он не загружается в Qt-приложение и не является обязательной desktop-средой:
+
+```sh
+python -m http.server 8080 --directory control-center
+```
+
+Открой `http://localhost:8080`.
 
 ## Главное приложение
-**VentuSample Studio** — src/main.cpp
-Главная Qt desktop-точка входа и производственная оболочка.
+
+**VentuSample Studio** — `src/main.cpp`
+
+Полноценная Qt 6 Widgets рабочая станция для офлайн-генерации, sample packs, sampler controls и DSP. Control Center остаётся read-only каталогом репозитория; он не запускает shell-команды, не устанавливает плагины и не меняет DSP/аудиофайлы.
 
 ## Слои проекта
 ### Системные приложения
