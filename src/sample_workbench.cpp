@@ -153,8 +153,14 @@ void appendBoundaries(const AudioSuiteBuffer& source, const ChopOptions& options
         maximumEnergy = std::max(maximumEnergy, rms);
     }
 
+    if (maximumEnergy <= 1.0e-9) {
+        boundaries.push_back(frames);
+        transientFallback = true;
+        return;
+    }
+
     const double riseThreshold = 3.0 - 1.6 * options.sensitivity;
-    const double activityFloor = maximumEnergy * 0.04;
+    const double activityFloor = std::max(1.0e-9, maximumEnergy * 0.04);
     const std::size_t minGapBlocks = std::max<std::size_t>(
         1u, (static_cast<std::size_t>(source.sampleRate) *
              static_cast<std::size_t>(options.minSliceMs) / 1000u) / blockFrames);
@@ -172,8 +178,8 @@ void appendBoundaries(const AudioSuiteBuffer& source, const ChopOptions& options
         const double baseline = baselineSum /
             static_cast<double>(block - baselineBegin);
         const double current = energy[block];
-        if (current < activityFloor || current < energy[block - 1u] ||
-            current < energy[block + 1u] ||
+        if (current <= activityFloor || current <= energy[block - 1u] ||
+            current <= energy[block + 1u] ||
             current < baseline * riseThreshold ||
             block - lastBoundary < minGapBlocks) {
             continue;
