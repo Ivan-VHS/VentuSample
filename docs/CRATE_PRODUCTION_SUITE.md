@@ -25,7 +25,7 @@ The system creates original procedural patterns and user-directed sample arrange
 
 | CRATE room | Hip-hop job | VentuSample baseline |
 |---|---|---|
-| **Crate Scout** | Inspect a user-selected sample crate, check source format and bounds, and keep source notes with the beat session. | Bounded PCM16/24/Float32 WAV import and pack manifests exist. The Sample Workbench adds peak/RMS/crest, low/mid-band and stereo-phase diagnostics; it does not infer BPM, musical key or licence status. |
+| **Crate Scout** | Inspect a user-selected sample crate, check source format and bounds, and keep source notes with the beat session. | Bounded PCM16/24/Float32 WAV import and pack manifests exist. The Sample Workbench adds peak/RMS/crest, low/mid-band and stereo-phase diagnostics plus a non-expanding −6 dBFS sample-peak guard by default; it does not infer BPM, musical key or licence status. |
 | **Chop Bench** | Split a source phrase into chops, pitch them and rebuild a loop. | The legacy generator keeps four-slice placement and semitone resampling. The separate Sample Workbench adds up to 64 slices with transient, grid, micro and asymmetric maps, bounded onset detection and deterministic chop-sequence rendering. |
 | **Pocket Engine** | Set BPM, swing, snare drag/push and humanized timing. | BPM 60–190, swing 50–68%, snare offset −30…+30 ms, triplet rolls and micro-humanization are available. Cadence analysis reports scheduled generator events. |
 | **Drum Room** | Shape kick, snare, hats and percussion into a coherent drum break. | Seeded drum generation, weighted drum voicing and restrained-hat Golden Era behaviour are implemented. |
