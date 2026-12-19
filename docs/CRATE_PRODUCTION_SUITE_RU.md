@@ -25,7 +25,7 @@ CRATE построен вокруг практик хип-хоп-продакш�
 
 | Комната CRATE | Задача битмейкера | Состояние VentuSample |
 |---|---|---|
-| **Crate Scout** | Разобрать выбранный пользователем sample crate, проверить формат и границы файлов, сохранить заметки об источниках. | Есть импорт WAV PCM16/24/Float32 и манифесты паков. Новый Sample Workbench дополнительно измеряет peak/RMS/crest, низ/середину и stereo correlation; он не определяет BPM, тональность или лицензию. |
+| **Crate Scout** | Разобрать выбранный пользователем sample crate, проверить формат и границы файлов, сохранить заметки об источниках. | Есть импорт WAV PCM16/24/Float32 и манифесты паков. Новый Sample Workbench дополнительно измеряет peak/RMS/crest, низ/середину и stereo correlation, предлагает до 64 срезов и non-expanding sample-peak guard −6 dBFS по умолчанию; он не определяет BPM, тональность или лицензию. |
 | **Chop Bench** | Разделить исходную фразу на chops, изменить питч и собрать новый loop. | Старый генератор сохраняет четыре среза. Отдельный Sample Workbench даёт карту до 64 chops: transient, grid, micro и asymmetric; автоматический поиск атак ограничен эвристическим сканированием. |
 | **Pocket Engine** | Настроить BPM, swing, snare drag/push и humanized timing. | Доступны BPM 60–190, swing 50–68%, snare offset −30…+30 мс, triplet rolls и micro-humanization. Анализ cadence измеряет запланированные события генератора. |
 | **Drum Room** | Собрать kick, snare, hats и percussion в цельный drum break. | Реализованы генерация барабанов по seed, взвешенный подбор тембров и сдержанные hats в Golden Era-профиле. |
