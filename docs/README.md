@@ -96,3 +96,7 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 
 - [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
 - [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
+
+## CRATE
+
+- [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) — source diagnostics, 64-slice chopping, MPC timing and offline sample-flip rendering.
