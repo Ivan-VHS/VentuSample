@@ -7,8 +7,10 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "material_widgets.hpp"
 
 #include <QApplication>
+#include <QColor>
 #include <QGuiApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -99,7 +101,7 @@ void setCombo(QComboBox* combo, const QString& value) {
 }
 
 QWidget* makeCard(const QString& title, QLayout* content) {
-    auto* card = new QGroupBox(title);
+    auto* card = new ventu::ui_materials::MaterialGroupBox(title);
     card->setLayout(content);
     return card;
 }
@@ -150,7 +152,7 @@ void MainWindow::addChoice(QComboBox* combo, const QStringList& labels, int sele
 QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& label,
                                    int min, int max, int value, QLabel** valueLabel) {
     auto* text = new QLabel(label);
-    auto* slider = new QSlider(Qt::Horizontal);
+    auto* slider = new ventu::ui_materials::MaterialSlider(Qt::Horizontal);
     slider->setRange(min, max);
     slider->setValue(value);
     slider->setAccessibleName(label);
@@ -326,9 +328,9 @@ void MainWindow::buildUi() {
             "VentuSample — рабочая среда генерации sample packs, MIDI-экспорта и локальной аудиообработки.");
     });
 
-    auto* central = new QWidget(this);
+    auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(20, 18, 20, 18);
+    root->setContentsMargins(30, 24, 30, 24);
     root->setSpacing(12);
 
     auto* brandStripe = new QWidget(central);
@@ -475,17 +477,17 @@ void MainWindow::buildUi() {
     filterGrid->setVerticalSpacing(4);
     hpSlider_ = addSliderRow(filterGrid, 0, "Верхний фильтр", 20, 300, 32, &hpValue_);
     lpSlider_ = addSliderRow(filterGrid, 1, "Нижний фильтр", 2000, 20000, 18000, &lpValue_);
-    tripletCheck_ = new QCheckBox("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
-    humanizeCheck_ = new QCheckBox("Микрогуманизация ±2 мс"); humanizeCheck_->setChecked(true);
-    dustCheck_ = new QCheckBox("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
-    stochasticCheck_ = new QCheckBox("Включить стохастическую цепь эффектов");
+    tripletCheck_ = new ventu::ui_materials::MaterialToggle("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
+    humanizeCheck_ = new ventu::ui_materials::MaterialToggle("Микрогуманизация ±2 мс"); humanizeCheck_->setChecked(true);
+    dustCheck_ = new ventu::ui_materials::MaterialToggle("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
+    stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new QCheckBox("TPDF-дизеринг при PCM16-экспорте");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
-    midiExportCheck_ = new QCheckBox("Экспортировать MIDI-события вместе с WAV");
+    midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
-    normalizePeakCheck_ = new QCheckBox("Нормализовать пиковый уровень при экспорте");
+    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
@@ -501,14 +503,14 @@ void MainWindow::buildUi() {
     addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
     stochasticTopologyBox_ = new QComboBox();
     addChoice(stochasticTopologyBox_, {"Гибрид", "Последовательная", "Параллельная"}, 0, "Топология цепи эффектов");
-    auto* stochasticPoolGroup = new QGroupBox("ПУЛ ДОСТУПНЫХ DSP-ЭФФЕКТОВ");
+    auto* stochasticPoolGroup = new ventu::ui_materials::MaterialGroupBox("ПУЛ ДОСТУПНЫХ DSP-ЭФФЕКТОВ");
     auto* stochasticPoolLayout = new QGridLayout(stochasticPoolGroup);
     const std::array<QString, 8> stochasticEffectNames{
         "Low-pass", "High-pass", "Saturator", "Bitcrusher",
         "Delay", "Reverb", "Ring mod", "Stereo width"
     };
     for (std::size_t effect = 0; effect < stochasticPoolChecks_.size(); ++effect) {
-        stochasticPoolChecks_[effect] = new QCheckBox(stochasticEffectNames[effect]);
+        stochasticPoolChecks_[effect] = new ventu::ui_materials::MaterialToggle(stochasticEffectNames[effect]);
         stochasticPoolChecks_[effect]->setChecked(true);
         stochasticPoolLayout->addWidget(stochasticPoolChecks_[effect],
             static_cast<int>(effect / 2u), static_cast<int>(effect % 2u));
@@ -529,10 +531,10 @@ void MainWindow::buildUi() {
     studioLayout->addLayout(detailRow);
 
     auto* quickActions = new QHBoxLayout();
-    auto* saveProfileButton = new QPushButton("Сохранить профиль");
-    auto* loadProfileButton = new QPushButton("Загрузить профиль");
-    auto* pluginsButton = new QPushButton("Менеджер плагинов");
-    auto* motionButton = new QPushButton("Настройки движения");
+    auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
+    auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
+    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
+    auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
         button->setMinimumHeight(38);
     }
@@ -546,8 +548,8 @@ void MainWindow::buildUi() {
     sourceSamplePath_ = new QLineEdit();
     sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
     sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
-    auto* sourceBrowse = new QPushButton("Загрузить WAV…");
-    sourceMixSlider_ = new QSlider(Qt::Horizontal);
+    auto* sourceBrowse = new ventu::ui_materials::MaterialButton("Загрузить WAV…");
+    sourceMixSlider_ = new ventu::ui_materials::MaterialSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
     sourceMixValue_ = new QLabel("65");
@@ -576,7 +578,7 @@ void MainWindow::buildUi() {
     outputPath_ = new QLineEdit();
     outputPath_->setPlaceholderText("Папка экспорта WAV + manifest.json");
     outputPath_->setAccessibleName("Папка экспорта WAV и manifest");
-    auto* browseButton = new QPushButton("Выбрать папку…");
+    auto* browseButton = new ventu::ui_materials::MaterialButton("Выбрать папку…");
     pathRow->addWidget(outputPath_, 1);
     pathRow->addWidget(browseButton);
     exportCardLayout->addLayout(pathRow);
@@ -585,10 +587,10 @@ void MainWindow::buildUi() {
     tonalExportHint->setWordWrap(true);
     exportCardLayout->addWidget(tonalExportHint);
     auto* actionRow = new QHBoxLayout();
-    generateButton_ = new QPushButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
+    generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    openFolderButton_ = new QPushButton("Открыть папку");
+    openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
     actionRow->addWidget(openFolderButton_);
@@ -767,10 +769,10 @@ void MainWindow::showPlugins(const QString& selected) {
     root->addLayout(columns, 1);
 
     auto* actions = new QHBoxLayout();
-    auto* discover = new QPushButton("Обнаружить расширения…", &dialog);
-    auto* toggle = new QPushButton("Включить / отключить", &dialog);
-    auto* run = new QPushButton("Запустить плагин", &dialog);
-    auto* close = new QPushButton("Закрыть", &dialog);
+    auto* discover = new ventu::ui_materials::MaterialButton("Обнаружить расширения…", &dialog);
+    auto* toggle = new ventu::ui_materials::MaterialButton("Включить / отключить", &dialog);
+    auto* run = new ventu::ui_materials::MaterialButton("Запустить плагин", &dialog);
+    auto* close = new ventu::ui_materials::MaterialButton("Закрыть", &dialog);
     actions->addWidget(discover);
     actions->addWidget(toggle);
     actions->addWidget(run);
@@ -1040,10 +1042,10 @@ void MainWindow::showMotionSettings() {
     dialog.setWindowTitle("Настройки движения интерфейса");
     dialog.setMinimumWidth(460);
     auto* layout = new QVBoxLayout(&dialog);
-    auto* reduce = new QCheckBox("Reduce Motion — убрать пространственное движение");
-    auto* eco = new QCheckBox("Eco / Low-CPU Visuals — отключить необязательные эффекты");
-    auto* expressive = new QCheckBox("Expressive Motion — усиленная пружинная кинетика");
-    auto* sync = new QCheckBox("Sync to Transport / BPM — ритмический индикатор");
+    auto* reduce = new ventu::ui_materials::MaterialToggle("Reduce Motion — убрать пространственное движение");
+    auto* eco = new ventu::ui_materials::MaterialToggle("Eco / Low-CPU Visuals — отключить необязательные эффекты");
+    auto* expressive = new ventu::ui_materials::MaterialToggle("Expressive Motion — усиленная пружинная кинетика");
+    auto* sync = new ventu::ui_materials::MaterialToggle("Sync to Transport / BPM — ритмический индикатор");
     reduce->setChecked(motionPreferences_.reduceMotion);
     eco->setChecked(motionPreferences_.ecoVisuals);
     expressive->setChecked(motionPreferences_.expressiveMotion);
@@ -1203,6 +1205,21 @@ void MainWindow::applyTheme() {
     scalableStyle.replace(QStringLiteral("font-size: 10pt"),
                           QString("font-size: %8pt").arg(interfaceFontSize_));
     setStyleSheet(scalableStyle);
+
+    const ventu::ui_materials::MaterialPalette materialPalette{
+        QColor(page), QColor(surface), QColor(ink), QColor(secondary),
+        QColor(border), QColor(accent), QColor(accentHover), QColor(focus)
+    };
+    for (QWidget* child : findChildren<QWidget*>()) {
+        if (auto* materialSurface =
+                dynamic_cast<ventu::ui_materials::MaterialSurface*>(child)) {
+            materialSurface->setMaterialPalette(materialPalette);
+        }
+    }
+    if (auto* materialRoot =
+            dynamic_cast<ventu::ui_materials::MaterialSurface*>(centralWidget())) {
+        materialRoot->setMaterialPalette(materialPalette);
+    }
 }
 
 void MainWindow::adjustInterfaceFont(int delta) {
