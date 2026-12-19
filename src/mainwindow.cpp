@@ -326,9 +326,11 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#101010"),
-             QStringLiteral("#FFD700"),
-             QStringLiteral("#FFFFFF")
+             QStringLiteral("#0A0809"),
+             QStringLiteral("#200C0C"),
+             QStringLiteral("#560E11"),
+             QStringLiteral("#E95D5B"),
+             QStringLiteral("#443D3E")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -353,6 +355,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
+    themeBox_->addItem("VentuSample · Lobster Noir", "lobster");
     themeBox_->addItem("Mora · янтарная", "mora");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
@@ -905,7 +908,10 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString();
         if (!savedTheme.isEmpty()) {
-            const int index = themeBox_->findData(savedTheme);
+            // Migrate the former first-run default while preserving explicit light/dark choices.
+            const QString migratedTheme = savedTheme == QStringLiteral("imperial")
+                ? QStringLiteral("lobster") : savedTheme;
+            const int index = themeBox_->findData(migratedTheme);
             themeBox_->setCurrentIndex(index >= 0 ? index : 0);
         } else if (settings.contains("dark")) {
             themeBox_->setCurrentIndex(
@@ -1063,9 +1069,11 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("imperial")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
+    const auto theme = selectedTheme == QStringLiteral("lobster")
+        ? mora::ui::Theme::LobsterNoir
+        : selectedTheme == QStringLiteral("imperial")
+            ? mora::ui::Theme::Imperial
+            : selectedTheme == QStringLiteral("dark")
             ? mora::ui::Theme::Dark
             : selectedTheme == QStringLiteral("light")
                 ? mora::ui::Theme::Light
@@ -1104,6 +1112,7 @@ void MainWindow::applyTheme() {
             background: %1; color: %5; border-top: 1px solid %4;
         }
         QMainWindow { background: %1; }
+        QDialog { background: %1; color: %2; }
         QMainWindow::separator { background: %4; width: 1px; height: 1px; }
         QWidget {
             background: %1;
@@ -1134,13 +1143,13 @@ void MainWindow::applyTheme() {
             background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
             padding: 10px 16px; min-height: 30px;
         }
-        QPushButton:hover { border-color: %10; background: %5; }
-        QPushButton:pressed { background: %8; }
+        QPushButton:hover { border-color: %6; background: %8; color: %2; }
+        QPushButton:pressed { background: %6; color: %11; }
         QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
-        QPushButton#primaryButton:hover { background: %10; border-color: %10; }
+        QPushButton#primaryButton:hover { background: %7; border-color: %7; color: %12; }
         QPushButton#dangerButton { background: %7; color: %12; border: 1px solid %7; font-weight: 700; }
-        QPushButton#dangerButton:hover { border-color: %10; }
+        QPushButton#dangerButton:hover { border-color: %6; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
         QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
@@ -1149,6 +1158,10 @@ void MainWindow::applyTheme() {
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
         QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
+        QLabel#dialogHeading { color: %6; font-size: 20px; font-weight: 800; }
+        QLabel#dialogSubtitle { color: %13; font-size: 10px; font-weight: 700; }
+        QLabel#dialogNote { padding: 10px 12px; border: 1px solid %4; border-radius: 8px; }
+        QLabel#dialogSectionTitle { color: %5; font-weight: 800; letter-spacing: 1px; }
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
