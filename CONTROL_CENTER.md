@@ -14,7 +14,7 @@ cmake --build build --target VentuSample ventusample_repository_path_policy_test
 ctest --test-dir build --output-on-failure -R "ventusample-repository-path-policy|ventusample-native-control-center"
 ```
 
-Запусти `build/VentuSample` (на Windows — `build/Release/VentuSample.exe`) и выбери **Вид и навигация → Открыть нативный Control Center…**. Когда приложение запускается вне checkout, укажи каталог исходников через `VENTUSAMPLE_ROOT`.
+Запусти `build/VentuSample` (на Windows — `build/Release/VentuSample.exe`) и выбери **Вид и навигация → Открыть нативный Control Center…**. Каталог встраивается в Qt-ресурсы и доступен даже в portable-сборке без исходного checkout. В таком режиме локальное открытие файлов отключено, остаётся безопасная GitHub-навигация. Для локальной навигации по исходникам укажи корень checkout через `VENTUSAMPLE_ROOT`.
 
 ## Необязательный HTML preview
 
