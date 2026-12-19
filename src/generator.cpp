@@ -1192,9 +1192,47 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(const Parameters& p, const std::filesystem::path& outputDirectory) {
+BatchResult generatePack(
+    const Parameters& p,
+    const std::filesystem::path& outputDirectory,
+    const std::atomic_bool* cancelRequested,
+    ProgressCallback progress
+) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
+    const std::size_t filesPerVariation =
+        p.target == Target::OneShotKit ? 8u : 1u;
+    result.totalFiles = static_cast<std::size_t>(p.variations) * filesPerVariation;
+    const auto cancellationRequested = [&]() noexcept {
+        return cancelRequested != nullptr &&
+               cancelRequested->load(std::memory_order_relaxed);
+    };
+    const auto discardCancelledPack = [&]() {
+        std::error_code cleanupError;
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+        result.cancelled = true;
+        result.error.clear();
+    };
+    const auto reportCompletedFile = [&]() {
+        ++result.completedFiles;
+        if (progress) {
+            try {
+                progress(result.completedFiles, result.totalFiles);
+            } catch (...) {
+                // A UI observer must not abort an otherwise valid offline render.
+            }
+        }
+    };
     std::error_code ec;
     std::filesystem::create_directories(outputDirectory, ec);
     if (ec) { result.error = "Не удалось создать папку экспорта: " + ec.message(); return result; }
@@ -1339,8 +1377,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
              << "\",\n  \"files\": [\n";
     bool first = true;
     for (int variation = 0; variation < p.variations; ++variation) {
+        if (cancellationRequested()) {
+            discardCancelledPack();
+            return result;
+        }
         if (p.target == Target::OneShotKit) {
             for (const auto* hit : kitNames) {
+                if (cancellationRequested()) {
+                    discardCancelledPack();
+                    return result;
+                }
                 auto audio = render(p, variation, hit);
                 const bool pitchedHit = std::string(hit) == "bass" || std::string(hit) == "pluck";
                 const std::string hitKeyTag = pitchedHit ? "_" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) : "";
@@ -1392,6 +1438,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 }
                 manifest << "], \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
                          << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") << "}";
+                reportCompletedFile();
             }
         } else {
             auto audio = render(p, variation, {}, sourcePtr);
@@ -1453,7 +1500,12 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             manifest << "], \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
                      << ", \"scale\": " << (tonalTarget ? "\"" + jsonEscape(toString(p.scale)) + "\"" : "null")
                      << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") << "}";
+            reportCompletedFile();
         }
+    }
+    if (cancellationRequested()) {
+        discardCancelledPack();
+        return result;
     }
     manifest << "\n  ]\n}\n";
     std::ofstream json(manifestPath, std::ios::binary | std::ios::trunc);
