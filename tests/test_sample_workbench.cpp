@@ -147,6 +147,54 @@ void testDeterministicRenderAndEffects() {
 }
 
 
+
+void testHeadroomGuardOnlyAttenuatesHotPrints() {
+    auto source = makeSource();
+    for (std::size_t frame = 0u; frame < source.frames(); ++frame) {
+        source.left[frame] *= 6.0F;
+        source.right[frame] *= 6.0F;
+    }
+
+    ventu::sample_workbench::ChopMap map;
+    map.slices.push_back({0u, source.frames()});
+    ventu::sample_workbench::RenderOptions options;
+    options.bpm = 120;
+    options.monoBelowHz = 0;
+    options.headroomGuard = true;
+    options.headroomTargetDbfs = -6;
+
+    ventu::AudioSuiteBuffer rendered;
+    std::string error;
+    require(ventu::sample_workbench::renderChopSequence(
+                source, map, {0u}, options, rendered, error),
+            "hot sample must render through the headroom guard");
+    double peak = 0.0;
+    for (std::size_t frame = 0u; frame < rendered.frames(); ++frame) {
+        peak = std::max(peak, std::max(
+            std::abs(static_cast<double>(rendered.left[frame])),
+            std::abs(static_cast<double>(rendered.right[frame]))));
+    }
+    const double ceiling = std::pow(10.0, -6.0 / 20.0);
+    require(peak <= ceiling + 1.0e-6 && peak > ceiling * 0.99,
+            "headroom guard must attenuate hot sample peaks to the configured ceiling");
+
+    auto quiet = makeSource();
+    ventu::sample_workbench::ChopMap quietMap;
+    quietMap.slices.push_back({0u, quiet.frames()});
+    ventu::AudioSuiteBuffer quietRender;
+    require(ventu::sample_workbench::renderChopSequence(
+                quiet, quietMap, {0u}, options, quietRender, error),
+            "quiet sample must render through the headroom guard");
+    double quietPeak = 0.0;
+    for (std::size_t frame = 0u; frame < quietRender.frames(); ++frame) {
+        quietPeak = std::max(quietPeak, std::max(
+            std::abs(static_cast<double>(quietRender.left[frame])),
+            std::abs(static_cast<double>(quietRender.right[frame]))));
+    }
+    require(quietPeak < 0.2,
+            "headroom guard must never boost quiet samples toward the ceiling");
+}
+
 void testPerLaneMpcGrooveOffsets() {
     ventu::sample_workbench::GrooveProfile profile;
     std::int64_t kickOffset = -1;
@@ -227,6 +275,7 @@ int main() {
     testTransientGridMicroAndAsymmetricMaps();
     testDeterministicRenderAndEffects();
     testPerLaneMpcGrooveOffsets();
+    testHeadroomGuardOnlyAttenuatesHotPrints();
     testLowEndGuardAndInvalidInputs();
     std::cout << "VentuSample sample workbench tests passed.\n";
     return EXIT_SUCCESS;
