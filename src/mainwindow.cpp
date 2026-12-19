@@ -214,16 +214,6 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
 
 void MainWindow::showControlCenter() {
     const QString repositoryRoot = ControlCenterDialog::discoverRepositoryRoot();
-    if (repositoryRoot.isEmpty()) {
-        QMessageBox::information(
-            this,
-            QStringLiteral("VentuSample · Control Center"),
-            QStringLiteral(
-                "Локальная копия репозитория не обнаружена. "
-                "Запусти приложение из checkout или задай переменную VENTUSAMPLE_ROOT."));
-        return;
-    }
-
     ControlCenterDialog dialog(repositoryRoot, this);
     if (!dialog.isValid()) {
         QMessageBox::warning(this, QStringLiteral("VentuSample · Control Center"), dialog.errorString());
