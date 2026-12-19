@@ -228,6 +228,7 @@ void MaterialGroupBox::setMaterialPalette(const MaterialPalette& palette) {
 void MaterialGroupBox::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.fillRect(rect(), palette_.page);
 
     const QRectF body = QRectF(rect()).adjusted(1.0, 8.0, -2.0, -3.0);
     painter.setPen(Qt::NoPen);
