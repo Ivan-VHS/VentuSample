@@ -20,7 +20,7 @@
 | # | Stage / outcome | Dependency and acceptance evidence | Risk / contingency | Confidence | Status |
 |---|---|---|---|---|---|
 | 1 | Inspect product ownership, Qt shell, CMake, catalogue, CI and continuity rules | `AGENTS.md`, workstream map, `MainWindow`, CMake and existing Control Center metadata reviewed | Missing UI entry point; use the existing menu bar | High | Verified |
-| 2 | Define the C11 repository-relative path contract | Reject absolute paths, traversal, malformed segments, reserved characters and overlong paths; strict C test | Unicode/path separator differences; UTF-8 bytes and slash-only contract | High | In progress |
+| 2 | Define the C11 repository-relative path contract | Reject absolute paths, traversal, malformed segments, reserved characters and overlong paths; strict C test | Unicode/path separator differences; UTF-8 bytes and slash-only contract | High | Implemented / test pending |
 | 3 | Add native Qt catalogue dialog | Existing catalogue schema loads with bounded size; search, category and status details work | Malformed metadata; reject visibly | High | Predicted |
 | 4 | Add safe local and GitHub navigation | C11 path validation plus canonical-root containment; HTTPS host constrained to GitHub repository | Symlink escape / unsafe file association; reject or open parent folder | High | Predicted |
 | 5 | Integrate dialog into MainWindow | Visible menu action opens modal native dialog, no browser or server | Preserve audio controls and worker lifecycle | High | Predicted |
@@ -33,5 +33,13 @@
 ## Execution record
 
 - Repository and routing review complete. Implementation started before the forecast file was materialized; subsequent work follows this rolling gate.
-- The C11 validator and its positive/negative test sources have been added. The native Qt dialog and menu integration are being completed.
+- **Stage 2:** C11 validator and positive/negative boundary test sources added; standalone strict compiler test not yet executed for this repository.
+- **Stage 3:** Qt 6 dialog added; it validates the existing catalogue schema and renders search, groups, status and component details.
+- **Stage 4:** local opens use C11 validation and canonical repository-root containment; non-text files resolve to their containing folder; remote links are constrained to the VentuSample GitHub repository.
+- **Stage 5:** MainWindow menu action opens the dialog modally.
+- **Stage 6:** CMake includes the C11 policy target and Qt dialog.
+- **Stage 7:** C and Qt offscreen regression targets added; Qt build/test not yet observed.
+- **Stage 8:** Control Center metadata validator now checks native source and test files, not HTML bundle dependencies.
+- **Stage 9:** README and Control Center guide now identify the native Qt dialog as primary; HTML remains optional preview.
+- **Stage 10:** draft PR and GitHub CI review pending.
 - No Qt build or UI test is marked Verified until an actual Qt toolchain run completes.
