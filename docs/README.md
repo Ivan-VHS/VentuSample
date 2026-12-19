@@ -100,3 +100,5 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 ## CRATE
 
 - [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) — source diagnostics, 64-slice chopping, MPC timing and offline sample-flip rendering.
+
+- [Sample Intelligence & MPC Workbench — RU](SAMPLE_INTELLIGENCE_MPC_WORKBENCH_RU.md) — описание обработки исходника, chopping и MPC-грува на русском.
