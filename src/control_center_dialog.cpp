@@ -68,10 +68,6 @@ ControlCenterDialog::ControlCenterDialog(const QString &repositoryRoot, QWidget 
     : QDialog(parent),
       repositoryRoot_(QFileInfo(repositoryRoot).canonicalFilePath())
 {
-    if (repositoryRoot_.isEmpty()) {
-        error_ = QStringLiteral("Не удалось определить корень VentuSample.");
-        return;
-    }
     if (!loadCatalog()) {
         return;
     }
@@ -114,6 +110,11 @@ bool ControlCenterDialog::isValid() const noexcept
     return error_.isEmpty() && tree_ != nullptr;
 }
 
+bool ControlCenterDialog::hasLocalRepository() const noexcept
+{
+    return !repositoryRoot_.isEmpty();
+}
+
 QString ControlCenterDialog::errorString() const
 {
     return error_;
@@ -126,7 +127,10 @@ int ControlCenterDialog::componentCount() const noexcept
 
 bool ControlCenterDialog::loadCatalog()
 {
-    QFile file(QDir(repositoryRoot_).filePath(QStringLiteral("control-center/catalog.json")));
+    const QString catalogPath = repositoryRoot_.isEmpty()
+        ? QStringLiteral(":/control-center/catalog.json")
+        : QDir(repositoryRoot_).filePath(QStringLiteral("control-center/catalog.json"));
+    QFile file(catalogPath);
     if (!file.open(QIODevice::ReadOnly)) {
         error_ = QStringLiteral("Не удалось открыть каталог: %1").arg(file.errorString());
         return false;
@@ -363,7 +367,7 @@ void ControlCenterDialog::updateSelection()
              statusLabel(item->data(0, Qt::UserRole + 2).toString())));
     componentDescription_->setPlainText(item->data(0, Qt::UserRole + 1).toString());
     componentPath_->setText(QStringLiteral("ПУТЬ  %1").arg(item->data(0, Qt::UserRole).toString()));
-    openLocal_->setEnabled(true);
+    openLocal_->setEnabled(hasLocalRepository());
     openRemote_->setEnabled(true);
 }
 
@@ -378,6 +382,12 @@ void ControlCenterDialog::openSelectedLocal()
 {
     QTreeWidgetItem *item = tree_->currentItem();
     if (item == nullptr || item->parent() == nullptr) return;
+    if (!hasLocalRepository()) {
+        QMessageBox::information(this, QStringLiteral("VentuSample"),
+            QStringLiteral("Portable-каталог доступен для просмотра и GitHub-навигации. "
+                           "Для локального открытия укажи VENTUSAMPLE_ROOT."));
+        return;
+    }
     const QString relativePath = item->data(0, Qt::UserRole).toString();
     if (!validateRelativePath(relativePath)) {
         QMessageBox::warning(this, QStringLiteral("VentuSample"), QStringLiteral("Путь отклонён C11-политикой."));
