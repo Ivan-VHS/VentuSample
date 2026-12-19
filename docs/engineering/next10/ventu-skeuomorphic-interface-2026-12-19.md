@@ -14,14 +14,14 @@ Branch: design/crategraph-identity-skeuomorphic-2026-12-19
 |---|---|---|---|---|---|
 | 1 | Inspect Qt window, theme, UI contract and existing tests | Read AGENTS, workstream map, main window, theme and material test | Existing branches may be stale; use current main as base | High | Verified |
 | 2 | Record palette and skeuomorphic design contract | Palette values exact; distinguish implemented controls from absent editor surfaces | Avoid fake functionality and false hardware claims | High | Verified |
-| 3 | Add CrateGraph semantic theme | All 15 palette fields initialized; preserve all legacy themes and bool API | Default-theme migration must retain saved user selection | High | In progress |
-| 4 | Apply tactile Qt widget states | Bevelled panels, inset fields, raised/pressed controls, fader-style sliders, LED/status hierarchy | QSS behavior varies by native style; keep standard widgets | Medium | Ready |
-| 5 | Update visible identity and defaults | CrateGraph selector and product strapline; persisted old selections remain available | Existing saved theme should not be silently overwritten | High | Ready |
-| 6 | Add theme contract coverage | Material test asserts new tokens and legacy palette preservation | Theme test target may build separately from Qt desktop | High | Ready |
-| 7 | Document actual and deferred motifs | Every claim maps to current UI; unsupported tape/waveform/recording remain explicitly deferred | Decorative mockups can be mistaken for implemented features | High | Ready |
-| 8 | Build and run focused native tests | CMake configure/build and CTest for material tests; desktop target when Qt is available | Current environment may not contain Qt 6 | Medium | Predicted |
-| 9 | Review diff and visual states | Normal/hover/pressed/disabled/focus states and reduced-motion compatibility inspected | Native platform rendering still needs Windows HiDPI review | Medium | Predicted |
-| 10 | Open review PR and report verification | Branch review PR, CI checks and known unverified items | Do not merge or claim deployment without green evidence | High | Predicted |
+| 3 | Add CrateGraph semantic theme | All 15 palette fields initialized; preserve all legacy theme values and bool API; append enum value to preserve prior ordinals | Saved user selections must remain valid | High | Verified |
+| 4 | Apply tactile Qt widget states | Chassis, bevelled panels, inset fields, raised/pressed controls, fader-style sliders, LED/status hierarchy in MainWindow QSS | QSS behavior varies by native style; keep standard widgets | Medium | Verified |
+| 5 | Update visible identity and defaults | CrateGraph selector and product strapline; old saved theme IDs remain available | Existing saved theme is not silently overwritten | High | Verified |
+| 6 | Add theme contract coverage | Material test asserts CrateGraph tokens, legacy palette tokens and compatibility wrappers; compiled and executed locally | Theme test target may build separately from Qt desktop | High | Verified |
+| 7 | Document actual and deferred motifs | Material spec maps existing UI and explicitly defers unsupported tape/waveform/pad/transport surfaces | Decorative mockups can be mistaken for implemented features | High | Verified |
+| 8 | Build and run focused native tests | Header-only material test passed; full Qt Widgets CMake build unavailable locally because Qt 6 Widgets is not installed | Windows/Linux CI is the next native compile evidence | Medium | Partially blocked |
+| 9 | Review diff and visual states | Source re-fetched and checked; reduced-motion/DSP surfaces untouched; static visual preview rendered and inspected | Native platform rendering still needs Windows HiDPI review | Medium | Verified / native visual pending |
+| 10 | Open review PR and report verification | PR #484 opened against current main; 40 checks observed, 37 still queued at first status poll | Do not merge or claim deployment without green evidence | High | In progress |
 
 ## Scope boundary
 This is a presentation-only change. It must preserve DSP, random seeds, rendering, MIDI/WAV formats, worker-thread lifecycle, presets and offline-only product boundaries. No tape transport, waveform editor, real-time device, recording path or VST/AU hosting is introduced.
@@ -30,3 +30,12 @@ This is a presentation-only change. It must preserve DSP, random seeds, renderin
 - Repository inspection: complete against main at 5b2088d4476ac1fb07d41bb351ba4c369610f1bc.
 - Local Qt availability: not detected in the current execution environment.
 - Branch was created from current main; the older design/crategraph-identity branch is 21 commits behind and is not used as a base.
+
+
+## Implementation and verification update — 2026-12-19
+- PR: https://github.com/Ivan-VHS/VentuSample/pull/484 (open; not merged).
+- Changed files: src/mora_theme.hpp, src/mainwindow.cpp, tests/test_ui_materials.cpp, docs/uiux/SKEUOMORPHIC_MATERIAL_SYSTEM_V1.md, this forecast.
+- The new CrateGraph theme is appended to the Theme enum to preserve prior enum ordinals. Existing Light/Dark/Amber/Imperial palette constants were retained exactly; the legacy boolean palette wrapper remains.
+- Local command: g++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -I/tmp/ventu-check/src /tmp/ventu-check/tests/test_ui_materials.cpp -o /tmp/ventu-check/test_ui_materials && /tmp/ventu-check/test_ui_materials — PASS.
+- Native Qt 6 Widgets build and real desktop screenshot remain unverified here because Qt 6 Widgets is unavailable. A browser-rendered visual composition preview was made separately and is not a native app screenshot.
+- Initial PR check observation: 40 check-runs total; 3 completed as skipped and 37 queued/pending. Recheck before reporting final status.
