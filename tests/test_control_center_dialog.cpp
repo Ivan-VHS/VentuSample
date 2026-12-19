@@ -34,6 +34,14 @@ int main(int argc, char **argv)
         return 1;
     }
 
+    ControlCenterDialog bundledDialog(QString(), nullptr);
+    if (!bundledDialog.isValid() || bundledDialog.hasLocalRepository() ||
+        bundledDialog.componentCount() != dialog.componentCount()) {
+        std::cerr << "Embedded portable Control Center catalogue failed: "
+                  << bundledDialog.errorString().toStdString() << '\\n';
+        return 1;
+    }
+
     dialog.show();
     app.processEvents();
     if (!dialog.isVisible()) {
