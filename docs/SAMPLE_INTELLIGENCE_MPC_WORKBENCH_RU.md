@@ -63,11 +63,11 @@
 
 ## 5. Низ, фаза и запас по пикам
 
-Sample-bus guard предлагает второй порядок HPF до 300 Гц и низкочастотный mono fold до 300 Гц. По умолчанию HPF выключен, а mono fold установлен на 120 Гц.
+Sample-bus guard предлагает второй порядок HPF до 300 Гц, низкочастотный mono fold до 300 Гц и peak headroom guard с потолком −6 dBFS по умолчанию. Последний только ослабляет горячий рендер и не поднимает тихие сэмплы. По умолчанию HPF выключен, а mono fold установлен на 120 Гц.
 
 32 Hz суб-бас не должен удаляться автоматически: Workbench готовит sample lane, а не всю басовую секцию. Включай HPF только при наличии ненужного низа в конкретном сэмпле и проверяй результат вместе с kick и sub. Низкочастотное mono-fold использует офлайн forward/backward фильтрацию бокового сигнала, чтобы уменьшить фазовый сдвиг на кроссовере.
 
-Метрики low-band и stereo correlation являются диагностикой. Для итоговой проверки используй существующие stereo phase monitor и mastering report. Существующий mastering module выполняет linked-channel true-peak-aware limiting; экспорт Workbench — это sample-flip draft, он не запускает полный мастеринг автоматически и не обещает запас −6 dBFS до лимитера.
+Метрики low-band и stereo correlation являются диагностикой. Для итоговой проверки используй существующие stereo phase monitor и mastering report. Sample-peak guard Workbench по умолчанию удерживает пики не выше −6 dBFS только за счёт ослабления; это не true-peak limiter. Существующий mastering module выполняет linked-channel true-peak-aware limiting и остаётся отдельным финальным этапом.
 
 ## 6. Детерминизм и границы
 
