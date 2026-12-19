@@ -9,7 +9,7 @@
 | Chop | Legacy generator: 4 slices. CRATE Sample Workbench: up to 64 transient/grid/micro/asymmetric slices, bounded low-amplitude boundary alignment and deterministic sequence rendering |
 | MPC sample workbench | Per-lane sixteenth-step offset helper; Sample lane swing 54–58%; semitone resampling ±12; cut-on-next; attack/release shaping; rhythmic gate, parallel half-speed layer and tape-stop |
 | Sample intelligence | Peak/RMS/crest, opening 150 ms RMS, approximate 20–110 Hz and 200–450 Hz bands, stereo correlation and source advisories; diagnostics only, not auto BPM/key/licence detection |
-| Low-end guard | Optional sample-bus high-pass and low-frequency mono fold; HPF off by default, mono fold default 120 Hz |
+| Low-end / headroom guard | Optional sample-bus high-pass, phase-aligned low-frequency mono fold and non-expanding sample-peak ceiling (default −6 dBFS); true-peak mastering remains separate |
 | Variation | fixed/derived seeds, phrase turns every 4 bars |
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
