@@ -12,6 +12,7 @@
 #include <QGuiApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QDialog>
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
@@ -51,9 +52,32 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QTimer>
+#include <QUndoCommand>
+#include <QUndoStack>
 #include <algorithm>
+#include <functional>
 
 namespace {
+
+class ParametersUndoCommand final : public QUndoCommand {
+public:
+    using Apply = std::function<void(const ventu::Parameters&)>;
+
+    ParametersUndoCommand(Apply apply, ventu::Parameters before,
+                          ventu::Parameters after, const QString& label)
+        : apply_(std::move(apply)), before_(std::move(before)), after_(std::move(after)) {
+        setText(label);
+    }
+
+    void undo() override { apply_(before_); }
+    void redo() override { apply_(after_); }
+
+private:
+    Apply apply_;
+    ventu::Parameters before_;
+    ventu::Parameters after_;
+};
+
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray bytes = value.toUtf8();
@@ -179,6 +203,7 @@ void MainWindow::buildUi() {
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
 
+    undoStack_ = new QUndoStack(this);
     auto* editMenu = menuBar()->addMenu("Изменить");
     auto* cutAction = editMenu->addAction("Вырезать");
     cutAction->setShortcut(QKeySequence::Cut);
@@ -208,6 +233,13 @@ void MainWindow::buildUi() {
         if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
         else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
     });
+    editMenu->addSeparator();
+    auto* undoAction = undoStack_->createUndoAction(this, "Отменить применение пресета");
+    undoAction->setShortcut(QKeySequence::Undo);
+    editMenu->addAction(undoAction);
+    auto* redoAction = undoStack_->createRedoAction(this, "Повторить применение пресета");
+    redoAction->setShortcut(QKeySequence::Redo);
+    editMenu->addAction(redoAction);
 
     auto* viewMenu = menuBar()->addMenu("Вид и навигация");
     viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
@@ -876,6 +908,77 @@ void MainWindow::showPlugins(const QString& selected) {
     dialog.exec();
 }
 
+    auto* commandPaletteShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_K), this);
+    commandPaletteShortcut->setContext(Qt::WindowShortcut);
+    connect(commandPaletteShortcut, &QShortcut::activated, this, [this] {
+        QDialog dialog(this);
+        dialog.setWindowTitle(QStringLiteral("VentuSample · Командная палитра"));
+        dialog.setModal(true);
+        dialog.resize(620, 460);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* heading = new QLabel(QStringLiteral("БЫСТРЫЕ ДЕЙСТВИЯ"), &dialog);
+        heading->setObjectName(QStringLiteral("paletteBadge"));
+        auto* search = new QLineEdit(&dialog);
+        search->setPlaceholderText(QStringLiteral("Найти команду: пресет, MIDI, генерация, тема…"));
+        search->setClearButtonEnabled(true);
+        auto* results = new QListWidget(&dialog);
+        results->setAccessibleName(QStringLiteral("Доступные команды VentuSample"));
+        results->setUniformItemSizes(true);
+        auto* hint = new QLabel(QStringLiteral("Enter — выполнить · Esc — закрыть · Ctrl+K — открыть"), &dialog);
+        hint->setObjectName(QStringLiteral("mutedText"));
+        layout->addWidget(heading);
+        layout->addWidget(search);
+        layout->addWidget(results, 1);
+        layout->addWidget(hint);
+
+        QList<QAction*> commands;
+        std::function<void(const QList<QAction*>&)> collectActions;
+        collectActions = [&commands, &collectActions](const QList<QAction*>& actions) {
+            for (QAction* action : actions) {
+                if (!action || action->isSeparator() || !action->isEnabled()) continue;
+                if (action->menu()) {
+                    collectActions(action->menu()->actions());
+                } else if (!action->text().trimmed().isEmpty()) {
+                    commands.push_back(action);
+                }
+            }
+        };
+        for (QAction* topLevel : menuBar()->actions()) {
+            if (topLevel && topLevel->menu()) collectActions(topLevel->menu()->actions());
+        }
+
+        QList<QAction*> visible;
+        const auto refresh = [&] {
+            visible.clear();
+            results->clear();
+            const QString query = search->text().simplified().toCaseFolded();
+            for (QAction* action : commands) {
+                QString label = action->text();
+                label.remove(QLatin1Char('&'));
+                const QString searchable = (label + QLatin1Char(' ') + action->toolTip()
+                    + QLatin1Char(' ') + action->statusTip()).toCaseFolded();
+                if (!query.isEmpty() && !searchable.contains(query)) continue;
+                visible.push_back(action);
+                results->addItem(label);
+            }
+            if (results->count() > 0) results->setCurrentRow(0);
+        };
+        const auto executeSelected = [&] {
+            const int row = results->currentRow();
+            if (row < 0 || row >= visible.size()) return;
+            QAction* selected = visible.at(row);
+            dialog.accept();
+            if (selected && selected->isEnabled()) selected->trigger();
+        };
+        connect(search, &QLineEdit::textChanged, &dialog, refresh);
+        connect(search, &QLineEdit::returnPressed, &dialog, executeSelected);
+        connect(results, &QListWidget::itemActivated, &dialog,
+                [&executeSelected](QListWidgetItem*) { executeSelected(); });
+        refresh();
+        search->setFocus();
+        dialog.exec();
+    });
+
 void MainWindow::loadSettings() {
     QSettings settings;
     settings.beginGroup("generator");
@@ -1283,6 +1386,22 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     updateBeatSync();
 }
 
+
+void MainWindow::applyParametersUndoable(const ventu::Parameters& next, const QString& label) {
+    const auto previous = parameters();
+    if (!undoStack_) {
+        applyParameters(next);
+        saveSettings();
+        return;
+    }
+    undoStack_->push(new ParametersUndoCommand(
+        [this](const ventu::Parameters& value) {
+            applyParameters(value);
+            saveSettings();
+        },
+        previous, next, label));
+}
+
 void MainWindow::savePreset() {
     const auto current = parameters();
     const auto issue = ventu::validate(current);
@@ -1331,8 +1450,7 @@ void MainWindow::loadPreset() {
         QMessageBox::warning(this, "Пресет не загружен", error);
         return;
     }
-    applyParameters(restored);
-    saveSettings();
+    applyParametersUndoable(restored, QString("Загрузить пресет «%1»").arg(name));
     appendLog(QString("PRESET LOADED  %1").arg(name));
     statusLabel_->setText(QString("Загружен пресет «%1».").arg(name));
 }
@@ -1368,11 +1486,11 @@ void MainWindow::switchPresetSlots() {
         return;
     }
     if (presetShowsA_) {
-        applyParameters(*presetB_);
+        applyParametersUndoable(*presetB_, QStringLiteral("Переключить на слот B"));
         presetShowsA_ = false;
         statusLabel_->setText("Активен набор B.");
     } else {
-        applyParameters(*presetA_);
+        applyParametersUndoable(*presetA_, QStringLiteral("Переключить на слот A"));
         presetShowsA_ = true;
         statusLabel_->setText("Активен набор A.");
     }
