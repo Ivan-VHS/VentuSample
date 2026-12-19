@@ -156,6 +156,7 @@ void drawRaisedCap(QPainter& painter, const QRectF& bounds, const QColor& base,
 MaterialChassis::MaterialChassis(QWidget* parent) : QWidget(parent) {
     setObjectName(QStringLiteral("materialChassis"));
     setAttribute(Qt::WA_OpaquePaintEvent, true);
+    setAttribute(Qt::WA_StyledBackground, false);
     setAutoFillBackground(false);
 }
 
@@ -215,6 +216,7 @@ MaterialGroupBox::MaterialGroupBox(const QString& title, QWidget* parent)
     : QGroupBox(title, parent) {
     setObjectName(QStringLiteral("materialPanel"));
     setAttribute(Qt::WA_OpaquePaintEvent, true);
+    setAttribute(Qt::WA_StyledBackground, false);
     setAutoFillBackground(false);
 }
 
@@ -281,6 +283,7 @@ MaterialButton::MaterialButton(const QString& text, QWidget* parent)
     : QPushButton(text, parent) {
     setObjectName(QStringLiteral("materialButton"));
     setAttribute(Qt::WA_Hover, true);
+    setAttribute(Qt::WA_StyledBackground, false);
     setMinimumHeight(42);
     setCursor(Qt::PointingHandCursor);
     setAutoDefault(false);
@@ -382,6 +385,7 @@ void MaterialButton::paintEvent(QPaintEvent*) {
 MaterialSlider::MaterialSlider(Qt::Orientation orientation, QWidget* parent)
     : QSlider(orientation, parent) {
     setObjectName(QStringLiteral("materialSlider"));
+    setAttribute(Qt::WA_StyledBackground, false);
     setAttribute(Qt::WA_OpaquePaintEvent, false);
     setMinimumHeight(44);
     setMinimumWidth(76);
@@ -500,6 +504,7 @@ MaterialToggle::MaterialToggle(const QString& text, QWidget* parent)
     : QCheckBox(text, parent) {
     setObjectName(QStringLiteral("materialToggle"));
     setAttribute(Qt::WA_Hover, true);
+    setAttribute(Qt::WA_StyledBackground, false);
     setCursor(Qt::PointingHandCursor);
 }
 
