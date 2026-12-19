@@ -42,9 +42,14 @@ def main() -> int:
         if rule.get("type") == "boolean":
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_fields = set(file_schema["required"])
+    allowed_file_fields = set(file_properties)
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
     for entry in pack["files"]:
-        assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
+        assert required_file_fields <= set(entry), (required_file_fields - set(entry))
+        assert set(entry) <= allowed_file_fields, (set(entry) - allowed_file_fields)
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
