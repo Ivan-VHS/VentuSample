@@ -19,6 +19,7 @@ public:
 
     static QString discoverRepositoryRoot();
     bool isValid() const noexcept;
+    bool hasLocalRepository() const noexcept;
     QString errorString() const;
     int componentCount() const noexcept;
 
