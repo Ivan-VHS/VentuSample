@@ -184,6 +184,8 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/material_widgets.cpp
+            src/material_widgets.hpp
             src/preset_store.cpp
             src/preset_store.hpp
             src/ui_motion.cpp
@@ -227,6 +229,13 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_ui_ux_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_ui_ux_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            add_executable(ventusample_material_widget_tests
+                tests/test_material_widgets.cpp
+                src/material_widgets.cpp
+                src/material_widgets.hpp
+            )
+            target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
+            target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -265,6 +274,9 @@ if(VENTU_BUILD_TESTS)
         set_tests_properties(ventusample-preset-store PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
+        add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
+        set_tests_properties(ventusample-material-widgets PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
