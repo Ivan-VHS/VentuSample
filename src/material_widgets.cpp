@@ -387,7 +387,9 @@ void MaterialButton::paintEvent(QPaintEvent*) {
                      enabled ? QIcon::Normal : QIcon::Disabled);
         textRect.setLeft(iconRect.right() + 7);
     }
-    painter.drawText(textRect, Qt::AlignCenter | Qt::TextShowMnemonic, text());
+    const int buttonTextFlags = static_cast<int>(Qt::AlignCenter)
+        | static_cast<int>(Qt::TextShowMnemonic);
+    painter.drawText(textRect, buttonTextFlags, text());
 }
 
 MaterialSlider::MaterialSlider(Qt::Orientation orientation, QWidget* parent)
@@ -575,8 +577,10 @@ void MaterialToggle::paintEvent(QPaintEvent*) {
     const QColor label = enabled ? palette_.text : palette_.muted.darker(150);
     painter.setPen(label);
     painter.setFont(font());
-    painter.drawText(textRect, Qt::AlignLeft | Qt::AlignVCenter | Qt::TextShowMnemonic,
-                     text());
+    const int toggleTextFlags =
+        static_cast<int>(Qt::AlignLeft | Qt::AlignVCenter)
+        | static_cast<int>(Qt::TextShowMnemonic);
+    painter.drawText(textRect, toggleTextFlags, text());
 
     if (hasFocus()) {
         painter.setBrush(Qt::NoBrush);
