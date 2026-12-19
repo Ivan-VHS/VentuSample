@@ -1292,8 +1292,19 @@ void MainWindow::applyTheme() {
             border-bottom: 2px solid %1; width: 22px; height: 22px;
             margin: -8px 0; border-radius: 6px;
         }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
-        QProgressBar::chunk { background: %6; border-radius: 6px; }
+        QProgressBar {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:0.5 %3, stop:1 %1);
+            color: %2; border: 1px solid %4; border-top: 1px solid %1;
+            border-bottom: 1px solid %5; border-radius: 6px;
+            min-height: 10px; text-align: center;
+        }
+        QProgressBar::chunk {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border-top: 1px solid %7; border-bottom: 1px solid %1;
+            border-radius: 5px;
+        }
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
         QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
@@ -1312,10 +1323,24 @@ void MainWindow::applyTheme() {
             border-bottom: 2px solid %1; border-radius: 8px;
             padding: 5px 8px; font-size: 10px; font-weight: 800;
         }
-        QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
-        QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
+        QTabWidget::pane {
+            background: %1; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 9px; top: -1px;
+        }
+        QTabBar::tab {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.16 %3, stop:1 %1);
+            color: %5; border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1;
+            padding: 11px 17px; margin-right: 5px;
+            border-top-left-radius: 7px; border-top-right-radius: 7px;
+        }
         QTabBar::tab:hover { border-color: %6; }
-        QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
+        QTabBar::tab:selected {
+            color: %2; background: %1; border-color: %6;
+            border-bottom: 3px solid %6;
+        }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator {
             width: 22px; height: 22px; border: 1px solid %4;
