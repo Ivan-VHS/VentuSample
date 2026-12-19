@@ -141,7 +141,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     auto* renderGroup = new QGroupBox("POCKET / SAMPLE PROCESSING", this);
     auto* renderForm = new QFormLayout(renderGroup);
     pitchSpin_ = makeSpin(renderForm, "Pitch + speed", -12, 12, 0, " semitones");
-    swingSpin_ = makeSpin(renderForm, "Sample swing", 50, 58, 56, "%");
+    swingSpin_ = makeSpin(renderForm, "Sample swing", 54, 58, 56, "%");
     attackSpin_ = makeSpin(renderForm, "Attack", 0, 40, 1, " ms");
     releaseSpin_ = makeSpin(renderForm, "Release", 0, 100, 8, " ms");
     highPassSpin_ = makeSpin(renderForm, "Sample HPF", 0, 300, 0, " Hz");
