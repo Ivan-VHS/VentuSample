@@ -57,8 +57,10 @@ private:
     QSpinBox* gateOpenSpin_{};
     QSpinBox* tapeStopSpin_{};
     QSpinBox* halfSpeedSpin_{};
+    QSpinBox* headroomSpin_{};
     QSlider* sensitivitySlider_{};
     QCheckBox* gateCheck_{};
+    QCheckBox* headroomCheck_{};
 
     std::filesystem::path sourcePath_;
     ventu::AudioSuiteBuffer sourceBuffer_;
