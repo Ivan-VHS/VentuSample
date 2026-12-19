@@ -15,6 +15,7 @@
 #include <vector>
 
 class QCloseEvent;
+class QUndoStack;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -50,6 +51,7 @@ private:
     void updateBeatSync();
     ventu::Parameters parameters() const;
     void applyParameters(const ventu::Parameters& parameters);
+    void applyParametersUndoable(const ventu::Parameters& parameters, const QString& label);
     void savePreset();
     void loadPreset();
     void capturePresetA();
@@ -129,4 +131,5 @@ private:
     std::optional<ventu::Parameters> presetB_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
+    QUndoStack* undoStack_{};
 };
