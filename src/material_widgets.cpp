@@ -504,7 +504,7 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         const qreal range = std::max(1, maximum() - minimum());
         qreal ratio = static_cast<qreal>(sliderPosition() - minimum()) / range;
         ratio = std::clamp(ratio, 0.0, 1.0);
-        if (invertedAppearance()) ratio = 1.0 - ratio;
+        if (sliderOption.upsideDown) ratio = 1.0 - ratio;
 
         const QRectF rail(centerX - 4.5, sideInset, 9.0, railHeight);
         painter.setPen(QPen(railEdge, 1.0));
