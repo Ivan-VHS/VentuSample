@@ -3,6 +3,7 @@
 #include "audio_suite.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -13,6 +14,16 @@ inline constexpr std::size_t MaxSequenceSteps = 256u;
 inline constexpr std::size_t MaxRenderFrames = 8'000'000u;
 
 enum class ChopMode { Transient, Grid, Micro, Asymmetric };
+enum class GrooveLane { Kick, Snare, Hats, Percussion, Sample };
+
+struct GrooveProfile {
+    int kickSwingPercent{51};
+    int snareSwingPercent{52};
+    int hatSwingPercent{58};
+    int percussionSwingPercent{57};
+    GrooveProfile groove{};
+    int snareOffsetMs{5};
+};
 
 struct ChopOptions {
     ChopMode mode{ChopMode::Transient};
@@ -67,6 +78,9 @@ bool renderChopSequence(const AudioSuiteBuffer& source, const ChopMap& map, cons
 bool applyGatePattern(AudioSuiteBuffer& audio, int bpm, int subdivisionsPerBeat, int openPercent, std::string& error);
 bool applyTapeStop(AudioSuiteBuffer& audio, int tailPercent, std::string& error);
 bool applyLowEndGuard(AudioSuiteBuffer& audio, int highPassHz, int monoBelowHz, std::string& error);
+bool laneOffsetFrames(int sampleRate, int bpm, std::size_t sixteenthStep,
+                      GrooveLane lane, const GrooveProfile& profile,
+                      std::int64_t& offsetFrames, std::string& error);
 const char* toString(ChopMode mode) noexcept;
 
 } // namespace ventu::sample_workbench
