@@ -9,7 +9,7 @@ A default run creates 22 original procedural WAV assets:
 - **Music:** a 120-second arrangement named *Apex of Dusk*, structured as intro, build, main theme, bridge, finale and outro.
 - **Stems:** full stereo strings, lead, bass, percussion and atmosphere stems, plus the complete stereo master.
 - **Game effects:** sword swing, blade impact, explosion, energy charge/release, stone footsteps, a loopable industrial ambience bed and portal opening.
-- **OS sound theme:** startup, shutdown, notification, success, warning, error, navigation and selection cues.
+- **Duck OS sound theme:** startup, shutdown, notification, success, warning, error, navigation and selection cues.
 
 All files are stereo 48 kHz PCM24 WAV. A versioned JSON manifest records the seed, arrangement settings, measured sample peak/RMS, file duration and loop metadata. The output folder is staged and published by rename; an existing pack is never overwritten.
 
@@ -37,7 +37,7 @@ The last argument is bars per arrangement section (1–6). Six bars per section 
       energy/
       movement/
       environment/
-    os/
+    duck-os/
     game_audio_manifest.json
 
 The native audio CI workflow builds the tool, runs the deterministic/format tests, renders the default pack and uploads it as the ventusample-aaa-game-and-os-audio Actions artifact.
