@@ -8,6 +8,7 @@
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "material_widgets.hpp"
+#include "control_center_dialog.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -211,6 +212,26 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
     return slider;
 }
 
+void MainWindow::showControlCenter() {
+    const QString repositoryRoot = ControlCenterDialog::discoverRepositoryRoot();
+    if (repositoryRoot.isEmpty()) {
+        QMessageBox::information(
+            this,
+            QStringLiteral("VentuSample · Control Center"),
+            QStringLiteral(
+                "Локальная копия репозитория не обнаружена. "
+                "Запусти приложение из checkout или задай переменную VENTUSAMPLE_ROOT."));
+        return;
+    }
+
+    ControlCenterDialog dialog(repositoryRoot, this);
+    if (!dialog.isValid()) {
+        QMessageBox::warning(this, QStringLiteral("VentuSample · Control Center"), dialog.errorString());
+        return;
+    }
+    dialog.exec();
+}
+
 void MainWindow::buildUi() {
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Выбрать папку экспорта…", this, [this] {
@@ -251,6 +272,8 @@ void MainWindow::buildUi() {
     });
 
     auto* viewMenu = menuBar()->addMenu("Вид и навигация");
+    viewMenu->addAction("Открыть нативный Control Center…", this, &MainWindow::showControlCenter);
+    viewMenu->addSeparator();
     viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
     viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
     viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
