@@ -1,6 +1,7 @@
 #include "material_widgets.hpp"
 
 #include <QFontMetrics>
+#include <QIcon>
 #include <QLinearGradient>
 #include <QPaintEvent>
 #include <QPainter>
