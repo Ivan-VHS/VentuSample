@@ -1077,8 +1077,8 @@ void MainWindow::applyTheme() {
         : selectedTheme == QStringLiteral("imperial")
             ? mora::ui::Theme::Imperial
             : selectedTheme == QStringLiteral("dark")
-            ? mora::ui::Theme::Dark
-            : selectedTheme == QStringLiteral("light")
+                ? mora::ui::Theme::Dark
+                : selectedTheme == QStringLiteral("light")
                 ? mora::ui::Theme::Light
                 : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
@@ -1171,7 +1171,7 @@ void MainWindow::applyTheme() {
         QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
-        QTabBar::tab:hover { border-color: %10; }
+        QTabBar::tab:hover { border-color: %6; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator { width: 20px; height: 20px; }
@@ -1181,7 +1181,7 @@ void MainWindow::applyTheme() {
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 6px; }
-        QScrollBar::handle:vertical:hover { background: %10; }
+        QScrollBar::handle:vertical:hover { background: %6; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
