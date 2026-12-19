@@ -120,7 +120,7 @@ void testDeterministicRenderAndEffects() {
     ventu::sample_workbench::RenderOptions options;
     options.bpm = 120;
     options.pitchSemitones = 5;
-    options.sampleSwingPercent = 57;
+    options.groove.sampleSwingPercent = 57;
     options.highPassHz = 20;
     options.monoBelowHz = 120;
     options.halfSpeedBlendPercent = 20;
@@ -144,6 +144,37 @@ void testDeterministicRenderAndEffects() {
             "eight sixteenth-note slots at 120 BPM must produce one bar");
     require(first.left.back() == 0.0F && first.right.back() == 0.0F,
             "tape-stop tail must finish at silence");
+}
+
+
+void testPerLaneMpcGrooveOffsets() {
+    ventu::sample_workbench::GrooveProfile profile;
+    std::int64_t kickOffset = -1;
+    std::int64_t hatOffset = -1;
+    std::int64_t snareOffset = 0;
+    std::string error;
+    require(ventu::sample_workbench::laneOffsetFrames(
+                48000, 120, 1u, ventu::sample_workbench::GrooveLane::Kick,
+                profile, kickOffset, error),
+            "kick groove offset must be calculated");
+    require(ventu::sample_workbench::laneOffsetFrames(
+                48000, 120, 1u, ventu::sample_workbench::GrooveLane::Hats,
+                profile, hatOffset, error),
+            "hat groove offset must be calculated");
+    require(ventu::sample_workbench::laneOffsetFrames(
+                48000, 120, 0u, ventu::sample_workbench::GrooveLane::Snare,
+                profile, snareOffset, error),
+            "snare offset must be calculated");
+    require(kickOffset == 120 && hatOffset == 960,
+            "MPC lanes must retain distinct timing offsets");
+    require(snareOffset == 240,
+            "snare drag must convert milliseconds into sample frames");
+
+    profile.hatSwingPercent = 62;
+    require(!ventu::sample_workbench::laneOffsetFrames(
+                48000, 120, 1u, ventu::sample_workbench::GrooveLane::Hats,
+                profile, hatOffset, error),
+            "out-of-range hat swing must be rejected");
 }
 
 void testLowEndGuardAndInvalidInputs() {
@@ -195,6 +226,7 @@ int main() {
     testAnalysisReportsSignalBandsAndPhase();
     testTransientGridMicroAndAsymmetricMaps();
     testDeterministicRenderAndEffects();
+    testPerLaneMpcGrooveOffsets();
     testLowEndGuardAndInvalidInputs();
     std::cout << "VentuSample sample workbench tests passed.\n";
     return EXIT_SUCCESS;
