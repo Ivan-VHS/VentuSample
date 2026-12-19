@@ -254,7 +254,7 @@ bool validRenderOptions(const RenderOptions& options, std::string& error) {
     if (options.bpm < kMinBpm || options.bpm > kMaxBpm ||
         options.pitchSemitones < -12 || options.pitchSemitones > 12 ||
         options.gainPercent < 0 || options.gainPercent > 100 ||
-        options.sampleSwingPercent < 50 || options.sampleSwingPercent > 58 ||
+        options.groove.sampleSwingPercent < 54 || options.groove.sampleSwingPercent > 58 ||
         options.attackMs < 0 || options.attackMs > 40 ||
         options.releaseMs < 0 || options.releaseMs > 100 ||
         options.highPassHz < 0 || options.highPassHz > 300 ||
@@ -310,6 +310,47 @@ void applyHalfSpeedLayer(AudioSuiteBuffer& audio, int blendPercent, int highPass
 }
 
 } // namespace
+
+bool laneOffsetFrames(int sampleRate, int bpm, std::size_t sixteenthStep,
+                      GrooveLane lane, const GrooveProfile& profile,
+                      std::int64_t& offsetFrames, std::string& error) {
+    offsetFrames = 0;
+    error.clear();
+    if (sampleRate < 8000 || sampleRate > 192000 ||
+        bpm < kMinBpm || bpm > kMaxBpm ||
+        profile.kickSwingPercent < 50 || profile.kickSwingPercent > 52 ||
+        profile.snareSwingPercent < 50 || profile.snareSwingPercent > 58 ||
+        profile.hatSwingPercent < 54 || profile.hatSwingPercent > 58 ||
+        profile.percussionSwingPercent < 54 || profile.percussionSwingPercent > 58 ||
+        profile.sampleSwingPercent < 54 || profile.sampleSwingPercent > 58 ||
+        profile.snareOffsetMs < -12 || profile.snareOffsetMs > 12) {
+        error = "groove profile is outside the supported lane swing and snare-offset bounds.";
+        return false;
+    }
+
+    int swingPercent = 50;
+    switch (lane) {
+        case GrooveLane::Kick: swingPercent = profile.kickSwingPercent; break;
+        case GrooveLane::Snare: swingPercent = profile.snareSwingPercent; break;
+        case GrooveLane::Hats: swingPercent = profile.hatSwingPercent; break;
+        case GrooveLane::Percussion: swingPercent = profile.percussionSwingPercent; break;
+        case GrooveLane::Sample: swingPercent = profile.sampleSwingPercent; break;
+    }
+
+    const double sixteenthFrames = static_cast<double>(sampleRate) * 60.0 /
+                                   (static_cast<double>(bpm) * 4.0);
+    double offset = 0.0;
+    if ((sixteenthStep % 2u) == 1u) {
+        offset = sixteenthFrames *
+                 (2.0 * static_cast<double>(swingPercent - 50) / 100.0);
+    }
+    if (lane == GrooveLane::Snare) {
+        offset += static_cast<double>(profile.snareOffsetMs) *
+                  static_cast<double>(sampleRate) / 1000.0;
+    }
+    offsetFrames = static_cast<std::int64_t>(std::llround(offset));
+    return true;
+}
 
 const char* toString(ChopMode mode) noexcept {
     switch (mode) {
@@ -610,8 +651,6 @@ bool renderChopSequence(const AudioSuiteBuffer& source, const ChopMap& map,
     rendered.sampleRate = source.sampleRate;
     rendered.left.assign(renderFrames, 0.0F);
     rendered.right.assign(renderFrames, 0.0F);
-    const double swingDelay = static_cast<double>(slotFrames) *
-        (2.0 * static_cast<double>(options.sampleSwingPercent - 50) / 100.0);
     const double pitchRatio = std::pow(2.0, static_cast<double>(options.pitchSemitones) / 12.0);
     const double outputGain = static_cast<double>(options.gainPercent) / 100.0;
     const std::size_t attackFrames = static_cast<std::size_t>(source.sampleRate) *
@@ -620,10 +659,16 @@ bool renderChopSequence(const AudioSuiteBuffer& source, const ChopMap& map,
                                       static_cast<std::size_t>(options.releaseMs) / 1000u;
     std::vector<std::size_t> eventStarts(sequence.size());
     for (std::size_t i = 0u; i < sequence.size(); ++i) {
-        const double start = static_cast<double>(i * slotFrames) +
-                             ((i % 2u) == 1u ? swingDelay : 0.0);
-        eventStarts[i] = static_cast<std::size_t>(std::min(
-            static_cast<double>(renderFrames - 1u), std::round(start)));
+        std::int64_t offset = 0;
+        if (!laneOffsetFrames(source.sampleRate, options.bpm, i,
+                              GrooveLane::Sample, options.groove, offset, error)) {
+            rendered = {};
+            return false;
+        }
+        const std::int64_t start = static_cast<std::int64_t>(i * slotFrames) + offset;
+        const std::int64_t boundedStart = std::clamp<std::int64_t>(
+            start, 0, static_cast<std::int64_t>(renderFrames - 1u));
+        eventStarts[i] = static_cast<std::size_t>(boundedStart);
     }
 
     for (std::size_t event = 0u; event < sequence.size(); ++event) {
