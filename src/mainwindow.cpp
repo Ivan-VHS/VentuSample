@@ -1413,6 +1413,31 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 6px; }
         QScrollBar::handle:vertical:hover { background: %6; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QScrollBar:horizontal { background: %1; height: 12px; margin: 2px; }
+        QScrollBar::handle:horizontal { background: %4; min-width: 28px; border-radius: 6px; }
+        QScrollBar::handle:horizontal:hover { background: %6; }
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }
+        QRadioButton { spacing: 9px; padding: 3px; }
+        QRadioButton::indicator {
+            width: 20px; height: 20px; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 10px;
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+        }
+        QRadioButton::indicator:checked {
+            background: qradialgradient(cx:0.35,cy:0.25,radius:1.0,fx:0.35,fy:0.25,
+                stop:0 %7, stop:0.48 %6, stop:1 %1);
+            border: 1px solid %6;
+        }
+        QRadioButton:disabled, QCheckBox:disabled { color: %13; }
+        QComboBox:disabled, QLineEdit:disabled, QSpinBox:disabled,
+        QDoubleSpinBox:disabled, QPlainTextEdit:disabled {
+            color: %13; border-color: %4; background: %1;
+        }
+        QTabBar::tab:disabled { color: %13; background: %1; border-color: %4; }
+        QListWidget::item:hover { background: %8; }
+        QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
