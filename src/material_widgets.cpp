@@ -4,10 +4,12 @@
 #include <QIcon>
 #include <QLinearGradient>
 #include <QPaintEvent>
+#include <QPixmap>
 #include <QPainter>
 #include <QPainterPath>
 #include <QRadialGradient>
 #include <QStyle>
+#include <QStyleOptionButton>
 #include <QStyleOptionSlider>
 #include <QStyleOptionButton>
 
