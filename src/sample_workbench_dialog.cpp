@@ -333,7 +333,7 @@ void SampleWorkbenchDialog::buildMap() {
         ventu::sample_workbench::ChopMap map;
         std::string error;
         const bool ok = ventu::sample_workbench::buildChopMap(source, options, map, error);
-        QMetaObject::invokeMethod(this, [this, ok, map, error] {
+        QMetaObject::invokeMethod(this, [this, ok, map, error, options] {
             setBusy(false);
             if (!ok) {
                 status_->setText("Карта нарезки не построена.");
