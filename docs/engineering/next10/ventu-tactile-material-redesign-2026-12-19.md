@@ -35,3 +35,11 @@ Presentation-only. Keep audio engine, DSP algorithms, deterministic seeds, prese
 - Material paint is deterministic and cached; no external texture files, GPU-only rendering or audio-engine changes were introduced.
 - Local verification limit: Qt6Widgets is unavailable in the execution container. The current source has not been compiled locally; Windows/Linux Qt builds and the offscreen material-render test are pending in PR CI.
 - Current visual truth: this is a real custom-painted Qt implementation in source, not just a static image. A native application screenshot is not yet available.
+
+
+## Follow-up hardening — 2026-12-19
+- The material palette is now propagated to dynamically opened plugin and motion-settings dialogs, not only to the initial main-window descendants. This prevents Lobster Noir material colors from appearing inside dialogs while a different saved theme is selected.
+- Horizontal and vertical faders now use Qt's `QStyleOptionSlider::upsideDown` to follow the real native direction, including RTL and inverted settings.
+- Qt painting types are explicitly included in the implementation source to reduce dependence on transitive headers.
+- Latest branch head at this update: 8b58b2c3bfe12f8eee2f7c622559eaade4cac5bc. PR #488 is open, mergeable=true, merged=false.
+- Latest GitHub workflow snapshot for that head: screenshot build, Windows 11 native Qt desktop build and Linux DSP + Qt desktop build are queued/pending. The authoring container still lacks Qt6Widgets; native compile and the Qt render test have not been locally verified.
