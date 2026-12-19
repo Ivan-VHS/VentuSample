@@ -1157,14 +1157,24 @@ void MainWindow::applyTheme() {
             color: transparent; background: transparent; border: 0;
             padding: 0; margin: 0;
         }
-        QPushButton#materialButton {
+        QPushButton#materialButton,
+        QPushButton#primaryButton,
+        QPushButton#dangerButton {
             background: transparent; border: 0; padding: 10px 16px;
             min-height: 32px; border-radius: 0;
         }
         QPushButton#materialButton:hover,
         QPushButton#materialButton:pressed,
         QPushButton#materialButton:disabled,
-        QPushButton#materialButton:focus {
+        QPushButton#materialButton:focus,
+        QPushButton#primaryButton:hover,
+        QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled,
+        QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover,
+        QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled,
+        QPushButton#dangerButton:focus {
             background: transparent; border: 0; color: %2;
         }
         QSlider#materialSlider {
