@@ -5,6 +5,7 @@
 #include <QJsonObject>
 #include <QString>
 
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -38,6 +39,7 @@ private:
     int componentCount_ = 0;
 
     QLineEdit *search_ = nullptr;
+    QComboBox *groupFilter_ = nullptr;
     QTreeWidget *tree_ = nullptr;
     QLabel *componentName_ = nullptr;
     QLabel *componentStatus_ = nullptr;
