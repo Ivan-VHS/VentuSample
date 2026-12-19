@@ -907,9 +907,11 @@ void MainWindow::loadSettings() {
     {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString();
+        const bool migrateLegacyDefault = settings.value("theme_profile_version", 1).toInt() < 2;
         if (!savedTheme.isEmpty()) {
-            // Migrate the former first-run default while preserving explicit light/dark choices.
-            const QString migratedTheme = savedTheme == QStringLiteral("imperial")
+            // Migrate the previous first-run default once; explicit future theme choices remain stable.
+            const QString migratedTheme = migrateLegacyDefault
+                    && savedTheme == QStringLiteral("imperial")
                 ? QStringLiteral("lobster") : savedTheme;
             const int index = themeBox_->findData(migratedTheme);
             themeBox_->setCurrentIndex(index >= 0 ? index : 0);
@@ -922,6 +924,7 @@ void MainWindow::loadSettings() {
                 themeBox_->findData(QString::fromLatin1(mora::ui::defaultThemeId))
             );
         }
+        settings.setValue("theme_profile_version", 2);
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
     sourceSamplePath_->setText(settings.value("source_sample", "").toString());
