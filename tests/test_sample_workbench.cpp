@@ -148,6 +148,28 @@ void testDeterministicRenderAndEffects() {
 
 
 
+
+void testTapeStopDeceleratesAcrossWholeTail() {
+    ventu::AudioSuiteBuffer ramp;
+    ramp.sampleRate = 48000;
+    ramp.left.resize(1000u);
+    ramp.right.resize(1000u);
+    for (std::size_t frame = 0u; frame < ramp.frames(); ++frame) {
+        const float value = 0.8F * static_cast<float>(frame) /
+                            static_cast<float>(ramp.frames() - 1u);
+        ramp.left[frame] = value;
+        ramp.right[frame] = value;
+    }
+
+    std::string error;
+    require(ventu::sample_workbench::applyTapeStop(ramp, 40, error),
+            "40 percent tape-stop must process the selected tail");
+    require(ramp.left[920u] > 0.75F,
+            "tape-stop must traverse most of the selected tail before fading out");
+    require(ramp.left.back() == 0.0F && ramp.right.back() == 0.0F,
+            "tape-stop must end at silence");
+}
+
 void testHeadroomGuardOnlyAttenuatesHotPrints() {
     auto source = makeSource();
     for (std::size_t frame = 0u; frame < source.frames(); ++frame) {
@@ -276,6 +298,7 @@ int main() {
     testDeterministicRenderAndEffects();
     testPerLaneMpcGrooveOffsets();
     testHeadroomGuardOnlyAttenuatesHotPrints();
+    testTapeStopDeceleratesAcrossWholeTail();
     testLowEndGuardAndInvalidInputs();
     std::cout << "VentuSample sample workbench tests passed.\n";
     return EXIT_SUCCESS;
