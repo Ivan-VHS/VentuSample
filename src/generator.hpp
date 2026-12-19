@@ -1,8 +1,10 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -134,12 +136,17 @@ struct CadenceStats {
     std::string error;
 };
 
+using ProgressCallback = std::function<void(std::size_t completed, std::size_t total)>;
+
 struct BatchResult {
     std::vector<std::filesystem::path> files;
     std::vector<std::filesystem::path> midiFiles;
     std::vector<CadenceStats> cadence;
+    std::size_t completedFiles{0};
+    std::size_t totalFiles{0};
+    bool cancelled{false};
     std::string error;
-    explicit operator bool() const noexcept { return error.empty() && !files.empty(); }
+    explicit operator bool() const noexcept { return error.empty() && !cancelled && !files.empty(); }
 };
 
 std::string toString(Style value);
@@ -159,6 +166,11 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
-BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
+BatchResult generatePack(
+    const Parameters& parameters,
+    const std::filesystem::path& outputDirectory,
+    const std::atomic_bool* cancelRequested = nullptr,
+    ProgressCallback progress = {}
+);
 
 } // namespace ventu
