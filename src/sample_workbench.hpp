@@ -58,6 +58,8 @@ struct RenderOptions {
     int bpm{93};
     int pitchSemitones{0};
     int gainPercent{100};
+    int headroomTargetDbfs{-6};
+    bool headroomGuard{true};
     GrooveProfile groove{};
     int attackMs{1};
     int releaseMs{8};
