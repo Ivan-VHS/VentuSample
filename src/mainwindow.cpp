@@ -649,7 +649,11 @@ void MainWindow::buildUi() {
     aboutText->setWordWrap(true);
     aboutLayout->addWidget(aboutText);
     aboutLayout->addStretch();
-    tabs->addTab(about, "О приложении");
+    auto* aboutScroll = new QScrollArea();
+    aboutScroll->setWidgetResizable(true);
+    aboutScroll->setFrameShape(QFrame::NoFrame);
+    aboutScroll->setWidget(about);
+    tabs->addTab(aboutScroll, "О приложении");
 
     root->addWidget(tabs, 1);
     setCentralWidget(central);
