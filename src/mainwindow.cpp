@@ -160,6 +160,7 @@ QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& lab
     text->setBuddy(slider);
     slider->setMinimumHeight(40);
     auto* valueText = new QLabel(QString::number(value));
+    valueText->setObjectName("instrumentReadout");
     valueText->setMinimumWidth(48);
     valueText->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     grid->addWidget(text, row, 0);
@@ -553,6 +554,7 @@ void MainWindow::buildUi() {
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
     sourceMixValue_ = new QLabel("65");
+    sourceMixValue_->setObjectName("instrumentReadout");
     sourceMixValue_->setMinimumWidth(35);
     sourcePitchSpin_ = new QSpinBox();
     sourcePitchSpin_->setRange(-12, 12);
@@ -1205,11 +1207,41 @@ void MainWindow::applyTheme() {
             width: 42px; height: 24px; background: transparent; border: 0;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
-            min-height: 40px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            min-height: 40px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:0.12 %3, stop:1 %3);
+            color: %2;
+            border: 1px solid %4;
+            border-top: 2px solid %1;
+            border-bottom: 2px solid %4;
+            border-radius: 7px; padding: 8px 10px;
+            selection-background-color: %8; selection-color: %2;
         }
+        QComboBox::drop-down {
+            width: 30px; border-left: 1px solid %4;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+            border-top-right-radius: 6px; border-bottom-right-radius: 6px;
+        }
+        QSpinBox::up-button, QDoubleSpinBox::up-button,
+        QSpinBox::down-button, QDoubleSpinBox::down-button {
+            width: 22px; border-left: 1px solid %4;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:1 %3);
+        }
+        QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-position: top right; }
+        QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-position: bottom right; }
         QPlainTextEdit { padding: 8px; font-family: "Cascadia Mono", "Consolas", monospace; }
         QListWidget { padding: 8px; }
+        QLabel#instrumentReadout {
+            background: qradialgradient(cx:0.5, cy:0.15, radius:1.0, fx:0.5, fy:0.15,
+                stop:0 %3, stop:1 %1);
+            color: %6; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 4px; padding: 4px 8px;
+            font-family: "Cascadia Mono", "Consolas", monospace;
+            font-size: 10pt; font-weight: 800;
+        }
         QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
         QListWidget:focus, QPlainTextEdit:focus, QPushButton:focus {
             border: 2px solid %9;
@@ -1240,7 +1272,14 @@ void MainWindow::applyTheme() {
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator {
+            color: %11;
+            background: qradialgradient(cx:0.38, cy:0.26, radius:1.0, fx:0.38, fy:0.26,
+                stop:0 %7, stop:0.48 %6, stop:1 %1);
+            border: 1px solid %6; border-top: 1px solid %10;
+            border-bottom: 2px solid %1; border-radius: 8px;
+            padding: 5px 8px; font-size: 10px; font-weight: 800;
+        }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %6; }
