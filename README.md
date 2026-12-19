@@ -35,6 +35,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
 - Export PCM16 WAV assets and a pack manifest.
+- Monitor real file-level render progress and cancel a batch safely between WAV exports; cancelled batches remove only their own partial outputs.
 - Persist versioned creative-session and preset data.
 
 The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
@@ -140,6 +141,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 
 - [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
 - [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
+- [Cancellable Render Sessions v1](docs/CANCELLABLE_RENDER_SESSIONS_V1.md) — truthful progress, cooperative cancellation and partial-pack cleanup.
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
