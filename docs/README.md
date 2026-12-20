@@ -8,10 +8,10 @@
 
 ## 🧸 Kids’ Corner
 
-## Recovered legacy work
+## CRATE Studio integration map
 
-- [Legacy ecosystem adoption v1](LEGACY_ECOSYSTEM_ADOPTION_V1.md) — CineForge, Jungelist-Massive, 20/66/133 plugin catalogue boundaries, V7–V14 recovery and audio-only ownership.
-- [Machine-readable adoption map](../ecosystem/legacy-work-adoption.v1.json) — current source evidence and unrecovered workstream states.
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — source, groove, chopping, offline DSP, plugin and pack capabilities with precise maturity.
+- [Machine-readable capability map](../ecosystem/legacy-work-adoption.v1.json) — internal source provenance, canonical owner and recovery status.
 
 ## Research-data presentation
 
