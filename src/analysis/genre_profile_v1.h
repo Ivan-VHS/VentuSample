@@ -1,5 +1,5 @@
-#ifndef VENTUSAMPLE_AUDIO_GENRE_H
-#define VENTUSAMPLE_AUDIO_GENRE_H
+#ifndef VENTUSAMPLE_GENRE_PROFILE_V1_H
+#define VENTUSAMPLE_GENRE_PROFILE_V1_H
 
 #include "signal_analysis_v1.h"
 
