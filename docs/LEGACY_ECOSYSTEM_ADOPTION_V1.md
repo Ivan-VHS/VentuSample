@@ -43,4 +43,4 @@ The surviving conversation summary retains the V7–V14 wave labels but not a re
 - Kaskad may own mathematical definitions and proofs, not audio rendering.
 - MEMENTO/SAM/Ynifed may exchange task, archive or decision metadata, not audio engines.
 
-The machine-readable crosswalk is [`../ecosystem/legacy-work-adoption.v1.json`](../ecosystem/legacy-work-adoption.v1.json).
+The machine-readable crosswalk is `ecosystem/legacy-work-adoption.v1.json`.
