@@ -7,6 +7,8 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "analysis/signal_analysis_v1.h"
+#include "native_dsp/ventu_audio.h"
 #include "material_widgets.hpp"
 
 #include <QApplication>
@@ -288,6 +290,7 @@ void MainWindow::buildUi() {
     analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
         ventu::showQuantumAudioLab(this);
     });
+    analysisMenu->addAction("Mix Booth — анализ исходного WAV…", this, &MainWindow::analyzeWavSource);
     analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
     });
@@ -750,6 +753,108 @@ void MainWindow::buildUi() {
             if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
         });
     }
+}
+
+void MainWindow::analyzeWavSource() {
+    QString path = sourceSamplePath_ ? sourceSamplePath_->text().trimmed() : QString();
+    if (path.isEmpty() || !QFileInfo::exists(path)) {
+        path = QFileDialog::getOpenFileName(
+            this, "Mix Booth — выбрать исходный WAV",
+            path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::MusicLocation) : path,
+            "PCM16 WAV (*.wav)");
+    }
+    if (path.isEmpty()) return;
+
+    const QByteArray pathUtf8 = path.toUtf8();
+    ventu_audio_buffer source{};
+    const int loadStatus = ventu_audio_load_wav(pathUtf8.constData(), &source);
+    if (loadStatus != 0) {
+        QMessageBox::warning(
+            this,
+            "Mix Booth — не удалось прочитать WAV",
+            QString("Файл не загружен (код %1).\n"
+                    "Ожидается bounded PCM16 WAV mono/stereo, 8–192 kHz.")
+                .arg(loadStatus));
+        return;
+    }
+
+    ventusample_audio_buffer_view_v1 view{};
+    view.samples = source.samples;
+    view.frames = static_cast<uint64_t>(source.frames);
+    view.sample_rate = static_cast<uint32_t>(source.sample_rate);
+    view.channels = static_cast<uint32_t>(source.channels);
+
+    ventusample_audio_analysis_v1 analysis{};
+    const int32_t analysisStatus = ventusample_audio_analyze_v1(&view, &analysis);
+    if (analysisStatus != VENTUSAMPLE_AUDIO_DSP_OK) {
+        ventu_audio_free(&source);
+        QMessageBox::warning(this, "Mix Booth", "Анализ сигнала отклонён проверкой входных данных.");
+        return;
+    }
+
+    const auto number = [](double value, int decimals = 3) {
+        return QString::number(value, 'f', decimals);
+    };
+    QString loudnessText = "Недоступен: для этого отчёта требуется 48 kHz.";
+    if (source.sample_rate == VENTUSAMPLE_AUDIO_LOUDNESS_SAMPLE_RATE) {
+        ventusample_audio_loudness_v1 loudness{};
+        loudness.struct_size = static_cast<uint32_t>(sizeof(loudness));
+        loudness.abi_version = VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION;
+        if (ventusample_audio_loudness_analyze_v1(&view, &loudness) ==
+            VENTUSAMPLE_AUDIO_LOUDNESS_OK) {
+            if (loudness.integrated_valid != 0u) {
+                loudnessText = number(loudness.integrated_lufs, 2) + " LUFS · integrated";
+            } else {
+                loudnessText = "Недостаточно материала или измеримое окно не прошло gating.";
+            }
+        } else {
+            loudnessText = "LUFS-анализ отклонён проверкой входных данных.";
+        }
+    }
+
+    QString stereoText = "mono / не применяется";
+    if (source.channels == 2u) {
+        stereoText = analysis.stereo_correlation_valid != 0
+            ? number(analysis.stereo_correlation, 3)
+            : "недостаточно коррелируемых данных";
+    }
+
+    const QString report =
+        QString("Файл: %1\n"
+                "Размер сигнала: %2 frames · %3 channels · %4 Hz\n\n"
+                "Peak: %5 FS\n"
+                "RMS: %6 FS\n"
+                "Crest: %7 dB\n"
+                "Над full scale: %8 samples\n"
+                "DC L/R: %9 / %10\n"
+                "Mid / Side RMS: %11 / %12\n"
+                "Stereo correlation: %13\n"
+                "Low / Mid / High band RMS: %14 / %15 / %16\n"
+                "Integrated loudness: %17\n\n"
+                "Анализ read-only. Исходный файл не изменён.")
+            .arg(QFileInfo(path).fileName())
+            .arg(static_cast<qulonglong>(analysis.frames))
+            .arg(analysis.channels)
+            .arg(analysis.sample_rate)
+            .arg(number(analysis.peak))
+            .arg(number(analysis.rms))
+            .arg(number(analysis.crest_db, 2))
+            .arg(static_cast<qulonglong>(analysis.over_full_scale_samples))
+            .arg(number(analysis.left_dc_offset))
+            .arg(number(analysis.right_dc_offset))
+            .arg(number(analysis.mid_rms))
+            .arg(number(analysis.side_rms))
+            .arg(stereoText)
+            .arg(number(analysis.low_band_rms))
+            .arg(number(analysis.mid_band_rms))
+            .arg(number(analysis.high_band_rms))
+            .arg(loudnessText);
+
+    if (sourceSamplePath_) sourceSamplePath_->setText(path);
+    appendLog("Mix Booth analysis: " + QFileInfo(path).fileName());
+    ventu_audio_free(&source);
+
+    QMessageBox::information(this, "CRATE Studio — Mix Booth", report);
 }
 
 void MainWindow::exportMidi() {
