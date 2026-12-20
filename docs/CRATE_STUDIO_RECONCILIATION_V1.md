@@ -60,3 +60,11 @@ The former seed work is folded into the current **CRATE Source Catalogue** and l
 ## Verification gates
 
 Each stage requires source, parameter ranges, negative/bounds tests, deterministic fixtures where applicable, pack-schema tests and Windows/Linux build evidence for the supported app targets. A catalogue count or roadmap entry is not implementation evidence.
+
+## Mix Booth integration
+
+The read-only signal-analysis ABI is now exposed in the existing Qt desktop application. The **Mix Booth — анализ исходного WAV…** action loads the selected PCM16 WAV through the existing bounded loader and presents peak, RMS, crest, DC, Mid/Side, stereo-correlation and descriptive band-RMS metrics.
+
+Integrated LUFS is requested only for the ABI-supported 48 kHz input. For other sample rates, invalid windows or failed gates the UI reports the metric as unavailable rather than inventing a value. The loaded source is freed after analysis and the source file is never modified.
+
+The signal-analysis and numeric genre-profile APIs remain independent of the Qt UI; the app action consumes only the signal-analysis report. Automatic genre recognition is not provided.
