@@ -78,14 +78,15 @@ int32_t ventusample_audio_analyze_v1(
 );
 
 /*
- * Bounded EBU R128 loudness report. The v1 implementation accepts only 48 kHz
- * mono/stereo float views and at most 20,000,000 frames. A report uses the
- * BS.1770-5 K-weighting filters, 400 ms momentary, 3 s short-term and
- * 400 ms integrated blocks with 75% overlap and -70 LUFS / -10 LU gating.
+ * Bounded BS.1770-5 integrated loudness report. The v1 bridge accepts 48 kHz
+ * mono/stereo float views and at most 20,000,000 frames. Its implementation
+ * uses the integrated 400 ms windows with 75% overlap and the -70 LUFS / -10 LU
+ * absolute/relative gates.
  *
- * struct_size and abi_version must be checked by consumers. Invalid windows
- * (short input or digital silence) have a false validity flag and a zero value.
- * The output is replaced only after the full analysis succeeds.
+ * Momentary and short-term fields are reserved in this ABI and remain zero
+ * with false validity flags. They are not synthesized from integrated values.
+ * A structurally valid short or silent input returns OK with integrated_valid=0.
+ * struct_size and abi_version are mandatory; output is replaced only on success.
  */
 typedef struct {
     uint32_t struct_size;
