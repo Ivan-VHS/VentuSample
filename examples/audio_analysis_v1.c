@@ -1,6 +1,6 @@
 /*
  * Purpose: analyze an in-memory interleaved stereo float buffer.
- * Build/run: cmake --build build --target pytyliki-example-audio-analysis
+ * Build/run: cmake --build build --target ventusample-audio-analysis-v1
  * Expected marker: VENTUSAMPLE_EXAMPLE_AUDIO_ANALYSIS:PASS
  */
 #include "analysis/signal_analysis_v1.h"
