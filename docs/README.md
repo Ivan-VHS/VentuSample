@@ -8,6 +8,11 @@
 
 ## 🧸 Kids’ Corner
 
+## Recovered legacy work
+
+- [Legacy ecosystem adoption v1](LEGACY_ECOSYSTEM_ADOPTION_V1.md) — CineForge, Jungelist-Massive, 20/66/133 plugin catalogue boundaries, V7–V14 recovery and audio-only ownership.
+- [Machine-readable adoption map](../ecosystem/legacy-work-adoption.v1.json) — current source evidence and unrecovered workstream states.
+
 ## Research-data presentation
 
 - [Digital Necropolis media preservation v2](DIGITAL_NECROPOLIS_MEDIA_PRESERVATION_V2.md) — provenance-aware audio archive, non-destructive digitization, offline derivatives and memorial-media disclosure.
