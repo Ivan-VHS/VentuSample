@@ -111,13 +111,32 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
 endforeach()
+
+add_library(ventusample_signal_analysis STATIC
+    src/analysis/signal_analysis_v1.c
+    src/analysis/signal_analysis_v1.h
+    src/analysis/genre_profile_v1.c
+    src/analysis/genre_profile_v1.h
+)
+target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis)
+set_target_properties(ventusample_signal_analysis PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(UNIX)
+    target_link_libraries(ventusample_signal_analysis PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_signal_analysis PRIVATE /W4)
+else()
+    target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
@@ -161,7 +180,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -266,6 +285,18 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
+    add_executable(ventusample_signal_analysis_tests tests/analysis/test_signal_analysis_v1.c)
+    target_link_libraries(ventusample_signal_analysis_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-signal-analysis-v1 COMMAND ventusample_signal_analysis_tests)
+    add_executable(ventusample_genre_profile_tests tests/analysis/test_genre_profile_v1.c)
+    target_link_libraries(ventusample_genre_profile_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-genre-profile-v1 COMMAND ventusample_genre_profile_tests)
+    add_executable(ventusample_signal_analysis_readonly_tests tests/analysis/test_signal_analysis_readonly_v1.c)
+    target_link_libraries(ventusample_signal_analysis_readonly_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-signal-analysis-readonly-v1 COMMAND ventusample_signal_analysis_readonly_tests)
+    add_executable(ventusample_audio_analysis_example examples/audio_analysis_v1.c)
+    target_link_libraries(ventusample_audio_analysis_example PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-audio-analysis-example-v1 COMMAND ventusample_audio_analysis_example)
     add_executable(ventusample_stereo_phase_tests tests/test_stereo_phase.cpp)
     target_link_libraries(ventusample_stereo_phase_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stereo-phase-watch COMMAND ventusample_stereo_phase_tests)
