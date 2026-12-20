@@ -1,4 +1,4 @@
-#ifndef VENTUSAMPLE_AUDIO_DSP_H
+#ifndef VENTUSAMPLE_SIGNAL_ANALYSIS_V1_H
 #define VENTUSAMPLE_AUDIO_DSP_H
 
 #include <stdint.h>
