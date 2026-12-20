@@ -111,7 +111,7 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis)
+foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -125,7 +125,7 @@ add_library(ventusample_signal_analysis STATIC
     src/analysis/genre_profile_v1.c
     src/analysis/genre_profile_v1.h
 )
-target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/analysis)
+target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 set_target_properties(ventusample_signal_analysis PROPERTIES
     C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
 )
@@ -180,7 +180,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -271,7 +271,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
