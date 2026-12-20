@@ -56,6 +56,7 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
+    void analyzeWavSource();
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
