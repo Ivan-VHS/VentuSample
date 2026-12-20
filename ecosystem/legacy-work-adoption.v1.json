@@ -1,0 +1,94 @@
+{
+  "schema": "ventusample.legacy-work-adoption.v1",
+  "version": 1,
+  "provenance": "conversation_history_and_saved_project_notes",
+  "exclusive_owner": "Ivan-VHS/VentuSample",
+  "policy": {
+    "audio_dsp_samples_stems_and_plugins_have_one_owner": true,
+    "other_repositories_may_consume_versioned_metadata_only": true,
+    "default_render_mode": "offline",
+    "arbitrary_plugin_code_loading": false
+  },
+  "workstreams": [
+    {
+      "id": "cineforge",
+      "historical_name": "CineForge / Hollywood Stem & Sample Engine",
+      "state": "implemented_source_present",
+      "evidence_paths": [
+        "src/cineforge.cpp",
+        "src/cineforge.hpp",
+        "src/cineforge_dialog.cpp",
+        "src/cineforge_window.cpp",
+        "docs/CINEFORGE.md"
+      ],
+      "current_scope": "offline deterministic media/scene pack generation with manifest and exported WAV assets",
+      "limits": [
+        "scene prompt is metadata, not a neural text-to-audio model",
+        "deterministic reflections are not physical room reconstruction",
+        "synthesis layers are not ML stem separation"
+      ]
+    },
+    {
+      "id": "jungelist-massive",
+      "historical_name": "Jungelist-Massive / Massive Jungle Catalog Workstream",
+      "state": "seed_recovery_required",
+      "current_scope": "sample and loop catalogue workstream",
+      "note": "Only the seed/workstream identity survives in the available conversation summary; source assets, rights and exact catalogue taxonomy must be recovered before pack entries are generated."
+    },
+    {
+      "id": "plugin-catalogues",
+      "historical_name": "66 / 133 plugin and atomic-quantum plugin concepts",
+      "state": "adapted_into_distinct_current_catalogues",
+      "evidence_paths": [
+        "docs/PLUGINS.md",
+        "src/builtin_plugins.cpp",
+        "src/audio_suite.cpp",
+        "src/audio_suite.hpp",
+        "docs/QUANTUM_AUDIO_ENGINE.md"
+      ],
+      "current_scope": {
+        "built_in_plugins": 20,
+        "audio_suite_processors": 66,
+        "quantum_engine_module_identities": 133
+      },
+      "note": "These are separate product catalogues and execution paths; do not add their counts together or call every descriptor an independent low-level DSP kernel."
+    },
+    {
+      "id": "ventusample-v7-v14",
+      "historical_name": "VentuSample V7-V14",
+      "state": "roadmap_reconciliation_required",
+      "evidence_paths": [
+        "docs/FEATURES.md",
+        "docs/AUDIO_SUITE.md",
+        "docs/PLUGINS.md",
+        "docs/ARCHITECTURE.md",
+        "CMakeLists.txt"
+      ],
+      "note": "The surviving history preserves the wave labels but not a complete per-stage feature list. Recover each stage from its original specification before creating claims."
+    },
+    {
+      "id": "hiphop-production",
+      "historical_name": "MPC sample workflow, hip-hop packs, cinematic chops and stem production",
+      "state": "current_domain_owner",
+      "evidence_paths": [
+        "docs/CRATE_PRODUCTION_SUITE.md",
+        "docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md",
+        "docs/CINEMATIC_ARRANGEMENT_V1.md",
+        "docs/DETERMINISTIC_SEED_STREAMS_V1.md"
+      ],
+      "note": "Keep source provenance, user rights, deterministic seeds and offline rendering explicit."
+    },
+    {
+      "id": "audio-plugin-federation",
+      "historical_name": "Stochastic routing and plugin federation concepts",
+      "state": "implemented_with_offline_limits",
+      "evidence_paths": [
+        "docs/PLUGINS.md",
+        "docs/PLUGIN_EXECUTION_POLICY.md",
+        "docs/PLUGIN_FEDERATION.md",
+        "src/builtin_plugins.cpp"
+      ],
+      "note": "Discovered manifests are metadata-only; arbitrary DLL/SO loading and automatic execution remain disabled."
+    }
+  ]
+}
