@@ -110,7 +110,7 @@ int32_t ventusample_audio_loudness_analyze_v1(
 );
 
 /*
- * Encode a validated report as pytyliki.audio-loudness.v1 JSON.
+ * Encode a validated report as ventusample.audio-loudness.v1 JSON.
  * Loudness values are integer milli-LUFS to keep serialization locale-free.
  * capacity includes the trailing NUL; written excludes it. On error, output
  * and written remain unchanged.
