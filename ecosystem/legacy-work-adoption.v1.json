@@ -31,9 +31,10 @@
     {
       "id": "jungelist-massive",
       "historical_name": "Jungelist-Massive / Massive Jungle Catalog Workstream",
-      "state": "seed_recovery_required",
+      "state": "absorbed_into_crate_source_catalogue_seed_only",
       "current_scope": "sample and loop catalogue workstream",
-      "note": "Only the seed/workstream identity survives in the available conversation summary; source assets, rights and exact catalogue taxonomy must be recovered before pack entries are generated."
+      "note": "No separate product name or application. The source catalogue/loop-family work is owned by CRATE Studio. Original asset collection, taxonomy, BPM/key metadata, rights and provenance remain unavailable; no assets or licences are fabricated.",
+      "destination": "CRATE Source Catalogue and loop-family metadata"
     },
     {
       "id": "plugin-catalogues",
@@ -56,15 +57,63 @@
     {
       "id": "ventusample-v7-v14",
       "historical_name": "VentuSample V7-V14",
-      "state": "roadmap_reconciliation_required",
+      "state": "adapted_crate_studio_stage_map",
       "evidence_paths": [
+        "docs/CRATE_STUDIO_RECONCILIATION_V1.md",
+        "docs/CRATE_PRODUCTION_SUITE.md",
         "docs/FEATURES.md",
         "docs/AUDIO_SUITE.md",
         "docs/PLUGINS.md",
-        "docs/ARCHITECTURE.md",
-        "CMakeLists.txt"
+        "docs/QUANTUM_AUDIO_ENGINE.md",
+        "src/audio_suite.cpp",
+        "src/audio_suite.hpp",
+        "src/builtin_plugins.cpp",
+        "src/cineforge.cpp",
+        "src/cineforge.hpp"
       ],
-      "note": "The surviving history preserves the wave labels but not a complete per-stage feature list. Recover each stage from its original specification before creating claims."
+      "note": "The original V7-V14 item definitions are not preserved in surviving history. This is an adapted CRATE Studio roadmap from current source and documentation. The former seed-only loop catalogue is integrated as a CRATE Source Catalogue workstream, but original assets/taxonomy/rights are still unrecovered.",
+      "adapted_stages": [
+        {
+          "stage": "V7",
+          "id": "source_crate_and_provenance",
+          "maturity": "partial_user_supplied_provenance"
+        },
+        {
+          "stage": "V8",
+          "id": "chop_bench_and_phrase_editing",
+          "maturity": "implemented_four_slice_workflow"
+        },
+        {
+          "stage": "V9",
+          "id": "pocket_and_drum_room",
+          "maturity": "implemented"
+        },
+        {
+          "stage": "V10",
+          "id": "loop_and_arrangement_grid",
+          "maturity": "partial_bar_based_variations"
+        },
+        {
+          "stage": "V11",
+          "id": "texture_rack_and_audio_suite",
+          "maturity": "implemented_offline_scope"
+        },
+        {
+          "stage": "V12",
+          "id": "beat_router_and_plugin_studio",
+          "maturity": "partial_reviewed_in_process_handlers"
+        },
+        {
+          "stage": "V13",
+          "id": "cineforge_and_pack_generator",
+          "maturity": "implemented_offline_scope"
+        },
+        {
+          "stage": "V14",
+          "id": "mix_analysis_and_pressing_plant",
+          "maturity": "implemented_documented_metrics_and_export"
+        }
+      ]
     },
     {
       "id": "hiphop-production",
