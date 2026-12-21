@@ -8,6 +8,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "sound_completion_dialog.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -298,12 +299,12 @@ void MainWindow::buildUi() {
     analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
         ventu::showQuantumAudioLab(this);
     });
-    analysisMenu->addAction("Очистить журнал", this, [this] {
-        if (log_) log_->clear();
+    pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
+        SoundCompletionDialog dialog(this);
+        dialog.exec();
     });
-
-    auto* toolsMenu = menuBar()->addMenu("Инструменты и автоматизация");
-    toolsMenu->addAction("Планировщик бюджета…", this, [this] {
+    auto* planningMenu = menuBar()->addMenu("Планирование");
+    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
         ventu::showBudgetPlanner(this);
     });
 
