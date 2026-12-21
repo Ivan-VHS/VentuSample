@@ -32,7 +32,7 @@ struct Family {
     bool rhythmic;
 };
 
-constexpr std::array<Family, 12> kFamilies{{
+constexpr std::array<Family, 12> kGameFamilies{{
     {"SubBoom", 48.0, 2.6, false},
     {"TitanImpact", 92.0, 2.2, false},
     {"BrassPulse", 146.0, 2.8, false},
@@ -46,6 +46,54 @@ constexpr std::array<Family, 12> kFamilies{{
     {"GlassShard", 680.0, 2.3, false},
     {"ReversePressure", 132.0, 3.6, false}
 }};
+
+constexpr std::array<Family, 12> kOperatingSystemFamilies{{
+    {"SystemStartup", 523.25, 1.8, false},
+    {"SystemShutdown", 392.00, 1.6, false},
+    {"Notification", 880.00, 0.55, false},
+    {"Warning", 440.00, 0.82, false},
+    {"Error", 220.00, 0.92, false},
+    {"Success", 659.25, 0.62, false},
+    {"DeviceConnect", 783.99, 0.72, false},
+    {"DeviceDisconnect", 329.63, 0.74, false},
+    {"ProgressPulse", 523.25, 1.2, true},
+    {"WindowFocus", 698.46, 0.34, false},
+    {"Selection", 739.99, 0.28, false},
+    {"Toggle", 587.33, 0.30, false}
+}};
+
+constexpr std::array<Family, 12> kApplicationFamilies{{
+    {"ButtonClick", 1244.51, 0.12, false},
+    {"Confirm", 880.00, 0.34, false},
+    {"Cancel", 523.25, 0.30, false},
+    {"SaveComplete", 659.25, 0.46, false},
+    {"ExportComplete", 739.99, 0.84, false},
+    {"ImportComplete", 622.25, 0.82, false},
+    {"Hover", 1396.91, 0.08, false},
+    {"TabSwitch", 987.77, 0.16, false},
+    {"MenuOpen", 587.33, 0.20, false},
+    {"MenuClose", 493.88, 0.18, false},
+    {"SearchFeedback", 783.99, 0.26, false},
+    {"TaskComplete", 1046.50, 0.58, false}
+}};
+
+const std::array<Family, 12>& familiesForDomain(CineForgeDomain domain) {
+    switch (domain) {
+    case CineForgeDomain::Game: return kGameFamilies;
+    case CineForgeDomain::OperatingSystem: return kOperatingSystemFamilies;
+    case CineForgeDomain::Application: return kApplicationFamilies;
+    }
+    return kGameFamilies;
+}
+
+const char* domainName(CineForgeDomain domain) {
+    switch (domain) {
+    case CineForgeDomain::Game: return "game";
+    case CineForgeDomain::OperatingSystem: return "operating_system";
+    case CineForgeDomain::Application: return "application";
+    }
+    return "game";
+}
 
 constexpr std::array<const char*, 12> kKeys{{
     "Cmin", "Csmin", "Dmin", "Dsmin", "Emin", "Fmin",
@@ -313,8 +361,10 @@ bool generateCineForgePack(const CineForgeSettings& s, CineForgeResult& result) 
     if (!validSettings(s, result.error)) return false;
 
     const std::string key = kKeys[static_cast<std::size_t>(s.rootNote)];
+    const auto& families = familiesForDomain(s.domain);
     std::ostringstream dirname;
-    dirname << "CINEFORGE_" << s.bpm << "bpm_" << key << "_seed" << s.seed;
+    dirname << "CINEFORGE_" << domainName(s.domain) << "_" << s.bpm
+            << "bpm_" << key << "_seed" << s.seed;
     result.packDirectory = s.outputDirectory / dirname.str();
 
     std::error_code ec;
@@ -330,6 +380,7 @@ bool generateCineForgePack(const CineForgeSettings& s, CineForgeResult& result) 
     manifest << "{\n"
              << "  \"schema\": \"cineforge.pack.v1\",\n"
              << "  \"engine\": \"Ventu CINEFORGE procedural scene-pack renderer\",\n"
+             << "  \"asset_domain\": \"" << domainName(s.domain) << "\",\n"
              << "  \"scene_prompt\": \"" << jsonEscape(s.scenePrompt) << "\",\n"
              << "  \"bpm\": " << s.bpm << ",\n"
              << "  \"musical_key\": \"" << key << "\",\n"
@@ -341,7 +392,7 @@ bool generateCineForgePack(const CineForgeSettings& s, CineForgeResult& result) 
              << "  \"assets\": [\n";
 
     for (int index = 0; index < s.packSize; ++index) {
-        const auto& family = kFamilies[static_cast<std::size_t>(index) % kFamilies.size()];
+        const auto& family = families[static_cast<std::size_t>(index) % families.size()];
         const double requestedDuration = family.rhythmic
             ? std::min(8.0, static_cast<double>(s.bars * 4) * 60.0 / s.bpm)
             : family.duration;
@@ -404,7 +455,7 @@ bool generateCineForgePack(const CineForgeSettings& s, CineForgeResult& result) 
 
     std::vector<StereoLayer> previewParts;
     for (std::size_t i = 0; i < std::min<std::size_t>(3u, result.assets.size()); ++i) {
-        const auto& family = kFamilies[i % kFamilies.size()];
+        const auto& family = families[i % families.size()];
         const double duration = family.rhythmic
             ? std::min(8.0, static_cast<double>(s.bars * 4) * 60.0 / s.bpm)
             : family.duration;
