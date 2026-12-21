@@ -1,6 +1,8 @@
 #include "audio_player_widget.hpp"
 
 #include <QApplication>
+#include <QDir>
+#include <QFileInfo>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTableWidget>
