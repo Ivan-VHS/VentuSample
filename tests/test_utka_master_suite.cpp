@@ -109,8 +109,14 @@ void testMasterProSampleSafetyAndSpaceTail() {
             "MasterPro must respect its configured sample-peak safety target on this test signal");
 
     auto space = makeProcessor(Effect::SpaceX, 0u);
+    require(space->setParameter(4u, 100.0), "SpaceX delay mix should accept its maximum value");
+    require(space->setParameter(5u, 700.0), "SpaceX delay time should accept its maximum value");
+    require(space->setParameter(6u, 88.0), "SpaceX feedback should accept its maximum value");
     require(space->prepare(48000u, 128u, error), "SpaceX must allocate its delay and room buffers during prepare");
-    require(space->tailFrames() == 48000u * 8u, "SpaceX must report a bounded eight-second tail");
+    require(space->tailFrames() > 48000u * 30u,
+            "SpaceX tail reporting must account for a long high-feedback echo");
+    require(space->tailFrames() <= 48000u * 60u,
+            "SpaceX must keep its reported tail within the 60-second safety bound");
 }
 } // namespace
 
