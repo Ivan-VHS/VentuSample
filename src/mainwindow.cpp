@@ -853,10 +853,27 @@ void MainWindow::showPlugins(const QString& selected) {
     intro->setWordWrap(true);
     root->addWidget(intro);
 
+    auto* searchRow = new QHBoxLayout();
+    auto* searchLabel = new QLabel("Поиск модулей:", &dialog);
+    auto* search = new QLineEdit(&dialog);
+    search->setPlaceholderText("Название, ID, домен, описание или capability…");
+    search->setAccessibleName("Поиск внутренних плагинов");
+    search->setClearButtonEnabled(true);
+    searchRow->addWidget(searchLabel);
+    searchRow->addWidget(search, 1);
+    root->addLayout(searchRow);
+    auto* countLabel = new QLabel(&dialog);
+    countLabel->setAccessibleName("Количество найденных модулей");
+    root->addWidget(countLabel);
+
     auto* columns = new QHBoxLayout();
     auto* list = new QListWidget(&dialog);
+    list->setAccessibleName("Список внутренних плагинов VentuSample");
+    list->setAccessibleDescription("Выберите модуль, чтобы просмотреть его API, capabilities и состояние.");
     auto* details = new QPlainTextEdit(&dialog);
     details->setReadOnly(true);
+    details->setAccessibleName("Подробности выбранного плагина");
+    details->setAccessibleDescription("Версия, домен, источник, операция, capabilities и состояние обработчика.");
     details->setMinimumWidth(440);
     columns->addWidget(list, 1);
     columns->addWidget(details, 2);
@@ -874,13 +891,29 @@ void MainWindow::showPlugins(const QString& selected) {
     actions->addWidget(close);
     root->addLayout(actions);
 
-    const auto refresh = [this, list, details, selected] {
+    const auto refresh = [this, list, details, selected, search, countLabel] {
         const QString current = list->currentItem()
             ? list->currentItem()->data(Qt::UserRole).toString() : selected;
+        const QString term = search->text().trimmed();
         list->clear();
         int selectedRow = 0;
         int row = 0;
-        for (const auto& plugin : pluginManager_.plugins()) {
+        const auto plugins = pluginManager_.plugins();
+        for (const auto& plugin : plugins) {
+            QString searchable = QString::fromStdString(plugin.name) + " "
+                + QString::fromStdString(plugin.id) + " "
+                + QString::fromStdString(plugin.version) + " "
+                + QString::fromStdString(plugin.domain) + " "
+                + QString::fromStdString(plugin.source) + " "
+                + QString::fromStdString(plugin.operation) + " "
+                + QString::fromStdString(plugin.description);
+            for (const auto& capability : plugin.capabilities)
+                searchable += " " + QString::fromStdString(capability);
+            if (!term.isEmpty()
+                && !searchable.contains(term, Qt::CaseInsensitive)) {
+                continue;
+            }
+
             const bool enabled = pluginManager_.isEnabled(plugin.id);
             auto* item = new QListWidgetItem(
                 QString::fromStdString(plugin.name) + (enabled ? "   [ВКЛ]" : "   [ВЫКЛ]"), list);
@@ -888,8 +921,15 @@ void MainWindow::showPlugins(const QString& selected) {
             if (QString::fromStdString(plugin.id) == current) selectedRow = row;
             ++row;
         }
-        if (list->count() > 0) list->setCurrentRow(selectedRow);
-        (void)details;
+        if (list->count() > 0) {
+            list->setCurrentRow(selectedRow);
+        } else {
+            details->setPlainText(term.isEmpty()
+                ? "Нет зарегистрированных модулей."
+                : "По запросу ничего не найдено. Измените поисковую строку или очистите фильтр.");
+        }
+        countLabel->setText(
+            QString("%1 из %2 модулей").arg(list->count()).arg(plugins.size()));
     };
     const auto updateDetails = [this, list, details, toggle, run] {
         const auto* item = list->currentItem();
@@ -971,9 +1011,17 @@ void MainWindow::showPlugins(const QString& selected) {
                                                result.success ? "OK" : "FAILED"));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
-    applyMaterialPalette(&dialog,
-        materialPaletteForTheme(themeBox_->currentData().toString()));
+    connect(search, &QLineEdit::textChanged, &dialog, [refresh, updateDetails] {
+        refresh();
+        updateDetails();
+    });
+    auto* findShortcut = new QShortcut(QKeySequence::Find, &dialog);
+    connect(findShortcut, &QShortcut::activated, &dialog, [search] {
+        search->setFocus();
+        search->selectAll();
+    });
     updateDetails();
+    ventu::ui_ux::applyAccessibleDefaults(&dialog);
     dialog.exec();
 }
 
