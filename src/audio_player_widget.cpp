@@ -55,6 +55,7 @@ namespace ventu {
 namespace {
 
 constexpr int kMaximumQueueSize = 512;
+constexpr int kMaximumDirectoryEntries = 10000;
 constexpr int kSeekResolution = 100000;
 constexpr int kMaximumWaveformColumns = 1800;
 constexpr qint64 kRestartThresholdMs = 4000;
@@ -546,6 +547,7 @@ int AudioPlayerWidget::enqueueFiles(const QStringList& files, bool playImmediate
             .arg(added).arg(queueTable_->rowCount()));
     }
     if (playImmediately && firstAvailableRow >= 0) startTrack(firstAvailableRow);
+    updatePlaybackState();
     return added;
 }
 
@@ -649,19 +651,26 @@ void AudioPlayerWidget::openFiles() {
 
 void AudioPlayerWidget::addDirectory(const QString& directory) {
     QStringList files;
+    const int remainingSlots = kMaximumQueueSize - queueTable_->rowCount();
     QDirIterator iterator(directory, QDir::Files | QDir::Readable,
                            QDirIterator::Subdirectories);
-    while (iterator.hasNext() &&
-           files.size() < kMaximumQueueSize - queueTable_->rowCount()) {
+    int scannedEntries = 0;
+    while (iterator.hasNext() && files.size() < remainingSlots &&
+           scannedEntries < kMaximumDirectoryEntries) {
         const QString path = iterator.next();
+        ++scannedEntries;
         if (isSupportedAudioFile(path)) files.push_back(path);
     }
     std::sort(files.begin(), files.end(), [](const QString& left, const QString& right) {
         return QString::compare(left, right, Qt::CaseInsensitive) < 0;
     });
     const int added = enqueueFiles(files);
-    if (added == 0)
+    if (scannedEntries >= kMaximumDirectoryEntries && iterator.hasNext()) {
+        appendStatus(QStringLiteral("FOLDER SCAN LIMITED  ·  first %1 entries inspected")
+            .arg(kMaximumDirectoryEntries));
+    } else if (added == 0) {
         appendStatus(QStringLiteral("NO SUPPORTED AUDIO FILES FOUND"));
+    }
 }
 
 void AudioPlayerWidget::startTrack(int row) {
