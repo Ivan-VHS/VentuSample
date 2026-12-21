@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "live_humanizer_dialog.hpp"
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
 #include "audio_player_dialog.hpp"
 #endif
@@ -361,6 +362,10 @@ void MainWindow::buildUi() {
     });
     extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
         AudioSuiteDialog dialog(this);
+        dialog.exec();
+    });
+    extensionsMenu->addAction("Ventu Live Humanizer — 133 модуля…", this, [this] {
+        LiveHumanizerDialog dialog(this);
         dialog.exec();
     });
     for (const auto& plugin : pluginManager_.plugins()) {
