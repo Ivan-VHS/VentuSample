@@ -8,6 +8,7 @@
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "live_humanizer_dialog.hpp"
+#include "audio_workstation_dialog.hpp"
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
 #include "audio_player_dialog.hpp"
 #endif
@@ -289,8 +290,9 @@ void MainWindow::buildUi() {
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
-        ventu::showQuantumAudioLab(this);
+    analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
+        AudioWorkstationDialog dialog(this);
+        dialog.exec();
     });
     analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
@@ -360,12 +362,8 @@ void MainWindow::buildUi() {
         StochasticDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
-        AudioSuiteDialog dialog(this);
-        dialog.exec();
-    });
-    extensionsMenu->addAction("Ventu Live Humanizer — 133 модуля…", this, [this] {
-        LiveHumanizerDialog dialog(this);
+    extensionsMenu->addAction("Ventu Unified Audio Workstation — 332 процессора…", this, [this] {
+        AudioWorkstationDialog dialog(this);
         dialog.exec();
     });
     for (const auto& plugin : pluginManager_.plugins()) {
