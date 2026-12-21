@@ -326,7 +326,7 @@ bool buildTempoTrack(const Project& project, std::vector<std::uint8_t>& bytes) {
     if (tempos.empty()) tempos.push_back({0u, project.timeline.fallbackTempo});
     for (const auto& tempo : tempos) {
         const auto micros = static_cast<std::uint32_t>(
-            std::clamp(60'000'000.0 / tempo.bpm, 1.0, 0xffffffu));
+            std::clamp(60'000'000.0 / tempo.bpm, 1.0, static_cast<double>(0xffffffu)));
         events.push_back({tempo.tick, 0u, {
             0xffu, 0x51u, 0x03u,
             static_cast<std::uint8_t>((micros >> 16u) & 0xffu),
