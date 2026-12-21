@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "music_reference.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -14,6 +15,7 @@
 #include <thread>
 #include <vector>
 
+class QAction;
 class QCloseEvent;
 class QUndoStack;
 class QComboBox;
@@ -39,7 +41,14 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
+    struct ViewSnapshot {
+        int tabIndex{};
+        QString themeId;
+        ventu::ui_motion::Preferences motion;
+    };
+
     void buildUi();
+    void refreshWorkspaceInspector();
     void loadSettings();
     void saveSettings();
     void applyTheme();
@@ -59,6 +68,9 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
+    void saveArrangementTimebase();
+    void loadArrangementTimebase();
+    void resetArrangementTimebase();
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
@@ -112,6 +124,12 @@ private:
     QLineEdit* sourceSamplePath_{};
     QSlider* sourceMixSlider_{};
     QSpinBox* sourcePitchSpin_{};
+    QComboBox* sourceChopGridBox_{};
+    QSlider* referenceInfluenceSlider_{};
+    QLabel* referenceInfluenceValue_{};
+    QLabel* referenceAnalysisLabel_{};
+    QPushButton* analyzeReferenceButton_{};
+    QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
     QPushButton* openFolderButton_{};
@@ -120,16 +138,24 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
+    QListWidget* sectionNav_{};
+    QLabel* inspectorStyle_{};
+    QLabel* inspectorTarget_{};
+    QLabel* inspectorTempo_{};
+    QLabel* inspectorFormat_{};
+    QLabel* inspectorOutput_{};
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{10};
+    int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_{};
+    ventu::PluginManager pluginManager_;
     std::thread worker_;
+    std::optional<ventu::music::MusicalTimeline> arrangementTimebase_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
+    std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
     QUndoStack* undoStack_{};
