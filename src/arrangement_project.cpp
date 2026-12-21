@@ -543,6 +543,18 @@ bool createBeatProject(const Parameters& parameters, const std::string& name,
             error = std::string("The local generator failed to render the ") + lane.second.second + " lane.";
             return false;
         }
+        // The melody renderer can intentionally let its final pad ring beyond the loop edge.
+        // A project clip cannot reference MIDI frames outside the exported WAV, so trim note tails.
+        for (auto& note : audio.midiNotes) {
+            if (note.frame >= audio.frames()) {
+                note.durationFrames = 0u;
+                continue;
+            }
+            note.durationFrames = std::min(note.durationFrames, audio.frames() - note.frame);
+        }
+        audio.midiNotes.erase(std::remove_if(audio.midiNotes.begin(), audio.midiNotes.end(),
+            [](const MidiNoteEvent& note) { return note.durationFrames == 0u; }),
+            audio.midiNotes.end());
         Track track;
         track.id = lane.second.first;
         track.name = lane.second.second;

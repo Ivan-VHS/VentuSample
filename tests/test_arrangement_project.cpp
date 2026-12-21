@@ -35,7 +35,7 @@ void testProjectPackageRoundTrip() {
     };
 
     ventu::Parameters parameters;
-    parameters.bpm = 120;
+    parameters.bpm = 166;
     parameters.bars = 2;
     parameters.variations = 1;
     parameters.seed = 7331;
