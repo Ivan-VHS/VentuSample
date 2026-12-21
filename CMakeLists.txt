@@ -155,6 +155,8 @@ add_library(ventusample_core STATIC
     src/mastering.hpp
     src/living_audio_enhancer.cpp
     src/living_audio_enhancer.hpp
+    src/living_instrument_forge.cpp
+    src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -418,13 +420,20 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
     target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)
+    add_executable(ventusample_living_instrument_forge_tests tests/test_living_instrument_forge.cpp)
+    target_link_libraries(ventusample_living_instrument_forge_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-living-instrument-forge COMMAND ventusample_living_instrument_forge_tests)
+    add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
+    target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
+endif()
+
+
+if(VENTU_BUILD_TESTS)
     add_executable(ventusample_live_humanizer_tests tests/test_live_humanizer.cpp)
     target_link_libraries(ventusample_live_humanizer_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-live-humanizer COMMAND ventusample_live_humanizer_tests)
     add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
     target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-unified-audio-workstation COMMAND ventusample_audio_workstation_tests)
-    add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
-    target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
 endif()
