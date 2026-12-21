@@ -46,11 +46,8 @@ VentuSample is not a real-time DAW, VST/AU plug-in host, cloud audio service or 
 
 Ventu Audio Script (.vas) is a bounded source format for describing supported offline DSP plans; it is not a general-purpose programming language or a real-time callback environment.
 
-## Interface identity
+VentuSample is distributed under [Apache-2.0](LICENSE).
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under [Apache-2.0](LICENSE).
+## Sovereign repository operations
 
-
-## Native plugin auto-fill planning
-
-[`native-autofill/`](native-autofill/README.md) adds a bounded C11 planner with a Swift 6 interface. It proposes completion chains for missing signal capabilities, declared dependencies, quality and cost budgets. Candidates must be available and explicitly approved; the planner never loads or executes plugins. The existing host retains lifecycle control. Run `swift test --package-path native-autofill`.
+See [Sovereign repository operations](.ivhs/README.md) for origin auditing, verified offline Git bundles, guarded internal mirroring, and Forgejo migration procedures.
