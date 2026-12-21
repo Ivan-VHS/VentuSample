@@ -642,17 +642,11 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
-    if (p.timbre == Timbre::Procedural && p.target == Target::OneShotKit)
-        return "Процедурный тембр доступен для Full Loop и Melody; one-shot kit использует собственные ударные генераторы.";
-    const bool melodicTarget = p.target == Target::FullLoop || p.target == Target::Melody;
-    if (p.timbre == Timbre::Procedural && melodicTarget) {
-        if (p.proceduralInstrumentPath.empty())
-            return "Для тембра Procedural выберите файл рецепта .vti.";
-        ProceduralInstrument instrument;
-        std::string instrumentError;
-        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
-                                      instrument, instrumentError))
-            return "Некорректный процедурный инструмент: " + instrumentError;
+    if (p.strictGenreContract) {
+        const std::string genreError = validateGenreContractStrict(p);
+        if (!genreError.empty()) {
+            return genreError;
+        }
     }
     return {};
 }

@@ -20,6 +20,7 @@
 #include <QDialog>
 #include <QCheckBox>
 #include <QCoreApplication>
+#include <QDialog>
 #include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
