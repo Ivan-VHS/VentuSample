@@ -33,15 +33,16 @@ The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` t
 A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
 
 - Generate melody, drum, bass and phrase-level variations.
-- Build complete Game / Operating System / Application sound packs by explicit parameters, seeded randomization or a PCM16 WAV reference; export music, stems, MIDI, one-shots, CineForge SFX layers and a provenance manifest.
-- Import bounded PCM16 WAV material and split a source into four slices.
+- Import bounded WAV material for the legacy four-slice generator, or use CRATE Sample Workbench for up to 64 transient/grid/micro/asymmetric chops.
+- Inspect sample peak/RMS/crest, opening energy, low/mid bands and stereo correlation before choosing and flipping a source.
+- Shape sample pocket, semitone repitching, gate, half-speed texture, tape-stop, low-frequency mono compatibility and non-expanding −6 dBFS sample-peak headroom in an independent offline workflow.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
 - Export PCM16 WAV assets and a pack manifest.
 - Persist versioned creative-session and preset data.
 
-The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. See [Creative Reference and Sound Pack Foundry v1](docs/CREATIVE_REFERENCE_SOUNDPACKS_V1.md) for the Game / OS / Application pack contract and reference-analysis limits.
+The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. See [Sample Intelligence & MPC Workbench](docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) for the new native chopping and pocket workflow.
 
 ## Musical timebase and composition structure
 
