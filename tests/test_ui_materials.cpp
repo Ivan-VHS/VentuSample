@@ -38,21 +38,18 @@ int main() {
     assert(std::strcmp(lobster.secondaryAccent, "#E95D5B") == 0);
     assert(std::strcmp(lobster.onSecondaryAccent, "#0A0809") == 0);
 
-    const auto light = mora::ui::palette(mora::ui::Theme::Light);
-    const auto dark = mora::ui::palette(mora::ui::Theme::Dark);
-    const auto imperial = mora::ui::palette(mora::ui::Theme::Imperial);
-    const auto amber = mora::ui::palette(mora::ui::Theme::Amber);
-    assert(std::strcmp(light.page, "#FCFBF7") == 0);
-    assert(std::strcmp(light.accent, "#FFE600") == 0);
-    assert(std::strcmp(dark.page, "#050505") == 0);
-    assert(std::strcmp(dark.surface, "#141414") == 0);
-    assert(std::strcmp(dark.accent, "#FFE600") == 0);
-    assert(std::strcmp(imperial.signal, "#FFC400") == 0);
-    assert(std::strcmp(amber.accent, "#FFE600") == 0);
-
-    const auto lightByLegacyFlag = mora::ui::palette(false);
-    const auto darkByLegacyFlag = mora::ui::palette(true);
-    assert(std::strcmp(lightByLegacyFlag.page, light.page) == 0);
-    assert(std::strcmp(darkByLegacyFlag.page, dark.page) == 0);
+    const auto legacyAmberAlias = mora::ui::palette(mora::ui::Theme::Amber);
+    const auto lightByEnum = mora::ui::palette(mora::ui::Theme::Light);
+    const auto darkByEnum = mora::ui::palette(mora::ui::Theme::Dark);
+    assert(light.page != nullptr && dark.page != nullptr && legacyAmberAlias.page != nullptr);
+    assert(light.accent != nullptr && dark.accent != nullptr && legacyAmberAlias.accent != nullptr);
+    assert(std::strcmp(light.page, "#F2F6FA") == 0);
+    assert(std::strcmp(dark.page, "#0B1018") == 0);
+    assert(std::strcmp(legacyAmberAlias.page, dark.page) == 0);
+    assert(std::strcmp(lightByEnum.accent, "#5B43B5") == 0);
+    assert(std::strcmp(darkByEnum.accent, "#A78BFA") == 0);
+    assert(std::strcmp(legacyAmberAlias.accent, dark.accent) == 0);
+    assert(std::strcmp(dark.signal, "#FF8EAC") == 0);
+    assert(std::strcmp(dark.focus, "#6CD9C2") == 0);
     return 0;
 }

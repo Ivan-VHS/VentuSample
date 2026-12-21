@@ -3,11 +3,9 @@
 namespace mora::ui {
 
 enum class Theme {
-    Amber,  // Compatibility name: resolves to the dark Technical Atlas palette.
     Light,
     Dark,
-    Imperial,
-    LobsterNoir,
+    Amber = Dark, // legacy alias only; MORA exposes exactly two appearance modes
 };
 
 // VentuSample's product-owned Lobster Noir profile is the default workstation theme.
@@ -33,19 +31,19 @@ struct Palette {
 };
 
 inline Palette palette(Theme theme) noexcept {
-    if (theme == Theme::Dark || theme == Theme::Amber) {
+    if (theme == Theme::Light) {
         return {
-            "#081B29", "#102B3D", "#EDF4F7", "#C6D5DE", "#A1B6C1",
-            "#3F6172", "#7EB9D1", "#9ACBE0", "#08202C",
-            "#FF938E", "#241012", "#254A5E", "#F0C27B",
-            "#F0C27B", "#1D1A11"
+            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
+            "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
+            "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
+            "#B84E83", "#FFFFFF"
         };
     }
     return {
-        "#F1F5F7", "#FFFFFF", "#122D3C", "#365666", "#526F7D",
-        "#BFCDD3", "#286783", "#1F536A", "#FFFFFF",
-        "#A23737", "#FFFFFF", "#D8E7ED", "#875B24",
-        "#875B24", "#FFFFFF"
+        "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
+        "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
+        "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
+        "#65C8BE", "#0C2528"
     };
 }
 
