@@ -72,6 +72,39 @@ int main(int argc, char** argv) {
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
 
+    ventu::Parameters proceduralSource = source;
+    proceduralSource.timbre = ventu::Timbre::Procedural;
+    proceduralSource.proceduralInstrumentPath =
+        "examples/procedural-instruments/velvet-rhodes-reference.vti";
+    const auto proceduralJson = ventu::presets::toJson(
+        proceduralSource, "Velvet Rhodes", true);
+    const auto proceduralValues = proceduralJson.value("parameters").toObject();
+    require(proceduralValues.value("timbre").toString() == "Procedural",
+            "procedural timbre identity should be serialized");
+    require(proceduralValues.value("procedural_instrument_path").toString()
+                == QString::fromStdString(proceduralSource.proceduralInstrumentPath),
+            "procedural recipe path should be serialized");
+
+    ventu::Parameters proceduralRestored;
+    require(ventu::presets::fromJson(
+                proceduralJson, source, proceduralRestored, name, error),
+            "procedural instrument preset should load");
+    require(proceduralRestored.timbre == ventu::Timbre::Procedural
+            && proceduralRestored.proceduralInstrumentPath
+                == proceduralSource.proceduralInstrumentPath,
+            "procedural timbre and recipe path should round trip");
+
+    auto legacyProceduralJson = proceduralJson;
+    auto legacyValues = legacyProceduralJson.value("parameters").toObject();
+    legacyValues.remove("procedural_instrument_path");
+    legacyProceduralJson.insert("parameters", legacyValues);
+    ventu::Parameters legacyRestored = proceduralSource;
+    require(ventu::presets::fromJson(
+                legacyProceduralJson, source, legacyRestored, name, error),
+            "older procedural preset without a recipe path should remain readable");
+    require(legacyRestored.proceduralInstrumentPath.empty(),
+            "missing legacy recipe path should clear stale selection");
+
     auto firstChoices = portable;
     auto firstValues = firstChoices.value("parameters").toObject();
     firstValues.insert("style", "Boom Bap");
