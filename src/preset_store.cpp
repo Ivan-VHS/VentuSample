@@ -45,7 +45,7 @@ const QStringList& samplers() {
 }
 
 const QStringList& timbres() {
-    static const QStringList values{"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"};
+    static const QStringList values{"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings", "Procedural"};
     return values;
 }
 
@@ -138,6 +138,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"scale", QString::fromStdString(ventu::toString(p.scale))},
         {"sampler", QString::fromStdString(ventu::toString(p.sampler))},
         {"timbre", QString::fromStdString(ventu::toString(p.timbre))},
+        {"procedural_instrument_path", QString::fromStdString(p.proceduralInstrumentPath)},
         {"bpm", p.bpm},
         {"root_note", p.rootNote},
         {"bars", p.bars},
@@ -197,7 +198,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     }
     const QJsonObject values = parameterValue.toObject();
     const QStringList allowed{
-        "style","target","scale","sampler","timbre","bpm","root_note","bars","variations",
+        "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
         "source_pitch_semitones","bus_compression_ratio","tpdf_dither","normalize_peak",
@@ -225,6 +226,15 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
+    candidate.proceduralInstrumentPath.clear();
+    const auto instrumentPath = values.value("procedural_instrument_path");
+    if (!instrumentPath.isUndefined()) {
+        if (!instrumentPath.isString()) {
+            error = QStringLiteral("Preset field procedural_instrument_path must be a string.");
+            return false;
+        }
+        candidate.proceduralInstrumentPath = instrumentPath.toString().toStdString();
+    }
 
     if (!readInteger(values, "bpm", candidate.bpm, 60, 190, error)
         || !readInteger(values, "root_note", candidate.rootNote, 0, 11, error)
