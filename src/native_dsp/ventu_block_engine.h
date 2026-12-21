@@ -18,6 +18,7 @@ void ventu_dsp_biquad_reset(ventu_dsp_biquad *);
 int ventu_dsp_biquad_process(ventu_dsp_biquad *,const float *,float *,size_t);
 int ventu_dsp_fir_init(ventu_dsp_fir *,const float *,size_t,float *,size_t);
 void ventu_dsp_fir_reset(ventu_dsp_fir *);
+/* FIR history is committed only when the complete block succeeds. */
 int ventu_dsp_fir_process(ventu_dsp_fir *,const float *,float *,size_t);
 int ventu_dsp_limiter_init(ventu_dsp_limiter *,unsigned,double,double,double);
 void ventu_dsp_limiter_reset(ventu_dsp_limiter *);
