@@ -1,6 +1,10 @@
 #ifndef VENTUSAMPLE_MIDI_FILE_H
 #define VENTUSAMPLE_MIDI_FILE_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include <stddef.h>
 #include <stdint.h>
 
@@ -49,5 +53,9 @@ int ventu_midi_parse(
     size_t event_capacity,
     ventu_midi_summary *summary
 );
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

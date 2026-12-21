@@ -1,27 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="title desc">
-<title id="title">VENTUSAMPLE — DETERMINISTIC AUDIO WORKSTATION</title>
-<desc id="desc">Generate, shape, compare and export local production assets. Part of the Ivan-VHS repository ecosystem.</desc>
-<defs>
-  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050505"/><stop offset=".55" stop-color="#111315"/><stop offset="1" stop-color="#1F1F1F"/></linearGradient>
-  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#FFFFFF" stroke-opacity=".055" stroke-width="1"/></pattern>
-  <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFE600" stop-opacity=".9"/><stop offset="1" stop-color="#FFE600" stop-opacity="0"/></linearGradient>
-</defs>
-<rect width="1200" height="320" fill="url(#bg)"/>
-<rect width="1200" height="320" fill="url(#grid)"/>
-<path d="M0 0 H1200 V8 H0Z" fill="#FFE600"/>
-<path d="M0 312 H1200 V320 H0Z" fill="#FFE600"/>
-<path d="M0 0 L210 0 L0 210Z" fill="#FFE600" opacity=".055"/>
-<path d="M720 0 H770 L570 320 H520Z M790 0 H820 L620 320 H590Z" fill="#FFE600" opacity=".06"/>
-<rect x="42" y="40" width="7" height="240" fill="#FFE600"/>
-<text x="78" y="68" fill="#FFE600" font-family="Inter,Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="3">UTKA / CREATIVE SYSTEMS</text>
-<text x="78" y="163" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="70" font-weight="900" letter-spacing="-2">VENTUSAMPLE</text>
-<text x="82" y="207" fill="#FFE600" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="800" letter-spacing="1.8">DETERMINISTIC AUDIO WORKSTATION</text>
-<text x="82" y="249" fill="#D4D4D4" font-family="Inter,Arial,sans-serif" font-size="18">Generate, shape, compare and export local production assets</text>
-<path d="M82 272 H760" stroke="url(#edge)" stroke-width="3"/>
-<text x="82" y="297" fill="#737373" font-family="IBM Plex Mono,Consolas,monospace" font-size="12" letter-spacing="2">UNIFIED UI/UX 2026 · 50 PRODUCT PATTERNS · ACCESSIBLE BY DESIGN</text>
-<rect x="865" y="35" width="290" height="250" rx="18" fill="#050505" stroke="#FFE600" stroke-opacity=".7" stroke-width="2"/>
-<rect x="880" y="50" width="260" height="220" rx="12" fill="url(#grid)" stroke="#FFFFFF" stroke-opacity=".12"/>
-<circle cx="1030" cy="165" r="91" fill="none" stroke="#FFE600" stroke-width="2" opacity=".4"/><circle cx="1030" cy="165" r="62" fill="none" stroke="#FFE600" stroke-width="2" opacity=".7"/><circle cx="1030" cy="165" r="15" fill="#FFE600"/><path d="M915 165 H940 L954 124 L973 205 L990 144 L1005 181 L1020 165 H1040 L1055 118 L1070 211 L1086 142 L1102 185 H1145" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round"/>
-<circle cx="892" cy="63" r="3" fill="#FFE600"/><circle cx="907" cy="63" r="3" fill="#FFFFFF" opacity=".6"/><circle cx="922" cy="63" r="3" fill="#FFFFFF" opacity=".3"/>
-<text x="1140" y="295" fill="#737373" font-family="IBM Plex Mono,Consolas,monospace" font-size="11" text-anchor="end">IVHS / VENTUSAMPLE</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-labelledby="t d">
+<title id="t">VENTUSAMPLE — CRATEGRAPH TACTILE AUDIO WORKSHOP</title><desc id="d">A sampler-style instrument faceplate with the generator's real BPM, swing, density, grit and saturation controls, plus style, target, variations, seed and export.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#0A0809"/><stop offset=".55" stop-color="#200C0C"/><stop offset="1" stop-color="#443D3E"/></linearGradient><linearGradient id="metal" x2="0" y2="1"><stop stop-color="#443D3E"/><stop offset=".22" stop-color="#200C0C"/><stop offset=".75" stop-color="#0A0809"/><stop offset="1" stop-color="#443D3E"/></linearGradient><pattern id="grain" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M0 2H12M0 8H12" stroke="#FFFFFF" stroke-opacity=".05"/></pattern></defs>
+<rect width="1200" height="320" fill="url(#bg)"/><rect width="1200" height="320" fill="url(#grain)"/><path d="M0 0H1200V5H0Z" fill="#E95D5B"/>
+<text x="55" y="54" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="12" letter-spacing="3">CRATEGRAPH / OFFLINE AUDIO WORKSHOP</text>
+<text x="51" y="133" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="70" font-weight="900" letter-spacing="-3">VentuSample</text>
+<text x="57" y="174" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="15" font-weight="700">DETERMINISTIC SAMPLE GENERATION</text>
+<text x="57" y="213" fill="#FFFFFF" font-family="Inter,Arial,sans-serif" font-size="15">Shape groove, timbre and dynamics. Render locally. Export clean.</text>
+<path d="M56 240H675" stroke="#443D3E" stroke-width="2"/><path d="M56 240H320" stroke="#E95D5B" stroke-width="3"/>
+<text x="57" y="268" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="10" letter-spacing="2">BPM / SWING / DENSITY / GRIT / SATURATION / SEED</text>
+<g transform="translate(720 24)">
+  <rect width="438" height="272" fill="url(#metal)" stroke="#443D3E" stroke-width="3"/>
+  <rect x="9" y="9" width="420" height="254" fill="url(#grain)" stroke="#560E11"/>
+  <g fill="#0A0809" stroke="#443D3E" stroke-width="2"><circle cx="22" cy="22" r="5"/><circle cx="416" cy="22" r="5"/><circle cx="22" cy="250" r="5"/><circle cx="416" cy="250" r="5"/></g>
+  <text x="25" y="36" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="9">GENERATOR / PARAMETER PLATE</text>
+  <g transform="translate(20 48)">
+    <g>
+      <circle cx="38" cy="48" r="27" fill="#0A0809" stroke="#443D3E" stroke-width="5"/><circle cx="38" cy="48" r="20" fill="#200C0C" stroke="#E95D5B" stroke-width="1.5"/><path d="M38 28V16" stroke="#FFFFFF" stroke-width="3"/><path d="M38 10V5" stroke="#E95D5B" stroke-width="3"/><text x="38" y="88" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">BPM</text>
+    </g>
+    <g transform="translate(78 0)"><circle cx="38" cy="48" r="27" fill="#0A0809" stroke="#443D3E" stroke-width="5"/><circle cx="38" cy="48" r="20" fill="#200C0C" stroke="#E95D5B" stroke-width="1.5"/><path d="M38 28V16" stroke="#FFFFFF" stroke-width="3"/><path d="M38 10V5" stroke="#E95D5B" stroke-width="3"/><text x="38" y="88" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">SWING</text></g>
+    <g transform="translate(156 0)"><circle cx="38" cy="48" r="27" fill="#0A0809" stroke="#443D3E" stroke-width="5"/><circle cx="38" cy="48" r="20" fill="#200C0C" stroke="#E95D5B" stroke-width="1.5"/><path d="M38 28V16" stroke="#FFFFFF" stroke-width="3"/><path d="M38 10V5" stroke="#E95D5B" stroke-width="3"/><text x="38" y="88" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">DENSITY</text></g>
+    <g transform="translate(234 0)"><circle cx="38" cy="48" r="27" fill="#0A0809" stroke="#443D3E" stroke-width="5"/><circle cx="38" cy="48" r="20" fill="#200C0C" stroke="#E95D5B" stroke-width="1.5"/><path d="M38 28V16" stroke="#FFFFFF" stroke-width="3"/><path d="M38 10V5" stroke="#E95D5B" stroke-width="3"/><text x="38" y="88" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">GRIT</text></g>
+    <g transform="translate(312 0)"><circle cx="38" cy="48" r="27" fill="#0A0809" stroke="#443D3E" stroke-width="5"/><circle cx="38" cy="48" r="20" fill="#200C0C" stroke="#E95D5B" stroke-width="1.5"/><path d="M38 28V16" stroke="#FFFFFF" stroke-width="3"/><path d="M38 10V5" stroke="#E95D5B" stroke-width="3"/><text x="38" y="88" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="8">SATURATION</text></g>
+  </g>
+  <path d="M28 148H410" stroke="#443D3E" stroke-width="2"/><text x="30" y="166" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="9">GENERATION PROFILE / LOCAL EXPORT</text>
+  <g transform="translate(30 179)" fill="#200C0C" stroke="#E95D5B">
+    <rect width="69" height="29"/><rect x="76" width="69" height="29"/><rect x="152" width="69" height="29"/><rect x="228" width="69" height="29"/><rect x="304" width="74" height="29"/>
+  </g>
+  <g fill="#FFFFFF" font-family="IBM Plex Mono,monospace" font-size="7.5" text-anchor="middle"><text x="64" y="197">STYLE</text><text x="134" y="197">TARGET</text><text x="209" y="197">VARIATIONS</text><text x="285" y="197">SEED</text><text x="367" y="197">EXPORT WAV</text></g>
+  <path d="M30 226H408" stroke="#443D3E"/><text x="30" y="244" fill="#E95D5B" font-family="IBM Plex Mono,monospace" font-size="8">REPEATABLE · SEEDED · OFFLINE</text>
+</g>
 </svg>
