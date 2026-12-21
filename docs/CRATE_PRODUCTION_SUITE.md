@@ -25,8 +25,8 @@ The system creates original procedural patterns and user-directed sample arrange
 
 | CRATE room | Hip-hop job | VentuSample baseline |
 |---|---|---|
-| **Crate Scout** | Inspect a user-selected sample crate, check source format and bounds, and keep source notes with the beat session. | Bounded PCM16 WAV import and pack manifests exist. Automatic BPM, key, transient and licence detection for arbitrary imports are not claimed. |
-| **Chop Bench** | Split a source phrase into chops, pitch them and rebuild a loop. | Four-slice placement and semitone resampling are implemented. Automatic transient slicing is not claimed. |
+| **Crate Scout** | Inspect a user-selected sample crate, check source format and bounds, and keep source notes with the beat session. | Bounded PCM16/PCM24/Float32 WAV import and pack manifests exist. Music DNA reports candidate BPM with confidence, transient density, spectral bands and stereo width; swing is reported only when enough late-eighth attacks are present. Automatic musical-key and licence detection are not claimed. |
+| **Chop Bench** | Split a source phrase into chops, pitch them and rebuild a loop. | Deterministic 4/8/16/32-cut-per-bar slicing and semitone resampling are implemented. The grid is user-selected; automatic transient-boundary slicing is not claimed. |
 | **Pocket Engine** | Set BPM, swing, snare drag/push and humanized timing. | BPM 60–190, swing 50–68%, snare offset −30…+30 ms, triplet rolls and micro-humanization are available. Cadence analysis reports scheduled generator events. |
 | **Drum Room** | Shape kick, snare, hats and percussion into a coherent drum break. | Seeded drum generation, weighted drum voicing and restrained-hat Golden Era behaviour are implemented. |
 | **Loop Lab** | Build sample-led loops, melody phrases and bass foundations. | Seeded Full Loop, Melody, Drums, Bass and One-Shot Kit targets are implemented across 14 documented styles. |
@@ -41,7 +41,7 @@ The system creates original procedural patterns and user-directed sample arrange
 A CRATE session follows the same path as a focused hip-hop production session:
 
 1. **Pull the crate.** Select source WAVs and keep the original files untouched.
-2. **Chop the phrase.** Place the supported four slices, choose pitch and set the source blend.
+2. **Chop the phrase.** Use the legacy four-slice generator or build a separate up-to-64-slice Workbench map, then sequence, repitch and shape the sample.
 3. **Lock the pocket.** Choose BPM, swing, snare offset and humanization.
 4. **Build the break.** Set drum density and let the selected style guide kick/snare/hat voicing.
 5. **Lay the loop.** Generate or combine melody, bass and sample-led material.
@@ -73,7 +73,7 @@ A variation never rewrites VentuSample source code, changes another project, ins
 Every source and processing module has a clear studio role.
 
 - **Source crate:** user-selected audio files, bounded format metadata and user-maintained source/rights notes.
-- **Chop map:** slice order, source pitch and blend values supported by the current four-slice workflow.
+- **Chop map:** the legacy generator retains its four-slice source layer; the separate Sample Workbench holds up to 64 bounded source ranges and a deterministic sequence.
 - **Pocket card:** BPM, swing, snare offset, triplet-roll and humanization settings.
 - **Beat profile:** one of the documented hip-hop generation styles.
 - **Texture chain:** ordered DSP module identities and their supported controls.
@@ -157,7 +157,7 @@ The producer chooses the source material and output location. Imported files rem
 
 - C++20 offline beat and sample generation with 14 style profiles.
 - Seeded render variations and bar-based phrase output.
-- Four-slice source placement and semitone resampling.
+- Four-slice source placement in the legacy generator plus the separate 64-slice Sample Workbench.
 - Swing, snare offset, triplet rolls and micro-humanization.
 - Weighted drum voicing and the Golden Era source-slice pattern.
 - Eight-effect deterministic offline routing with bounded wet, feedback, fades, RMS compensation and sample-peak protection.
@@ -167,6 +167,9 @@ The producer chooses the source material and output location. Imported files rem
 - PCM16 WAV output and versioned preset/pack contracts.
 
 ### Not claimed as shipped by CRATE
+
+The separate Sample Workbench is documented in [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md). It provides bounded source diagnostics, four chopping modes, per-lane timing-offset calculations, sample-lane swing, resampling, gate, half-speed and tape-stop operations. These do not imply automatic BPM/key/licence detection or a live DAW.
+
 
 - Full multitrack song arrangement with verse/hook/bridge timeline.
 - Automatic BPM, key or transient detection for arbitrary imported WAVs.
