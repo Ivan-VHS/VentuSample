@@ -133,3 +133,66 @@ export craft audio_transport_decision(operation, context) {
     when context != "audio_callback" and context != "offline_worker" and context != "ui_thread" { yield "deny-unknown-context" }
     yield "route-to-context-owner"
 }
+
+
+# Contextual audio experience contract; realtime DSP remains outside the UI shell.
+export craft audio_ephemeral_surface_valid(surface) {
+    when kind(surface) != "list" or size(surface) != 5 { yield false }
+    when kind(surface[0]) != "text" or kind(surface[1]) != "text" or kind(surface[2]) != "number" or kind(surface[3]) != "number" or kind(surface[4]) != "boolean" { yield false }
+    when surface[0] == "" or surface[1] == "" or surface[2] < 1 or surface[2] > 8 or surface[3] < 1 or surface[3] > 900 { yield false }
+    yield surface[4] == true
+}
+
+export craft audio_intent_decision(plan, current_revision, same_session) {
+    when kind(plan) != "list" or size(plan) != 6 { yield "deny-invalid-audio-plan" }
+    when kind(plan[0]) != "text" or kind(plan[1]) != "boolean" or kind(plan[2]) != "boolean" or kind(plan[3]) != "boolean" or kind(plan[4]) != "number" or kind(plan[5]) != "boolean" { yield "deny-invalid-audio-plan" }
+    when plan[0] != "generate-offline" and plan[0] != "enqueue" and plan[0] != "export-render" and plan[0] != "save-arrangement" { yield "deny-unknown-audio-intent" }
+    when plan[1] != true or plan[2] != true { yield "deny-plan-not-previewed-or-nonlocal" }
+    when plan[3] != true { yield "deny-user-approval" }
+    when kind(current_revision) != "number" or plan[4] != current_revision { yield "deny-stale-preview" }
+    when same_session != true { yield "deny-session-mismatch" }
+    when plan[5] != true { yield "deny-nonreversible-ui-mutation" }
+    yield "dispatch-approved-offline-audio-service"
+}
+
+export craft audio_semantic_snapshot_valid(snapshot) {
+    when kind(snapshot) != "list" or size(snapshot) != 7 { yield false }
+    when snapshot[0] != "ventusample.session-view.v1" { yield false }
+    when kind(snapshot[1]) != "text" or kind(snapshot[2]) != "text" or kind(snapshot[3]) != "number" or kind(snapshot[4]) != "number" or kind(snapshot[5]) != "boolean" or kind(snapshot[6]) != "boolean" { yield false }
+    when snapshot[1] == "" or snapshot[2] == "" or snapshot[3] < 0 or snapshot[4] < 0 { yield false }
+    # Arrangement references and UI state are allowed; audio buffers and external resources are not.
+    yield snapshot[5] == false and snapshot[6] == false
+}
+
+export craft audio_snapshot_restore_decision(snapshot, owner, same_project, confirmed) {
+    when not audio_semantic_snapshot_valid(snapshot) { yield "deny-invalid-audio-snapshot" }
+    when kind(owner) != "text" or snapshot[1] != owner { yield "deny-owner-mismatch" }
+    when same_project != true { yield "deny-project-mismatch" }
+    when confirmed != true { yield "deny-confirmation" }
+    yield "restore-local-arrangement-view"
+}
+
+export craft audio_rollback_decision(scope, same_owner, checkpoint_valid, reversible, confirmed) {
+    when kind(scope) != "text" or kind(same_owner) != "boolean" or kind(checkpoint_valid) != "boolean" or kind(reversible) != "boolean" or kind(confirmed) != "boolean" { yield "deny-invalid-rollback-request" }
+    when scope == "audio-buffer" or scope == "rendered-master" or scope == "plugin-binary" { yield "deny-immutable-audio-artifact" }
+    when scope != "arrangement-region" and scope != "ui-preference" and scope != "routing-view" { yield "deny-unknown-rollback-scope" }
+    when same_owner != true { yield "deny-owner-mismatch" }
+    when checkpoint_valid != true or reversible != true { yield "deny-missing-reversible-checkpoint" }
+    when confirmed != true { yield "deny-confirmation" }
+    yield "restore-owned-audio-session-state"
+}
+
+export craft audio_visual_profile_valid(profile) {
+    when kind(profile) != "list" or size(profile) != 4 { yield false }
+    when kind(profile[0]) != "boolean" or kind(profile[1]) != "boolean" or kind(profile[2]) != "number" or kind(profile[3]) != "boolean" { yield false }
+    when profile[2] < 1 or profile[2] > 60 { yield false }
+    when (profile[0] == true or profile[1] == true) and profile[2] > 30 { yield false }
+    yield true
+}
+
+export craft audio_privacy_flow(source, destination, local_only, consent, capability) {
+    when kind(source) != "text" or kind(destination) != "text" or kind(local_only) != "boolean" or kind(consent) != "boolean" or kind(capability) != "boolean" { yield "deny-invalid-flow" }
+    when destination == "remote-network" or destination == "third-party" { yield "deny-external-transfer" }
+    when local_only != true or consent != true or capability != true { yield "deny-by-default" }
+    yield "allow-declared-local-audio-flow"
+}
