@@ -85,7 +85,7 @@ bool readUnsigned(const QJsonObject& object, const char* key, std::uint64_t& out
     if (!value.isDouble()) return false;
     const double number = value.toDouble();
     if (!std::isfinite(number) || number < 0.0 || std::floor(number) != number
-        || number > static_cast<double>(std::numeric_limits<std::uint64_t>::max())) {
+        || number >= std::ldexp(1.0, 64)) {
         return false;
     }
     output = static_cast<std::uint64_t>(number);
@@ -296,8 +296,9 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
     candidate.timeline.fallbackDenominator = static_cast<unsigned>(denominator);
 
     const QJsonValue tempoValue = root.value("tempoMap");
-    if (!tempoValue.isArray()) {
-        errorText = "tempoMap должен быть массивом.";
+    if (!tempoValue.isArray()
+        || tempoValue.toArray().size() > static_cast<qsizetype>(music::MaxTempoChanges)) {
+        errorText = "tempoMap должен быть массивом в пределах лимита точек темпа.";
         return false;
     }
     for (const auto& value : tempoValue.toArray()) {
@@ -316,8 +317,9 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
     }
 
     const QJsonValue meterValue = root.value("meterMap");
-    if (!meterValue.isArray()) {
-        errorText = "meterMap должен быть массивом.";
+    if (!meterValue.isArray()
+        || meterValue.toArray().size() > static_cast<qsizetype>(music::MaxMeterChanges)) {
+        errorText = "meterMap должен быть массивом в пределах лимита точек размера.";
         return false;
     }
     for (const auto& value : meterValue.toArray()) {
@@ -342,8 +344,9 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
     }
 
     const QJsonValue sectionValue = root.value("sections");
-    if (!sectionValue.isArray()) {
-        errorText = "sections должен быть массивом.";
+    if (!sectionValue.isArray()
+        || sectionValue.toArray().size() > static_cast<qsizetype>(music::MaxSectionMarkers)) {
+        errorText = "sections должен быть массивом в пределах лимита маркеров.";
         return false;
     }
     for (const auto& value : sectionValue.toArray()) {
@@ -370,6 +373,10 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
         errorText = "Проект превышает лимит дорожек.";
         return false;
     }
+    std::size_t totalAudioClips = 0u;
+    std::size_t totalMidiClips = 0u;
+    std::size_t totalMidiNotes = 0u;
+    std::size_t totalAutomationPoints = 0u;
     for (const auto& trackValue : tracks) {
         if (!trackValue.isObject()) {
             errorText = "Обнаружена повреждённая дорожка.";
@@ -404,6 +411,14 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
         const QJsonValue automationValue = object.value("gainAutomation");
         if (!audioValue.isArray() || !midiValue.isArray() || !automationValue.isArray()) {
             errorText = "Коллекции клипов или автоматизации должны быть массивами.";
+            return false;
+        }
+        totalAudioClips += static_cast<std::size_t>(audioValue.toArray().size());
+        totalMidiClips += static_cast<std::size_t>(midiValue.toArray().size());
+        totalAutomationPoints += static_cast<std::size_t>(automationValue.toArray().size());
+        if (totalAudioClips > daw::MaxAudioClips || totalMidiClips > daw::MaxMidiClips
+            || totalAutomationPoints > daw::MaxAutomationPoints) {
+            errorText = "Проект превышает лимит аудиоклипов, MIDI-клипов или точек автоматизации.";
             return false;
         }
         for (const auto& clipValue : audioValue.toArray()) {
@@ -458,7 +473,9 @@ bool projectFromJson(const QJsonObject& root, daw::Project& project, QString& er
                 return false;
             }
             const QJsonArray notes = clipObject.value("notes").toArray();
-            if (notes.size() > static_cast<qsizetype>(daw::MaxMidiNotes)) {
+            totalMidiNotes += static_cast<std::size_t>(notes.size());
+            if (notes.size() > static_cast<qsizetype>(daw::MaxMidiNotes)
+                || totalMidiNotes > daw::MaxMidiNotes) {
                 errorText = "MIDI-клип превышает лимит нот.";
                 return false;
             }
@@ -1518,6 +1535,12 @@ void DawStudioDialog::openProject() {
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(this, "Проект не открыт", file.errorString());
+        return;
+    }
+    constexpr qint64 maximumProjectBytes = 32 * 1024 * 1024;
+    if (file.size() <= 0 || file.size() > maximumProjectBytes) {
+        QMessageBox::warning(this, "Проект не открыт",
+                             "Размер файла проекта должен быть от 1 байта до 32 MiB.");
         return;
     }
     QJsonParseError parseError{};
