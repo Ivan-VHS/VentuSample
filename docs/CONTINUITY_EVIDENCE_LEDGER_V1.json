@@ -165,11 +165,20 @@
       "id": "C012",
       "area": "B. Contracts and state transitions — C011–C020",
       "requirement": "Validate all external input before domain logic or resource allocation.",
-      "owner": "repository maintainers and the owning domain maintainer",
-      "status": "planned",
-      "candidate_evidence": [],
-      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
-      "next_step": "Inspect validate all external input before domain logic or resource allocation. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+      "owner": "VentuSample DSP maintainers",
+      "status": "partial",
+      "candidate_evidence": [
+        {
+          "path": "src/procedural_synthesis.cpp",
+          "meaning": "Rejects invalid sample rates, frequencies, ADSR values, kick parameters and non-finite gain inputs before processing."
+        },
+        {
+          "path": "tests/test_procedural_synthesis.cpp",
+          "meaning": "Exercises invalid dimensions, non-finite gain, invalid frequency and ADSR parameter cases."
+        }
+      ],
+      "verification_command": "ctest --test-dir build -R ventusample-procedural-synthesis --output-on-failure",
+      "next_step": "Extend the same fail-closed validation pattern to all audio import, project and render boundaries, then test malformed external assets."
     },
     {
       "id": "C013",
@@ -185,11 +194,20 @@
       "id": "C014",
       "area": "B. Contracts and state transitions — C011–C020",
       "requirement": "Specify ownership, lifecycle, mutation and cleanup semantics for every resource-bearing type.",
-      "owner": "repository maintainers and the owning domain maintainer",
-      "status": "planned",
-      "candidate_evidence": [],
-      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
-      "next_step": "Inspect specify ownership, lifecycle, mutation and cleanup semantics for every resource-bearing type. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+      "owner": "VentuSample DSP maintainers",
+      "status": "partial",
+      "candidate_evidence": [
+        {
+          "path": "src/procedural_synthesis.hpp",
+          "meaning": "AudioBlock and renderer accept non-owning caller memory; lifecycle state is value-owned and contains no heap resource."
+        },
+        {
+          "path": "tests/test_procedural_synthesis.cpp",
+          "meaning": "Checks undersized interleaved memory and bounded render output."
+        }
+      ],
+      "verification_command": "ctest --test-dir build -R ventusample-procedural-synthesis --output-on-failure",
+      "next_step": "Add allocation/lifetime instrumentation for larger DSP graphs and test every owning buffer and adapter cleanup path."
     },
     {
       "id": "C015",
@@ -340,11 +358,20 @@
       "id": "C027",
       "area": "C. Correctness and verification — C021–C030",
       "requirement": "Verify deterministic replay for operations that claim reproducibility.",
-      "owner": "repository maintainers and the owning domain maintainer",
-      "status": "planned",
-      "candidate_evidence": [],
-      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
-      "next_step": "Inspect verify deterministic replay for operations that claim reproducibility. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+      "owner": "VentuSample DSP maintainers",
+      "status": "partial",
+      "candidate_evidence": [
+        {
+          "path": "src/procedural_synthesis.cpp",
+          "meaning": "Oscillator noise and kick transient are driven by explicit deterministic seeds."
+        },
+        {
+          "path": "tests/test_procedural_synthesis.cpp",
+          "meaning": "Repeated renders with equal seeds match sample-for-sample; a different seed changes the transient."
+        }
+      ],
+      "verification_command": "ctest --test-dir build -R ventusample-procedural-synthesis --output-on-failure",
+      "next_step": "Add versioned golden audio vectors and tolerance-aware replay checks across the supported compiler and platform matrix."
     },
     {
       "id": "C028",
@@ -519,11 +546,20 @@
       "id": "C041",
       "area": "E. Resource and performance discipline — C041–C050",
       "requirement": "Define memory ceilings and test allocation failure, leaks and ownership cleanup.",
-      "owner": "repository maintainers and the owning domain maintainer",
-      "status": "planned",
-      "candidate_evidence": [],
-      "verification_command": "UNASSIGNED: define and execute a stack-native check before changing status.",
-      "next_step": "Inspect define memory ceilings and test allocation failure, leaks and ownership cleanup. in this repository, implement the executable mechanism, add positive and failure-path tests, then record exact command and passing revision."
+      "owner": "VentuSample DSP maintainers",
+      "status": "partial",
+      "candidate_evidence": [
+        {
+          "path": "src/procedural_synthesis.cpp",
+          "meaning": "Bounds block dimensions, accepted parameter durations and procedural kick render length before sample processing."
+        },
+        {
+          "path": "tests/test_procedural_synthesis.cpp",
+          "meaning": "Exercises invalid block capacities and rejection of a render exceeding the ten-second limit."
+        }
+      ],
+      "verification_command": "ctest --test-dir build -R ventusample-procedural-synthesis --output-on-failure",
+      "next_step": "Measure allocation ceilings and failure/leak behavior for large offline renders; keep block limits aligned with measured budgets."
     },
     {
       "id": "C042",
