@@ -19,6 +19,7 @@
 #include <QMessageBox>
 #include <QMetaObject>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QVBoxLayout>
 #include <QWidget>
 
@@ -274,7 +275,7 @@ void AudioWorkstationDialog::refreshRack() {
             engineKey(step.engine).toStdString() + ":" + step.moduleId);
         const QString name = module ? fromUtf8(module->name) : QString::fromStdString(step.moduleId);
         const QString engine = module ? fromUtf8(module->engineName) : engineKey(step.engine);
-        rackList_->addItem(QString("%1. %2  ·  %3").arg(i + 1).arg(name, engine));
+        rackList_->addItem(QString("%1. %2  ·  %3").arg(static_cast<qulonglong>(i + 1u)).arg(name, engine));
     }
     if (!rack_.empty()) {
         rackList_->setCurrentRow(std::clamp(selected, 0, static_cast<int>(rack_.size()) - 1));
