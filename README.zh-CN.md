@@ -29,15 +29,28 @@ WAV 输入边界：mono 或 stereo PCM16、8–192 kHz、最大 128 MiB、最多
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-~~~
+```
 
 ### 不依赖 Qt 的可移植核心
 
-~~~sh
+当前音频契约是离线渲染。本文档不声称已有实时 DAW 引擎、现场录音路径、VST/AU host、云服务或硬件音频驱动。只有当 transport、track processing、device lifecycle 和对应测试进入仓库后，才能将多轨或实时工作流描述为已实现。
+
+## 环境要求
+
+- CMake 3.21+。
+- C11 和 C++20 编译器。
+- Git。
+- 可选桌面目标需要 Qt 6 Widgets。
+
+## 构建 portable core
+
+此配置不需要 Qt：
+
+```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
 cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
-~~~
+```
 
 只有检测到 Qt 6 Widgets 时才会注册桌面目标。没有 Qt 时，请构建可移植核心。
 
