@@ -23,6 +23,17 @@ The new organizing idea is **CrateGraph**: a production session is an explicit g
 
 These are domain modules under one audio engine, not separate applications.
 
+## Procedural synthesis core
+
+The reusable offline synthesis primitives live in `src/procedural_synthesis.*` and are linked into `ventusample_core`:
+
+- `AudioFormat` and non-owning interleaved `AudioBlock` validate bounded sample dimensions; block gain and clear operations work in caller-owned memory.
+- `PolyBlepOscillator` provides sine, PolyBLEP saw/square, triangle and seeded white-noise waveforms.
+- `AdsrEnvelope` uses explicit sample-counted Attack, Decay, Sustain and Release transitions.
+- `renderKick` writes a seeded mono kick into caller-owned memory, with parameter checks and a ten-second render bound.
+
+These operations do not allocate during sample/block processing. Buffer ownership and file output remain in the offline render/orchestration layer. This module is not a live device callback, VST/AU host or driver.
+
 ## Two execution lanes
 
 ### Offline lane — deterministic authority
