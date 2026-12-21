@@ -12,6 +12,7 @@
 #include <QPointer>
 #include <QRunnable>
 #include <QThreadPool>
+#include <QVariant>
 #include <QDir>
 #include <QDirIterator>
 #include <QDragEnterEvent>
@@ -164,10 +165,10 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
     : QDialog(parent),
       player_(new QMediaPlayer(this)),
       output_(new QAudioOutput(this)),
-      mediaDevices_(new QMediaDevices(this)),
-      waveformPool_(new QThreadPool(this)) {
+      mediaDevices_(new QMediaDevices(this)) {
     player_->setAudioOutput(output_);
     output_->setVolume(0.75f);
+    waveformPool_ = new QThreadPool(this);
     waveformPool_->setMaxThreadCount(1);
     waveformPool_->setExpiryTimeout(0);
     setAcceptDrops(true);
@@ -881,7 +882,7 @@ void AudioPlayerDialog::playNext() {
     if (tracks_.isEmpty()) return;
     int index = currentIndex_ + 1;
     if (shuffleEnabled_ && tracks_.size() > 1) {
-        index = (currentIndex_ + 1) % tracks_.size();
+        index = currentIndex_;
         for (int attempt = 0; attempt < 8 && index == currentIndex_; ++attempt)
             index = QRandomGenerator::global()->bounded(tracks_.size());
         if (index == currentIndex_) index = (currentIndex_ + 1) % tracks_.size();
@@ -933,8 +934,7 @@ void AudioPlayerDialog::removeSelectedTrack() {
 
     if (row < currentIndex_) --currentIndex_;
     if (removedCurrent && !tracks_.isEmpty()) {
-        currentIndex_ = std::min(row, tracks_.size() - 1);
-        playlist_->setCurrentRow(currentIndex_);
+        playlist_->setCurrentRow(std::min(row, tracks_.size() - 1));
     }
     updateQueueCount();
     updateTrackDisplay();
