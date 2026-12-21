@@ -984,6 +984,53 @@ void AudioPlayerDialog::updateDuration(qint64 duration) {
     updatePosition(player_->position());
 }
 
+void AudioPlayerDialog::loadWaveform(const QString& path) {
+    ++waveformRequest_;
+    waveformPool_->clear();
+    waveform_->clearEnvelope();
+    waveform_->setPlayhead(0.0);
+
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix != QStringLiteral("wav") && suffix != QStringLiteral("wave")) return;
+
+    const std::uint64_t request = waveformRequest_;
+    const QPointer<AudioPlayerDialog> guard(this);
+    waveformPool_->start(QRunnable::create([guard, path, request] {
+        ventu_audio_buffer audio{};
+        const QByteArray nativePath = QFile::encodeName(path);
+        std::vector<float> minimum;
+        std::vector<float> maximum;
+
+        if (ventu_audio_load_wav(nativePath.constData(), &audio) == 0) {
+            const std::size_t columns = std::min<std::size_t>(
+                static_cast<std::size_t>(kMaximumWaveformColumns), audio.frames);
+            if (columns > 0u) {
+                minimum.resize(columns);
+                maximum.resize(columns);
+                if (ventu_audio_build_waveform(&audio, columns,
+                                               minimum.data(), maximum.data()) != 0) {
+                    minimum.clear();
+                    maximum.clear();
+                }
+            }
+        }
+        ventu_audio_free(&audio);
+
+        if (!guard) return;
+        QMetaObject::invokeMethod(guard.data(), [guard, request,
+                                                  minimum = std::move(minimum),
+                                                  maximum = std::move(maximum)]() mutable {
+            if (!guard || request != guard->waveformRequest_) return;
+            if (minimum.empty() || minimum.size() != maximum.size()) {
+                guard->setStatus(QStringLiteral(
+                    "Waveform недоступен: WAV не соответствует PCM16-границам"));
+                return;
+            }
+            guard->waveform_->setEnvelope(std::move(minimum), std::move(maximum));
+        }, Qt::QueuedConnection);
+    }));
+}
+
 void AudioPlayerDialog::updatePlaybackState(QMediaPlayer::PlaybackState state) {
     const bool playing = state == QMediaPlayer::PlayingState;
     playButton_->setText(playing ? QStringLiteral("Ⅱ") : QStringLiteral("▶"));
