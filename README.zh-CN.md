@@ -1,6 +1,10 @@
 # VentuSample — 离线音频与采样工作站
 
-<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 本项目采用统一的作品集视觉外壳，同时保留 VentuSample 的音频制作身份与声音数据语义。[作品集品牌规范](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md)。
+
+**确定性离线音频生成、采样处理与制作工作站。**
 
 
 VentuSample 是一款用于程序化音频生成和离线处理的工作站。C++20 核心与 C11 DSP 层根据明确的参数、预设和 seed 创建并处理音频。可选的 Qt 6 桌面界面用于配置创作会话；渲染始终离线执行，并生成可检查、复用和分享的文件。
@@ -69,4 +73,12 @@ VentuSample 桌面界面采用 Ivan-VHS 产品共用的 **MORA** 设计系统。
 
 [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [源集成](docs/SOURCE_INTEGRATION.md)
 
-提交更改前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 使用 [Apache-2.0 许可证](LICENSE)。
+许可证：[Apache-2.0](LICENSE)。
+
+## 新手资源
+
+- [入门指南](GETTING_STARTED.zh-CN.md)
+- [常见问题](FAQ.zh-CN.md)
+
+## 仓库工程完整性
+项目 0→100 验收地图见[工程完整性配置](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md)。路径与工作流机器契约见[repository-completeness.v1.json](repository-completeness.v1.json)。运行 `python tools/verify_repository_completeness.py` 进行检查。

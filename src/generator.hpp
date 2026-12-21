@@ -54,6 +54,7 @@ struct Parameters {
     std::string sourceSamplePath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
+    int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
@@ -75,6 +76,8 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -117,6 +120,8 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    bool normalizeTruePeak{false};
 };
 
 struct WavExportMetadata {

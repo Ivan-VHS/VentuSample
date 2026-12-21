@@ -1,6 +1,10 @@
 # VentuSample — офлайн-мастерская аудио и сэмплов
 
-<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проект входит в инженерный портфель с общей визуальной оболочкой; аудиопродукционная идентичность VentuSample и семантика звуковых данных остаются определяющими. [Стандарт портфельного бренда](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
+**Детерминированная offline-генерация аудио, обработка сэмплов и production-workstation.**
 
 
 VentuSample — рабочая среда для процедурной генерации и офлайн-обработки аудио. Ядро C++20 и DSP-слой C11 создают и обрабатывают звук на основе явных параметров, пресетов и seed. Необязательный desktop-интерфейс Qt 6 помогает настроить сессию, а рендеринг выполняется офлайн и создаёт файлы, которые можно проверять, повторно использовать и передавать.
@@ -24,7 +28,7 @@ VentuSample — рабочая среда для процедурной гене
 
 **Требования:** CMake 3.21+, компилятор C++20 и компилятор C для DSP-слоя C11. Qt 6 Widgets необязателен. Для Linux рекомендуется Ninja.
 
-### Desktop-приложение Qt 6
+Временная шкала теперь используется офлайн-моделью проекта как общий контракт музыкальных координат. Первый интегрированный workflow выравнивает дорожки генератора по BPM, числу тактов и sample rate, сохраняет позиции клипов и MIDI-события и печатает отдельные стемы. Автоматическая транскрипция и детекция темпа не заявляются.
 
 ~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
@@ -69,4 +73,14 @@ Desktop-интерфейс VentuSample использует **MORA** — общ�
 
 [Производственный процесс CRATE](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI и ресемплинг](docs/MIDI_AND_RESAMPLING.md) · [Плагины](docs/PLUGINS.md) · [Интеграция источников](docs/SOURCE_INTEGRATION.md)
 
-Перед отправкой изменений прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). VentuSample распространяется по [лицензии Apache-2.0](LICENSE).
+Лицензия: [Apache-2.0](LICENSE).
+
+## Материалы для новых участников
+
+- [Начало работы](GETTING_STARTED.ru.md)
+- [Частые вопросы](FAQ.ru.md)
+
+
+## Локальные многодорожечные проекты
+
+Офлайн-слой собирает независимые дорожки Drums, Bass и Melody, поддерживает дополнительные mono/stereo аудиодорожки и экспортирует отдельные WAV-стемы, общий master и Standard MIDI File type 1. Переносимый пакет .vsp сохраняет рецепт генерации, параметры микшера, позиции клипов, исходные клипы и MIDI-события. Создание проекта, рендеринг, сохранение, открытие и экспорт стемов выполняются локально — без облака, учётной записи и платных кредитов. Подробнее: docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.

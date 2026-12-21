@@ -1,14 +1,19 @@
 # VentuSample documentation
 
-## Shared ecosystem architecture
+## Controlled architecture
 
-- [Ivan-VHS ecosystem architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_ECOSYSTEM_ARCHITECTURE_V1.md) — shared ownership, module boundaries, versioned contracts, compatibility and CI rules across the eight repositories.
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — deterministic session and offline-rendering convergence.
 
 ## Executable implementation
 
 ## Start here
 
 ## 🧸 Kids’ Corner
+
+## CRATE Studio integration map
+
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — source, groove, chopping, offline DSP, plugin and pack capabilities with precise maturity.
+- [Machine-readable capability map](../ecosystem/legacy-work-adoption.v1.json) — internal source provenance, canonical owner and recovery status.
 
 ## Research-data presentation
 
@@ -62,11 +67,12 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
-- [Automatic Sound Completion v1](AUTO_SOUND_COMPLETION_V1.md) — signal-gap analysis, curated DSP auto-selection, transactional processing and offline Qt WAV workflow.
-- [Автодополнение звука v1](AUTO_SOUND_COMPLETION_V1_RU.md) — описание автоматического подбора цепочки эффектов, измерений и ограничений.
+- [Studio DSP quality and WAV formats v1](STUDIO_DSP_QUALITY_V1.md) — PolyBLEP tone shaping, note-release fades, RIFF boundary validation and PCM16/PCM24/Float32 export.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
-- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md)
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — eight adapted capability stages and source maturity. — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
+- [Creative Reference and Sound Pack Foundry v1](CREATIVE_REFERENCE_SOUNDPACKS_V1.md) — reference-informed music generation and complete Game / OS / Application packages.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
 - [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md) — twenty named audio duties mapped to bounded C11 offline DSP APIs and a Reaper control contract.

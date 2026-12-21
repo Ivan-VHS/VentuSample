@@ -1,7 +1,16 @@
 # VentuSample
 <p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS engineering portfolio — VentuSample" width="100%"></p>
 
-![Ivan-VHS](assets/ivan-vhs-brand.svg)
+> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+> **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
+
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
+![VentuSample — Crate Chop Print](docs/uiux/hero.svg)
+
+**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
+
 
 **Deterministic offline audio generation, sample processing and production workstation.**
 
@@ -24,20 +33,23 @@ The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` t
 A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
 
 - Generate melody, drum, bass and phrase-level variations.
+- Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
 - Import bounded PCM16 WAV material and split a source into four slices.
 - Resample slices by semitone with explicit pitch/speed coupling.
+- Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
+- Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
 - Export PCM16 WAV assets and a pack manifest.
 - Persist versioned creative-session and preset data.
 
-The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
+The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. See [Sample Intelligence & MPC Workbench](docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) for the new native chopping and pocket workflow.
 
 ## Musical timebase and composition structure
 
 Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
 
-The native Qt workstation exposes local load/save/reset actions under **Композиция** for a versioned `ventusample.arrangement-timebase.v1` document. The store saves and reloads fallback timing, tempo map, meter map and named section markers with strict validation and atomic Qt file commits. It does not yet contain tracks, clips or media references; the existing generator still renders at its single BPM setting. This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
+The timebase is now used by the offline project model as a shared musical-coordinate contract. The first integrated arrangement workflow aligns generator lanes by the validated BPM, bar count and sample rate, saves clip positions and MIDI events, and prints separate stems. It does not claim automatic transcription or tempo detection.
 
 ## Audio and file contracts
 
@@ -90,7 +102,7 @@ seed + profile + bounded parameters
 
 The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
 
-The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
+The current audio contract remains offline rendering. Multitrack project packages, clip media, track mixer controls, MIDI arrangement export, WAV stems and master printing are local and do not require a cloud service. This README does not claim a real-time DAW engine, live recording path, VST/AU host or hardware audio driver.
 
 ## Requirements
 
@@ -135,14 +147,35 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 
 ## Documentation
 
-Ventu Audio Script (.vas) is a bounded source format for describing supported offline DSP plans; it is not a general-purpose programming language or a real-time callback environment.
+- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
+- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
+- [Composition Rework Engine v1](docs/COMPOSITION_REWORK_ENGINE_V1.md)
+- [Architecture and audio contract](docs/ARCHITECTURE.md)
+- [Feature matrix](docs/FEATURES.md)
+- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
+- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Preset collection](examples/hip-hop-presets/README.md)
+- [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
+- [Contributing](CONTRIBUTING.md)
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
 
-## Sovereign repository operations
+## Commercial 66 visual system
 
-This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
+This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. VentuSample identity accent: **Action Orange** (`#E96B2C`). Audio waveforms, spectra and user-produced audio visualizations retain their data semantics.
+## New contributor resources
 
-## Governance: approvals, amounts and language choice
+- [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
+- [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
-See [the approval, amounts and language policy](docs/APPROVAL_BUDGET_LANGUAGE_POLICY_V1.md) and [its machine-readable profile](governance/approval-policy.v1.json). C, C++ and C# are accepted by module ownership and target constraints; no blanket migration is required. Non-zero spending remains blocked until currency, budget and approval bands are configured. Policy files do not replace verified GitHub Rulesets or CI enforcement.
+
+## Offline multitrack projects
+
+The local arrangement layer composes independent Drums, Bass and Melody generator lanes, supports additional mono/stereo audio lanes, and renders per-track WAV stems plus a stereo master and Standard MIDI File type 1. A portable .vsp package stores the generator recipe, track mixer state, clip positions, source clips and MIDI note events. Project creation, rendering, save/load and stem export do not require a network connection, cloud model, account or paid credits. See docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.
+
+## Trill Drill Will
+
+[Trill Drill Will Framework v1](docs/TRILL_DRILL_WILL_FRAMEWORK_V1.md) adds deterministic Trill, Drill and Hybrid phrase event maps with a section-based arrangement arc. It is an independent C++20 planner, not a PCM renderer or real-time audio callback.

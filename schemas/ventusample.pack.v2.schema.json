@@ -53,6 +53,7 @@
         "timbre",
         "source_mix_percent",
         "source_pitch_semitones",
+        "source_chop_steps",
         "musical_key",
         "mode_family"
       ],
@@ -226,6 +227,11 @@
           "type": "integer",
           "minimum": -12,
           "maximum": 12
+        },
+        "source_chop_steps": {
+          "type": "integer",
+          "enum": [4, 8, 16, 32],
+          "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
           "type": "string",
@@ -433,6 +439,7 @@
             ],
             "properties": {
               "algorithm": {
+                "type": "string",
                 "const": "vhs-domain-mix32-mt19937-v1"
               },
               "pattern": {

@@ -23,6 +23,9 @@ void testValidation() {
     p.bpm = 40;
     require(!ventu::validate(p).empty(), "out-of-range BPM should be rejected");
     p.bpm = 93;
+    p.sourceChopSteps = 12;
+    require(!ventu::validate(p).empty(), "unsupported source chop grid should be rejected");
+    p.sourceChopSteps = 4;
     p.lowPassHz = 20;
     require(!ventu::validate(p).empty(), "invalid filter ordering should be rejected");
     p.lowPassHz = 18000;
@@ -413,6 +416,15 @@ void testWaveAndPackExport() {
     require(chopped.samples.size() == audio.samples.size(), "sample chops should preserve target loop length");
     require(chopped.samples != audio.samples, "source chop layer should alter the rendered mix");
 
+    p.sourceChopSteps = 8;
+    const auto eighthNoteChops = ventu::render(p, 0, {}, &imported);
+    const auto repeatedEighthNoteChops = ventu::render(p, 0, {}, &imported);
+    require(eighthNoteChops.samples == repeatedEighthNoteChops.samples,
+            "8-cut source grid should remain deterministic");
+    require(eighthNoteChops.samples != chopped.samples,
+            "8-cut source grid should change the actual source reconstruction");
+    p.sourceChopSteps = 4;
+
     const auto pack = temp / "pack";
     const auto batch = ventu::generatePack(p, pack);
     require(static_cast<bool>(batch), "sample pack generation should succeed");
@@ -434,6 +446,8 @@ void testWaveAndPackExport() {
     require(json.find("East Coast") != std::string::npos, "manifest should record the selected style");
     require(json.find("single.wav") != std::string::npos, "manifest should identify the imported source by basename");
     require(json.find("density_percent") != std::string::npos, "manifest should include the full parameter snapshot");
+    require(json.find("source_chop_steps") != std::string::npos,
+            "manifest should include the selected source chop grid");
     require(json.find("variations") != std::string::npos, "manifest should include the variation count");
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
     require(json.find("audio_format") != std::string::npos, "manifest should declare its output format");

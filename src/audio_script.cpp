@@ -111,6 +111,8 @@ public:
                 scanIdentifier(output);
             } else if (value >= '0' && value <= '9') {
                 scanNumber(output);
+            } else if (value == '-' && peek(1u) >= '0' && peek(1u) <= '9') {
+                scanNumber(output, true);
             } else if (value == '{') {
                 addToken(output, TokenKind::LeftBrace, "{");
                 advance();
@@ -244,10 +246,11 @@ private:
         token.column = startColumn;
     }
 
-    void scanNumber(std::vector<Token>& output) {
+    void scanNumber(std::vector<Token>& output, bool negative = false) {
         const std::size_t start = index_;
         const std::size_t startLine = line_;
         const std::size_t startColumn = column_;
+        if (negative) advance();
         while (!atEnd() && peek() >= '0' && peek() <= '9') advance();
         if (!atEnd() && peek() == '.' &&
             peek(1u) >= '0' && peek(1u) <= '9') {
@@ -302,14 +305,14 @@ public:
         }
 
         while (!check(TokenKind::RightBrace) && !check(TokenKind::End)) {
-            if (candidate.chain.size() >= kAudioScriptMaxSteps) {
+            if (candidate.workstationChain.size() >= kAudioScriptMaxSteps) {
                 return failCurrent("VAS-SEM-0002",
-                                   "audio script exceeds the 133-step DSP-chain limit");
+                                   "audio script exceeds the 512-step unified DSP-chain limit");
             }
             if (!parsePlugin(candidate)) return false;
         }
 
-        if (candidate.chain.empty()) {
+        if (candidate.workstationChain.empty()) {
             return failCurrent("VAS-SEM-0003",
                                "audio script must declare at least one plugin step");
         }
@@ -366,45 +369,62 @@ private:
             return false;
         }
         const Token* pluginName = consume(TokenKind::String,
-                                          "expected a quoted plugin ID or name");
+                                          "expected a quoted plugin ID or namespaced key");
         if (pluginName == nullptr) return false;
-        const QuantumAudioPlugin* plugin = findQuantumAudioPlugin(pluginName->text);
-        if (plugin == nullptr) {
+
+        std::string key = pluginName->text;
+        if (key.find(':') == std::string::npos) key = "quantum:" + key;
+        const auto* module = findAudioWorkstationModule(key);
+        if (module == nullptr) {
             return failAt(*pluginName, "VAS-SEM-0004",
-                          "plugin ID or name is not present in the local DSP catalogue");
+                          "module key is not present in the unified local DSP catalogue");
         }
         if (!consume(TokenKind::LeftBrace, "expected '{' after plugin name")) {
             return false;
         }
 
-        QuantumAudioParameters parameters = plugin->defaults;
-        std::array<bool, 4u> seen{};
+        AudioWorkstationStep step = makeAudioWorkstationStep(key);
+        std::array<bool, 5u> seen{};
         while (!check(TokenKind::RightBrace) && !check(TokenKind::End)) {
             if (!check(TokenKind::Identifier)) {
                 return failCurrent("VAS-PARSE-0003",
-                                   "expected one of: amount, tone, rate, mix");
+                                   "expected a parameter name for the selected DSP engine");
             }
             const Token parameterToken = advance();
-            Parameter parameter{};
-            if (parameterToken.text == "amount") parameter = Parameter::Amount;
-            else if (parameterToken.text == "tone") parameter = Parameter::Tone;
-            else if (parameterToken.text == "rate") parameter = Parameter::Rate;
-            else if (parameterToken.text == "mix") parameter = Parameter::Mix;
-            else {
-                return failAt(parameterToken, "VAS-SEM-0005",
-                              "unknown DSP parameter; expected amount, tone, rate or mix");
+            std::size_t parameterIndex = 5u;
+
+            if (module->engine == AudioWorkstationEngine::Quantum) {
+                if (parameterToken.text == "amount") parameterIndex = 0u;
+                else if (parameterToken.text == "tone") parameterIndex = 1u;
+                else if (parameterToken.text == "rate") parameterIndex = 2u;
+                else if (parameterToken.text == "mix") parameterIndex = 3u;
+            } else if (module->engine == AudioWorkstationEngine::AudioSuite) {
+                if (parameterToken.text == "amount") parameterIndex = 0u;
+                else if (parameterToken.text == "wet") parameterIndex = 1u;
+                else if (parameterToken.text == "rate") parameterIndex = 2u;
+                else if (parameterToken.text == "tone") parameterIndex = 3u;
+                else if (parameterToken.text == "width") parameterIndex = 4u;
+            } else {
+                if (parameterToken.text == "p1") parameterIndex = 0u;
+                else if (parameterToken.text == "p2") parameterIndex = 1u;
+                else if (parameterToken.text == "p3") parameterIndex = 2u;
+                else if (parameterToken.text == "p4") parameterIndex = 3u;
+                else if (parameterToken.text == "p5") parameterIndex = 4u;
             }
 
-            const std::size_t parameterIndex = static_cast<std::size_t>(parameter);
+            if (parameterIndex >= module->parameterCount) {
+                return failAt(parameterToken, "VAS-SEM-0005",
+                              "unknown parameter for this DSP engine or module");
+            }
             if (seen[parameterIndex]) {
                 return failAt(parameterToken, "VAS-SEM-0006",
-                              "a DSP parameter may be assigned only once per plugin block");
+                              "a DSP parameter may be assigned only once per module block");
             }
             if (!consume(TokenKind::Equal, "expected '=' after parameter name")) {
                 return false;
             }
             const Token* number = consume(TokenKind::Number,
-                                          "expected a decimal number from 0 to 1");
+                                          "expected a finite number within the parameter range");
             if (number == nullptr) return false;
 
             double value = 0.0;
@@ -413,27 +433,32 @@ private:
             const auto parsed = std::from_chars(first, last, value,
                                                 std::chars_format::general);
             if (parsed.ec != std::errc{} || parsed.ptr != last ||
-                !std::isfinite(value) || value < 0.0 || value > 1.0) {
+                !std::isfinite(value)
+                || value < module->minimums[parameterIndex]
+                || value > module->maximums[parameterIndex]) {
                 return failAt(*number, "VAS-SEM-0007",
-                              "DSP parameter must be finite and within [0, 1]");
+                              "DSP parameter is outside the module's native range");
             }
             if (!consume(TokenKind::Semicolon, "expected ';' after parameter value")) {
                 return false;
             }
             seen[parameterIndex] = true;
-            switch (parameter) {
-            case Parameter::Amount: parameters.amount = value; break;
-            case Parameter::Tone: parameters.tone = value; break;
-            case Parameter::Rate: parameters.rate = value; break;
-            case Parameter::Mix: parameters.mix = value; break;
-            }
+            step.parameters[parameterIndex] = value;
         }
         if (!consume(TokenKind::RightBrace, "expected '}' after plugin parameters")) {
             return false;
         }
-        program.chain.push_back(QuantumAudioChainStep{
-            std::string(plugin->id), parameters
-        });
+
+        if (step.engine == AudioWorkstationEngine::Quantum) {
+            program.chain.push_back(QuantumAudioChainStep{
+                step.moduleId,
+                QuantumAudioParameters{
+                    step.parameters[0], step.parameters[1],
+                    step.parameters[2], step.parameters[3]
+                }
+            });
+        }
+        program.workstationChain.push_back(std::move(step));
         return true;
     }
 
@@ -486,15 +511,51 @@ bool compileAudioScript(std::string_view source,
 
 QuantumAudioChainReport executeAudioScript(const AudioScriptProgram& program,
                                             AudioBuffer& audio) {
-    if (program.name.empty() || program.chain.empty() ||
-        program.chain.size() > kAudioScriptMaxSteps) {
-        QuantumAudioChainReport report;
+    QuantumAudioChainReport report;
+    const bool hasMixedEngines = !program.workstationChain.empty()
+        && program.workstationChain.size() != program.chain.size();
+    if (program.name.empty() || program.chain.empty() || hasMixedEngines
+        || program.chain.size() > quantumAudioPlugins().size()) {
         report.before = measure(audio);
         report.after = report.before;
-        report.message = "audio script is not a valid compiled plan";
+        report.message = hasMixedEngines
+            ? "script contains non-Quantum modules; use executeUnifiedAudioScript"
+            : "audio script is not a valid Quantum-only plan";
         return report;
     }
     return processQuantumAudioChain(program.chain, audio);
+}
+
+AudioWorkstationReport executeUnifiedAudioScript(
+    const AudioScriptProgram& program, AudioBuffer& audio,
+    const AudioWorkstationOptions& options) {
+    AudioWorkstationReport report;
+    if (program.name.empty() || program.workstationChain.size() > kAudioScriptMaxSteps) {
+        report.message = "audio script is not a valid unified workstation plan";
+        report.failedStage = "script-validation";
+        return report;
+    }
+
+    std::vector<AudioWorkstationStep> legacySteps;
+    const std::vector<AudioWorkstationStep>* selected = &program.workstationChain;
+    if (selected->empty() && !program.chain.empty()) {
+        legacySteps.reserve(program.chain.size());
+        for (const auto& step : program.chain) {
+            AudioWorkstationStep unified;
+            unified.engine = AudioWorkstationEngine::Quantum;
+            unified.moduleId = step.pluginId;
+            unified.parameters = {step.parameters.amount, step.parameters.tone,
+                                  step.parameters.rate, step.parameters.mix, 0.0};
+            legacySteps.push_back(std::move(unified));
+        }
+        selected = &legacySteps;
+    }
+    if (selected->empty() || selected->size() > kAudioScriptMaxSteps) {
+        report.message = "audio script must contain 1..512 valid workstation steps";
+        report.failedStage = "script-validation";
+        return report;
+    }
+    return processAudioWorkstationChain(*selected, audio, options);
 }
 
 } // namespace ventu

@@ -44,6 +44,11 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/resample.h
     src/compat/pytyliki-dsp/midi_file.c
     src/compat/pytyliki-dsp/midi_file.h
+    src/compat/pytyliki-dsp/audio_dsp.c
+    src/compat/pytyliki-dsp/audio_dsp.h
+    src/compat/pytyliki-dsp/audio_genre.c
+    src/compat/pytyliki-dsp/audio_genre.h
+    src/compat/pytyliki-dsp/audio_loudness.c
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -57,6 +62,28 @@ else()
 endif()
 
 add_subdirectory(modules/budget-planner)
+
+# Pytyliki's bounded C11 analysis ABI now lives under VentuSample as a
+# compatibility module; the native Ventu analysis APIs remain authoritative.
+add_library(ventusample_legacy_analysis_compat STATIC
+    src/native_dsp/compat/pytyliki/audio_dsp.c
+    src/native_dsp/compat/pytyliki/audio_dsp.h
+    src/native_dsp/compat/pytyliki/audio_genre.c
+    src/native_dsp/compat/pytyliki/audio_genre.h
+    src/native_dsp/compat/pytyliki/audio_loudness.c
+)
+target_include_directories(ventusample_legacy_analysis_compat PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp/compat/pytyliki)
+set_target_properties(ventusample_legacy_analysis_compat PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+if(UNIX)
+    target_link_libraries(ventusample_legacy_analysis_compat PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_legacy_analysis_compat PRIVATE /W4)
+else()
+    target_compile_options(ventusample_legacy_analysis_compat PRIVATE -Wall -Wextra -Wpedantic)
+endif()
 
 # Independent musical coordinate model; no DSP, UI or device dependency.
 add_library(ventusample_musical_time STATIC
@@ -151,19 +178,41 @@ foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusamp
     endif()
 endforeach()
 
-
+add_library(ventusample_signal_analysis STATIC
+    src/analysis/signal_analysis_v1.c
+    src/analysis/signal_analysis_v1.h
+    src/analysis/genre_profile_v1.c
+    src/analysis/genre_profile_v1.h
+)
+target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(ventusample_signal_analysis PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(UNIX)
+    target_link_libraries(ventusample_signal_analysis PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_signal_analysis PRIVATE /W4)
+else()
+    target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/audio_script.cpp
+    src/arrangement_project.cpp
+    src/arrangement_project.hpp
+    src/midi_export.cpp
+    src/midi_export.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/cineforge.cpp
-    src/stochastic_routing.cpp
+    src/audio_workstation.cpp
+    src/live_humanizer.cpp
     src/creative_session.cpp
+    src/composition_rework.cpp
+    src/composition_rework.hpp
     src/creative_session.hpp
     src/genre_contract.cpp
     src/project_quality.cpp
@@ -184,17 +233,21 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
+    src/sample_quality.cpp
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/audio_script.cpp
     src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
+    src/sample_quality.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/sound_completion.cpp
     src/sound_completion.hpp
     src/runtime_transaction.cpp
+    src/clife.cpp
+    src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
     src/verse_product_catalog.cpp
@@ -204,7 +257,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -230,8 +283,8 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
-            src/material_widgets.cpp
-            src/material_widgets.hpp
+            src/creative_pack_dialog.cpp
+            src/creative_pack_dialog.hpp
             src/preset_store.cpp
             src/preset_store.hpp
             src/arrangement_store.cpp
@@ -250,8 +303,10 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/sound_completion_dialog.cpp
-            src/sound_completion_dialog.hpp
+            src/audio_workstation_dialog.cpp
+            src/audio_workstation_dialog.hpp
+            src/live_humanizer_dialog.cpp
+            src/live_humanizer_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         if(Qt6Multimedia_FOUND)
@@ -323,7 +378,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -331,20 +386,45 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-    if(TARGET ventusample_reaper_audio_bridge)
-        add_executable(ventusample_reaper_platform_audio_tests
-            tests/test_reaper_platform_audio_bridge.cpp)
-        target_link_libraries(ventusample_reaper_platform_audio_tests
-            PRIVATE ventusample_reaper_audio_bridge)
-        add_test(NAME reaper-platform-audio-bridge
-            COMMAND ventusample_reaper_platform_audio_tests)
-    endif()
+
+    # Migrated Pytyliki C11 ABI: retained only as a compatibility surface.
+    add_executable(ventusample_legacy_audio_dsp_tests tests/compat/pytyliki_analysis/test_audio_dsp.c)
+    target_link_libraries(ventusample_legacy_audio_dsp_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-analysis-v1 COMMAND ventusample_legacy_audio_dsp_tests)
+
+    add_executable(ventusample_legacy_audio_genre_tests tests/compat/pytyliki_analysis/test_audio_genre.c)
+    target_link_libraries(ventusample_legacy_audio_genre_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-genre-v1 COMMAND ventusample_legacy_audio_genre_tests)
+
+    add_executable(ventusample_legacy_audio_loudness_tests tests/compat/pytyliki_analysis/test_audio_loudness.c)
+    target_link_libraries(ventusample_legacy_audio_loudness_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-loudness-v1 COMMAND ventusample_legacy_audio_loudness_tests)
+
+    add_executable(ventusample_legacy_genreflow_boundary_tests tests/compat/pytyliki_analysis/test_genreflow_boundary.c)
+    target_link_libraries(ventusample_legacy_genreflow_boundary_tests PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-genreflow-pcm-boundary COMMAND ventusample_legacy_genreflow_boundary_tests)
+
+    add_executable(ventusample_legacy_audio_analysis_example examples/compat/pytyliki_audio_analysis.c)
+    target_link_libraries(ventusample_legacy_audio_analysis_example PRIVATE ventusample_legacy_analysis_compat)
+    add_test(NAME ventusample-legacy-audio-analysis-example COMMAND ventusample_legacy_audio_analysis_example)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
+    add_executable(ventusample_signal_analysis_tests tests/analysis/test_signal_analysis_v1.c)
+    target_link_libraries(ventusample_signal_analysis_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-signal-analysis-v1 COMMAND ventusample_signal_analysis_tests)
+    add_executable(ventusample_genre_profile_tests tests/analysis/test_genre_profile_v1.c)
+    target_link_libraries(ventusample_genre_profile_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-genre-profile-v1 COMMAND ventusample_genre_profile_tests)
+    add_executable(ventusample_signal_analysis_readonly_tests tests/analysis/test_signal_analysis_readonly_v1.c)
+    target_link_libraries(ventusample_signal_analysis_readonly_tests PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-signal-analysis-readonly-v1 COMMAND ventusample_signal_analysis_readonly_tests)
+    add_executable(ventusample_audio_analysis_example examples/audio_analysis_v1.c)
+    target_link_libraries(ventusample_audio_analysis_example PRIVATE ventusample_signal_analysis)
+    add_test(NAME ventusample-audio-analysis-example-v1 COMMAND ventusample_audio_analysis_example)
     add_executable(ventusample_stereo_phase_tests tests/test_stereo_phase.cpp)
     target_link_libraries(ventusample_stereo_phase_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stereo-phase-watch COMMAND ventusample_stereo_phase_tests)
@@ -375,6 +455,22 @@ if(VENTU_BUILD_TESTS)
     target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
     target_link_libraries(ventusample_native_dsp_engine_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-native-dsp-engine COMMAND ventusample_native_dsp_engine_tests)
+    add_executable(ventusample_pytyliki_audio_analysis_tests tests/compat/test_audio_dsp.c)
+    target_link_libraries(ventusample_pytyliki_audio_analysis_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-analysis-v1 COMMAND ventusample_pytyliki_audio_analysis_tests)
+    add_executable(ventusample_pytyliki_audio_genre_tests tests/compat/test_audio_genre.c)
+    target_link_libraries(ventusample_pytyliki_audio_genre_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-genre-v1 COMMAND ventusample_pytyliki_audio_genre_tests)
+    add_executable(ventusample_pytyliki_audio_loudness_tests tests/compat/test_audio_loudness.c)
+    target_link_libraries(ventusample_pytyliki_audio_loudness_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-loudness-v1 COMMAND ventusample_pytyliki_audio_loudness_tests)
+    add_executable(ventusample_genreflow_audio_boundary_tests tests/compat/test_genreflow_audio_boundary.c)
+    target_link_libraries(ventusample_genreflow_audio_boundary_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-genreflow-audio-boundary COMMAND ventusample_genreflow_audio_boundary_tests)
+    add_executable(ventusample_pytyliki_audio_analysis_example examples/compat/05_audio_analysis.c)
+    target_link_libraries(ventusample_pytyliki_audio_analysis_example PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-pytyliki-audio-analysis-example COMMAND ventusample_pytyliki_audio_analysis_example)
+
     add_executable(ventusample_audio_error_tests tests/compat/test_audio_errors.c)
     target_link_libraries(ventusample_audio_error_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-audio-diagnostics COMMAND ventusample_audio_error_tests)
@@ -387,9 +483,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
-    add_executable(ventusample_audio_archive_evidence_tests tests/test_audio_archive_evidence.cpp)
-    target_link_libraries(ventusample_audio_archive_evidence_tests PRIVATE ventusample_audio_archive_evidence)
-    add_test(NAME ventusample-audio-archive-evidence-v1 COMMAND ventusample_audio_archive_evidence_tests)
+    add_executable(ventusample_sample_workbench_tests tests/test_sample_workbench.cpp)
+    target_link_libraries(ventusample_sample_workbench_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sample-workbench COMMAND ventusample_sample_workbench_tests)
 
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
@@ -403,9 +499,17 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
+    add_executable(ventusample_composition_rework_tests tests/test_composition_rework.cpp)
+    target_link_libraries(ventusample_composition_rework_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-composition-rework-v1 COMMAND ventusample_composition_rework_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+
+    add_executable(ventusample_dsp_quality_tests tests/test_dsp_quality.cpp)
+    target_link_libraries(ventusample_dsp_quality_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-dsp-quality-v1 COMMAND ventusample_dsp_quality_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
@@ -499,59 +603,33 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
-
-    add_executable(ventusample_sound_completion_tests tests/test_sound_completion.cpp)
-    target_link_libraries(ventusample_sound_completion_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
+    add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
+    target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
 endif()
 
-# Deterministic sample-pack manifest, integrity and rights metadata.
-add_library(ventusample_pack_manifest STATIC
-    src/pack_manifest.cpp
-    src/pack_manifest.hpp
+# Trill Drill Will: deterministic phrase maps and arrangement sections.
+# This target is independent from the audio callback and does not render PCM.
+add_library(ventusample_trill_drill_will STATIC
+    src/trill_drill_will.cpp
+    src/trill_drill_will.hpp
 )
-target_include_directories(ventusample_pack_manifest PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_pack_manifest PUBLIC cxx_std_20)
+target_include_directories(ventusample_trill_drill_will PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_trill_drill_will PUBLIC cxx_std_20)
 if(MSVC)
-    target_compile_options(ventusample_pack_manifest PRIVATE /W4 /permissive- /EHsc)
+    target_compile_options(ventusample_trill_drill_will PRIVATE /W4 /permissive-)
 else()
-    target_compile_options(ventusample_pack_manifest PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    target_compile_options(ventusample_trill_drill_will PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_pack_manifest_tests tests/test_pack_manifest.cpp)
-    target_link_libraries(ventusample_pack_manifest_tests PRIVATE ventusample_pack_manifest)
-    add_test(NAME ventusample-pack-manifest-contracts COMMAND ventusample_pack_manifest_tests)
+    add_executable(ventusample_trill_drill_will_tests
+        tests/test_trill_drill_will.cpp)
+    target_link_libraries(ventusample_trill_drill_will_tests PRIVATE
+        ventusample_trill_drill_will)
+    add_test(NAME ventusample-trill-drill-will-v1
+        COMMAND ventusample_trill_drill_will_tests)
 endif()
 
-# Safe, metadata-only RIFF/WAVE probe for pack validation and sample inspection.
-add_library(ventusample_wav_probe STATIC
-    src/wav_probe.cpp
-    src/wav_probe.hpp
-)
-target_include_directories(ventusample_wav_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_wav_probe PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_wav_probe PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_wav_probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_wav_probe_tests tests/test_wav_probe.cpp)
-    target_link_libraries(ventusample_wav_probe_tests PRIVATE ventusample_wav_probe)
-    add_test(NAME ventusample-wav-probe-contracts COMMAND ventusample_wav_probe_tests)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_framework_scale3_tests tests/test_framework_scale3.cpp)
-    target_include_directories(ventusample_framework_scale3_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    if(MSVC)
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE /W4 /permissive-)
-    else()
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    endif()
-    add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
-endif()
