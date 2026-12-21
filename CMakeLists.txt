@@ -56,6 +56,26 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# Offline binaural spatial renderer; no device, callback or network ownership.
+add_library(ventusample_spatial_audio STATIC
+    src/native_dsp/spatial_audio.c
+    src/native_dsp/spatial_audio.h
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+set_target_properties(ventusample_spatial_audio PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS OFF
+)
+if(UNIX)
+    target_link_libraries(ventusample_spatial_audio PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_subdirectory(modules/budget-planner)
 
 # Independent musical coordinate model; no DSP, UI or device dependency.
@@ -111,7 +131,7 @@ add_library(ventusample_audio_evidence STATIC
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_spatial_audio ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -161,7 +181,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_spatial_audio ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -264,7 +284,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_spatial_audio ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -272,6 +292,15 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.c)
+    target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
+    if(MSVC)
+        target_compile_options(ventusample_spatial_audio_tests PRIVATE /W4 /sdl)
+    else()
+        target_compile_options(ventusample_spatial_audio_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME ventusample-spatial-audio COMMAND ventusample_spatial_audio_tests)
+
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
