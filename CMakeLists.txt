@@ -151,6 +151,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
+    src/living_audio_enhancer.cpp
+    src/living_audio_enhancer.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -407,6 +409,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
     target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
+    add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
+    target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
