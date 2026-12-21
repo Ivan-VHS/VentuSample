@@ -607,3 +607,29 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
 endif()
+
+# Trill Drill Will: deterministic phrase maps and arrangement sections.
+# This target is independent from the audio callback and does not render PCM.
+add_library(ventusample_trill_drill_will STATIC
+    src/trill_drill_will.cpp
+    src/trill_drill_will.hpp
+)
+target_include_directories(ventusample_trill_drill_will PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_trill_drill_will PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_trill_drill_will PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ventusample_trill_drill_will PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_trill_drill_will_tests
+        tests/test_trill_drill_will.cpp)
+    target_link_libraries(ventusample_trill_drill_will_tests PRIVATE
+        ventusample_trill_drill_will)
+    add_test(NAME ventusample-trill-drill-will-v1
+        COMMAND ventusample_trill_drill_will_tests)
+endif()
+
