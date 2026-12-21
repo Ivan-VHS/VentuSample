@@ -1406,8 +1406,22 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
             background: transparent; border: 0;
         }
-        QListWidget::item { padding: 7px; }
-        QListWidget::item:selected { background: %8; color: %2; }
+        /* NeonPulse pack browser: sharp, tactile leaves and clear selected state. */
+        QListWidget::item {
+            padding: 9px 10px; margin: 3px;
+            border: 1px solid %4; border-radius: 5px;
+        }
+        QListWidget::item:hover { background: %3; border-color: %6; }
+        QListWidget::item:selected {
+            background: %8; color: %2;
+            border-color: %6; border-left: 3px solid %6;
+        }
+        QToolBox::tab {
+            padding: 10px 13px; margin: 2px;
+            border: 1px solid %4; border-radius: 5px;
+            background: %3; color: %5; font-weight: 700;
+        }
+        QToolBox::tab:selected { border-color: %6; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 6px; }
