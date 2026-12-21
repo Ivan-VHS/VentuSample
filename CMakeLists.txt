@@ -151,6 +151,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
+    src/one_knob.cpp
+    src/one_knob.hpp
     src/living_audio_enhancer.cpp
     src/living_audio_enhancer.hpp
     src/runtime_transaction.cpp
@@ -207,6 +209,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/one_knob_dialog.cpp
+            src/one_knob_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         if(Qt6Multimedia_FOUND)
@@ -409,6 +413,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
     target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
+
+    add_executable(ventusample_one_knob_tests tests/test_one_knob.cpp)
+    target_link_libraries(ventusample_one_knob_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-one-knob COMMAND ventusample_one_knob_tests)
     add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
     target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)

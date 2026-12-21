@@ -34,6 +34,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
+- Mix up to 64 local WAV stems and run the ONE Post / Mix / Master processing chain.
 - Export PCM16 WAV assets and a pack manifest.
 - Persist versioned creative-session and preset data.
 

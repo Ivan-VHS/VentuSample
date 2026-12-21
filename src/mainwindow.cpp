@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "one_knob_dialog.hpp"
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
 #include "audio_player_dialog.hpp"
 #endif
@@ -299,6 +300,11 @@ void MainWindow::buildUi() {
     toolsMenu->addAction("Планировщик бюджета…", this, [this] {
         ventu::showBudgetPlanner(this);
     });
+    auto* oneKnobAction = toolsMenu->addAction("ONE — Post / Mix / Master…", this, [this] {
+        ventu::OneKnobDialog dialog(this);
+        dialog.exec();
+    });
+    oneKnobAction->setShortcut(QKeySequence("Ctrl+Shift+M"));
 
     auto* ioMenu = menuBar()->addMenu("Устройства и ввод-вывод");
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
