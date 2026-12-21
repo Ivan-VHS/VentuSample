@@ -253,6 +253,29 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2
+        },
+        "living_enhancement_enabled": {
+          "type": "boolean"
+        },
+        "living_warmth_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_transient_punch_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_stereo_width_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_de_harsh_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       },
       "allOf": [

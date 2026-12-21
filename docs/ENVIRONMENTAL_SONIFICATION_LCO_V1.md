@@ -41,6 +41,10 @@ The exported pack manifest records input dataset hash, source references, mappin
 
 The MORA/LCO board may offer an explicit **Listen to selected trend** action. It always provides a chart/table alternative and states whether audio represents measured data, a derived estimate or a forecast. Sonification is explanatory media, never the system of record.
 
+## Archive evidence binding
+
+The renderer's existing pack.v2 manifest remains the canonical render/asset package. The companion [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) links to that manifest by schema ID and SHA-256 and adds archive-oriented rights, lineage and replay verification metadata. It does not create a second renderer manifest or change the current DSP output contract.
+
 ## Verification plan
 
 - Deterministic rendering from identical dataset, profile and seed.

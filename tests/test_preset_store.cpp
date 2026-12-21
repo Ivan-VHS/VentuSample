@@ -74,6 +74,12 @@ int main(int argc, char** argv) {
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
+    require(restored.livingEnhancementEnabled == source.livingEnhancementEnabled
+            && restored.livingWarmthPercent == source.livingWarmthPercent
+            && restored.livingTransientPunchPercent == source.livingTransientPunchPercent
+            && restored.livingStereoWidthPercent == source.livingStereoWidthPercent
+            && restored.livingDeHarshPercent == source.livingDeHarshPercent,
+            "Living Audio Enhancement controls should round trip in preset v1");
 
     auto firstChoices = portable;
     auto firstValues = firstChoices.value("parameters").toObject();
