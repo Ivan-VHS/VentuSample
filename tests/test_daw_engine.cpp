@@ -107,6 +107,7 @@ void testOfflineRender(const std::filesystem::path& sourcePath) {
     require(report.peak > 0.20 && report.peak < 0.30,
             "rendered tone peak must be preserved within the expected range");
 
+    const double originalPeak = report.peak;
     project.tracks.front().gainDb = -6.0;
     ventu::AudioSuiteBuffer attenuated;
     require(ventu::daw::renderOffline(project, attenuated, report, error),
@@ -114,7 +115,7 @@ void testOfflineRender(const std::filesystem::path& sourcePath) {
     double attenuatedPeak = 0.0;
     for (const float sample : attenuated.left)
         attenuatedPeak = std::max(attenuatedPeak, std::abs(static_cast<double>(sample)));
-    require(attenuatedPeak < 0.55 * report.peak,
+    require(attenuatedPeak < 0.55 * originalPeak,
             "negative track gain must attenuate the rendered signal");
 
     project.tracks.front().muted = true;
