@@ -69,7 +69,7 @@ public static class TrackRenderer
                 var time = (double)index / plan.SampleRate;
                 var value = hit.Kind switch
                 {
-                    "kick" => KickSample(time, ref phase, random),
+                    "kick" => KickSample(time, ref phase, random, plan.SampleRate),
                     "snare" => SnareSample(time, random, ref previousNoise),
                     "clap" => ClapSample(time, random),
                     "crash" => HatSample(time, random, true),
@@ -81,10 +81,10 @@ public static class TrackRenderer
         }
     }
 
-    private static double KickSample(double time, ref double phase, SeededRandom random)
+    private static double KickSample(double time, ref double phase, SeededRandom random, int sampleRate)
     {
         var frequency = 42.0 + 112.0 * Math.Exp(-time * 24.0);
-        phase += Tau * frequency / 48000.0; // corrected by the caller's envelope below
+        phase += Tau * frequency / sampleRate;
         var body = Math.Sin(phase) * Math.Exp(-time * 8.6);
         var click = time < 0.012 ? (random.NextDouble() * 2.0 - 1.0) *
                     (1.0 - time / 0.012) * 0.18 : 0.0;
