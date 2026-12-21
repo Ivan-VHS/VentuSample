@@ -3,9 +3,7 @@
 
 [Ivan-VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
 
-VentuSample is a procedural audio-generation and offline-processing workstation. Its C++20 core and C11 DSP layer create and process audio from explicit settings, presets and seeds. The optional Qt 6 desktop interface gives you a place to configure creative sessions; rendering still happens offline and produces files you can inspect, reuse and share.
-
-[Quick start](#build-the-workstation) · [Feature matrix](docs/FEATURES.md) · [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop preset crate](examples/hip-hop-presets/README.md) · [Architecture](docs/ARCHITECTURE.md) · [Documentation](docs/README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
+## What VentuSample generates
 
 ## Create and shape audio
 
