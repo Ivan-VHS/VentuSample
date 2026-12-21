@@ -163,12 +163,19 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
 AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
     : QDialog(parent),
       player_(new QMediaPlayer(this)),
-      output_(new QAudioOutput(this)) {
+      output_(new QAudioOutput(this)),
+      mediaDevices_(new QMediaDevices(this)),
+      waveformPool_(new QThreadPool(this)) {
     player_->setAudioOutput(output_);
     output_->setVolume(0.75f);
+    waveformPool_->setMaxThreadCount(1);
+    waveformPool_->setExpiryTimeout(0);
     setAcceptDrops(true);
     buildUi();
+    refreshAudioDevices();
 
+    connect(mediaDevices_, &QMediaDevices::audioOutputsChanged,
+            this, &AudioPlayerDialog::refreshAudioDevices);
     connect(player_, &QMediaPlayer::positionChanged,
             this, &AudioPlayerDialog::updatePosition);
     connect(player_, &QMediaPlayer::durationChanged,
@@ -221,6 +228,14 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
         player_->setPlaybackRate(rate);
         rateValue_->setText(QStringLiteral("%1×").arg(rate, 0, 'f', 2));
     });
+    connect(outputDeviceBox_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+                if (index < 0) return;
+                const QAudioDevice device =
+                    outputDeviceBox_->itemData(index).value<QAudioDevice>();
+                output_->setDevice(device);
+                setStatus(QStringLiteral("Аудиовыход: ") + outputDeviceBox_->currentText());
+            });
 
     auto* openShortcut = new QShortcut(QKeySequence::Open, this);
     connect(openShortcut, &QShortcut::activated,
@@ -243,6 +258,11 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
 }
 
 AudioPlayerDialog::~AudioPlayerDialog() {
+    ++waveformRequest_;
+    if (waveformPool_) {
+        waveformPool_->clear();
+        waveformPool_->waitForDone();
+    }
     player_->stop();
 }
 
