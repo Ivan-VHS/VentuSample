@@ -48,7 +48,7 @@ The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loo
 
 Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
 
-The native Qt workstation exposes local load/save/reset actions under **Композиция** for a versioned `ventusample.arrangement-timebase.v1` document. The store saves and reloads fallback timing, tempo map, meter map and named section markers with strict validation and atomic Qt file commits. It does not yet contain tracks, clips or media references; the existing generator still renders at its single BPM setting. This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
+The timebase is now used by the offline project model as a shared musical-coordinate contract. The first integrated arrangement workflow aligns generator lanes by the validated BPM, bar count and sample rate, saves clip positions and MIDI events, and prints separate stems. It does not claim automatic transcription or tempo detection.
 
 ## Audio and file contracts
 
@@ -101,7 +101,7 @@ seed + profile + bounded parameters
 
 The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
 
-The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
+The current audio contract remains offline rendering. Multitrack project packages, clip media, track mixer controls, MIDI arrangement export, WAV stems and master printing are local and do not require a cloud service. This README does not claim a real-time DAW engine, live recording path, VST/AU host or hardware audio driver.
 
 ## Requirements
 
@@ -158,10 +158,7 @@ This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL
 - [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
 - [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
 
-## Ecosystem boundary
 
-See [ECOSYSTEM_BOUNDARIES.md](ECOSYSTEM_BOUNDARIES.md) for this repository's domain ownership, permitted integrations, and cross-project change gates.
+## Offline multitrack projects
 
-## Trill Drill Will
-
-[Trill Drill Will Framework v1](docs/TRILL_DRILL_WILL_FRAMEWORK_V1.md) adds deterministic Trill, Drill and Hybrid phrase event maps with a section-based arrangement arc. It is an independent C++20 planner, not a PCM renderer or real-time audio callback.
+The local arrangement layer composes independent Drums, Bass and Melody generator lanes, supports additional mono/stereo audio lanes, and renders per-track WAV stems plus a stereo master and Standard MIDI File type 1. A portable .vsp package stores the generator recipe, track mixer state, clip positions, source clips and MIDI note events. Project creation, rendering, save/load and stem export do not require a network connection, cloud model, account or paid credits. See docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.

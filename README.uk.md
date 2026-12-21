@@ -80,5 +80,7 @@ Desktop-інтерфейс VentuSample використовує **MORA** — с�
 - [Початок роботи](GETTING_STARTED.uk.md)
 - [Поширені запитання](FAQ.uk.md)
 
-## Повнота інженерної організації репозиторію
-Карта приймання проєкту за шкалою 0→100: [профіль інженерної повноти](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинний контракт шляхів і workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Перевірка запускається командою `python tools/verify_repository_completeness.py`.
+
+## Локальні багатодоріжкові проєкти
+
+Офлайн-шар створює незалежні доріжки Drums, Bass і Melody, підтримує додаткові mono/stereo аудіодоріжки та експортує окремі WAV-стеми, загальний master і Standard MIDI File type 1. Переносний пакет .vsp зберігає рецепт генерації, параметри мікшера, позиції кліпів, вихідні кліпи та MIDI-події. Створення, рендеринг, збереження, відкриття й експорт стемів працюють локально — без хмари, облікового запису та платних кредитів. Документація: docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.

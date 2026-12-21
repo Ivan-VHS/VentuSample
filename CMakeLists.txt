@@ -199,8 +199,10 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/music_reference.cpp
-    src/music_reference.hpp
+    src/arrangement_project.cpp
+    src/arrangement_project.hpp
+    src/midi_export.cpp
+    src/midi_export.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -490,6 +492,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+
+    add_executable(ventusample_arrangement_tests tests/test_arrangement_project.cpp)
+    target_link_libraries(ventusample_arrangement_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-offline-arrangement-project COMMAND ventusample_arrangement_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
