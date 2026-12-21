@@ -1,3 +1,5 @@
+using Ventu.MusicEngine.Core;
+
 namespace Ventu.MusicEngine.Composition;
 
 public sealed record SongSection(string Name, int StartBar, int BarCount, double Energy);
