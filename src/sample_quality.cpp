@@ -339,15 +339,27 @@ bool sameEvidence(const SampleQualityReport& left,
     if (!closeEnough(left.samplePeakDbfs, right.samplePeakDbfs) ||
         !closeEnough(left.truePeakDbtp, right.truePeakDbtp) ||
         !closeEnough(left.rmsDbfs, right.rmsDbfs) ||
+        !closeEnough(left.crestDb, right.crestDb) ||
         !closeEnough(left.dcOffset, right.dcOffset) ||
         !closeEnough(left.clippingRatio, right.clippingRatio) ||
+        !closeEnough(left.attackToBodyRatio, right.attackToBodyRatio) ||
         !closeEnough(left.stereoCorrelation, right.stereoCorrelation) ||
-        !closeEnough(left.monoFoldDownRmsRatio, right.monoFoldDownRmsRatio)) {
+        !closeEnough(left.monoFoldDownRmsRatio, right.monoFoldDownRmsRatio) ||
+        !closeEnough(left.durationSeconds, right.durationSeconds) ||
+        left.spectrum.valid != right.spectrum.valid) {
         return false;
     }
     if (left.integratedLufs.has_value() != right.integratedLufs.has_value()) return false;
     if (left.integratedLufs.has_value() &&
         !closeEnough(*left.integratedLufs, *right.integratedLufs)) return false;
+    if (left.spectrum.valid) {
+        if (!closeEnough(left.spectrum.centroidHz, right.spectrum.centroidHz) ||
+            !closeEnough(left.spectrum.flatness, right.spectrum.flatness)) return false;
+        for (std::size_t index = 0u; index < left.spectrum.bandEnergyRatio.size(); ++index) {
+            if (!closeEnough(left.spectrum.bandEnergyRatio[index],
+                             right.spectrum.bandEnergyRatio[index])) return false;
+        }
+    }
     for (std::size_t index = 0u; index < left.issues.size(); ++index) {
         if (left.issues[index].code != right.issues[index].code ||
             left.issues[index].severity != right.issues[index].severity) return false;
