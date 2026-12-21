@@ -7,6 +7,10 @@
 #include <QAudioOutput>
 #include <QComboBox>
 #include <QCoreApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QFileInfo>
+#include <QStandardPaths>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFile>
@@ -22,6 +26,8 @@
 #include <QMediaPlayer>
 #include <QMessageBox>
 #include <QMimeData>
+#include <QRunnable>
+#include <QSizePolicy>
 #include <QPainter>
 #include <QPainterPath>
 #include <QPointer>
@@ -831,7 +837,7 @@ void AudioPlayerWidget::loadWaveform(const QString& path) {
         ventu_audio_free(&audio);
 
         if (!guard) return;
-        QMetaObject::invokeMethod(guard, [guard, request,
+        QMetaObject::invokeMethod(guard.data(), [guard, request,
                                           minimum = std::move(minimum),
                                           maximum = std::move(maximum)]() mutable {
             if (!guard || request != guard->waveformRequest_) return;
