@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <algorithm>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -110,7 +111,10 @@ void testOfflineRender(const std::filesystem::path& sourcePath) {
     ventu::AudioSuiteBuffer attenuated;
     require(ventu::daw::renderOffline(project, attenuated, report, error),
             "track gain must render");
-    require(attenuated.left[1200] < rendered.left[1200],
+    double attenuatedPeak = 0.0;
+    for (const float sample : attenuated.left)
+        attenuatedPeak = std::max(attenuatedPeak, std::abs(static_cast<double>(sample)));
+    require(attenuatedPeak < 0.55 * report.peak,
             "negative track gain must attenuate the rendered signal");
 
     project.tracks.front().muted = true;
