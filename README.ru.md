@@ -69,4 +69,12 @@ Desktop-интерфейс VentuSample использует **MORA** — общ�
 
 [Производственный процесс CRATE](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI и ресемплинг](docs/MIDI_AND_RESAMPLING.md) · [Плагины](docs/PLUGINS.md) · [Интеграция источников](docs/SOURCE_INTEGRATION.md)
 
-Перед отправкой изменений прочитайте [CONTRIBUTING.md](CONTRIBUTING.md). VentuSample распространяется по [лицензии Apache-2.0](LICENSE).
+Лицензия: [Apache-2.0](LICENSE).
+
+## Материалы для новых участников
+
+- [Начало работы](GETTING_STARTED.ru.md)
+- [Частые вопросы](FAQ.ru.md)
+
+## Полнота инженерной организации репозитория
+Карта приёмки проекта по шкале 0→100: [профиль инженерной полноты](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинный контракт путей и workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Проверка запускается командой `python tools/verify_repository_completeness.py`.
