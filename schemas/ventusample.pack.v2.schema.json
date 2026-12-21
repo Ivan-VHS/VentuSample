@@ -439,6 +439,7 @@
             ],
             "properties": {
               "algorithm": {
+                "type": "string",
                 "const": "vhs-domain-mix32-mt19937-v1"
               },
               "pattern": {

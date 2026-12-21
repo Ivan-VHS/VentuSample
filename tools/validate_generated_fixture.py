@@ -48,13 +48,11 @@ def main() -> int:
     required_file_fields = set(file_schema["required"])
     allowed_file_fields = set(file_properties)
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
-    file_schema = schema["properties"]["files"]["items"]
-    file_properties = file_schema["properties"]
-    required_file_fields = set(file_schema["required"])
-    allowed_file_fields = set(file_properties)
+    file_properties = schema["properties"]["files"]["items"]["properties"]
+    required_file_fields = set(schema["properties"]["files"]["items"]["required"])
     for entry in pack["files"]:
-        assert required_file_fields <= set(entry), (required_file_fields - set(entry))
-        assert set(entry) <= allowed_file_fields, (set(entry) - allowed_file_fields)
+        assert required_file_fields <= set(entry)
+        assert set(entry) <= set(file_properties)
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
