@@ -23,7 +23,18 @@ Source → Chop → Pocket → Sound Design → Arrangement → Mix → Print
 
 These are cohesive modules inside one audio engine—not standalone competing applications.
 
-## Execution contract
+## Procedural synthesis core
+
+The reusable offline synthesis primitives live in `src/procedural_synthesis.*` and are linked into `ventusample_core`:
+
+- `AudioFormat` and non-owning interleaved `AudioBlock` validate bounded sample dimensions; block gain and clear operations work in caller-owned memory.
+- `PolyBlepOscillator` provides sine, PolyBLEP saw/square, triangle and seeded white-noise waveforms.
+- `AdsrEnvelope` uses explicit sample-counted Attack, Decay, Sustain and Release transitions.
+- `renderKick` writes a seeded mono kick into caller-owned memory, with parameter checks and a ten-second render bound.
+
+These operations do not allocate during sample/block processing. Buffer ownership and file output remain in the offline render/orchestration layer. This module is not a live device callback, VST/AU host or driver.
+
+## Two execution lanes
 
 **Offline lane:** canonical reproducibility. Output is determined by project graph, source hashes, seed, plug-in versions and render settings. Golden fixtures distinguish exact integer/fixed-point paths from floating-point tolerances.
 

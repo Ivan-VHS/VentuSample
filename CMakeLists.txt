@@ -215,8 +215,8 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/procedural_instrument.cpp
-    src/procedural_instrument.hpp
+    src/procedural_synthesis.cpp
+    src/procedural_synthesis.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -514,9 +514,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
 
-    add_executable(ventusample_dsp_quality_tests tests/test_dsp_quality.cpp)
-    target_link_libraries(ventusample_dsp_quality_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-dsp-quality-v1 COMMAND ventusample_dsp_quality_tests)
+    add_executable(ventusample_procedural_synthesis_tests tests/test_procedural_synthesis.cpp)
+    target_link_libraries(ventusample_procedural_synthesis_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-procedural-synthesis COMMAND ventusample_procedural_synthesis_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
