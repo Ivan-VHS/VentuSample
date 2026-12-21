@@ -915,28 +915,6 @@ void MainWindow::buildUi() {
 
     tabs_ = tabs;
 
-    auto* navigation = new QFrame(central);
-    navigation->setObjectName("shellNavigation");
-    navigation->setMinimumWidth(150);
-    navigation->setMaximumWidth(210);
-    auto* navigationLayout = new QVBoxLayout(navigation);
-    navigationLayout->setContentsMargins(8, 12, 8, 12);
-    navigationLayout->setSpacing(8);
-    auto* navigationTitle = new QLabel("НАВИГАЦИЯ");
-    navigationTitle->setObjectName("fieldLabel");
-    navigationLayout->addWidget(navigationTitle);
-    sectionNav_ = new QListWidget(navigation);
-    sectionNav_->setObjectName("workspaceNavigation");
-    for (int index = 0; index < tabs_->count(); ++index)
-        sectionNav_->addItem(tabs_->tabText(index));
-    sectionNav_->setCurrentRow(tabs_->currentIndex());
-    sectionNav_->setMinimumHeight(132);
-    navigationLayout->addWidget(sectionNav_, 1);
-    auto* navigationHint = new QLabel("ЛОКАЛЬНАЯ СЕССИЯ\nOFFLINE DSP\nWAV PCM16");
-    navigationHint->setObjectName("mutedText");
-    navigationHint->setWordWrap(true);
-    navigationLayout->addWidget(navigationHint);
-
     auto* inspector = new QFrame(central);
     inspector->setObjectName("shellInspector");
     inspector->setMinimumWidth(190);
@@ -972,37 +950,27 @@ void MainWindow::buildUi() {
     auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
     shellSplitter->setObjectName("moraWorkspaceSplitter");
     shellSplitter->setHandleWidth(3);
-    shellSplitter->addWidget(navigation);
     shellSplitter->addWidget(tabs_);
     shellSplitter->addWidget(inspector);
-    shellSplitter->setStretchFactor(0, 0);
-    shellSplitter->setStretchFactor(1, 1);
-    shellSplitter->setStretchFactor(2, 0);
-    shellSplitter->setCollapsible(0, true);
-    shellSplitter->setCollapsible(1, false);
-    shellSplitter->setCollapsible(2, true);
-    shellSplitter->setSizes({170, 1100, 230});
+    shellSplitter->setStretchFactor(0, 1);
+    shellSplitter->setStretchFactor(1, 0);
+    shellSplitter->setCollapsible(0, false);
+    shellSplitter->setCollapsible(1, true);
+    shellSplitter->setSizes({1300, 230});
     root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
 
-    connect(sectionNav_, &QListWidget::currentRowChanged, tabs_,
-            &QTabWidget::setCurrentIndex);
-    const auto updateWorkspaceDensity = [this, navigation, inspector, shellSplitter](int index) {
+    const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
         const bool focused = index == workstationTabIndex_
 #ifdef VENTU_HAS_DAW_STUDIO
             || index == dawTabIndex_
 #endif
             ;
-        navigation->setVisible(!focused);
         inspector->setVisible(!focused);
-        shellSplitter->setSizes(focused ? QList<int>{0, 1, 0}
-                                        : QList<int>{170, 1100, 230});
+        shellSplitter->setSizes(focused ? QList<int>{1, 0}
+                                        : QList<int>{1300, 230});
     };
     connect(tabs_, &QTabWidget::currentChanged, this, [this, updateWorkspaceDensity](int index) {
-        if (sectionNav_ && sectionNav_->currentRow() != index) {
-            const QSignalBlocker blocker(sectionNav_);
-            sectionNav_->setCurrentRow(index);
-        }
         updateWorkspaceDensity(index);
         refreshWorkspaceInspector();
     });
