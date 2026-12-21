@@ -1,5 +1,9 @@
 #include "daw_studio_dialog.hpp"
 
+#ifdef VENTU_HAS_QT_MULTIMEDIA
+#include "audio_player_dialog.hpp"
+#endif
+
 #include "audio_suite.hpp"
 
 #include <QAbstractItemView>
@@ -1719,7 +1723,21 @@ void DawStudioDialog::renderMixdown() {
     if (report.clipped) {
         message += "\\nВНИМАНИЕ: peak превышает 0 dBFS. Добавь limiter в Master FX или снизь уровни.";
     }
-    QMessageBox::information(this, "Ventu Offline Render", message);
+    QMessageBox resultBox(this);
+    resultBox.setWindowTitle("Ventu Offline Render");
+    resultBox.setText(message);
+#ifdef VENTU_HAS_QT_MULTIMEDIA
+    auto* auditionButton = resultBox.addButton("Прослушать микс", QMessageBox::ActionRole);
+#endif
+    resultBox.addButton(QMessageBox::Ok);
+    resultBox.exec();
+#ifdef VENTU_HAS_QT_MULTIMEDIA
+    if (resultBox.clickedButton() == auditionButton) {
+        AudioPlayerDialog player(this);
+        player.openAndPlayFile(path);
+        player.exec();
+    }
+#endif
     updateStatus(QString("WAV создан: %1").arg(QFileInfo(path).fileName()));
 }
 
