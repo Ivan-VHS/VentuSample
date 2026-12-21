@@ -330,35 +330,15 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
 
-    auto* profileMenu = menuBar()->addMenu("Профиль и окружения");
-    profileMenu->addAction("Сохранить профиль…", this, &MainWindow::savePreset);
-    profileMenu->addAction("Загрузить профиль…", this, &MainWindow::loadPreset);
-    profileMenu->addSeparator();
-    profileMenu->addAction("Сохранить текущую конфигурацию как A", this, &MainWindow::capturePresetA);
-    profileMenu->addAction("Сохранить текущую конфигурацию как B", this, &MainWindow::capturePresetB);
-    profileMenu->addAction("Переключить профиль A / B", this, &MainWindow::switchPresetSlots);
-
-    auto* objectMenu = menuBar()->addMenu("Параметры объекта");
-    objectMenu->addAction("Темп / BPM", this, [this] { if (bpmSpin_) bpmSpin_->setFocus(); });
-    objectMenu->addAction("Длина / такты", this, [this] { if (barsSpin_) barsSpin_->setFocus(); });
-    objectMenu->addAction("Количество вариаций", this, [this] { if (variationsSpin_) variationsSpin_->setFocus(); });
-    objectMenu->addAction("Seed генерации", this, [this] { if (seedSpin_) seedSpin_->setFocus(); });
-
-    auto* settingsMenu = menuBar()->addMenu("Настройка");
-    settingsMenu->addAction("Цветовая схема…", this, [this] {
-        if (themeBox_) themeBox_->showPopup();
-    });
-    settingsMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
-    settingsMenu->addSeparator();
-    settingsMenu->addAction("Сохранить настройки", this, &MainWindow::saveSettings);
-    settingsMenu->addAction("Восстановить настройки", this, [this] {
-        loadSettings();
-        applyTheme();
-    });
-
-    auto* extensionsMenu = menuBar()->addMenu("Расширения и ресурсы");
-    extensionsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
-    extensionsMenu->addAction("CineForge Stem Engine…", this, [this] {
+    auto* viewMenu = menuBar()->addMenu("Вид");
+    viewMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Сохранить снимок представления", this, &MainWindow::saveViewSnapshot);
+    restoreViewAction_ = viewMenu->addAction("Восстановить снимок представления", this, &MainWindow::restoreViewSnapshot);
+    restoreViewAction_->setEnabled(false);
+    pluginsMenu->addSeparator();
+    pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
+    pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
         CineForgeDialog dialog(this);
         dialog.exec();
     });
@@ -456,6 +436,7 @@ void MainWindow::buildUi() {
     root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
+    tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
     studioLayout->setContentsMargins(4, 10, 4, 4);
@@ -1109,6 +1090,42 @@ void MainWindow::showMotionSettings() {
     motionPreferences_.ecoVisuals = eco->isChecked();
     motionPreferences_.expressiveMotion = expressive->isChecked();
     motionPreferences_.syncToBpm = sync->isChecked();
+    applyMotionPreferences();
+}
+
+
+void MainWindow::saveViewSnapshot() {
+    if (!tabs_ || !themeBox_) return;
+    viewSnapshot_ = ViewSnapshot{
+        tabs_->currentIndex(),
+        themeBox_->currentData().toString(),
+        motionPreferences_
+    };
+    if (restoreViewAction_) restoreViewAction_->setEnabled(true);
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Снимок вида сохранён в текущем сеансе: вкладка, тема и профиль движения.");
+    }
+}
+
+void MainWindow::restoreViewSnapshot() {
+    if (!viewSnapshot_ || !tabs_ || !themeBox_) return;
+    const ViewSnapshot snapshot = *viewSnapshot_;
+    if (snapshot.tabIndex >= 0 && snapshot.tabIndex < tabs_->count()) {
+        tabs_->setCurrentIndex(snapshot.tabIndex);
+    }
+    const int themeIndex = themeBox_->findData(snapshot.themeId);
+    if (themeIndex >= 0) themeBox_->setCurrentIndex(themeIndex);
+    motionPreferences_ = snapshot.motion;
+    applyTheme();
+    applyMotionPreferences();
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Представление восстановлено. Параметры генерации и аудиоданные не изменялись.");
+    }
+}
+
+void MainWindow::applyMotionPreferences() {
     if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
     saveSettings();
     updateBeatSync();
