@@ -14,14 +14,11 @@ The root [README](../README.md) is the product entry point for the deterministic
 - [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) — sidecar to the canonical pack.v2 manifest for rights, lineage, integrity and replay verification.
 - [LCO scientific continuity NEXT-10](engineering/next10/lco-scientific-continuity-v1.md) — ten evidence-gated repository-specific stages, dependencies, risks and Known/Inferred/Unknown status.
 
-- [Offline mastering](MASTERING.md) — bounded dynamics, true-peak handling and report contract.
-- [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 measurement and manifest fields.
-- [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline DSP module library and UI workflow.
-- [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded declarative offline DSP chains.
-- [MIDI and resampling](MIDI_AND_RESAMPLING.md) — supported import/conversion behavior.
-- [Plugin interfaces](PLUGINS.md) — reviewed in-process offline handler model; no automatic shared-library loading.
-- [Source integration](SOURCE_INTEGRATION.md) — source-asset provenance, licensing and reproducibility.
-- [Mathematical and DSP specifications](../math/README.md) — numeric and signal-processing contracts.
+## Local signal integration
+
+- [CHRONO-SYNAPSE audio boundary v1](CHRONO_SYNAPSE_AUDIO_BOUNDARY_V1.md) — prepared graph sonification boundary, real-time callback constraints and the DAK haptics ownership split.
+
+## Project quality and identity
 
 ## Verification and governance
 
