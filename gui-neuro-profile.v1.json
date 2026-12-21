@@ -52,6 +52,7 @@
     "docs/GUI_NEURO_AUTOIMPROVEMENT.md",
     "tools/validate_gui_neuro_profile.mjs",
     ".github/workflows/gui-neuro-profile.yml",
+    "CMakeLists.txt",
     "src/mainwindow.cpp",
     "src/mainwindow.hpp",
     "src/ui_ux.cpp",
