@@ -29,6 +29,10 @@ venv/
 htmlcov/
 .cache/
 
+# .NET build output
+**/bin/
+**/obj/
+
 # CMake and IDE metadata
 CMakeFiles/
 CMakeCache.txt
