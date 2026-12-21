@@ -1,6 +1,10 @@
 # VentuSample — офлайн-майстерня аудіо та семплів
 
-<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проєкт є частиною інженерного портфеля зі спільною візуальною оболонкою; аудіопродакшн-ідентичність VentuSample та семантика звукових даних залишаються визначальними. [Стандарт бренду портфеля](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
+
+**Детермінована offline-генерація аудіо, обробка семплів і production-workstation.**
 
 
 VentuSample — це робоче середовище для процедурної генерації та офлайн-обробки аудіо. Ядро C++20 і DSP-шар C11 створюють та обробляють звук на основі явних параметрів, пресетів і seed. Необов’язковий desktop-інтерфейс Qt 6 допомагає налаштувати сесію, а рендеринг виконується офлайн і створює файли, які можна перевіряти, повторно використовувати та передавати.
