@@ -6,7 +6,13 @@ enum class Theme {
     Amber,  // Compatibility name: resolves to the dark Technical Atlas palette.
     Light,
     Dark,
+    Imperial,
+    LobsterNoir,
 };
+
+// VentuSample's product-owned Lobster Noir profile is the default workstation theme.
+inline constexpr Theme defaultTheme = Theme::LobsterNoir;
+inline constexpr char defaultThemeId[] = "lobster";
 
 struct Palette {
     const char* page;
