@@ -56,11 +56,12 @@ static void test_non_finite_samples_and_aliasing_are_rejected(void) {
     const ventu_audio_buffer invalid_audio = { samples, 4u, 48000u, 1u };
     float minimum[2] = { 1.0f, 1.0f };
     float maximum[2] = { 2.0f, 2.0f };
-    const ventu_audio_buffer valid_audio = { samples, 4u, 48000u, 1u };
+    float finite_samples[] = { -0.5f, 0.25f, 0.5f, 0.75f };
+    const ventu_audio_buffer valid_audio = { finite_samples, 4u, 48000u, 1u };
 
     assert(ventu_audio_build_waveform(&invalid_audio, 2u, minimum, maximum) != 0);
     assert(minimum[0] == 1.0f && maximum[0] == 2.0f);
-    assert(ventu_audio_build_waveform(&valid_audio, 2u, samples, maximum) != 0);
+    assert(ventu_audio_build_waveform(&valid_audio, 2u, finite_samples, maximum) != 0);
 }
 
 int main(void) {
