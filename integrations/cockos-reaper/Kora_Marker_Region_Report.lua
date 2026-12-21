@@ -1,16 +1,32 @@
--- @description Kora REAPER: Marker and Region Report
--- @version 1.0
-local r=reaper
-if not r or not r.CountProjectMarkers then return end
-local _,markers,regions=r.CountProjectMarkers(0)
-local lines={"KORA · ARRANGEMENT INDEX","Markers: "..markers,"Regions: "..regions,""}
-for i=0,markers+regions-1 do
- local ok,is_region,pos,finish,name,index=r.EnumProjectMarkers3(0,i)
- if ok and ok>0 then
-  local at=r.format_timestr_pos(pos,"",0)
-  if is_region then at=at.." – "..r.format_timestr_pos(finish,"",0) end
-  lines[#lines+1]=string.format("%s %d · %s · %s",is_region and "REGION" or "MARKER",index,at,name)
- end
+-- @description Kora REAPER compatibility entry point
+-- @version 1.1
+-- The canonical implementation is maintained in the nested kora/ directory.
+
+local r = reaper
+if not r then return end
+
+local source_info = debug.getinfo(1, "S")
+local source_path = source_info and source_info.source or ""
+if source_path:sub(1, 1) == "@" then
+    source_path = source_path:sub(2)
 end
-r.ShowConsoleMsg(table.concat(lines,"\n").."\n")
-r.ShowMessageBox("Index written to the ReaScript console.\nEntries: "..(markers+regions),"Kora Arrangement Index",0)
+
+local script_directory = source_path:match("^(.*[\\/])")
+if not script_directory then
+    r.ShowMessageBox("Could not resolve this ReaScript's directory.", "Kora", 0)
+    return
+end
+
+local separator = package.config:sub(1, 1)
+local implementation_path = script_directory .. "kora" .. separator .. "Kora_Marker_Region_Report.lua"
+local implementation, load_error = loadfile(implementation_path)
+if not implementation then
+    r.ShowMessageBox(
+        "Could not load the canonical Kora script:\n" .. implementation_path .. "\n\n" .. tostring(load_error),
+        "Kora",
+        0
+    )
+    return
+end
+
+implementation()

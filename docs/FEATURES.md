@@ -32,6 +32,14 @@ The CRATE workflow remains the deterministic sample-generation room inside Ventu
 - Wet ≤65%, feedback ≤72%, 5–20 ms fades, bounded RMS compensation and −0.3 dBFS sample-peak protection.
 - Integrated into offline WAV export and exposed as the 19th built-in plugin.
 
+## Automatic Sound Completion
+
+- Deterministic signal-gap analysis with tonal balance, low-end stereo, crest, DC, clipping and true-peak evidence.
+- Curated auto-selection from existing Quantum Audio modules; separate mastering finalizer.
+- Source-bound plans, proposal revalidation and all-or-nothing offline application.
+- Qt WAV workflow for profile selection, chain preview and separate-file export.
+- No arbitrary extension loading or objective “perfect-sound” claim.
+
 ## Quantum Audio Engine
 
 - 133 named audio DSP modules across five scientific/conceptual families.
