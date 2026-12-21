@@ -96,6 +96,45 @@ void expectCompileFailure(const std::string& source, const char* expectedCode) {
     require(!diagnostic.message.empty(), "failure should include a diagnostic message");
 }
 
+
+void testSpatialFieldVasPresetCompilesAndExecutesOffline() {
+    const std::string source = R"vas(audio "Spatial Field / Position Mix Reference" {
+        chain {
+            plugin "relativity-pan" {
+                amount = 0.46;
+                tone = 0.62;
+                rate = 0.32;
+                mix = 0.80;
+            }
+            plugin "doppler-horizon" {
+                amount = 0.24;
+                tone = 0.58;
+                rate = 0.18;
+                mix = 0.35;
+            }
+            plugin "coherence-meter" {
+            }
+        }
+    })vas";
+    ventu::AudioScriptProgram program;
+    ventu::AudioScriptDiagnostic diagnostic;
+    require(ventu::compileAudioScript(source, program, diagnostic),
+            "the spatial-field .vas example should compile");
+    require(program.chain.size() == 3u,
+            "the spatial-field .vas example should preserve all three steps");
+    require(program.chain[0].pluginId == "relativity-pan",
+            "the stereo-field processor should remain first");
+    require(program.chain[1].pluginId == "doppler-horizon",
+            "the offline motion-colour processor should remain second");
+    require(program.chain[2].pluginId == "coherence-meter",
+            "the analyzer should remain last");
+
+    auto audio = fixture();
+    const auto report = ventu::executeAudioScript(program, audio);
+    require(report.success && report.completedSteps == 3u,
+            "the spatial-field .vas chain should execute transactionally offline");
+}
+
 void testInvalidPrograms() {
     expectCompileFailure(
         R"vas(audio "bad" { chain { plugin "not-installed" {} } })vas",
@@ -118,7 +157,7 @@ void testInvalidPrograms() {
 }
 
 void testSourceBoundsAndEncoding() {
-    expectCompileFailure(std::string(kAudioScriptMaxSourceBytes + 1u, ' '),
+    expectCompileFailure(std::string(ventu::kAudioScriptMaxSourceBytes + 1u, ' '),
                          "VAS-LEX-0007");
 
     std::string tokenSoup;
@@ -139,7 +178,7 @@ void testSourceBoundsAndEncoding() {
 
 void testStepLimit() {
     std::string source = "audio \"limit\" { chain {";
-    for (std::size_t index = 0u; index < kAudioScriptMaxSteps + 1u; ++index) {
+    for (std::size_t index = 0u; index < ventu::kAudioScriptMaxSteps + 1u; ++index) {
         source += " plugin \"strange-quark\" {}";
     }
     source += " } }";
@@ -169,6 +208,7 @@ void testInvalidExecutionPlanFailsClosed() {
 int main() {
     testCompileAndDefaultParameters();
     testOfflineTransactionalExecution();
+    testSpatialFieldVasPresetCompilesAndExecutesOffline();
     testInvalidPrograms();
     testSourceBoundsAndEncoding();
     testStepLimit();
