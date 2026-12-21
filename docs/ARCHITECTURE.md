@@ -15,12 +15,14 @@
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
+| `ventusample_repository_path_policy` | Bounded C11 relative-path validation for native catalogue navigation | No Qt or DSP dependency; filesystem containment is enforced by the Qt adapter |
+| `ventusample_musical_time` | Bounded 960-PPQ tempo, meter, section and frame-coordinate model | Standard-library-only C++20 leaf; no DSP, Qt, file or device dependency |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
-| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
-| `VentuSample` | Optional Qt desktop and dialogs | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
+| `ventusample_core` | Genre-envelope validation, generator, reference analysis, creative-pack orchestration, CineForge, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
+| `VentuSample` | Optional Qt desktop, Creative Pack Foundry, dialogs and workflow controls | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
 
 ## Six-circle ownership model
 
@@ -35,7 +37,7 @@ The six-circle manifesto is applied as a **domain ownership model**, not as a ma
 | 4 — Iron Probe | Signal evidence, diagnostics, quality and telemetry | Measurements report results without silently changing rendered samples |
 | 5 — Flow Weave | Optional Qt desktop and workflow orchestration | Consumes core contracts; does not own DSP or file-format semantics |
 
-The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
+The musical-time module supplies bounded tick/frame and tempo-map coordinates. The offline arrangement layer consumes validated generator output as clips; it supports track gain/pan/mute/solo, local project persistence, MIDI note events, WAV stems and a master print. This remains an offline clip/project model, not a real-time scheduler or complete visual DAW editor. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
 
 ## Cognitive intent–pact workflow
 
@@ -65,7 +67,7 @@ No continuous microphone/camera/screen/biometric/global-input capture, backgroun
 |---|---|
 | Qt desktop | controls, folders, results/log, preferences |
 | Parameters | typed settings, validation, seed, limits |
-| Renderer | pattern scheduler, synthesis, stereo float buffers |
+| Renderer | pattern scheduler, procedural MIDI-note voices, physical/modal synthesis, stereo float buffers |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
 | Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |
@@ -97,7 +99,7 @@ CRATE starter presets are stored in `examples/hip-hop-presets/` and use the exis
 
 The Audio Suite uses an independent AudioSuiteBuffer contract (stereo float, 8–384 kHz, at most 20 million frames) and a versioned 66-effect catalogue. Parameters are normalized to 0..1 and validated before execution. An effect chain is rendered on a working copy and only committed to the caller buffer when every effect succeeds. WAV import accepts PCM16 mono/stereo up to 128 MiB; mono is expanded to dual-mono. Export writes a new stereo PCM16 RIFF/WAVE file. CINEFORGE separately writes stereo PCM24 or IEEE Float32 RIFF/WAVE at 48/96 kHz.
 
-The current implementation is offline and scalar. The DSP kernels are deterministic effect models and do not require a GPU, external library, audio device, or network access. Live audio callbacks, VST3/AU hosting, neural inference and full physical room reconstruction remain out of scope.
+The offline DSP implementation is scalar and deterministic; its kernels do not require an audio device or network access. The optional Qt desktop Playback Deck is a separate local-file playback adapter using Qt Multimedia and a system output. PCM16 WAV waveform preview reuses the bounded C11 WAV reader. Live-input capture, an in-process real-time DSP callback, multitrack DAW transport, VST3/AU hosting, neural inference and full physical room reconstruction remain out of scope.
 
 ## Numeric limits
 
@@ -140,3 +142,8 @@ library and has no dependency on the audio renderer, DSP, plugins, Qt or the
 Reaper bridge. The `ventusample_core` aggregate keeps a public compatibility
 link; the focused budget test links directly to the standalone target. The
 former source-tree header remains a compatibility shim for existing includes.
+
+
+## Offline multitrack project layer
+
+See OFFLINE_MULTITRACK_PROJECTS_V1.md for the project package and data contract. The first integrated CRATE arrangement creates independent Drums, Bass and Melody lanes using the existing seeded renderer; additional mono/stereo audio lanes can be added through the project API. A project stores up to 32 tracks and 64 clips per track, clips at a common sample rate, bounded clip offsets, track gain/pan/mute/solo state, generator parameters and MIDI note events. Offline printing creates source clip WAVs, independent stereo stems, a master WAV and a type-1 MIDI arrangement. Package import treats the manifest as data, validates file bounds and symbolic-link boundaries, and never executes project content. It introduces no cloud or paid generation dependency.

@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "automation/reaper/**"
+      - "integrations/reaper/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -13,6 +14,7 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "automation/reaper/**"
+      - "integrations/reaper/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -27,11 +29,11 @@ jobs:
   reaper-ventusample:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 0903c60e8831477d98583ab1d2927c5f318f8038
+          ref: 6e86d3466737a317019d53a0c029caa82161a208
           path: _deps/Reaper
       - uses: actions/setup-python@v5
         with:
@@ -56,6 +58,23 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper --engine vm automation/reaper/pack_audit.rpr
+      - name: Check and execute offline asset workbench policy
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/asset_workbench.rpr
+          python -m reaper --check automation/reaper/asset_workbench_tests.rpr
+          python -m reaper automation/reaper/asset_workbench_tests.rpr | tee asset-workbench.txt
+          grep -qx "VENTUSAMPLE_ASSET_WORKBENCH:PASS" asset-workbench.txt
+          python -m json.tool schemas/ventusample.asset-evidence.v1.schema.json > /dev/null
       - name: Verify both Reaper engines emitted the versioned report
         run: |
           python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
+      - name: Parse and execute SaaS Common v1 offline audio adapters
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          python -m reaper --check integrations/reaper/audio_shell_tests.rpr
+          python -m reaper integrations/reaper/audio_shell_tests.rpr | tee build/saas-common-ventusample.txt
+          grep -qx "VENTUSAMPLE_SAAS_COMMON_V1:PASS" build/saas-common-ventusample.txt
