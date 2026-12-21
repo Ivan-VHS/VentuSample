@@ -1,6 +1,7 @@
 #include "audio_player_dialog.hpp"
 
 #include <QApplication>
+#include <QComboBox>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -53,11 +54,25 @@ int main(int argc, char** argv) {
 
     auto* queue = player.findChild<QListWidget*>(QStringLiteral("audioPlayerQueue"));
     assert(queue != nullptr);
+    auto* outputDevices = player.findChild<QComboBox*>(QStringLiteral("audioOutputDevice"));
+    assert(outputDevices != nullptr && outputDevices->count() >= 1);
     queue->setCurrentRow(0);
     player.removeSelectedTrack();
     assert(player.queuedFiles().size() == 1);
     player.clearQueue();
     assert(player.queuedFiles().isEmpty());
+
+    QStringList largeQueue;
+    largeQueue.reserve(513);
+    for (int index = 0; index < 513; ++index) {
+        const QString path = QDir(audioDirectory).filePath(
+            QStringLiteral("track-%1.wav").arg(index, 3, 10, QLatin1Char('0')));
+        assert(writeFile(path, QByteArray("queue capacity fixture")));
+        largeQueue.push_back(path);
+    }
+    assert(player.addFiles(largeQueue) == 512);
+    assert(player.queuedFiles().size() == 512);
+    assert(player.addFiles({first}) == 0);
 
     return 0;
 }
