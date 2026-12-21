@@ -37,7 +37,7 @@
     {
       "id": "pcm16_wav_chop_import",
       "status": "implemented",
-      "summary": "Bounded PCM16 mono/stereo import, four-slice beat placement and semitone resampling.",
+      "summary": "Bounded mono/stereo PCM16, PCM24 and IEEE Float32 WAV import, selectable 4/8/16/32-cut-per-bar source reconstruction, and semitone resampling.",
       "evidence": [
         "src/generator.cpp",
         "tests/test_generator.cpp"
