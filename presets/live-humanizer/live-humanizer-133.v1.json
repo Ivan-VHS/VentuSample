@@ -22,7 +22,19 @@
       "P5"
     ],
     "defaults_are_source_exact": true,
-    "documented_range": {
+    "adapter_projection": {
+      "P1": "depth",
+      "P2": "motion",
+      "P3": "tone",
+      "P4": "space/mix (family-dependent)",
+      "P5": "signed bias"
+    },
+    "note": "The source document supplies five numeric values but does not name their controls. P1-P5 are retained as opaque compatibility slots; the adapter projection is an explicit implementation mapping, not source terminology.",
+    "source_observed": {
+      "P1_to_P4": "All source defaults fall in 0..100; the source does not name these controls.",
+      "P5": "Every source default is exactly -0.5; the source does not specify a permitted range."
+    },
+    "adapter_range": {
       "P1": [
         0,
         100
@@ -43,15 +55,7 @@
         -1,
         1
       ]
-    },
-    "adapter_projection": {
-      "P1": "depth",
-      "P2": "motion",
-      "P3": "tone",
-      "P4": "space/mix (family-dependent)",
-      "P5": "signed bias"
-    },
-    "note": "The source document supplies five numeric values but does not name their controls. P1-P5 are retained as opaque compatibility slots; the adapter projection is an explicit implementation mapping, not source terminology."
+    }
   },
   "families": [
     {
