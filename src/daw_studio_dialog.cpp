@@ -8,6 +8,7 @@
 
 #include <QAbstractItemView>
 #include <QCheckBox>
+#include <QCloseEvent>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -842,6 +843,29 @@ DawStudioDialog::DawStudioDialog(QWidget* parent) : QDialog(parent) {
     updateInspector();
 }
 
+void DawStudioDialog::closeEvent(QCloseEvent* event) {
+    if (!dirty_) {
+        event->accept();
+        return;
+    }
+    const auto choice = QMessageBox::question(
+        this, "Несохранённый проект",
+        "Сохранить изменения текущего проекта перед закрытием студии?",
+        QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+        QMessageBox::Save);
+    if (choice == QMessageBox::Cancel) {
+        event->ignore();
+        return;
+    }
+    if (choice == QMessageBox::Save) {
+        saveProject();
+        if (dirty_) {
+            event->ignore();
+            return;
+        }
+    }
+    event->accept();
+}
 void DawStudioDialog::buildUi() {
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(18, 16, 18, 14);
@@ -1655,6 +1679,18 @@ void DawStudioDialog::openProject() {
         this, "Открыть Ventu DAW Project", projectPath_,
         "Ventu DAW Project (*.ventudaw *.json);;All files (*.*)");
     if (path.isEmpty()) return;
+    if (dirty_) {
+        const auto choice = QMessageBox::question(
+            this, "Несохранённый проект",
+            "Сохранить изменения текущего проекта перед открытием другого?",
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel,
+            QMessageBox::Save);
+        if (choice == QMessageBox::Cancel) return;
+        if (choice == QMessageBox::Save) {
+            saveProject();
+            if (dirty_) return;
+        }
+    }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
         QMessageBox::warning(this, "Проект не открыт", file.errorString());
