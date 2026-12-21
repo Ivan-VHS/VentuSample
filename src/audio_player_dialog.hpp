@@ -2,6 +2,7 @@
 
 #include <QDialog>
 #include <QMediaPlayer>
+#include <QStringList>
 #include <QUrl>
 #include <QVector>
 

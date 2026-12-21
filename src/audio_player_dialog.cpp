@@ -1,5 +1,6 @@
 #include "audio_player_dialog.hpp"
 
+#include <QAbstractItemView>
 #include <QAudioOutput>
 #include <QDir>
 #include <QDirIterator>
@@ -7,6 +8,7 @@
 #include <QDropEvent>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QFont>
 #include <QFrame>
 #include <QHBoxLayout>
 #include <QKeySequence>
@@ -18,6 +20,7 @@
 #include <QRandomGenerator>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QStyle>
 #include <QShortcut>
 #include <QVBoxLayout>
 
@@ -670,8 +673,11 @@ void AudioPlayerDialog::updateQueueCount() {
 }
 
 void AudioPlayerDialog::updateTrackDisplay() {
-    if (currentIndex_ >= 0 && currentIndex_ < tracks_.size()) {
-        const QFileInfo info(tracks_.at(currentIndex_).toLocalFile());
+    const int displayIndex = currentIndex_ >= 0
+        ? currentIndex_
+        : playlist_->currentRow();
+    if (displayIndex >= 0 && displayIndex < tracks_.size()) {
+        const QFileInfo info(tracks_.at(displayIndex).toLocalFile());
         trackTitle_->setText(info.completeBaseName());
         trackSubtitle_->setText(info.absoluteFilePath());
         return;
