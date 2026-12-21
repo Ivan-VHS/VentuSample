@@ -118,7 +118,7 @@ void testInvalidPrograms() {
 }
 
 void testSourceBoundsAndEncoding() {
-    expectCompileFailure(std::string(kAudioScriptMaxSourceBytes + 1u, ' '),
+    expectCompileFailure(std::string(ventu::kAudioScriptMaxSourceBytes + 1u, ' '),
                          "VAS-LEX-0007");
 
     std::string tokenSoup;
@@ -139,7 +139,7 @@ void testSourceBoundsAndEncoding() {
 
 void testStepLimit() {
     std::string source = "audio \"limit\" { chain {";
-    for (std::size_t index = 0u; index < kAudioScriptMaxSteps + 1u; ++index) {
+    for (std::size_t index = 0u; index < ventu::kAudioScriptMaxSteps + 1u; ++index) {
         source += " plugin \"strange-quark\" {}";
     }
     source += " } }";
