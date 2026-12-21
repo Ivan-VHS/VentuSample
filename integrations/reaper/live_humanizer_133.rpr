@@ -5,7 +5,7 @@ make manifest_path := absolute_path(path_join(
 ))
 make catalog := read_json(manifest_path)
 
-craft parameters_valid(parameters) {
+export craft parameters_valid(parameters) {
     when kind(parameters) != "list" { yield false }
     when size(parameters) != 5 { yield false }
     when kind(parameters[0]) != "number" or
@@ -43,6 +43,8 @@ assert(catalog.execution.real_time_callback == false,
 
 each module in catalog.modules {
     assert(module_valid(module), "invalid module metadata or P1-P5 tuple")
+    assert(module.parameter_defaults[4] == -0.5,
+           "source P5 defaults must all remain exactly -0.5")
 }
 
 assert(catalog.modules[0].id == "microswing", "catalogue first entry changed")
