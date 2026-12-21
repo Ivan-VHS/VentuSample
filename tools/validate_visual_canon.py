@@ -34,6 +34,12 @@ ALLOWED = {
     "#9C1026",
     "#FF9AA2",
     "#CAD8E8",
+    # VentuSample's product-owned Lobster Noir palette.
+    "#0A0809",
+    "#200C0C",
+    "#E95D5B",
+    "#560E11",
+    "#443D3E",
     "#31516F",
     "#D9E8FF",
     "#244F82",
@@ -58,6 +64,14 @@ AAA_TEXT_PAIRS = (
     ("#0039A6", "#F4F6FA"),
     ("#FFFFFF", "#0039A6"),
     ("#FFFFFF", "#0A1E46"),
+)
+
+# Lobster Noir product surfaces keep WCAG AA for normal text and stronger contrast for focus.
+AA_TEXT_PAIRS = (
+    ("#FFFFFF", "#0A0809"),
+    ("#FFFFFF", "#200C0C"),
+    ("#FFFFFF", "#560E11"),
+    ("#0A0809", "#E95D5B"),
 )
 
 
@@ -111,7 +125,13 @@ def main() -> int:
                 raise ValueError(
                     f"required AAA text pair failed: {foreground} on {background} = {ratio:.2f}:1"
                 )
-        print("OK canonical ordinary-text pairs satisfy WCAG AAA (7:1)")
+        for foreground, background in AA_TEXT_PAIRS:
+            ratio = contrast_ratio(foreground, background)
+            if ratio < 4.5:
+                raise ValueError(
+                    f"required Lobster Noir AA text pair failed: {foreground} on {background} = {ratio:.2f}:1"
+                )
+        print("OK shared AAA pairs and Lobster Noir AA pairs satisfy WCAG contrast")
     except (OSError, UnicodeError, ValueError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
