@@ -94,16 +94,16 @@ seed + profile + bounded parameters
 
 ## Current application boundary
 
-The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
+The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. When Qt Multimedia is installed, the Playback Deck adds local file playback with queue, seek, volume, output selection, speed, shuffle/repeat, M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned directly from the results list.
 
-The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
+Offline generation and rendering remain deterministic and separate from Playback Deck. The player is a local file-preview surface using Qt Multimedia's system output; codec support depends on the installed platform backend, and waveform previews are currently limited to WAV files accepted by the bounded PCM16 loader. It does not provide live recording, a low-latency DSP callback, multitrack DAW timeline, VST/AU hosting, cloud streaming or a hardware audio driver.
 
 ## Requirements
 
 - CMake 3.21 or newer.
 - C11 and C++20 compilers.
 - Git.
-- Qt 6 Widgets for the optional desktop target.
+- Qt 6 Widgets for the optional desktop target. Qt 6 Multimedia additionally enables the Playback Deck; without it, the offline workstation remains buildable but the player tab is omitted.
 
 ## Build the portable core
 
