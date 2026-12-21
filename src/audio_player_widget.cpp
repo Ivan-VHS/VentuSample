@@ -9,7 +9,6 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
-#include <QFileInfo>
 #include <QStandardPaths>
 #include <QStyle>
 #include <QDragEnterEvent>
@@ -50,6 +49,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <utility>
 
 namespace ventu {
 namespace {
