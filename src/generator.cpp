@@ -1197,6 +1197,7 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
     const auto blockAlign = static_cast<std::uint16_t>(2u * bytesPerSample);
     const auto byteRate = static_cast<std::uint32_t>(audio.sampleRate) * blockAlign;
     const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
+    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file) {
         error = "Could not open WAV output: " + path.string();
@@ -1214,7 +1215,6 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 
     file.write("RIFF", 4);
     write32(36u + factChunkBytes + dataBytes);
-    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
     file.write("WAVEfmt ", 8);
     write32(16u);
     write16(static_cast<std::uint16_t>(formatCode));
