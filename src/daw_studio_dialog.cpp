@@ -2,6 +2,7 @@
 
 #include "audio_suite.hpp"
 
+#include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -14,10 +15,12 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QInputDialog>
+#include <QItemSelectionModel>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
@@ -34,6 +37,7 @@
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <limits>
 #include <string>
 #include <utility>
@@ -731,6 +735,7 @@ void DawTimelineWidget::mousePressEvent(QMouseEvent* event) {
         dragStartX_ = position.x();
         dragOriginalTick_ = clipStartTick(selectedTrackIndex_, selectedClipKind_, selectedClipIndex_);
         dragging_ = true;
+        dragChanged_ = false;
         setCursor(Qt::ClosedHandCursor);
     } else {
         dragging_ = false;
@@ -754,7 +759,13 @@ void DawTimelineWidget::mouseMoveEvent(QMouseEvent* event) {
         std::llround(tickDelta / static_cast<long double>(kSnapTicks)))
         * static_cast<std::int64_t>(kSnapTicks);
     const std::int64_t desired = static_cast<std::int64_t>(dragOriginalTick_) + snappedDelta;
-    moveSelectedClip(static_cast<std::uint64_t>(std::max<std::int64_t>(0, desired)));
+    const auto nextTick = static_cast<std::uint64_t>(std::max<std::int64_t>(0, desired));
+    const auto currentTick = clipStartTick(selectedTrackIndex_, selectedClipKind_, selectedClipIndex_);
+    if (nextTick != currentTick && !dragChanged_) {
+        dragChanged_ = true;
+        emit editAboutToStart();
+    }
+    moveSelectedClip(nextTick);
     update();
 }
 
@@ -762,8 +773,11 @@ void DawTimelineWidget::mouseReleaseEvent(QMouseEvent* event) {
     if (event->button() == Qt::LeftButton && dragging_) {
         dragging_ = false;
         setCursor(Qt::ArrowCursor);
-        emit projectEdited();
-        updateGeometry();
+        if (dragChanged_) {
+            emit projectEdited();
+            updateGeometry();
+        }
+        dragChanged_ = false;
     }
     QWidget::mouseReleaseEvent(event);
 }
@@ -927,6 +941,8 @@ void DawStudioDialog::buildUi() {
 
     connect(timeline_, &DawTimelineWidget::selectionChanged,
             this, &DawStudioDialog::selectClip);
+    connect(timeline_, &DawTimelineWidget::editAboutToStart,
+            this, &DawStudioDialog::pushUndoSnapshot);
     connect(timeline_, &DawTimelineWidget::projectEdited, this, [this] {
         markChanged("Клип перемещён по сетке 1/16.");
         rebuildTimeline();
@@ -1548,37 +1564,28 @@ void DawStudioDialog::renderMixdown() {
         QMessageBox::warning(this, "Offline Render не выполнен", fromUtf8(error));
         return;
     }
+
+    QString selectedFilter;
     const QString path = QFileDialog::getSaveFileName(
         this, "Экспорт стереомикса", QString(),
-        "WAV 24-bit PCM (*.wav);;WAV 16-bit PCM (*.wav);;WAV 32-bit Float (*.wav)");
+        "WAV 24-bit PCM (*.wav);;WAV 16-bit PCM (*.wav);;WAV 32-bit Float (*.wav)",
+        &selectedFilter);
     if (path.isEmpty()) return;
-    const QString selectedFilter = QFileDialog::getSaveFileName; // not used; filter is selected below
-    Q_UNUSED(selectedFilter)
+
     daw::WavEncoding encoding = daw::WavEncoding::Pcm24;
-    const auto choice = QMessageBox::question(
-        this, "Формат WAV", "Экспортировать в 24-bit PCM?\n"
-        "Да — PCM24, Нет — выбрать 16-bit PCM или 32-bit Float.",
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
-    if (choice == QMessageBox::No) {
-        bool accepted = false;
-        const QString format = QInputDialog::getItem(
-            this, "Формат WAV", "Encoding:",
-            {"PCM 16-bit", "PCM 24-bit", "Float 32-bit"}, 0, false, &accepted);
-        if (!accepted) return;
-        if (format == "PCM 16-bit") encoding = daw::WavEncoding::Pcm16;
-        else if (format == "Float 32-bit") encoding = daw::WavEncoding::Float32;
-        else encoding = daw::WavEncoding::Pcm24;
-    }
+    if (selectedFilter.startsWith("WAV 16-bit")) encoding = daw::WavEncoding::Pcm16;
+    else if (selectedFilter.startsWith("WAV 32-bit")) encoding = daw::WavEncoding::Float32;
     if (!daw::writeWav(pathFromQString(path), audio, encoding, error)) {
         QMessageBox::warning(this, "WAV export failed", fromUtf8(error));
         return;
     }
+
     const QString peak = QString::number(report.peak, 'f', 4);
     const QString rms = QString::number(report.rms, 'f', 4);
-    QString message = QString("Рендер завершён.\n%1 frames @ %2 Hz\nPeak: %3  /  RMS: %4")
+    QString message = QString("Рендер завершён.\\n%1 frames @ %2 Hz\\nPeak: %3  /  RMS: %4")
         .arg(report.frames).arg(report.sampleRate).arg(peak, rms);
     if (report.clipped) {
-        message += "\nВНИМАНИЕ: peak превышает 0 dBFS. Добавь limiter в Master FX или снизь уровни.";
+        message += "\\nВНИМАНИЕ: peak превышает 0 dBFS. Добавь limiter в Master FX или снизь уровни.";
     }
     QMessageBox::information(this, "Ventu Offline Render", message);
     updateStatus(QString("WAV создан: %1").arg(QFileInfo(path).fileName()));
