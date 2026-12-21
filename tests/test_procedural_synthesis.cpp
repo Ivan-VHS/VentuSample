@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <vector>
 using namespace ventu::synthesis;
 int main() {
     const AudioFormat format{48000U, 2U, 256U};
@@ -15,6 +16,7 @@ int main() {
     assert(format.maxSamplesPerBlock() == 512U);
     assert((!AudioFormat{48000U, 0U, 256U}.isValid()));
     assert((AudioFormat{48000U, 33U, 256U}.maxSamplesPerBlock() == 0U));
+    assert((!AudioFormat{48000U, 2U, 65537U}.isValid()));
     std::array<float, 8> interleaved{
         1.0F, -1.0F, 0.5F, -0.5F, 0.25F, -0.25F, 0.0F, 0.0F
     };
@@ -85,6 +87,8 @@ int main() {
         seedChangesTransient = seedChangesTransient || kickA[i] != kickOtherSeed[i];
     }
     assert(hasSignal && peak > 0.01 && seedChangesTransient);
+    std::vector<float> overLimit(static_cast<std::size_t>(48000U) * 10U + 1U);
+    assert(!renderKick(overLimit, 48000U));
     assert(!renderKick(kickA, 48000U, KickParameters{48.0F, 48000.0F, 1.5F, 1.0F, 0.06F}));
     return 0;
 }
