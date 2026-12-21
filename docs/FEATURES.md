@@ -16,6 +16,7 @@
 | Processing | filters, saturation, linked stereo bus compression |
 | Export | PCM16 WAV + manifest v2; v1 compatibility retained |
 | Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | bounded in-memory analysis; no audio-device access |
+| Procedural instruments | Four native C++20 archetypes, bounded polyphony, MIDI-note rendering, seeded genome mutation/crossover and offline fitness diagnostics |
 | Key labels | key/mode on pitched material; no fabricated drum key |
 | Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
 | Ventu Audio Script v1 | bounded .vas source compiler; plugin catalogue resolution; offline transactional DSP plans; no general-purpose execution or real-time callback |

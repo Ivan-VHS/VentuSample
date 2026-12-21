@@ -215,10 +215,8 @@ endif()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/arrangement_project.cpp
-    src/arrangement_project.hpp
-    src/midi_export.cpp
-    src/midi_export.hpp
+    src/procedural_instrument.cpp
+    src/procedural_instrument.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -508,9 +506,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
-    add_executable(ventusample_composition_rework_tests tests/test_composition_rework.cpp)
-    target_link_libraries(ventusample_composition_rework_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-composition-rework-v1 COMMAND ventusample_composition_rework_tests)
+    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
+    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)

@@ -84,6 +84,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
 - [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded .vas language compiled into transactional offline DSP chains.
 - [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.
+- [Procedural Instrument Engine v1](PROCEDURAL_INSTRUMENT_ENGINE_V1.md) — MIDI-driven physical and modal synthesis, deterministic genome evolution and offline quality checks.
 - [GENREFLOW MIDI interoperability v1](GENREFLOW_INTEROP_V1.md) — compiler-produced SMF format-1 golden source and bounded offline import test.
 - [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
