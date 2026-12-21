@@ -224,6 +224,7 @@ void OneKnobDialog::loadSource() {
         if (stems_.size() >= 64) break;
     }
     if (added) {
+        invalidateProcessed();
         sourcePath_ = paths.front();
         rebuildStemTable();
         if (syncStemControls()) setStatus(QStringLiteral("Loaded %1 WAV stems").arg(added));
@@ -233,6 +234,8 @@ void OneKnobDialog::loadSource() {
 void OneKnobDialog::removeSelectedStems() {
     std::vector<int> rows;
     for (const auto& index : stemTable_->selectionModel()->selectedRows()) rows.push_back(index.row());
+    if (rows.empty()) return;
+    invalidateProcessed();
     std::sort(rows.rbegin(), rows.rend());
     for (int row : rows) if (row >= 0 && static_cast<std::size_t>(row) < stems_.size())
         stems_.erase(stems_.begin() + row);
