@@ -43,9 +43,9 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
 
     auto* root = new QVBoxLayout(this);
     auto* heading = new QLabel("VENTU AUDIO SUITE");
-    heading->setStyleSheet("font-size:20px;font-weight:800;letter-spacing:2px;");
+    heading->setObjectName("dialogHeading");
     auto* subtitle = new QLabel("66 ВСТРОЕННЫХ DSP-ЭФФЕКТОВ  ·  ОФЛАЙН-СТЕРЕО  ·  PCM16/PCM24/Float32 WAV");
-    subtitle->setStyleSheet("color:#6b91c7;font-size:10px;font-weight:700;");
+    subtitle->setObjectName("dialogSubtitle");
     root->addWidget(heading);
     root->addWidget(subtitle);
 
@@ -57,7 +57,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     description_ = new QLabel("Выбери эффект, чтобы увидеть назначение и визуальную концепцию интерфейса.");
     description_->setWordWrap(true);
     description_->setMinimumHeight(82);
-    description_->setStyleSheet("padding:12px;border:1px solid #31517b;border-radius:5px;");
+    description_->setObjectName("dialogNote");
     center->addWidget(description_);
 
     auto* controls = new QFormLayout();
@@ -92,7 +92,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
 
     auto* rackColumn = new QVBoxLayout();
     auto* rackTitle = new QLabel("ЦЕПОЧКА ЭФФЕКТОВ");
-    rackTitle->setStyleSheet("font-weight:800;letter-spacing:1px;");
+    rackTitle->setObjectName("dialogSectionTitle");
     rackList_ = new QListWidget(this);
     rackList_->setMinimumWidth(265);
     rackColumn->addWidget(rackTitle);
@@ -108,7 +108,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     addButton_ = new QPushButton("Добавить эффект →", this);
     removeButton_ = new QPushButton("Удалить из цепочки", this);
     renderButton_ = new QPushButton("ОБРАБОТАТЬ И ЭКСПОРТИРОВАТЬ", this);
-    renderButton_->setStyleSheet("font-weight:800;background:#174ea6;color:white;padding:10px;");
+    renderButton_->setObjectName("primaryButton");
     actions->addWidget(importButton_);
     actions->addWidget(addButton_);
     actions->addWidget(removeButton_);
