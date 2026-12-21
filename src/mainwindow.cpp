@@ -330,7 +330,7 @@ void MainWindow::buildUi() {
             "Проверочных проходов: %19 (лимит %20) · Сходимость: %21\n"
             "Результат относится к техническому качеству сигнала, а не к субъективной музыкальности."
         )
-            .arg(report.passed ? "ПРОВЕРКА ПРОЙДЕНА" : "ТРЕБУЕТ ВНИМАНИЯ")
+            .arg(report.passed ? QStringLiteral("ПРОВЕРКА ПРОЙДЕНА") : QStringLiteral("ТРЕБУЕТ ВНИМАНИЯ"))
             .arg(report.technicalScore)
             .arg(QString::fromLatin1(ventu::toString(report.grade)))
             .arg(report.sampleRate)
@@ -345,18 +345,18 @@ void MainWindow::buildUi() {
             .arg(report.clippingRatio, 0, 'f', 8)
             .arg(report.integratedLufs.has_value()
                 ? QString::number(*report.integratedLufs, 'f', 2) + " LUFS"
-                : "не рассчитан (короткий сигнал / gate)")
+                : QStringLiteral("не рассчитан (короткий сигнал / gate)"))
             .arg(report.stereoCorrelationValid
-                ? QString::number(report.stereoCorrelation, 'f', 3) : "не применимо")
+                ? QString::number(report.stereoCorrelation, 'f', 3) : QStringLiteral("не применимо"))
             .arg(report.monoFoldDownAvailable
                 ? QString::number(report.monoFoldDownRmsRatio, 'f', 3) : "не применимо")
             .arg(report.spectrum.valid
-                ? QString::number(report.spectrum.centroidHz, 'f', 1) : "н/д")
+                ? QString::number(report.spectrum.centroidHz, 'f', 1) : QStringLiteral("н/д"))
             .arg(report.spectrum.valid
                 ? QString::number(report.spectrum.flatness, 'f', 3) : "н/д")
             .arg(report.roundsExecuted)
             .arg(static_cast<qulonglong>(report.requestedRoundBudget))
-            .arg(report.converged ? "да" : "нет");
+            .arg(report.converged ? QStringLiteral("да") : QStringLiteral("нет"));
 
         if (!report.valid) details += "\nПричина: " + q(report.message);
         for (const auto& issue : report.issues) {
