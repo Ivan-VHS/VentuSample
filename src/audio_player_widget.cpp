@@ -745,6 +745,8 @@ void AudioPlayerWidget::playNext(bool naturalEnd) {
     const int next = chooseNextIndex();
     if (next < 0) {
         player_->stop();
+        player_->setPosition(0);
+        updatePosition(0);
         appendStatus(QStringLiteral("QUEUE FINISHED"));
         return;
     }
