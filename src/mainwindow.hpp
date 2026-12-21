@@ -133,4 +133,7 @@ private:
     std::optional<ventu::Parameters> presetB_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
+#ifdef VENTU_HAS_MULTIMEDIA
+    ventu::AudioPlayerWidget* audioPlayer_{};
+#endif
 };
