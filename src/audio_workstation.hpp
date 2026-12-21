@@ -1,6 +1,9 @@
 #pragma once
 
 #include "generator.hpp"
+#include "audio_diagnostics.hpp"
+#include "audio_loudness.hpp"
+#include "stereo_phase.hpp"
 #include "living_audio_enhancer.hpp"
 #include "live_humanizer.hpp"
 #include "mastering.hpp"
@@ -67,6 +70,9 @@ struct AudioWorkstationReport {
     AudioStats after;
     LivingAudioReport living;
     MasteringReport mastering;
+    AudioDiagnostics diagnostics;
+    LoudnessAnalysis loudness;
+    StereoPhaseReport stereoPhase;
 };
 
 // Union view: 133 Quantum + 66 Audio Suite + 133 Live Humanizer entries.
