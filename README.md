@@ -134,22 +134,22 @@ The portable C++20 DAW graph stays independent of Qt. The desktop application ow
 
 ## Build the portable core
 
-This configuration does not require Qt:
+The portable engine and all enabled contract tests share the `portable-release` preset; Qt is not required:
 
 ~~~sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
 ~~~
 
 ## Build the Qt workstation
 
-Install Qt 6 Widgets and Qt 6 Multimedia, then:
+With Qt 6 Widgets installed, use the same preset-driven configure/build/test flow:
 
 ~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
+cmake --preset desktop-release
+cmake --build --preset desktop-release --parallel 2
+ctest --preset desktop-release
 ~~~
 
 When Qt Multimedia is unavailable, the portable engine can still be built, but the DAW tab is omitted from the desktop target.
