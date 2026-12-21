@@ -50,10 +50,9 @@ Ventu Audio Script (.vas) is a bounded source format for describing supported of
 
 ## Interface identity
 
-VentuSample's desktop presentation follows **MORA**, the shared Ivan-VHS design system. The ecosystem's canonical theme names are **MORA Light** and **MORA Dark**. Theme changes affect the workstation presentation, not the audio signal, render settings or exported media.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under [Apache-2.0](LICENSE).
 
-This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
 
-## Ecosystem mesh
+## Native plugin auto-fill planning
 
-This repository participates in the reciprocal [Ivan-VHS eight-repository mesh](docs/IVAN_VHS_EIGHT_REPOSITORY_MESH_V1.md). The local peer profile defines its exports, imports and boundaries; runtime integration is claimed only after pair-level verification.
+[`native-autofill/`](native-autofill/README.md) adds a bounded C11 planner with a Swift 6 interface. It proposes completion chains for missing signal capabilities, declared dependencies, quality and cost budgets. Candidates must be available and explicitly approved; the planner never loads or executes plugins. The existing host retains lifecycle control. Run `swift test --package-path native-autofill`.
