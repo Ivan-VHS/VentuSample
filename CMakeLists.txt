@@ -274,7 +274,7 @@ else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(TARGET ${target})
         if(MSVC)
             target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
@@ -336,8 +336,6 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/production_concept_catalog.cpp
@@ -346,8 +344,6 @@ add_library(ventusample_core STATIC
     src/native_dsp/production_catalog_guard.h
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
