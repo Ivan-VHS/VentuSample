@@ -3,6 +3,7 @@
 #undef NDEBUG
 #endif
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <string.h>
 
@@ -65,7 +66,7 @@ int main(void) {
     float input[128];
     float output[128];
     float state[4];
-    const float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
+    float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
     size_t i;
 
     test_fir_ring_wrap_matches_reference();
@@ -90,9 +91,17 @@ int main(void) {
     assert(ventu_dsp_engine_fir_process(&engine, &fir, input, output, 128u) == 0);
     {
         size_t cursor = fir.cursor;
-        float state0 = state[0];
+        float saved_state[4];
+        memcpy(saved_state, state, sizeof(state));
+        for (i = 0u; i < 128u; ++i) output[i] = -123.0f;
+        coefficients[2] = NAN;
+        assert(ventu_dsp_fir_process(&fir, input, output, 128u) == -1);
+        assert(fir.cursor == cursor);
+        assert(memcmp(state, saved_state, sizeof(state)) == 0);
+        for (i = 0u; i < 128u; ++i) assert(output[i] == -123.0f);
+        coefficients[2] = 0.25f;
         assert(ventu_dsp_engine_fir_process(&engine, &fir, input, output, 129u) != 0);
-        assert(fir.cursor == cursor && state[0] == state0);
+        assert(fir.cursor == cursor && memcmp(state, saved_state, sizeof(state)) == 0);
     }
     ventu_dsp_fir_reset(&fir);
 
@@ -120,6 +129,30 @@ int main(void) {
     assert(fabs((double)output[0]) <= limiter.threshold + 1e-6);
     for (i = 1u; i < 128u; ++i) {
         assert(fabs((double)output[i]) <= limiter.threshold + 1e-6);
+    }
+
+    {
+        float mutable_coefficients[2] = {FLT_MAX, 0.0f};
+        float guarded_state[2] = {0.0f, 0.0f};
+        float overflow_input[1] = {2.0f};
+        float guarded_output[1] = {0.0f};
+        ventu_dsp_fir guarded_fir;
+        const float original_state[2] = {guarded_state[0], guarded_state[1]};
+
+        assert(ventu_dsp_fir_init(&guarded_fir, mutable_coefficients,
+                                  2u, guarded_state, 2u) == 0);
+        assert(ventu_dsp_fir_process(&guarded_fir, overflow_input,
+                                     guarded_output, 1u) == -2);
+        assert(guarded_fir.cursor == 0u);
+        assert(guarded_state[0] == original_state[0] &&
+               guarded_state[1] == original_state[1]);
+
+        mutable_coefficients[0] = NAN;
+        assert(ventu_dsp_fir_process(&guarded_fir, overflow_input,
+                                     guarded_output, 1u) == -1);
+        assert(guarded_fir.cursor == 0u);
+        assert(guarded_state[0] == original_state[0] &&
+               guarded_state[1] == original_state[1]);
     }
 
     input[0] = NAN;
