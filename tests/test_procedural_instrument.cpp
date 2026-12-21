@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <random>
 #include <string>
 
@@ -202,6 +203,23 @@ void testRendererUsesProceduralInstrument() {
     require(!first.samples.empty(), "the native renderer should produce a procedural melody");
     require(first.samples == repeated.samples,
             "end-to-end procedural rendering must be deterministic for the same seed");
+
+    const auto packDirectory = directory / "render-pack";
+    const auto pack = ventu::generatePack(parameters, packDirectory);
+    require(static_cast<bool>(pack),
+            "the production pack exporter should render a procedural-instrument pack");
+    std::ifstream manifestFile(packDirectory / "ventusample_manifest.json", std::ios::binary);
+    require(static_cast<bool>(manifestFile), "procedural pack manifest should exist");
+    const std::string manifest((std::istreambuf_iterator<char>(manifestFile)),
+                               std::istreambuf_iterator<char>());
+    require(manifest.find("\"procedural_instrument\"") != std::string::npos,
+            "pack manifest should contain the procedural instrument provenance object");
+    require(manifest.find("\"id\":\"velvet-rhodes-test\"") != std::string::npos,
+            "pack manifest should identify the exact procedural instrument");
+    require(manifest.find("\"recipe_file\":\"render.vti\"") != std::string::npos,
+            "pack manifest should record the recipe filename without an absolute local path");
+    require(manifest.find("\"stereo_spread\":0.38") != std::string::npos,
+            "pack manifest should preserve the full synthesis parameter set");
 
     ventu::Parameters invalid = parameters;
     invalid.proceduralInstrumentPath = (directory / "missing.vti").string();
