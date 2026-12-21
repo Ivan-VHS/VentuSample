@@ -307,7 +307,7 @@ public:
         while (!check(TokenKind::RightBrace) && !check(TokenKind::End)) {
             if (candidate.workstationChain.size() >= kAudioScriptMaxSteps) {
                 return failCurrent("VAS-SEM-0002",
-                                   "audio script exceeds the 133-step DSP-chain limit");
+                                   "audio script exceeds the 512-step unified DSP-chain limit");
             }
             if (!parsePlugin(candidate)) return false;
         }
@@ -511,12 +511,16 @@ bool compileAudioScript(std::string_view source,
 
 QuantumAudioChainReport executeAudioScript(const AudioScriptProgram& program,
                                             AudioBuffer& audio) {
-    if (program.name.empty() || program.chain.empty() ||
-        program.chain.size() > kAudioScriptMaxSteps) {
-        QuantumAudioChainReport report;
+    QuantumAudioChainReport report;
+    const bool hasMixedEngines = !program.workstationChain.empty()
+        && program.workstationChain.size() != program.chain.size();
+    if (program.name.empty() || program.chain.empty() || hasMixedEngines
+        || program.chain.size() > quantumAudioPlugins().size()) {
         report.before = measure(audio);
         report.after = report.before;
-        report.message = "audio script is not a valid compiled plan";
+        report.message = hasMixedEngines
+            ? "script contains non-Quantum modules; use executeUnifiedAudioScript"
+            : "audio script is not a valid Quantum-only plan";
         return report;
     }
     return processQuantumAudioChain(program.chain, audio);
@@ -526,13 +530,32 @@ AudioWorkstationReport executeUnifiedAudioScript(
     const AudioScriptProgram& program, AudioBuffer& audio,
     const AudioWorkstationOptions& options) {
     AudioWorkstationReport report;
-    if (program.name.empty() || program.workstationChain.empty()
-        || program.workstationChain.size() > kAudioScriptMaxSteps) {
+    if (program.name.empty() || program.workstationChain.size() > kAudioScriptMaxSteps) {
         report.message = "audio script is not a valid unified workstation plan";
         report.failedStage = "script-validation";
         return report;
     }
-    return processAudioWorkstationChain(program.workstationChain, audio, options);
+
+    std::vector<AudioWorkstationStep> legacySteps;
+    const std::vector<AudioWorkstationStep>* selected = &program.workstationChain;
+    if (selected->empty() && !program.chain.empty()) {
+        legacySteps.reserve(program.chain.size());
+        for (const auto& step : program.chain) {
+            AudioWorkstationStep unified;
+            unified.engine = AudioWorkstationEngine::Quantum;
+            unified.moduleId = step.pluginId;
+            unified.parameters = {step.parameters.amount, step.parameters.tone,
+                                  step.parameters.rate, step.parameters.mix, 0.0};
+            legacySteps.push_back(std::move(unified));
+        }
+        selected = &legacySteps;
+    }
+    if (selected->empty() || selected->size() > kAudioScriptMaxSteps) {
+        report.message = "audio script must contain 1..512 valid workstation steps";
+        report.failedStage = "script-validation";
+        return report;
+    }
+    return processAudioWorkstationChain(*selected, audio, options);
 }
 
 } // namespace ventu
