@@ -1,31 +1,45 @@
 # VentuSample documentation
 
+The root [README](../README.md) is the product entry point for the deterministic offline-rendering workflow, supported formats, build commands and execution boundaries. The [VentuSample Studio screenshot](../assets/screenshots/ventusample-studio.png) is a captured application view; the workflow graphic is supplemental and does not imply real-time playback.
 
-## 🧸 Kids’ Corner
+## Start here
 
-## Project quality and identity
+- [Feature matrix](FEATURES.md) — generator, offline DSP, pack formats and desktop maturity.
+- [Architecture](ARCHITECTURE.md) — ownership and signal/data flow.
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — sample selection, chopping, groove, texture and export workflow.
+- [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — deterministic starting presets.
+- [Creative Session v1](VENTUSAMPLE_CREATIVE_SESSION_V1.md) — native session record and canonical serializer; automatic generator/UI persistence is not yet connected.
 
-- [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
+## Audio engine and formats
 
-## Engineering governance
+- [Offline mastering](MASTERING.md) — bounded dynamics, true-peak handling and report contract.
+- [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 measurement and manifest fields.
+- [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline DSP module library and UI workflow.
+- [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded declarative offline DSP chains.
+- [MIDI and resampling](MIDI_AND_RESAMPLING.md) — supported import/conversion behavior.
+- [Plugin interfaces](PLUGINS.md) — reviewed in-process offline handler model; no automatic shared-library loading.
+- [Source integration](SOURCE_INTEGRATION.md) — source-asset provenance, licensing and reproducibility.
+- [Mathematical and DSP specifications](../math/README.md) — numeric and signal-processing contracts.
 
-- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
-- [Architecture Decision Records](adr/README.md) — accepted engine, DSP and desktop boundaries.
-- [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
-- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
+## Verification and governance
 
-## Engineering governance
-
-- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — CMake SSOT, CTest, file hygiene and release evidence.
-- [Architecture Decision Records](adr/README.md) — offline-core/Qt and deterministic DSP decisions.
-- [Mathematical traceability](../math/README.md) — numeric and signal-processing contracts.
+- [Deterministic seed streams](DETERMINISTIC_SEED_STREAMS_V1.md) — reproducible random domains and per-file seed metadata.
+- [Engineering baseline](ENGINEERING_BASELINE.md) — CMake/CTest and release evidence.
+- [Engineering governance](ENGINEERING_GOVERNANCE_V1.md) — source of truth, file hygiene and ownership.
 - [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
+- [Architecture Decision Records](adr/README.md) — accepted offline-core, DSP and desktop boundaries.
+- [Contribution guide](../CONTRIBUTING.md) · [Security policy](../SECURITY.md).
 
-## Implementation maturity
+## Browse by topic
 
-**How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
+- [Audio pipeline and DSP](clusters/audio-dsp.md)
+- [Studio, presets and plugin workflows](clusters/studio-workflows.md)
+- [Architecture and runtime contracts](clusters/architecture-runtime.md)
+- [UI and visual system](clusters/ui-visual.md)
+- [Quality and engineering evidence](clusters/quality-engineering.md)
+- [Integration, governance and planning](clusters/integration-governance.md)
 
-**Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
+## Documentation rule
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
 

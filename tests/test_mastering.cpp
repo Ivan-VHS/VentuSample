@@ -109,14 +109,12 @@ void testPackExportRecordsMastering() {
     parameters.bars = 1;
     parameters.variations = 1;
 
-    ventu::MasteringOptions options;
-    options.enabled = true;
-    options.ceilingDbtp = -1.0;
+    parameters.masteringEnabled = true;
     const auto output = std::filesystem::temp_directory_path() / "ventusample-mastering-pack";
     std::error_code ec;
     std::filesystem::remove_all(output, ec);
 
-    const auto result = ventu::generatePack(parameters, output, nullptr, options);
+    const auto result = ventu::generatePack(parameters, output);
     require(static_cast<bool>(result), "mastered sample pack should export");
     require(result.files.size() == 1u, "drum target should export one file");
 
