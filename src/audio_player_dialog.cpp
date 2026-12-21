@@ -407,6 +407,10 @@ void AudioPlayerDialog::buildUi() {
     trackRow->addWidget(statusLabel_, 0);
     transportLayout->addLayout(trackRow);
 
+    waveform_ = new AudioWaveformView(transport);
+    waveform_->setObjectName(QStringLiteral("audioWaveform"));
+    transportLayout->addWidget(waveform_);
+
     auto* seekRow = new QHBoxLayout();
     timeLabel_ = new QLabel(QStringLiteral("00:00"));
     durationLabel_ = new QLabel(QStringLiteral("00:00"));
@@ -469,10 +473,14 @@ void AudioPlayerDialog::buildUi() {
     auto* queueActions = new QHBoxLayout();
     auto* addButton = makeButton(QStringLiteral("＋ Добавить файлы"), QStringLiteral("queueAction"), queueCard);
     auto* folderButton = makeButton(QStringLiteral("＋ Папка"), QStringLiteral("queueAction"), queueCard);
+    auto* openPlaylistButton = makeButton(QStringLiteral("M3U ↓"), QStringLiteral("queueAction"), queueCard);
+    auto* savePlaylistButton = makeButton(QStringLiteral("M3U ↑"), QStringLiteral("queueAction"), queueCard);
     auto* removeButton = makeButton(QStringLiteral("Удалить"), QStringLiteral("queueAction"), queueCard);
     auto* clearButton = makeButton(QStringLiteral("Очистить"), QStringLiteral("queueAction"), queueCard);
     queueActions->addWidget(addButton);
     queueActions->addWidget(folderButton);
+    queueActions->addWidget(openPlaylistButton);
+    queueActions->addWidget(savePlaylistButton);
     queueActions->addStretch();
     queueActions->addWidget(removeButton);
     queueActions->addWidget(clearButton);
@@ -516,6 +524,14 @@ void AudioPlayerDialog::buildUi() {
     rateSlider_->setValue(100);
     rateSlider_->setAccessibleName(QStringLiteral("Скорость воспроизведения"));
     settingsLayout->addWidget(rateSlider_);
+
+    auto* outputTitle = new QLabel(QStringLiteral("Аудиовыход"));
+    outputTitle->setObjectName(QStringLiteral("mutedText"));
+    settingsLayout->addWidget(outputTitle);
+    outputDeviceBox_ = new QComboBox(settingsCard);
+    outputDeviceBox_->setAccessibleName(QStringLiteral("Системный аудиовыход"));
+    outputDeviceBox_->setMinimumHeight(36);
+    settingsLayout->addWidget(outputDeviceBox_);
 
     settingsLayout->addSpacing(8);
     auto* tip = new QLabel(QStringLiteral(
@@ -580,6 +596,10 @@ void AudioPlayerDialog::buildUi() {
             this, &AudioPlayerDialog::openAudioFiles);
     connect(folderButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::addAudioFolder);
+    connect(openPlaylistButton, &QPushButton::clicked,
+            this, &AudioPlayerDialog::openPlaylist);
+    connect(savePlaylistButton, &QPushButton::clicked,
+            this, &AudioPlayerDialog::savePlaylist);
     connect(removeButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::removeSelectedTrack);
     connect(clearButton, &QPushButton::clicked,
