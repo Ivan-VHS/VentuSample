@@ -25,4 +25,4 @@
 - Run the complete existing CTest suite and verify a rendered WAV in a clean build.
 - Keep this work offline-only until a separately reviewed real-time audio architecture exists.
 
-**Current implementation status:** Source, CMake/UI wiring, profile engine and regression coverage are prepared on the feature branch. Local focused tests have been run against a narrow test-double harness; this is not evidence of a full repository build. Full CMake/CTest and Qt compilation remain release-gate checks.
+**Current implementation status:** Source, CMake/UI wiring, profile engine and regression cases are prepared on the feature branch. No complete build/test evidence has been recorded for this revision. Full CMake/CTest and Qt compilation remain release-gate checks; queued GitHub Actions results must be inspected before release readiness is claimed.
