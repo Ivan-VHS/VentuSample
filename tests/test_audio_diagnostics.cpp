@@ -121,12 +121,61 @@ void testInvalidInputIsRejected() {
 }
 }
 
+
+void testDeliveryQualityPolicy() {
+    ventu::AudioBuffer good;
+    good.sampleRate = 48000;
+    good.channels = 2;
+    good.samples = {0.25F, 0.10F, -0.25F, -0.10F, 0.20F, 0.05F, -0.20F, -0.05F};
+    const auto accepted = ventu::assessAudioQuality(good);
+    require(accepted.valid && accepted.passed,
+            "moderate non-silent audio must pass the default delivery policy");
+    require(accepted.findings.empty(), "accepted audio must not report findings");
+
+    ventu::AudioBuffer tooHot;
+    tooHot.sampleRate = 48000;
+    tooHot.channels = 1;
+    tooHot.samples = {1.0F, 0.2F};
+    const auto rejected = ventu::assessAudioQuality(tooHot);
+    require(rejected.valid && !rejected.passed,
+            "clipped full-scale samples must fail the default delivery policy");
+    bool sawPeak = false;
+    bool sawClipping = false;
+    for (const auto& finding : rejected.findings) {
+        sawPeak = sawPeak || finding.code == "peak-ceiling";
+        sawClipping = sawClipping || finding.code == "clipping";
+    }
+    require(sawPeak && sawClipping,
+            "quality findings must identify peak-ceiling and clipping independently");
+
+    ventu::AudioBuffer dc;
+    dc.sampleRate = 48000;
+    dc.channels = 1;
+    dc.samples = {0.10F, 0.12F, 0.11F, 0.13F};
+    const auto dcReport = ventu::assessAudioQuality(dc);
+    require(!dcReport.passed, "excessive DC offset must fail the delivery policy");
+
+    ventu::AudioBuffer silence;
+    silence.sampleRate = 48000;
+    silence.channels = 1;
+    silence.samples = {0.0F, 0.0F};
+    const auto silentReport = ventu::assessAudioQuality(silence);
+    require(!silentReport.passed && silentReport.findings[0].code == "silent-audio",
+            "silence must be a named policy finding");
+
+    ventu::AudioQualityPolicy invalid;
+    invalid.maximumPeak = 1.5;
+    require(!ventu::assessAudioQuality(good, invalid).valid,
+            "out-of-range policy values must be rejected");
+}
+
 int main() {
     testStereoMetricsAndReadOnlyBehavior();
     testOpeningAttackWindowRms();
     testAntiphaseAndMonoInputs();
     testInvalidInputIsRejected();
     testSilenceAndCustomThreshold();
+    testDeliveryQualityPolicy();
     std::cout << "VentuSample audio diagnostics tests passed.\n";
     return 0;
 }

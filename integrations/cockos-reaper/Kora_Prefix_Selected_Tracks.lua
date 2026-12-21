@@ -1,16 +1,32 @@
--- @description Kora REAPER: Prefix Selected Tracks
--- @version 1.0
-local r=reaper
-if not r or not r.CountSelectedTracks then return end
-local n=r.CountSelectedTracks(0)
-if n==0 then r.ShowMessageBox("Select one or more tracks first.","Kora",0);return end
-local ok,prefix=r.GetUserInputs("Kora · Prefix Selected Tracks",1,"Prefix:","Kora | ")
-if not ok or prefix=="" then return end
-r.Undo_BeginBlock();r.PreventUIRefresh(1)
-for i=0,n-1 do
- local t=r.GetSelectedTrack(0,i)
- local _,name=r.GetSetMediaTrackInfo_String(t,"P_NAME","",false)
- r.GetSetMediaTrackInfo_String(t,"P_NAME",prefix..name,true)
+-- @description Kora REAPER compatibility entry point
+-- @version 1.1
+-- The canonical implementation is maintained in the nested kora/ directory.
+
+local r = reaper
+if not r then return end
+
+local source_info = debug.getinfo(1, "S")
+local source_path = source_info and source_info.source or ""
+if source_path:sub(1, 1) == "@" then
+    source_path = source_path:sub(2)
 end
-r.PreventUIRefresh(-1);r.TrackList_AdjustWindows(false);r.UpdateArrange()
-r.Undo_EndBlock("Kora: prefix selected tracks",-1)
+
+local script_directory = source_path:match("^(.*[\\/])")
+if not script_directory then
+    r.ShowMessageBox("Could not resolve this ReaScript's directory.", "Kora", 0)
+    return
+end
+
+local separator = package.config:sub(1, 1)
+local implementation_path = script_directory .. "kora" .. separator .. "Kora_Prefix_Selected_Tracks.lua"
+local implementation, load_error = loadfile(implementation_path)
+if not implementation then
+    r.ShowMessageBox(
+        "Could not load the canonical Kora script:\n" .. implementation_path .. "\n\n" .. tostring(load_error),
+        "Kora",
+        0
+    )
+    return
+end
+
+implementation()
