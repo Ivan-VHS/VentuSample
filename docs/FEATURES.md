@@ -6,12 +6,14 @@
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
 | Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
+| Playback | Qt Multimedia local file playback; codec support follows platform backend; local M3U only; queue ≤512 tracks |
+| Waveform preview | Min/max envelope for WAV accepted by existing bounded PCM16 reader; ≤1,800 display columns in the desktop view |
 | Chop | 4 slices, semitone resampling ±12; speed changes with pitch |
 | Variation | fixed/derived seeds, phrase turns every 4 bars |
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
 | Export | PCM16 WAV + manifest v2; v1 compatibility retained |
-| Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | bounded in-memory analysis; no audio-device access |
+| Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | Offline analysis does not access an audio device; the separate Playback Deck sends selected local media to a Qt Multimedia output |
 | Key labels | key/mode on pitched material; no fabricated drum key |
 | Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
 | Ventu Audio Script v1 | bounded .vas source compiler; plugin catalogue resolution; offline transactional DSP plans; no general-purpose execution or real-time callback |
@@ -38,6 +40,16 @@ Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE
 - Deterministic routing by seed and variation; manifest v2 route summaries.
 - Wet ≤65%, feedback ≤72%, 5–20 ms fades, bounded RMS compensation and −0.3 dBFS sample-peak protection.
 - Integrated into offline WAV export and exposed as the 19th built-in plugin.
+
+## Playback Deck
+
+- Qt desktop playback of user-selected local audio files through Qt Multimedia.
+- Queue capped at 512 tracks; duplicate canonical paths are not added.
+- Play/pause/stop, previous/next, seek, speed, volume, mute, output selection, shuffle and repeat off/all/one.
+- Local folder import, drag-and-drop, and bounded M3U playlists (1 MiB maximum, remote URLs rejected).
+- Generated WAV files can be auditioned directly from the results list.
+- Waveform preview uses a non-mutating min/max envelope generated from the existing bounded PCM16 WAV reader; other formats may play through the platform backend without a waveform.
+- This is a local listening and audition surface, not a live recorder, real-time DSP callback, multitrack DAW, VST/AU host or hardware driver.
 
 ## Quantum Audio Engine
 
