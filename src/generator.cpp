@@ -889,6 +889,12 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             return {};
         proceduralInstrument = std::move(loaded);
     }
+    const double width = static_cast<double>(p.stereoPercent) / 100.0;
+    const double density = static_cast<double>(p.densityPercent) / 100.0;
+    const double grit = static_cast<double>(p.gritPercent) / 100.0;
+    const auto instrumentPatch = makeLivingPatch(p.timbre,
+        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
+        grit, width);
     const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
                                 double pan, double stereoWidth, double voiceGrit) {
         if (proceduralInstrument) {
@@ -899,12 +905,6 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     voiceGrit, noiseRng, &instrumentPatch);
         }
     };
-    const double width = static_cast<double>(p.stereoPercent) / 100.0;
-    const double density = static_cast<double>(p.densityPercent) / 100.0;
-    const double grit = static_cast<double>(p.gritPercent) / 100.0;
-    const auto instrumentPatch = makeLivingPatch(p.timbre,
-        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
-        grit, width);
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
