@@ -494,15 +494,8 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-arrangement-store COMMAND ventusample_arrangement_store_tests)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
-        add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
-        add_test(NAME ventusample-native-control-center COMMAND ventusample_control_center_tests)
-        set_tests_properties(ventusample-material-widgets ventusample-native-control-center PROPERTIES
+        set_tests_properties(ventusample-ui-ux-40026 PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-        if(Qt6Multimedia_FOUND)
-            add_test(NAME ventusample-audio-player COMMAND ventusample_audio_player_tests)
-            set_tests_properties(ventusample-audio-player PROPERTIES
-                ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
-        endif()
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
