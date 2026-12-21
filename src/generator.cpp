@@ -745,10 +745,10 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     std::mt19937 jitterRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Jitter));
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
+    const double grit = static_cast<double>(p.gritPercent) / 100.0;
     const auto instrumentPatch = makeLivingPatch(p.timbre,
         deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
         grit, width);
-    const double grit = static_cast<double>(p.gritPercent) / 100.0;
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
@@ -1438,7 +1438,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     manifest << "  \"instrument_engine\": {\"algorithm\": \"ventu-living-instrument-forge-v1\""
              << ", \"models\": [\"plucked-string\", \"bowed-string\", \"reed\", \"breath\", \"brass\", \"modal-metal\"]"
              << ", \"seed_domain\": \"Instrument\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\""
-             << ", \"patch_policy\": \"per-variation-with-per-note-articulation\"},\\n";
+             << ", \"patch_policy\": \"per-variation-with-per-note-articulation\"},\n";
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
