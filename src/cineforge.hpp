@@ -9,6 +9,7 @@
 namespace ventu {
 
 enum class CineForgeEncoding { Pcm24, Float32 };
+enum class CineForgeDomain { Game, OperatingSystem, Application };
 
 struct CineForgeSettings {
     std::string scenePrompt{"Dark industrial thriller"};
@@ -19,6 +20,7 @@ struct CineForgeSettings {
     std::uint64_t seed{920501};
     int sampleRate{48000};
     CineForgeEncoding encoding{CineForgeEncoding::Pcm24};
+    CineForgeDomain domain{CineForgeDomain::Game};
     std::filesystem::path outputDirectory;
 };
 
