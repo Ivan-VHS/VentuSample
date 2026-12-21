@@ -1,17 +1,24 @@
 #include "mainwindow.hpp"
+#include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
 #include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
 #include "cineforge_dialog.hpp"
+#include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "music_reference.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QKeySequence>
+
 #include <QCheckBox>
+#include <QCoreApplication>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -28,12 +35,19 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMessageBox>
+#include <QMenuBar>
+#include <QDialogButtonBox>
+#include <QTimer>
+#include <QFontDatabase>
 #include <QInputDialog>
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QSplitter>
 #include <QShortcut>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -50,9 +64,71 @@
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
+#include <cmath>
 
 namespace {
+class VentuSignalGraphic final : public QWidget {
+public:
+    explicit VentuSignalGraphic(QWidget *parent = nullptr) : QWidget(parent)
+    {
+        setFixedHeight(82);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAccessibleName(QStringLiteral("VentuSample abstract signal graphic"));
+        setAccessibleDescription(QStringLiteral("Decorative sample waveform and step-sequencer motif."));
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillRect(rect(), QColor("#101010"));
+        painter.setPen(QPen(QColor("#343434"), 1));
+        painter.drawLine(18, height() - 12, width() - 18, height() - 12);
+        painter.drawLine(18, 17, width() - 18, 17);
+
+        QPainterPath waveform;
+        const qreal center = height() * 0.56;
+        const qreal span = qMax(1, width() - 36);
+        for (int index = 0; index <= 160; ++index) {
+            const qreal x = 18.0 + span * index / 160.0;
+            const qreal envelope = 0.18 + 0.82 * std::sin(3.14159265358979323846 * index / 160.0);
+            const qreal y = center - std::sin(index * 0.39) * envelope * 17.0
+                                  - std::sin(index * 0.91) * envelope * 5.0;
+            if (index == 0) waveform.moveTo(x, y);
+            else waveform.lineTo(x, y);
+        }
+        painter.setPen(QPen(QColor("#FFE600"), 1.6));
+        painter.drawPath(waveform);
+
+        const int bars = 28;
+        const qreal step = span / bars;
+        for (int index = 0; index < bars; ++index) {
+            const qreal x = 18.0 + step * index + step * 0.24;
+            const qreal barHeight = 6.0 + (index * 17 % 29);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(index % 7 == 0 ? QColor("#FFE600") : QColor("#686868"));
+            painter.drawRoundedRect(QRectF(x, 22, step * 0.48, barHeight), 1.5, 1.5);
+        }
+        painter.setPen(QColor("#D4D4D4"));
+        painter.setFont(QFont("Segoe UI", 8, QFont::DemiBold));
+        painter.drawText(QRect(20, height() - 11, width() - 40, 10),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("OFFLINE DSP  /  SEEDED SAMPLE WORKFLOW"));
+    }
+};
+
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
+
+QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
+    const QStringList installed = QFontDatabase().families();
+    for (const QString& candidate : preferred) {
+        for (const QString& family : installed) {
+            if (family.compare(candidate, Qt::CaseInsensitive) == 0) return family;
+        }
+    }
+    return fallback;
+}
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray bytes = value.toUtf8();
     const auto* first = reinterpret_cast<const char8_t*>(bytes.constData());
@@ -97,15 +173,53 @@ void setCombo(QComboBox* combo, const QString& value) {
 }
 
 QWidget* makeCard(const QString& title, QLayout* content) {
-    auto* card = new QGroupBox(title);
+    auto* card = new ventu::ui_materials::MaterialGroupBox(title);
     card->setLayout(content);
     return card;
+}
+
+ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
+    const auto theme = themeId == QStringLiteral("lobster")
+        ? mora::ui::Theme::LobsterNoir
+        : themeId == QStringLiteral("imperial")
+            ? mora::ui::Theme::Imperial
+            : themeId == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : themeId == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
+    const auto colors = mora::ui::palette(theme);
+    return {
+        QColor(QString::fromLatin1(colors.page)),
+        QColor(QString::fromLatin1(colors.surface)),
+        QColor(QString::fromLatin1(colors.ink)),
+        QColor(QString::fromLatin1(colors.secondary)),
+        QColor(QString::fromLatin1(colors.border)),
+        QColor(QString::fromLatin1(colors.accent)),
+        QColor(QString::fromLatin1(colors.accentHover)),
+        QColor(QString::fromLatin1(colors.focus))
+    };
+}
+
+void applyMaterialPalette(QWidget* root,
+                          const ventu::ui_materials::MaterialPalette& palette) {
+    if (!root) return;
+    if (auto* materialSurface =
+            dynamic_cast<ventu::ui_materials::MaterialSurface*>(root)) {
+        materialSurface->setMaterialPalette(palette);
+    }
+    for (QWidget* child : root->findChildren<QWidget*>()) {
+        if (auto* materialSurface =
+                dynamic_cast<ventu::ui_materials::MaterialSurface*>(child)) {
+            materialSurface->setMaterialPalette(palette);
+        }
+    }
 }
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(800, 560);
+    setMinimumSize(720, 520);
     resize(1320, 900);
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
@@ -131,21 +245,22 @@ void MainWindow::addChoice(QComboBox* combo, const QStringList& labels, int sele
     combo->addItems(labels);
     const int lastIndex = labels.isEmpty() ? 0 : static_cast<int>(labels.size()) - 1;
     combo->setCurrentIndex(std::clamp(selected, 0, lastIndex));
-    combo->setMinimumHeight(40);
+    combo->setMinimumHeight(44);
     if (!accessibleName.isEmpty()) combo->setAccessibleName(accessibleName);
 }
 
 QSlider* MainWindow::addSliderRow(QGridLayout* grid, int row, const QString& label,
                                    int min, int max, int value, QLabel** valueLabel) {
     auto* text = new QLabel(label);
-    auto* slider = new QSlider(Qt::Horizontal);
+    auto* slider = new ventu::ui_materials::MaterialSlider(Qt::Horizontal);
     slider->setRange(min, max);
     slider->setValue(value);
     slider->setAccessibleName(label);
     slider->setAccessibleDescription(QString("Точная настройка: %1").arg(label));
     text->setBuddy(slider);
-    slider->setMinimumHeight(40);
+    slider->setMinimumHeight(44);
     auto* valueText = new QLabel(QString::number(value));
+    valueText->setObjectName("instrumentReadout");
     valueText->setMinimumWidth(48);
     valueText->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     grid->addWidget(text, row, 0);
@@ -166,91 +281,48 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
-
-    auto* editMenu = menuBar()->addMenu("Изменить");
-    auto* cutAction = editMenu->addAction("Вырезать");
-    cutAction->setShortcut(QKeySequence::Cut);
-    connect(cutAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->cut();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->cut();
-    });
-    auto* copyAction = editMenu->addAction("Копировать");
-    copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->copy();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->copy();
-    });
-    auto* pasteAction = editMenu->addAction("Вставить");
-    pasteAction->setShortcut(QKeySequence::Paste);
-    connect(pasteAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->paste();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->paste();
-    });
-    auto* selectAllAction = editMenu->addAction("Выделить всё");
-    selectAllAction->setShortcut(QKeySequence::SelectAll);
-    connect(selectAllAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
+    auto* languageMenu = menuBar()->addMenu("Язык и сценарии");
+    languageMenu->addAction("Ventu Audio Script — редактор и офлайн-рендер…", this, [this] {
+        AudioScriptDialog dialog(this);
+        dialog.exec();
     });
 
-    auto* viewMenu = menuBar()->addMenu("Вид и навигация");
-    viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
-    viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
-    viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
-    viewMenu->addSeparator();
-    viewMenu->addAction("Показать / скрыть список файлов", this, [this] {
-        if (filesList_) filesList_->setVisible(!filesList_->isVisible());
-    });
-    viewMenu->addAction("Показать / скрыть журнал", this, [this] {
-        if (log_) log_->setVisible(!log_->isVisible());
-    });
+    auto* arrangementMenu = menuBar()->addMenu("Композиция");
+    arrangementMenu->addAction("Загрузить музыкальную карту…", this,
+                               &MainWindow::loadArrangementTimebase);
+    arrangementMenu->addAction("Сохранить музыкальную карту…", this,
+                               &MainWindow::saveArrangementTimebase);
+    arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
+                               &MainWindow::resetArrangementTimebase);
 
-    auto* structureMenu = menuBar()->addMenu("Структура и объекты");
-    connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
-        structureMenu->clear();
-        if (!tabs_ || tabs_->count() == 0) {
-            auto* unavailable = structureMenu->addAction("Разделы ещё не загружены");
-            unavailable->setEnabled(false);
-            return;
-        }
-        for (int index = 0; index < tabs_->count(); ++index) {
-            const QString label = tabs_->tabText(index);
-            auto* action = structureMenu->addAction(label);
-            action->setCheckable(true);
-            action->setChecked(index == tabs_->currentIndex());
-            connect(action, &QAction::triggered, this, [this, index] {
-                if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
-            });
-        }
-    });
-
-    auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
-    processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
-
-    auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
+    auto* pluginsMenu = menuBar()->addMenu("Плагины");
+    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
         ventu::showQuantumAudioLab(this);
     });
-    analysisMenu->addAction("Очистить журнал", this, [this] {
-        if (log_) log_->clear();
+    pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
+        SoundCompletionDialog dialog(this);
+        dialog.exec();
     });
-
-    auto* toolsMenu = menuBar()->addMenu("Инструменты и автоматизация");
-    toolsMenu->addAction("Планировщик бюджета…", this, [this] {
+    auto* planningMenu = menuBar()->addMenu("Планирование");
+    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
         ventu::showBudgetPlanner(this);
     });
 
     auto* ioMenu = menuBar()->addMenu("Устройства и ввод-вывод");
+#if defined(VENTU_HAS_QT_MULTIMEDIA)
+    auto* playerAction = ioMenu->addAction("Открыть аудиоплеер…", this, [this] {
+        ventu::AudioPlayerDialog dialog(this);
+        dialog.exec();
+    });
+    playerAction->setShortcut(QKeySequence("Ctrl+Shift+P"));
+    ioMenu->addSeparator();
+#endif
     ioMenu->addAction("Выбрать исходный сэмпл…", this, [this] {
         const QString source = QFileDialog::getOpenFileName(
             this,
             "Исходный сэмпл",
             sourceSamplePath_ ? sourceSamplePath_->text() : QString(),
-            "Audio files (*.wav *.aif *.aiff *.flac *.mp3 *.ogg);;All files (*.*)");
+            "WAV audio (*.wav *.WAV);;All files (*.*)");
         if (!source.isEmpty() && sourceSamplePath_) sourceSamplePath_->setText(source);
     });
     ioMenu->addAction("Выбрать папку экспорта…", this, [this] {
@@ -259,36 +331,20 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
 
-    auto* profileMenu = menuBar()->addMenu("Профиль и окружения");
-    profileMenu->addAction("Сохранить профиль…", this, &MainWindow::savePreset);
-    profileMenu->addAction("Загрузить профиль…", this, &MainWindow::loadPreset);
-    profileMenu->addSeparator();
-    profileMenu->addAction("Сохранить текущую конфигурацию как A", this, &MainWindow::capturePresetA);
-    profileMenu->addAction("Сохранить текущую конфигурацию как B", this, &MainWindow::capturePresetB);
-    profileMenu->addAction("Переключить профиль A / B", this, &MainWindow::switchPresetSlots);
-
-    auto* objectMenu = menuBar()->addMenu("Параметры объекта");
-    objectMenu->addAction("Темп / BPM", this, [this] { if (bpmSpin_) bpmSpin_->setFocus(); });
-    objectMenu->addAction("Длина / такты", this, [this] { if (barsSpin_) barsSpin_->setFocus(); });
-    objectMenu->addAction("Количество вариаций", this, [this] { if (variationsSpin_) variationsSpin_->setFocus(); });
-    objectMenu->addAction("Seed генерации", this, [this] { if (seedSpin_) seedSpin_->setFocus(); });
-
-    auto* settingsMenu = menuBar()->addMenu("Настройка");
-    settingsMenu->addAction("Цветовая схема…", this, [this] {
-        if (themeBox_) themeBox_->showPopup();
-    });
-    settingsMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
-    settingsMenu->addSeparator();
-    settingsMenu->addAction("Сохранить настройки", this, &MainWindow::saveSettings);
-    settingsMenu->addAction("Восстановить настройки", this, [this] {
-        loadSettings();
-        applyTheme();
-    });
-
-    auto* extensionsMenu = menuBar()->addMenu("Расширения и ресурсы");
-    extensionsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
-    extensionsMenu->addAction("CineForge Stem Engine…", this, [this] {
+    auto* viewMenu = menuBar()->addMenu("Вид");
+    viewMenu->addAction("Настройки движения…", this, &MainWindow::showMotionSettings);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Сохранить снимок представления", this, &MainWindow::saveViewSnapshot);
+    restoreViewAction_ = viewMenu->addAction("Восстановить снимок представления", this, &MainWindow::restoreViewSnapshot);
+    restoreViewAction_->setEnabled(false);
+    pluginsMenu->addSeparator();
+    pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
+    pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
         CineForgeDialog dialog(this);
+        dialog.exec();
+    });
+    extensionsMenu->addAction("Creative Pack Foundry — Game / OS / App…", this, [this] {
+        CreativePackDialog dialog(this);
         dialog.exec();
     });
     extensionsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
@@ -297,6 +353,10 @@ void MainWindow::buildUi() {
     });
     extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
         AudioSuiteDialog dialog(this);
+        dialog.exec();
+    });
+    extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
+        SampleWorkbenchDialog dialog(this);
         dialog.exec();
     });
     for (const auto& plugin : pluginManager_.plugins()) {
@@ -314,9 +374,9 @@ void MainWindow::buildUi() {
             "VentuSample — рабочая среда генерации sample packs, MIDI-экспорта и локальной аудиообработки.");
     });
 
-    auto* central = new QWidget(this);
+    auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(20, 18, 20, 18);
+    root->setContentsMargins(30, 24, 30, 24);
     root->setSpacing(12);
 
     auto* brandStripe = new QWidget(central);
@@ -326,7 +386,7 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#101010"),
+             QStringLiteral("#070707"),
              QStringLiteral("#FFD700"),
              QStringLiteral("#FFFFFF")
          }) {
@@ -353,7 +413,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Mora · янтарная", "mora");
+    themeBox_->addItem("Mora · чёрный / золотой", "mora");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
@@ -365,6 +425,7 @@ void MainWindow::buildUi() {
     beatIndicator_->setVisible(false);
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
+    root->addWidget(new VentuSignalGraphic(central));
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
     root->addWidget(draperyBanner_);
@@ -387,6 +448,7 @@ void MainWindow::buildUi() {
     root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
+    tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
     studioLayout->setContentsMargins(4, 10, 4, 4);
@@ -460,17 +522,17 @@ void MainWindow::buildUi() {
     filterGrid->setVerticalSpacing(4);
     hpSlider_ = addSliderRow(filterGrid, 0, "Верхний фильтр", 20, 300, 32, &hpValue_);
     lpSlider_ = addSliderRow(filterGrid, 1, "Нижний фильтр", 2000, 20000, 18000, &lpValue_);
-    tripletCheck_ = new QCheckBox("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
-    humanizeCheck_ = new QCheckBox("Микрогуманизация ±2 мс"); humanizeCheck_->setChecked(true);
-    dustCheck_ = new QCheckBox("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
-    stochasticCheck_ = new QCheckBox("Включить стохастическую цепь эффектов");
+    tripletCheck_ = new ventu::ui_materials::MaterialToggle("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
+    humanizeCheck_ = new ventu::ui_materials::MaterialToggle("Микрогуманизация ±2 мс"); humanizeCheck_->setChecked(true);
+    dustCheck_ = new ventu::ui_materials::MaterialToggle("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
+    stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new QCheckBox("TPDF-дизеринг при PCM16-экспорте");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
-    midiExportCheck_ = new QCheckBox("Экспортировать MIDI-события вместе с WAV");
+    midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
-    normalizePeakCheck_ = new QCheckBox("Нормализовать пиковый уровень при экспорте");
+    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
@@ -486,14 +548,14 @@ void MainWindow::buildUi() {
     addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
     stochasticTopologyBox_ = new QComboBox();
     addChoice(stochasticTopologyBox_, {"Гибрид", "Последовательная", "Параллельная"}, 0, "Топология цепи эффектов");
-    auto* stochasticPoolGroup = new QGroupBox("ПУЛ ДОСТУПНЫХ DSP-ЭФФЕКТОВ");
+    auto* stochasticPoolGroup = new ventu::ui_materials::MaterialGroupBox("ПУЛ ДОСТУПНЫХ DSP-ЭФФЕКТОВ");
     auto* stochasticPoolLayout = new QGridLayout(stochasticPoolGroup);
     const std::array<QString, 8> stochasticEffectNames{
         "Low-pass", "High-pass", "Saturator", "Bitcrusher",
         "Delay", "Reverb", "Ring mod", "Stereo width"
     };
     for (std::size_t effect = 0; effect < stochasticPoolChecks_.size(); ++effect) {
-        stochasticPoolChecks_[effect] = new QCheckBox(stochasticEffectNames[effect]);
+        stochasticPoolChecks_[effect] = new ventu::ui_materials::MaterialToggle(stochasticEffectNames[effect]);
         stochasticPoolChecks_[effect]->setChecked(true);
         stochasticPoolLayout->addWidget(stochasticPoolChecks_[effect],
             static_cast<int>(effect / 2u), static_cast<int>(effect % 2u));
@@ -514,10 +576,10 @@ void MainWindow::buildUi() {
     studioLayout->addLayout(detailRow);
 
     auto* quickActions = new QHBoxLayout();
-    auto* saveProfileButton = new QPushButton("Сохранить профиль");
-    auto* loadProfileButton = new QPushButton("Загрузить профиль");
-    auto* pluginsButton = new QPushButton("Менеджер плагинов");
-    auto* motionButton = new QPushButton("Настройки движения");
+    auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
+    auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
+    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
+    auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
         button->setMinimumHeight(38);
     }
@@ -529,18 +591,34 @@ void MainWindow::buildUi() {
 
     auto* sourceGrid = new QGridLayout();
     sourceSamplePath_ = new QLineEdit();
-    sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
-    sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
+    sourceSamplePath_->setPlaceholderText("Необязательно: исходный WAV для нарезки и анализа Music DNA");
+    sourceSamplePath_->setAccessibleName("Исходный WAV");
     auto* sourceBrowse = new QPushButton("Загрузить WAV…");
     sourceMixSlider_ = new QSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
     sourceMixValue_ = new QLabel("65");
+    sourceMixValue_->setObjectName("instrumentReadout");
     sourceMixValue_->setMinimumWidth(35);
     sourcePitchSpin_ = new QSpinBox();
     sourcePitchSpin_->setRange(-12, 12);
     sourcePitchSpin_->setValue(0);
     sourcePitchSpin_->setSuffix(" полутонов");
+    sourceChopGridBox_ = new QComboBox();
+    addChoice(sourceChopGridBox_, {"4 / такт", "8 / такт", "16 / такт", "32 / такт"},
+              0, "Количество срезов исходного WAV на такт");
+    referenceInfluenceSlider_ = new QSlider(Qt::Horizontal);
+    referenceInfluenceSlider_->setRange(0, 100);
+    referenceInfluenceSlider_->setValue(75);
+    referenceInfluenceSlider_->setAccessibleName("Сила влияния Music DNA");
+    referenceInfluenceValue_ = new QLabel("75%");
+    referenceInfluenceValue_->setMinimumWidth(42);
+    analyzeReferenceButton_ = new QPushButton("Анализ Music DNA");
+    applyReferenceButton_ = new QPushButton("Применить профиль");
+    applyReferenceButton_->setEnabled(false);
+    referenceAnalysisLabel_ = new QLabel("Референс ещё не проанализирован.");
+    referenceAnalysisLabel_->setObjectName("mutedText");
+    referenceAnalysisLabel_->setWordWrap(true);
     sourceGrid->addWidget(sourceSamplePath_, 0, 0, 1, 3);
     sourceGrid->addWidget(sourceBrowse, 0, 3);
     auto* sourceMixLabel = new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА");
@@ -554,6 +632,18 @@ void MainWindow::buildUi() {
     sourcePitchSpin_->setAccessibleName("Сдвиг высоты в полутонах");
     sourceGrid->addWidget(sourcePitchLabel, 1, 3);
     sourceGrid->addWidget(sourcePitchSpin_, 1, 4);
+    auto* chopLabel = new QLabel("MPC CHOP GRID");
+    chopLabel->setBuddy(sourceChopGridBox_);
+    sourceGrid->addWidget(chopLabel, 2, 0);
+    sourceGrid->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
+    sourceGrid->addWidget(analyzeReferenceButton_, 2, 3);
+    sourceGrid->addWidget(applyReferenceButton_, 2, 4);
+    auto* influenceLabel = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
+    influenceLabel->setBuddy(referenceInfluenceSlider_);
+    sourceGrid->addWidget(influenceLabel, 3, 0);
+    sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
+    sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
+    sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
     studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
     auto* exportCardLayout = new QVBoxLayout();
@@ -561,7 +651,7 @@ void MainWindow::buildUi() {
     outputPath_ = new QLineEdit();
     outputPath_->setPlaceholderText("Папка экспорта WAV + manifest.json");
     outputPath_->setAccessibleName("Папка экспорта WAV и manifest");
-    auto* browseButton = new QPushButton("Выбрать папку…");
+    auto* browseButton = new ventu::ui_materials::MaterialButton("Выбрать папку…");
     pathRow->addWidget(outputPath_, 1);
     pathRow->addWidget(browseButton);
     exportCardLayout->addLayout(pathRow);
@@ -570,10 +660,10 @@ void MainWindow::buildUi() {
     tonalExportHint->setWordWrap(true);
     exportCardLayout->addWidget(tonalExportHint);
     auto* actionRow = new QHBoxLayout();
-    generateButton_ = new QPushButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
+    generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    openFolderButton_ = new QPushButton("Открыть папку");
+    openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
     actionRow->addWidget(openFolderButton_);
@@ -636,8 +726,98 @@ void MainWindow::buildUi() {
     aboutLayout->addStretch();
     tabs->addTab(about, "О приложении");
 
-    root->addWidget(tabs, 1);
+    tabs_ = tabs;
+
+    auto* navigation = new QFrame(central);
+    navigation->setObjectName("shellNavigation");
+    navigation->setMinimumWidth(mora::ui::shellNavigationMinimumPx);
+    navigation->setMaximumWidth(280);
+    auto* navigationLayout = new QVBoxLayout(navigation);
+    navigationLayout->setContentsMargins(8, 12, 8, 12);
+    navigationLayout->setSpacing(8);
+    auto* navigationTitle = new QLabel("НАВИГАЦИЯ");
+    navigationTitle->setObjectName("fieldLabel");
+    navigationLayout->addWidget(navigationTitle);
+    sectionNav_ = new QListWidget(navigation);
+    sectionNav_->setObjectName("workspaceNavigation");
+    sectionNav_->addItems({"Генератор", "Результаты и журнал", "О приложении"});
+    sectionNav_->setCurrentRow(0);
+    sectionNav_->setMinimumHeight(132);
+    navigationLayout->addWidget(sectionNav_, 1);
+    auto* navigationHint = new QLabel("ЛОКАЛЬНАЯ СЕССИЯ\nOFFLINE DSP\nWAV PCM16");
+    navigationHint->setObjectName("mutedText");
+    navigationHint->setWordWrap(true);
+    navigationLayout->addWidget(navigationHint);
+
+    auto* inspector = new QFrame(central);
+    inspector->setObjectName("shellInspector");
+    inspector->setMinimumWidth(mora::ui::shellInspectorMinimumPx);
+    inspector->setMaximumWidth(320);
+    auto* inspectorLayout = new QVBoxLayout(inspector);
+    inspectorLayout->setContentsMargins(14, 12, 14, 12);
+    inspectorLayout->setSpacing(5);
+    auto* inspectorTitle = new QLabel("ИНСПЕКТОР");
+    inspectorTitle->setObjectName("fieldLabel");
+    inspectorLayout->addWidget(inspectorTitle);
+    const auto addInspectorField = [inspectorLayout](const QString& label, QLabel** value) {
+        auto* caption = new QLabel(label);
+        caption->setObjectName("mutedText");
+        *value = new QLabel("—");
+        (*value)->setObjectName("inspectorValue");
+        (*value)->setWordWrap(true);
+        (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        inspectorLayout->addSpacing(10);
+        inspectorLayout->addWidget(caption);
+        inspectorLayout->addWidget(*value);
+    };
+    addInspectorField("ЖАНРОВЫЙ ПРОФИЛЬ", &inspectorStyle_);
+    addInspectorField("ТИП РЕЗУЛЬТАТА", &inspectorTarget_);
+    addInspectorField("ТЕМП И ДЛИНА", &inspectorTempo_);
+    addInspectorField("ФОРМАТ РЕНДЕРА", &inspectorFormat_);
+    addInspectorField("ПАПКА ЭКСПОРТА", &inspectorOutput_);
+    inspectorLayout->addStretch();
+    auto* safetyHint = new QLabel("РЕНДЕРИНГ\nЛОКАЛЬНО\nБЕЗ СЕТИ И AUDIO DEVICE I/O");
+    safetyHint->setObjectName("mutedText");
+    safetyHint->setWordWrap(true);
+    inspectorLayout->addWidget(safetyHint);
+
+    auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
+    shellSplitter->setObjectName("moraWorkspaceSplitter");
+    shellSplitter->setHandleWidth(3);
+    shellSplitter->addWidget(navigation);
+    shellSplitter->addWidget(tabs_);
+    shellSplitter->addWidget(inspector);
+    shellSplitter->setStretchFactor(0, 0);
+    shellSplitter->setStretchFactor(1, 1);
+    shellSplitter->setStretchFactor(2, 0);
+    shellSplitter->setCollapsible(0, true);
+    shellSplitter->setCollapsible(1, false);
+    shellSplitter->setCollapsible(2, true);
+    shellSplitter->setSizes({
+        mora::ui::shellNavigationPreferredPx,
+        820,
+        mora::ui::shellInspectorPreferredPx
+    });
+    root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
+
+    connect(sectionNav_, &QListWidget::currentRowChanged, tabs_,
+            &QTabWidget::setCurrentIndex);
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+        if (sectionNav_ && sectionNav_->currentRow() != index) {
+            const QSignalBlocker blocker(sectionNav_);
+            sectionNav_->setCurrentRow(index);
+        }
+        refreshWorkspaceInspector();
+    });
+    const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
+    connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(rateBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(bpmSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
+    connect(barsSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
+    connect(outputPath_, &QLineEdit::textChanged, this, refreshInspector);
+    refreshWorkspaceInspector();
 
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
     connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
@@ -652,11 +832,72 @@ void MainWindow::buildUi() {
     connect(sourceBrowse, &QPushButton::clicked, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, "Выбрать исходный WAV",
             QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
-            "WAV PCM16 (*.wav *.WAV)");
+            "WAV audio (*.wav *.WAV)");
         if (!path.isEmpty()) sourceSamplePath_->setText(path);
     });
     connect(sourceMixSlider_, &QSlider::valueChanged, this, [this](int value) {
         sourceMixValue_->setText(QString::number(value));
+    });
+    connect(sourceSamplePath_, &QLineEdit::textChanged, this, [this] {
+        referenceProfile_.reset();
+        applyReferenceButton_->setEnabled(false);
+        referenceAnalysisLabel_->setText("Путь изменён — запусти анализ Music DNA заново.");
+    });
+    connect(referenceInfluenceSlider_, &QSlider::valueChanged, this, [this](int value) {
+        referenceInfluenceValue_->setText(QString::number(value) + "%");
+    });
+    connect(analyzeReferenceButton_, &QPushButton::clicked, this, [this] {
+        const QString path = sourceSamplePath_->text().trimmed();
+        if (path.isEmpty()) {
+            QMessageBox::information(this, "Music DNA", "Сначала выбери исходный WAV-файл.");
+            return;
+        }
+        std::string error;
+        const auto audio = ventu::loadWave(pathFromQString(path), error);
+        if (!error.empty() || audio.samples.empty()) {
+            QMessageBox::warning(this, "Music DNA — ошибка чтения",
+                QString::fromUtf8(error.c_str()));
+            return;
+        }
+        auto profile = ventu::analyzeMusicReference(audio);
+        if (!profile.valid) {
+            QMessageBox::warning(this, "Music DNA — анализ не выполнен",
+                QString::fromUtf8(profile.error.c_str()));
+            return;
+        }
+        referenceProfile_ = profile;
+        const QString bpmText = profile.estimatedBpm > 0
+            ? QString("%1 BPM · confidence %2%")
+                .arg(profile.estimatedBpm)
+                .arg(profile.bpmConfidence * 100.0, 0, 'f', 0)
+            : QString("BPM не определён");
+        const QString swingText = profile.swingDetected
+            ? QString("swing %1%").arg(profile.estimatedSwingPercent)
+            : QString("swing — недостаточно данных");
+        referenceAnalysisLabel_->setText(
+            QString("%1 · %2 · атаки %3/с · LOW %4 / MID %5 / HIGH %6 · stereo %7%")
+                .arg(bpmText, swingText)
+                .arg(profile.transientPerSecond, 0, 'f', 1)
+                .arg(profile.lowBandPercent, 0, 'f', 0)
+                .arg(profile.midBandPercent, 0, 'f', 0)
+                .arg(profile.highBandPercent, 0, 'f', 0)
+                .arg(profile.stereoWidthPercent, 0, 'f', 0));
+        applyReferenceButton_->setEnabled(true);
+        appendLog(QString("MUSIC DNA  %1 · %2 · %3 attacks/sec")
+            .arg(QFileInfo(path).fileName(), bpmText, QString::number(profile.transientPerSecond, 'f', 1)));
+        statusLabel_->setText("Music DNA проанализирован. Выбери силу влияния и примени профиль.");
+    });
+    connect(applyReferenceButton_, &QPushButton::clicked, this, [this] {
+        if (!referenceProfile_) return;
+        const auto current = parameters();
+        const auto updated = ventu::applyMusicReference(
+            *referenceProfile_, current, referenceInfluenceSlider_->value());
+        applyParameters(updated);
+        saveSettings();
+        appendLog(QString("MUSIC DNA APPLIED  %1 BPM · swing %2% · density %3% · influence %4%")
+            .arg(updated.bpm).arg(updated.swingPercent).arg(updated.densityPercent)
+            .arg(referenceInfluenceSlider_->value()));
+        statusLabel_->setText("Музыкальный профиль референса применён к генератору.");
     });
     connect(rateBox_, &QComboBox::currentTextChanged, this, [this](const QString& text) {
         const int rate = text.toInt();
@@ -692,6 +933,26 @@ void MainWindow::buildUi() {
         bindShortcut(QKeySequence(QString("Ctrl+%1").arg(index + 1)), [this, index] {
             if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
         });
+    }
+}
+
+void MainWindow::refreshWorkspaceInspector() {
+    if (inspectorStyle_ && styleBox_) {
+        inspectorStyle_->setText(styleBox_->currentText());
+    }
+    if (inspectorTarget_ && targetBox_) {
+        inspectorTarget_->setText(targetBox_->currentText());
+    }
+    if (inspectorTempo_ && bpmSpin_ && barsSpin_) {
+        inspectorTempo_->setText(
+            QString("%1 BPM · %2 такта(ов)").arg(bpmSpin_->value()).arg(barsSpin_->value()));
+    }
+    if (inspectorFormat_ && rateBox_) {
+        inspectorFormat_->setText(rateBox_->currentText() + " Hz · PCM16 WAV");
+    }
+    if (inspectorOutput_ && outputPath_) {
+        const QString directory = outputPath_->text().trimmed();
+        inspectorOutput_->setText(directory.isEmpty() ? "Папка не выбрана" : directory);
     }
 }
 
@@ -742,20 +1003,37 @@ void MainWindow::showPlugins(const QString& selected) {
     intro->setWordWrap(true);
     root->addWidget(intro);
 
+    auto* searchRow = new QHBoxLayout();
+    auto* searchLabel = new QLabel("Поиск модулей:", &dialog);
+    auto* search = new QLineEdit(&dialog);
+    search->setPlaceholderText("Название, ID, домен, описание или capability…");
+    search->setAccessibleName("Поиск внутренних плагинов");
+    search->setClearButtonEnabled(true);
+    searchRow->addWidget(searchLabel);
+    searchRow->addWidget(search, 1);
+    root->addLayout(searchRow);
+    auto* countLabel = new QLabel(&dialog);
+    countLabel->setAccessibleName("Количество найденных модулей");
+    root->addWidget(countLabel);
+
     auto* columns = new QHBoxLayout();
     auto* list = new QListWidget(&dialog);
+    list->setAccessibleName("Список внутренних плагинов VentuSample");
+    list->setAccessibleDescription("Выберите модуль, чтобы просмотреть его API, capabilities и состояние.");
     auto* details = new QPlainTextEdit(&dialog);
     details->setReadOnly(true);
+    details->setAccessibleName("Подробности выбранного плагина");
+    details->setAccessibleDescription("Версия, домен, источник, операция, capabilities и состояние обработчика.");
     details->setMinimumWidth(440);
     columns->addWidget(list, 1);
     columns->addWidget(details, 2);
     root->addLayout(columns, 1);
 
     auto* actions = new QHBoxLayout();
-    auto* discover = new QPushButton("Обнаружить расширения…", &dialog);
-    auto* toggle = new QPushButton("Включить / отключить", &dialog);
-    auto* run = new QPushButton("Запустить плагин", &dialog);
-    auto* close = new QPushButton("Закрыть", &dialog);
+    auto* discover = new ventu::ui_materials::MaterialButton("Обнаружить расширения…", &dialog);
+    auto* toggle = new ventu::ui_materials::MaterialButton("Включить / отключить", &dialog);
+    auto* run = new ventu::ui_materials::MaterialButton("Запустить плагин", &dialog);
+    auto* close = new ventu::ui_materials::MaterialButton("Закрыть", &dialog);
     actions->addWidget(discover);
     actions->addWidget(toggle);
     actions->addWidget(run);
@@ -763,13 +1041,29 @@ void MainWindow::showPlugins(const QString& selected) {
     actions->addWidget(close);
     root->addLayout(actions);
 
-    const auto refresh = [this, list, details, selected] {
+    const auto refresh = [this, list, details, selected, search, countLabel] {
         const QString current = list->currentItem()
             ? list->currentItem()->data(Qt::UserRole).toString() : selected;
+        const QString term = search->text().trimmed();
         list->clear();
         int selectedRow = 0;
         int row = 0;
-        for (const auto& plugin : pluginManager_.plugins()) {
+        const auto plugins = pluginManager_.plugins();
+        for (const auto& plugin : plugins) {
+            QString searchable = QString::fromStdString(plugin.name) + " "
+                + QString::fromStdString(plugin.id) + " "
+                + QString::fromStdString(plugin.version) + " "
+                + QString::fromStdString(plugin.domain) + " "
+                + QString::fromStdString(plugin.source) + " "
+                + QString::fromStdString(plugin.operation) + " "
+                + QString::fromStdString(plugin.description);
+            for (const auto& capability : plugin.capabilities)
+                searchable += " " + QString::fromStdString(capability);
+            if (!term.isEmpty()
+                && !searchable.contains(term, Qt::CaseInsensitive)) {
+                continue;
+            }
+
             const bool enabled = pluginManager_.isEnabled(plugin.id);
             auto* item = new QListWidgetItem(
                 QString::fromStdString(plugin.name) + (enabled ? "   [ВКЛ]" : "   [ВЫКЛ]"), list);
@@ -777,8 +1071,15 @@ void MainWindow::showPlugins(const QString& selected) {
             if (QString::fromStdString(plugin.id) == current) selectedRow = row;
             ++row;
         }
-        if (list->count() > 0) list->setCurrentRow(selectedRow);
-        (void)details;
+        if (list->count() > 0) {
+            list->setCurrentRow(selectedRow);
+        } else {
+            details->setPlainText(term.isEmpty()
+                ? "Нет зарегистрированных модулей."
+                : "По запросу ничего не найдено. Измените поисковую строку или очистите фильтр.");
+        }
+        countLabel->setText(
+            QString("%1 из %2 модулей").arg(list->count()).arg(plugins.size()));
     };
     const auto updateDetails = [this, list, details, toggle, run] {
         const auto* item = list->currentItem();
@@ -860,7 +1161,17 @@ void MainWindow::showPlugins(const QString& selected) {
                                                result.success ? "OK" : "FAILED"));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(search, &QLineEdit::textChanged, &dialog, [refresh, updateDetails] {
+        refresh();
+        updateDetails();
+    });
+    auto* findShortcut = new QShortcut(QKeySequence::Find, &dialog);
+    connect(findShortcut, &QShortcut::activated, &dialog, [search] {
+        search->setFocus();
+        search->selectAll();
+    });
     updateDetails();
+    ventu::ui_ux::applyAccessibleDefaults(&dialog);
     dialog.exec();
 }
 
@@ -903,24 +1214,24 @@ void MainWindow::loadSettings() {
     stochasticTopologyBox_->setCurrentIndex(std::clamp(settings.value("stochastic_topology", 0).toInt(), 0, 2));
     {
         const QSignalBlocker themeLoadGuard(themeBox_);
-        const QString savedTheme = settings.value("theme").toString();
-        if (!savedTheme.isEmpty()) {
-            const int index = themeBox_->findData(savedTheme);
-            themeBox_->setCurrentIndex(index >= 0 ? index : 0);
-        } else if (settings.contains("dark")) {
-            themeBox_->setCurrentIndex(
-                themeBox_->findData(settings.value("dark", false).toBool() ? "dark" : "light")
-            );
-        } else {
-            themeBox_->setCurrentIndex(
-                themeBox_->findData(QString::fromLatin1(mora::ui::defaultThemeId))
-            );
-        }
+        const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
+        // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
+        const QString canonicalTheme = savedTheme == "light"
+            ? QStringLiteral("light")
+            : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
+                ? QStringLiteral("dark")
+                : settings.contains("dark")
+                    ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                    : QStringLiteral("dark");
+        themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
     sourceSamplePath_->setText(settings.value("source_sample", "").toString());
     sourceMixSlider_->setValue(settings.value("source_mix", 65).toInt());
     sourcePitchSpin_->setValue(settings.value("source_pitch", 0).toInt());
+    const int chopSteps = settings.value("source_chop_steps", 4).toInt();
+    sourceChopGridBox_->setCurrentIndex(chopSteps == 8 ? 1 : chopSteps == 16 ? 2 : chopSteps == 32 ? 3 : 0);
+    referenceInfluenceSlider_->setValue(settings.value("reference_influence", 75).toInt());
     settings.endGroup();
     settings.beginGroup("ui_motion");
     motionPreferences_.reduceMotion = settings.value("reduce_motion", false).toBool();
@@ -935,15 +1246,11 @@ void MainWindow::loadSettings() {
     }
     settings.endGroup();
     settings.beginGroup("ui");
-    const bool hasSavedFontSize = settings.contains("font_size");
-    int savedFontSize = settings.value("font_size", 10).toInt();
-    const int fontScaleVersion = settings.value("font_scale_version", hasSavedFontSize ? 3 : 4).toInt();
-    if (hasSavedFontSize && fontScaleVersion < 3) {
-        savedFontSize = (savedFontSize * 5 + 1) / 2;
-    }
-    if (hasSavedFontSize && fontScaleVersion < 4) {
-        savedFontSize = (savedFontSize + 2) / 5;
-        settings.setValue("font_scale_version", 4);
+    int savedFontSize = settings.value("font_size", 14).toInt();
+    const int fontScaleVersion = settings.value("font_scale_version", 3).toInt();
+    if (fontScaleVersion < 3) {
+        if (savedFontSize > 32) savedFontSize = (savedFontSize + 2) / 5;
+        settings.setValue("font_scale_version", 3);
     }
     interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize);
     settings.endGroup();
@@ -994,6 +1301,10 @@ void MainWindow::saveSettings() {
     settings.setValue("source_sample", sourceSamplePath_->text());
     settings.setValue("source_mix", sourceMixSlider_->value());
     settings.setValue("source_pitch", sourcePitchSpin_->value());
+    const std::array<int, 4> chopSteps{4, 8, 16, 32};
+    settings.setValue("source_chop_steps",
+        chopSteps[static_cast<std::size_t>(sourceChopGridBox_->currentIndex())]);
+    settings.setValue("reference_influence", referenceInfluenceSlider_->value());
     settings.endGroup();
     settings.beginGroup("plugins");
     for (const auto& plugin : pluginManager_.plugins())
@@ -1007,7 +1318,7 @@ void MainWindow::saveSettings() {
     settings.endGroup();
     settings.beginGroup("ui");
     settings.setValue("font_size", interfaceFontSize_);
-    settings.setValue("font_scale_version", 4);
+    settings.setValue("font_scale_version", 3);
     settings.endGroup();
     settings.sync();
 }
@@ -1017,10 +1328,10 @@ void MainWindow::showMotionSettings() {
     dialog.setWindowTitle("Настройки движения интерфейса");
     dialog.setMinimumWidth(460);
     auto* layout = new QVBoxLayout(&dialog);
-    auto* reduce = new QCheckBox("Reduce Motion — убрать пространственное движение");
-    auto* eco = new QCheckBox("Eco / Low-CPU Visuals — отключить необязательные эффекты");
-    auto* expressive = new QCheckBox("Expressive Motion — усиленная пружинная кинетика");
-    auto* sync = new QCheckBox("Sync to Transport / BPM — ритмический индикатор");
+    auto* reduce = new ventu::ui_materials::MaterialToggle("Reduce Motion — убрать пространственное движение");
+    auto* eco = new ventu::ui_materials::MaterialToggle("Eco / Low-CPU Visuals — отключить необязательные эффекты");
+    auto* expressive = new ventu::ui_materials::MaterialToggle("Expressive Motion — усиленная пружинная кинетика");
+    auto* sync = new ventu::ui_materials::MaterialToggle("Sync to Transport / BPM — ритмический индикатор");
     reduce->setChecked(motionPreferences_.reduceMotion);
     eco->setChecked(motionPreferences_.ecoVisuals);
     expressive->setChecked(motionPreferences_.expressiveMotion);
@@ -1036,11 +1347,49 @@ void MainWindow::showMotionSettings() {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     layout->addWidget(buttons);
+    applyMaterialPalette(&dialog,
+        materialPaletteForTheme(themeBox_->currentData().toString()));
     if (dialog.exec() != QDialog::Accepted) return;
     motionPreferences_.reduceMotion = reduce->isChecked();
     motionPreferences_.ecoVisuals = eco->isChecked();
     motionPreferences_.expressiveMotion = expressive->isChecked();
     motionPreferences_.syncToBpm = sync->isChecked();
+    applyMotionPreferences();
+}
+
+
+void MainWindow::saveViewSnapshot() {
+    if (!tabs_ || !themeBox_) return;
+    viewSnapshot_ = ViewSnapshot{
+        tabs_->currentIndex(),
+        themeBox_->currentData().toString(),
+        motionPreferences_
+    };
+    if (restoreViewAction_) restoreViewAction_->setEnabled(true);
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Снимок вида сохранён в текущем сеансе: вкладка, тема и профиль движения.");
+    }
+}
+
+void MainWindow::restoreViewSnapshot() {
+    if (!viewSnapshot_ || !tabs_ || !themeBox_) return;
+    const ViewSnapshot snapshot = *viewSnapshot_;
+    if (snapshot.tabIndex >= 0 && snapshot.tabIndex < tabs_->count()) {
+        tabs_->setCurrentIndex(snapshot.tabIndex);
+    }
+    const int themeIndex = themeBox_->findData(snapshot.themeId);
+    if (themeIndex >= 0) themeBox_->setCurrentIndex(themeIndex);
+    motionPreferences_ = snapshot.motion;
+    applyTheme();
+    applyMotionPreferences();
+    if (statusLabel_) {
+        statusLabel_->setText(
+            "Представление восстановлено. Параметры генерации и аудиоданные не изменялись.");
+    }
+}
+
+void MainWindow::applyMotionPreferences() {
     if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
     saveSettings();
     updateBeatSync();
@@ -1064,6 +1413,7 @@ void MainWindow::updateBeatSync() {
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
     const auto theme = selectedTheme == QStringLiteral("imperial")
+            || selectedTheme == QStringLiteral("mora")
         ? mora::ui::Theme::Imperial
         : selectedTheme == QStringLiteral("dark")
             ? mora::ui::Theme::Dark
@@ -1104,41 +1454,124 @@ void MainWindow::applyTheme() {
             background: %1; color: %5; border-top: 1px solid %4;
         }
         QMainWindow { background: %1; }
+        QDialog { background: %1; color: %2; }
         QMainWindow::separator { background: %4; width: 1px; height: 1px; }
         QWidget {
             background: %1;
             color: %2;
             font-family: "Segoe UI", "Arial", "DejaVu Sans";
-            font-size: 10pt;
+            font-size: 12pt;
         }
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
-            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 10pt; font-weight: 700;
+            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 12pt; font-weight: 700;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
-            min-height: 40px; background: %3; color: %2; border: 1px solid %4;
+            min-height: 44px; background: %3; color: %2; border: 1px solid %4;
             border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
+        QGroupBox#materialPanel::title {
+            color: transparent; background: transparent; border: 0;
+            padding: 0; margin: 0;
+        }
+        QPushButton#materialButton,
+        QPushButton#primaryButton,
+        QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#materialButton:hover,
+        QPushButton#materialButton:pressed,
+        QPushButton#materialButton:disabled,
+        QPushButton#materialButton:focus,
+        QPushButton#primaryButton:hover,
+        QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled,
+        QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover,
+        QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled,
+        QPushButton#dangerButton:focus {
+            background: transparent; border: 0; color: %2;
+        }
+        QSlider#materialSlider {
+            background: transparent; border: 0; min-height: 46px;
+        }
+        QSlider#materialSlider::groove:horizontal {
+            height: 9px; margin: 0 14px; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:horizontal {
+            width: 28px; height: 28px; margin: -10px 0;
+            background: transparent; border: 0;
+        }
+        QSlider#materialSlider::groove:vertical {
+            width: 9px; margin: 14px 0; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:vertical {
+            width: 28px; height: 28px; margin: 0 -10px;
+            background: transparent; border: 0;
+        }
+        QCheckBox#materialToggle {
+            background: transparent; border: 0; spacing: 10px; padding: 4px 2px;
+            min-height: 30px;
+        }
+        QCheckBox#materialToggle::indicator,
+        QCheckBox#materialToggle::indicator:checked,
+        QCheckBox#materialToggle::indicator:unchecked,
+        QCheckBox#materialToggle::indicator:disabled {
+            width: 42px; height: 24px; background: transparent; border: 0;
+        }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
+            min-height: 40px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:0.12 %3, stop:1 %3);
+            color: %2;
+            border: 1px solid %4;
+            border-top: 2px solid %1;
+            border-bottom: 2px solid %4;
+            border-radius: 7px; padding: 8px 10px;
+            selection-background-color: %8; selection-color: %2;
+        }
+        QComboBox::drop-down {
+            width: 30px; border-left: 1px solid %4;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+            border-top-right-radius: 6px; border-bottom-right-radius: 6px;
+        }
+        QSpinBox::up-button, QDoubleSpinBox::up-button,
+        QSpinBox::down-button, QDoubleSpinBox::down-button {
+            width: 22px; border-left: 1px solid %4;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:1 %3);
+        }
+        QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-position: top right; }
+        QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-position: bottom right; }
         QPlainTextEdit { padding: 8px; font-family: "Cascadia Mono", "Consolas", monospace; }
         QListWidget { padding: 8px; }
+        QLabel#instrumentReadout {
+            background: qradialgradient(cx:0.5, cy:0.15, radius:1.0, fx:0.5, fy:0.15,
+                stop:0 %3, stop:1 %1);
+            color: %6; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 4px; padding: 4px 8px;
+            font-family: "Cascadia Mono", "Consolas", monospace;
+            font-size: 10pt; font-weight: 800;
+        }
         QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
         QListWidget:focus, QPlainTextEdit:focus, QPushButton:focus {
             border: 2px solid %9;
         }
         QPushButton {
             background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
-            padding: 10px 16px; min-height: 30px;
+            padding: 10px 16px; min-height: 44px;
         }
-        QPushButton:hover { border-color: %10; background: %5; }
-        QPushButton:pressed { background: %8; }
-        QPushButton:disabled { color: %13; background: %1; border: 1px solid %4; }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
-        QPushButton#primaryButton:hover { background: %10; border-color: %10; }
+        QPushButton#primaryButton:hover { background: %7; border-color: %7; color: %12; }
         QPushButton#dangerButton { background: %7; color: %12; border: 1px solid %7; font-weight: 700; }
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
@@ -1146,33 +1579,51 @@ void MainWindow::applyTheme() {
         QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
         QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
-        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
-        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 12px; font-weight: 700; }
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
         QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QFrame#shellNavigation, QFrame#shellInspector {
+            background: %3; border: 1px solid %4; border-radius: 12px;
+        }
+        QLabel#inspectorValue { color: %2; font-weight: 650; }
+        QListWidget#workspaceNavigation {
+            background: transparent; border: 0; padding: 4px;
+        }
+        QListWidget#workspaceNavigation::item {
+            min-height: 34px; padding: 8px; border-radius: 7px;
+        }
+        QListWidget#workspaceNavigation::item:selected {
+            background: %8; color: %6; border-left: 3px solid %6;
+        }
+        QSplitter::handle { background: %4; width: 3px; }
+        QSplitter::handle:hover { background: %6; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator { width: 20px; height: 20px; }
-        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 5px; }
+        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 3px; }
         QListWidget::item { padding: 7px; }
         QListWidget::item:selected { background: %8; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
-        QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 6px; }
+        QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
-    scalableStyle.replace(QStringLiteral("font-size: 10pt"),
-                          QString("font-size: %8pt").arg(interfaceFontSize_));
+    scalableStyle.replace(QStringLiteral("font-size: 12pt"),
+                          QString("font-size: %1pt").arg(interfaceFontSize_));
     setStyleSheet(scalableStyle);
+
+    applyMaterialPalette(this,
+        materialPaletteForTheme(selectedTheme));
 }
 
 void MainWindow::adjustInterfaceFont(int delta) {
@@ -1183,10 +1634,10 @@ void MainWindow::adjustInterfaceFont(int delta) {
 }
 
 void MainWindow::resetInterfaceFont() {
-    interfaceFontSize_ = 10;
+    interfaceFontSize_ = 14;
     applyTheme();
     saveSettings();
-    statusLabel_->setText("Размер интерфейса сброшен: 10 pt");
+    statusLabel_->setText("Размер интерфейса сброшен: 12 pt");
 }
 
 ventu::Parameters MainWindow::parameters() const {
@@ -1213,6 +1664,8 @@ ventu::Parameters MainWindow::parameters() const {
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
     p.sourcePitchSemitones = sourcePitchSpin_->value();
+    const std::array<int, 4> chopSteps{4, 8, 16, 32};
+    p.sourceChopSteps = chopSteps[static_cast<std::size_t>(sourceChopGridBox_->currentIndex())];
     p.busCompressionRatio = ratioSpin_->value();
     p.tripletRolls = tripletCheck_->isChecked();
     p.microHumanize = humanizeCheck_->isChecked();
@@ -1268,6 +1721,8 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     sourceMixSlider_->setValue(p.sourceMixPercent);
     sourceMixValue_->setText(QString::number(p.sourceMixPercent));
     sourcePitchSpin_->setValue(p.sourcePitchSemitones);
+    sourceChopGridBox_->setCurrentIndex(p.sourceChopSteps == 8 ? 1
+        : p.sourceChopSteps == 16 ? 2 : p.sourceChopSteps == 32 ? 3 : 0);
     updateBeatSync();
 }
 
