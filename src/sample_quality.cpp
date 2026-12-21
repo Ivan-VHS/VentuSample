@@ -439,6 +439,7 @@ SampleQualityReport analyzeSampleQuality(const AudioBuffer& audio,
             stableReport = std::move(current);
             consecutiveStable = 1u;
         }
+        stableReport.roundsExecuted = round + 1u;
 
         if (consecutiveStable >= options.stableRounds) {
             stableReport.converged = true;
