@@ -31,7 +31,7 @@ Choose **Procedural (VTI)** in the Timbre selector and browse to a generated `.v
 
 ## VTI v1 contract
 
-The file starts with `VENTU_INSTRUMENT_V1` and contains exactly 19 printable-ASCII `key=value` fields. The native parser rejects duplicate or unknown keys, missing fields, non-printable text, overlong lines, files above 4096 bytes, unsupported families, non-finite values and out-of-range parameters.
+The file starts with `VENTU_INSTRUMENT_V1` and contains exactly 19 printable-ASCII `key=value` fields. The native parser rejects duplicate or unknown keys, missing fields, non-printable text, overlong lines, files above 4096 bytes, unsupported families, non-finite values and out-of-range parameters. Every generated pack manifest records the instrument ID, display name, family, recipe filename and all synthesis parameters at full double precision, without leaking an absolute local path.
 
 | Parameter | Range |
 |---|---:|
@@ -52,4 +52,4 @@ This integration makes procedural instruments available to Ventu's existing offl
 
 ## Verification
 
-The native tests cover valid and malformed VTI files, field bounds, seeded voice determinism, seed variation and end-to-end procedural rendering. When a .NET 10 SDK is available, CTest also runs the authoring tool's `--self-test`. Qt and .NET remain optional build dependencies.
+The native tests cover all eight bundled recipes, valid and malformed VTI files, field bounds, seeded voice determinism, seed variation, end-to-end procedural rendering and preset-path round trips. Legacy presets without the optional recipe-path field remain readable. When a .NET 10 SDK is available, CTest also runs the authoring tool's `--self-test`. Qt and .NET remain optional build dependencies.
