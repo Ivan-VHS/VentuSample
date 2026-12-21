@@ -1159,30 +1159,17 @@ void DawStudioDialog::addTrack(daw::TrackKind kind) {
 }
 
 void DawStudioDialog::importAudio() {
-    QString fileName = QFileDialog::getOpenFileName(
+    const QString fileName = QFileDialog::getOpenFileName(
         this, "Импорт WAV в проект", QString(),
         "WAV audio (*.wav *.wave);;All files (*.*)");
     if (fileName.isEmpty()) return;
 
-    daw::Track* target = nullptr;
-    if (selectedTrackIndex_ >= 0
+    const bool selectedAudioTrack = selectedTrackIndex_ >= 0
         && selectedTrackIndex_ < static_cast<int>(project_.tracks.size())
-        && project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].kind == daw::TrackKind::Audio) {
-        target = &project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)];
-    }
-    if (target == nullptr) {
-        daw::Track track;
-        if (project_.tracks.size() >= daw::MaxTracks) {
-            QMessageBox::warning(this, "Лимит дорожек", "Проект поддерживает не более 64 дорожек.");
-            return;
-        }
-        track.id = "audio-" + std::to_string(project_.tracks.size() + 1u);
-        track.name = utf8(QFileInfo(fileName).completeBaseName());
-        track.kind = daw::TrackKind::Audio;
-        pushUndoSnapshot();
-        project_.tracks.push_back(std::move(track));
-        selectedTrackIndex_ = static_cast<int>(project_.tracks.size()) - 1;
-        target = &project_.tracks.back();
+        && project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].kind == daw::TrackKind::Audio;
+    if (!selectedAudioTrack && project_.tracks.size() >= daw::MaxTracks) {
+        QMessageBox::warning(this, "Лимит дорожек", "Проект поддерживает не более 64 дорожек.");
+        return;
     }
 
     AudioSuiteBuffer source;
@@ -1220,18 +1207,27 @@ void DawStudioDialog::importAudio() {
     }
 
     pushUndoSnapshot();
+    if (!selectedAudioTrack) {
+        daw::Track track;
+        track.id = "audio-" + std::to_string(project_.tracks.size() + 1u);
+        track.name = utf8(QFileInfo(fileName).completeBaseName());
+        track.kind = daw::TrackKind::Audio;
+        project_.tracks.push_back(std::move(track));
+        selectedTrackIndex_ = static_cast<int>(project_.tracks.size()) - 1;
+    }
+
+    auto& target = project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)];
     daw::AudioClip clip;
-    clip.id = "audio-clip-" + std::to_string(target->audioClips.size() + 1u);
+    clip.id = "audio-clip-" + std::to_string(target.audioClips.size() + 1u);
     clip.name = utf8(QFileInfo(fileName).completeBaseName());
     clip.sourcePath = sourcePath;
     clip.startTick = startTick;
     clip.displayLengthTicks = static_cast<std::uint64_t>(std::llround(lengthTicksFloat));
     clip.sourceLengthFrames = source.frames();
     clip.sourceSampleRate = static_cast<std::uint32_t>(source.sampleRate);
-    target->audioClips.push_back(std::move(clip));
-    selectedTrackIndex_ = static_cast<int>(target - project_.tracks.data());
+    target.audioClips.push_back(std::move(clip));
     selectedClipKind_ = 0;
-    selectedClipIndex_ = static_cast<int>(target->audioClips.size()) - 1;
+    selectedClipIndex_ = static_cast<int>(target.audioClips.size()) - 1;
     rebuildTimeline();
     markChanged("WAV добавлен как недеструктивный аудиоклип.");
 }
@@ -1344,7 +1340,7 @@ void DawStudioDialog::editSelectedMidiClip() {
         QDialogButtonBox::Save | QDialogButtonBox::Cancel, &editor);
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::accepted, &editor, [this, &editor, table, trackIndex, clipIndex, original] {
+    connect(buttons, &QDialogButtonBox::accepted, &editor, [this, &editor, table, trackIndex, clipIndex] {
         daw::Project candidate = project_;
         auto& editedClip = candidate.tracks[static_cast<std::size_t>(trackIndex)]
             .midiClips[static_cast<std::size_t>(clipIndex)];
