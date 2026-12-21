@@ -608,29 +608,62 @@ void AudioPlayerDialog::buildUi() {
 
 void AudioPlayerDialog::openAudioFiles() {
     const QStringList files = QFileDialog::getOpenFileNames(
-        this, QStringLiteral("Добавить аудиофайлы"), QString(),
+        this, QStringLiteral("Добавить аудиофайлы"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
         audioDialogFilter());
     addFiles(files);
 }
 
 void AudioPlayerDialog::addAudioFolder() {
     const QString directory = QFileDialog::getExistingDirectory(
-        this, QStringLiteral("Добавить папку с аудио"));
+        this, QStringLiteral("Добавить папку с аудио"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
     if (directory.isEmpty()) return;
 
     QStringList files;
+    const int remainingSlots = kMaximumQueueSize - tracks_.size();
     QDirIterator iterator(directory, audioNameFilters(),
-                          QDir::Files, QDirIterator::Subdirectories);
-    while (iterator.hasNext()) files.append(iterator.next());
-    addFiles(files);
+                          QDir::Files | QDir::Readable,
+                          QDirIterator::Subdirectories);
+    int scannedEntries = 0;
+    while (iterator.hasNext() && files.size() < remainingSlots &&
+           scannedEntries < kMaximumDirectoryEntries) {
+        const QString path = iterator.next();
+        ++scannedEntries;
+        files.push_back(path);
+    }
+    std::sort(files.begin(), files.end(), [](const QString& left, const QString& right) {
+        return QString::compare(left, right, Qt::CaseInsensitive) < 0;
+    });
+    const int added = addFiles(files);
+    if (scannedEntries >= kMaximumDirectoryEntries && iterator.hasNext()) {
+        setStatus(QStringLiteral("Сканирование ограничено: проверено %1 записей")
+            .arg(kMaximumDirectoryEntries));
+    } else if (added == 0) {
+        setStatus(QStringLiteral("Поддерживаемые новые файлы не найдены"));
+    }
 }
 
-void AudioPlayerDialog::addFiles(const QStringList& paths) {
+bool AudioPlayerDialog::isSupportedAudioFile(const QString& path) {
+    static const QStringList extensions{
+        QStringLiteral("wav"), QStringLiteral("wave"), QStringLiteral("aif"),
+        QStringLiteral("aiff"), QStringLiteral("flac"), QStringLiteral("mp3"),
+        QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("m4a"),
+        QStringLiteral("aac"), QStringLiteral("wma")
+    };
+    return extensions.contains(QFileInfo(path).suffix().toLower());
+}
+
+int AudioPlayerDialog::addFiles(const QStringList& paths) {
     int added = 0;
-    for (const QString& path : paths) {
-        const QFileInfo info(path);
-        if (!info.exists() || !info.isFile()) continue;
-        const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
+    for (const QString& candidate : paths) {
+        if (tracks_.size() >= kMaximumQueueSize) break;
+        const QFileInfo info(candidate);
+        if (!info.exists() || !info.isFile() || !isSupportedAudioFile(candidate)) continue;
+
+        QString absolutePath = info.canonicalFilePath();
+        if (absolutePath.isEmpty()) absolutePath = info.absoluteFilePath();
+        const QUrl url = QUrl::fromLocalFile(absolutePath);
         const bool duplicate = std::any_of(
             tracks_.cbegin(), tracks_.cend(),
             [&url](const QUrl& existing) { return existing == url; });
@@ -639,20 +672,157 @@ void AudioPlayerDialog::addFiles(const QStringList& paths) {
         tracks_.append(url);
         auto* item = new QListWidgetItem(info.fileName(), playlist_);
         item->setData(Qt::UserRole, url);
-        item->setToolTip(info.absoluteFilePath());
+        item->setToolTip(absolutePath);
         ++added;
     }
 
     updateQueueCount();
-    if (currentIndex_ < 0 && !tracks_.isEmpty()) {
+    if (currentIndex_ < 0 && !tracks_.isEmpty() && playlist_->currentRow() < 0) {
         playlist_->setCurrentRow(0);
         updateTrackDisplay();
-        setStatus(QStringLiteral("Очередь готова · выбери дорожку для старта"));
-    } else if (added > 0) {
-        setStatus(QStringLiteral("Добавлено дорожек: %1").arg(added));
-    } else if (!paths.isEmpty()) {
-        setStatus(QStringLiteral("Подходящие новые файлы не найдены"));
     }
+    if (added > 0) {
+        setStatus(QStringLiteral("Добавлено дорожек: %1 · в очереди %2 из %3")
+            .arg(added).arg(tracks_.size()).arg(kMaximumQueueSize));
+    } else if (!paths.isEmpty()) {
+        setStatus(tracks_.size() >= kMaximumQueueSize
+            ? QStringLiteral("Очередь заполнена · максимум 512 дорожек")
+            : QStringLiteral("Подходящие новые файлы не найдены"));
+    }
+    return added;
+}
+
+QStringList AudioPlayerDialog::queuedFiles() const {
+    QStringList files;
+    files.reserve(tracks_.size());
+    for (const QUrl& track : tracks_) files.push_back(track.toLocalFile());
+    return files;
+}
+
+bool AudioPlayerDialog::savePlaylistToFile(const QString& path, QString* error) const {
+    if (path.trimmed().isEmpty()) {
+        if (error) *error = QStringLiteral("Выберите путь для файла плейлиста.");
+        return false;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+
+    QTextStream stream(&file);
+    stream.setEncoding(QStringConverter::Utf8);
+    stream << "#EXTM3U\n";
+    const QDir baseDirectory = QFileInfo(path).absoluteDir();
+    for (const QUrl& track : tracks_) {
+        const QFileInfo info(track.toLocalFile());
+        if (!info.exists() || !info.isFile()) continue;
+        stream << "#EXTINF:-1," << info.completeBaseName() << "\n";
+        stream << baseDirectory.relativeFilePath(info.absoluteFilePath()) << "\n";
+    }
+    stream.flush();
+    if (stream.status() != QTextStream::Ok) {
+        file.cancelWriting();
+        if (error) *error = QStringLiteral("Не удалось записать текст плейлиста.");
+        return false;
+    }
+    if (!file.commit()) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool AudioPlayerDialog::loadPlaylistFromFile(const QString& path, QString* error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    if (file.size() > kMaximumPlaylistBytes) {
+        if (error) *error = QStringLiteral("Размер плейлиста превышает 1 МиБ.");
+        return false;
+    }
+
+    const QString contents = QString::fromUtf8(file.readAll());
+    const QStringList lines = contents.split(
+        QRegularExpression(QStringLiteral("[\\r\\n]+")), Qt::SkipEmptyParts);
+    if (lines.size() > kMaximumQueueSize * 2 + 1) {
+        if (error) *error = QStringLiteral("В плейлисте слишком много записей.");
+        return false;
+    }
+
+    const QDir baseDirectory = QFileInfo(path).absoluteDir();
+    QStringList files;
+    files.reserve(std::min(lines.size(), kMaximumQueueSize));
+    for (const QString& rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+        if (line.size() > 4096 || line.contains(QStringLiteral("://")) ||
+            line.startsWith(QStringLiteral("//"))) {
+            if (error) *error = QStringLiteral("Разрешены только локальные пути в плейлисте.");
+            return false;
+        }
+        const QString resolved = QFileInfo(line).isAbsolute()
+            ? line : baseDirectory.filePath(line);
+        const QFileInfo info(resolved);
+        if (info.exists() && info.isFile() && isSupportedAudioFile(resolved)) {
+            files.push_back(info.absoluteFilePath());
+            if (files.size() >= kMaximumQueueSize) break;
+        }
+    }
+    if (files.isEmpty()) {
+        if (error) *error = QStringLiteral("В плейлисте нет поддерживаемых локальных аудиофайлов.");
+        return false;
+    }
+
+    clearQueue();
+    addFiles(files);
+    setStatus(QStringLiteral("Плейлист загружен · %1 дорожек").arg(tracks_.size()));
+    return true;
+}
+
+void AudioPlayerDialog::openPlaylist() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Открыть плейлист"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
+        QStringLiteral("M3U playlists (*.m3u *.m3u8)"));
+    if (path.isEmpty()) return;
+    QString error;
+    if (!loadPlaylistFromFile(path, &error))
+        QMessageBox::warning(this, QStringLiteral("Плейлист не загружен"), error);
+}
+
+void AudioPlayerDialog::savePlaylist() {
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить плейлист"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation) +
+            QStringLiteral("/VentuSample.m3u"),
+        QStringLiteral("M3U playlist (*.m3u)"));
+    if (path.isEmpty()) return;
+    QString error;
+    if (!savePlaylistToFile(path, &error))
+        QMessageBox::warning(this, QStringLiteral("Плейлист не сохранён"), error);
+    else
+        setStatus(QStringLiteral("Плейлист сохранён: ") + QFileInfo(path).fileName());
+}
+
+void AudioPlayerDialog::refreshAudioDevices() {
+    const QByteArray previousId = output_->device().id();
+    int restoredIndex = 0;
+    outputDeviceBox_->blockSignals(true);
+    outputDeviceBox_->clear();
+    outputDeviceBox_->addItem(QStringLiteral("Системный выход по умолчанию"),
+                              QVariant::fromValue(QAudioDevice{}));
+    const QList<QAudioDevice> devices = QMediaDevices::audioOutputs();
+    for (const QAudioDevice& device : devices) {
+        outputDeviceBox_->addItem(device.description(), QVariant::fromValue(device));
+        if (!previousId.isEmpty() && device.id() == previousId)
+            restoredIndex = outputDeviceBox_->count() - 1;
+    }
+    outputDeviceBox_->setCurrentIndex(restoredIndex);
+    outputDeviceBox_->blockSignals(false);
+    output_->setDevice(outputDeviceBox_->itemData(restoredIndex).value<QAudioDevice>());
 }
 
 void AudioPlayerDialog::playAt(int index, bool startPlayback) {
