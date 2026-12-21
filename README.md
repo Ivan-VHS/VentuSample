@@ -33,7 +33,8 @@ The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` t
 A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
 
 - Generate melody, drum, bass and phrase-level variations.
-- Import bounded PCM16/PCM24/Float32 WAV material and rebuild source audio on selectable 4/8/16/32-cut MPC grids.
+- Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
+- Import bounded PCM16 WAV material and split a source into four slices.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
@@ -146,7 +147,19 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 
 ## Documentation
 
-Ventu Audio Script (.vas) is a bounded source format for describing supported offline DSP plans; it is not a general-purpose programming language or a real-time callback environment.
+- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
+- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
+- [Composition Rework Engine v1](docs/COMPOSITION_REWORK_ENGINE_V1.md)
+- [Architecture and audio contract](docs/ARCHITECTURE.md)
+- [Feature matrix](docs/FEATURES.md)
+- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
+- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Preset collection](examples/hip-hop-presets/README.md)
+- [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
+- [Contributing](CONTRIBUTING.md)
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
 

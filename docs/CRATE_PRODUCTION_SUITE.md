@@ -30,7 +30,7 @@ The system creates original procedural patterns and user-directed sample arrange
 | **Pocket Engine** | Set BPM, swing, snare drag/push and humanized timing. | BPM 60–190, swing 50–68%, snare offset −30…+30 ms, triplet rolls and micro-humanization are available. Cadence analysis reports scheduled generator events. |
 | **Drum Room** | Shape kick, snare, hats and percussion into a coherent drum break. | Seeded drum generation, weighted drum voicing and restrained-hat Golden Era behaviour are implemented. |
 | **Loop Lab** | Build sample-led loops, melody phrases and bass foundations. | Seeded Full Loop, Melody, Drums, Bass and One-Shot Kit targets are implemented across 14 documented styles. |
-| **Arrangement Grid** | Work in bars, phrases, turns and alternate beat passes. | Bar-based rendering and deterministic variations are implemented. A full song timeline with verse, hook, bridge and automation lanes is not claimed. |
+| **Arrangement Grid** | Work in bars, phrases, turns and alternate beat passes. | Composition Rework prints sectioned 4/8/16-bar musical passages with independent harmony, motif, bass, drum, texture and optional source-rework stems. A full song timeline with verse, hook, bridge and automation lanes is not claimed. |
 | **Texture Rack** | Add vinyl tone, grit, saturation, filtering, stereo character and other beat colour. | The offline DSP catalogue exposes 133 typed module identities over 21 reusable processing kernels. The catalogue does not represent 133 unrelated low-level algorithms. |
 | **Beat Router** | Send the beat through controlled serial, parallel or hybrid effect paths. | The deterministic offline router uses eight bounded processors and seeded route selection. It does not hot-swap live effects. |
 | **Mix Booth** | Balance low end, sample body, drum punch, stereo image and output peak. | Filters, saturation, linked stereo bus compression, peak/RMS/crest analysis and a sample-peak guard are implemented. LUFS mastering compliance and inter-sample true-peak certification are not claimed. |
@@ -156,6 +156,7 @@ The producer chooses the source material and output location. Imported files rem
 ### Present in the inspected baseline
 
 - C++20 offline beat and sample generation with 14 style profiles.
+- Composition Rework with 4/8/16-bar forms, section-dependent energy, harmonies, a developing motif, chord-aware bass, generated drum breaks, optional source-phrase reordering, separate WAV stems and MIDI events.
 - Seeded render variations and bar-based phrase output.
 - Four-slice source placement in the legacy generator plus the separate 64-slice Sample Workbench.
 - Swing, snare offset, triplet rolls and micro-humanization.

@@ -68,7 +68,9 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
-#include <functional>
+#include <fstream>
+#include <sstream>
+#include <system_error>
 
 namespace {
 
@@ -665,13 +667,21 @@ void MainWindow::buildUi() {
     tonalExportHint->setObjectName("mutedText");
     tonalExportHint->setWordWrap(true);
     exportCardLayout->addWidget(tonalExportHint);
+    auto* reworkHint = new QLabel("COMPOSITION REWORK · цельный музыкальный фрагмент на 4 / 8 / 16 тактов: гармония, мотив, бас, ударные, развитие секций и отдельные WAV-стемы. Исходный WAV можно переработать через Chop/Reorder.");
+    reworkHint->setObjectName("mutedText");
+    reworkHint->setWordWrap(true);
+    exportCardLayout->addWidget(reworkHint);
     auto* actionRow = new QHBoxLayout();
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
+    compositionButton_ = new ventu::ui_materials::MaterialButton("ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
+    compositionButton_->setObjectName("secondaryButton");
+    compositionButton_->setMinimumHeight(48);
     openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
+    actionRow->addWidget(compositionButton_, 1);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
     progress_ = new QProgressBar();
@@ -952,7 +962,7 @@ void MainWindow::buildUi() {
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
         " Все вычисления выполняются локально, WAV экспортируется в PCM16.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
-        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии и наборы одиночных сэмплов."
+        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
         "<h3>Инженерные ограничения</h3><p>Офлайн-рендеринг; фиксированные диапазоны параметров; ограничение длительности и числа вариантов;"
         " отсутствие скрытой загрузки библиотек, сетевого телеметрирования и обращения к устройствам записи.</p>"
@@ -1147,6 +1157,7 @@ void MainWindow::buildUi() {
         if (lpSlider_->value() > maximum) lpSlider_->setValue(maximum);
     });
     connect(generateButton_, &QPushButton::clicked, this, &MainWindow::startGeneration);
+    connect(compositionButton_, &QPushButton::clicked, this, &MainWindow::startCompositionRework);
     connect(openFolderButton_, &QPushButton::clicked, this, [this] {
         const QString path = lastOutputDirectory_.isEmpty() ? outputPath_->text() : lastOutputDirectory_;
         if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
@@ -2267,6 +2278,10 @@ void MainWindow::switchPresetSlots() {
 
 void MainWindow::setBusy(bool busy) {
     generateButton_->setEnabled(!busy);
+    if (compositionButton_) {
+        compositionButton_->setEnabled(!busy);
+        compositionButton_->setText(busy ? "РЕНДЕР COMPOSITION REWORK…" : "ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
+    }
     generateButton_->setText(busy ? "СОЗДАНИЕ НАБОРА СЭМПЛОВ…" : "СОЗДАТЬ SAMPLE PACK");
     progress_->setRange(0, busy ? 0 : 100);
     if (!busy) progress_->setValue(100);
@@ -2374,6 +2389,230 @@ void MainWindow::startGeneration() {
         const QString message = QString::fromUtf8(exception.what());
         appendLog("THREAD ERROR  " + message);
         QMessageBox::critical(this, "Не удалось запустить генератор", message);
+    }
+}
+
+
+void MainWindow::startCompositionRework() {
+    if (worker_.joinable()) worker_.join();
+
+    const auto p = parameters();
+    ventu::CompositionReworkOptions options;
+    options.style = p.style;
+    options.scale = p.scale;
+    options.bpm = p.bpm;
+    options.bars = p.bars <= 4 ? 4 : (p.bars <= 8 ? 8 : 16);
+    options.sampleRate = std::clamp(p.sampleRate, 22050, 48000);
+    options.rootNote = p.rootNote;
+    options.swingPercent = std::clamp(p.swingPercent, 50, 68);
+    options.energyPercent = std::clamp(p.densityPercent, 35, 110);
+    options.sourceBlendPercent = p.sourceMixPercent;
+    options.sourcePitchSemitones = p.sourcePitchSemitones;
+    options.seed = static_cast<std::uint32_t>(std::max(0, p.seed));
+
+    std::optional<ventu::AudioBuffer> sourceAudio;
+    const QString sourcePathText = sourceSamplePath_->text().trimmed();
+    if (!sourcePathText.isEmpty()) {
+        std::string sourceError;
+        auto loaded = ventu::loadWave(pathFromQString(sourcePathText), sourceError);
+        if (!sourceError.empty()) {
+            QMessageBox::warning(this, "Не удалось прочитать исходный WAV", q(sourceError));
+            return;
+        }
+        sourceAudio = std::move(loaded);
+    }
+
+    const auto issue = ventu::validateCompositionRework(
+        options, sourceAudio ? &*sourceAudio : nullptr);
+    if (!issue.empty()) {
+        QMessageBox::warning(this, "Проверь параметры композиции", q(issue));
+        return;
+    }
+
+    const QString parentText = outputPath_->text().trimmed();
+    if (parentText.isEmpty()) {
+        QMessageBox::warning(this, "Нет папки экспорта",
+            "Сначала выбери папку, в которую Ventu сохранит композицию и отдельные стемы.");
+        return;
+    }
+
+    const QString parentPath = QDir::cleanPath(parentText);
+    const QString folderBase = QString("CompositionRework_%1BPM_%2")
+        .arg(options.bpm).arg(options.seed);
+    std::filesystem::path targetDirectory = pathFromQString(parentPath) /
+        pathFromQString(folderBase);
+    for (int suffix = 1; std::filesystem::exists(targetDirectory) && suffix < 10000; ++suffix) {
+        const QString candidate = folderBase + "_" + QString::number(suffix);
+        targetDirectory = pathFromQString(parentPath) / pathFromQString(candidate);
+    }
+    if (std::filesystem::exists(targetDirectory)) {
+        QMessageBox::warning(this, "Папка занята",
+            "Не удалось подобрать свободное имя для папки Composition Rework.");
+        return;
+    }
+
+    const QString targetPath = pathToQString(targetDirectory);
+    const QString keyLabel = keyBox_->currentText();
+    const QString scaleLabel = q(ventu::toString(p.scale));
+    const bool exportMidi = p.exportMidi;
+
+    const auto reply = QMessageBox::question(this, "Composition Rework",
+        QString("Создать цельный %1-тактовый фрагмент · %2 BPM · %3 · %4?\n\n"
+                "Ventu напечатает общий WAV, отдельные стемы и секционную карту в:\n%5")
+            .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel).arg(targetPath),
+        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
+    if (reply != QMessageBox::Yes) return;
+
+    saveSettings();
+    filesList_->clear();
+    lastOutputDirectory_ = targetPath;
+    openFolderButton_->setEnabled(false);
+    setBusy(true);
+    appendLog(QString("COMPOSITION REWORK START  %1 bars · %2 BPM · %3 · %4 · seed %5")
+        .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel).arg(options.seed));
+    appendLog(sourceAudio
+        ? "SOURCE  imported WAV will be phrase-sliced, reordered and blended with new harmony."
+        : "SOURCE  no imported WAV; the composition will be synthesized from the selected key and style.");
+
+    try {
+        worker_ = std::thread([this, options, targetDirectory, targetPath,
+                               sourceAudio = std::move(sourceAudio), exportMidi,
+                               keyLabel, scaleLabel] {
+            QStringList exportedPaths;
+            QString errorText;
+            int stemCount = 0;
+            try {
+                const ventu::AudioBuffer* source = sourceAudio ? &*sourceAudio : nullptr;
+                auto result = ventu::renderCompositionRework(options, source);
+                if (!result) {
+                    errorText = q(result.error);
+                } else {
+                    std::error_code directoryError;
+                    std::filesystem::create_directories(targetDirectory, directoryError);
+                    if (directoryError) {
+                        errorText = q(directoryError.message());
+                    }
+
+                    std::string writeError;
+                    if (errorText.isEmpty()) {
+                        const auto mixPath = targetDirectory / "composition_rework.wav";
+                        if (!ventu::writeWave(mixPath, result.mix, writeError)) {
+                            errorText = q(writeError);
+                        } else {
+                            exportedPaths.push_back(pathToQString(mixPath));
+                        }
+                    }
+
+                    if (errorText.isEmpty()) {
+                        for (const auto& stem : result.stems) {
+                            std::string fileStem = stem.name;
+                            std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
+                            const auto stemPath = targetDirectory / (fileStem + ".wav");
+                            writeError.clear();
+                            if (!ventu::writeWave(stemPath, stem.audio, writeError)) {
+                                errorText = q(writeError);
+                                break;
+                            }
+                            exportedPaths.push_back(pathToQString(stemPath));
+                            ++stemCount;
+                        }
+                    }
+
+                    if (errorText.isEmpty() && exportMidi) {
+                        const auto midiPath = targetDirectory / "composition_rework.mid";
+                        writeError.clear();
+                        if (!ventu::writeMidi(midiPath, result.mix, options.bpm, writeError)) {
+                            errorText = q(writeError);
+                        } else {
+                            exportedPaths.push_back(pathToQString(midiPath));
+                        }
+                    }
+
+                    if (errorText.isEmpty()) {
+                        const auto manifestPath = targetDirectory / "composition_rework_manifest.json";
+                        std::ofstream manifest(manifestPath, std::ios::binary | std::ios::trunc);
+                        if (!manifest) {
+                            errorText = "Не удалось создать composition_rework_manifest.json";
+                        } else {
+                            manifest << "{\n"
+                                     << "  \"schema\": \"ventusample.composition-rework.v1\",\n"
+                                     << "  \"engine\": \"composition-rework-cpp20-v1\",\n"
+                                     << "  \"tempo_bpm\": " << options.bpm << ",\n"
+                                     << "  \"bars\": " << options.bars << ",\n"
+                                     << "  \"sample_rate\": " << options.sampleRate << ",\n"
+                                     << "  \"seed\": " << options.seed << ",\n"
+                                     << "  \"key\": \"" << keyLabel.toUtf8().constData() << "\",\n"
+                                     << "  \"scale\": \"" << scaleLabel.toUtf8().constData() << "\",\n"
+                                     << "  \"source_reworked\": " << (source != nullptr ? "true" : "false") << ",\n"
+                                     << "  \"stems\": [";
+                            for (std::size_t index = 0u; index < result.stems.size(); ++index) {
+                                if (index != 0u) manifest << ", ";
+                                manifest << "\"" << result.stems[index].name << "\"";
+                            }
+                            manifest << "],\n  \"arrangement\": [";
+                            for (std::size_t index = 0u; index < result.arrangement.size(); ++index) {
+                                const auto& block = result.arrangement[index];
+                                if (index != 0u) manifest << ", ";
+                                manifest << "{\"section\": \"" << block.label
+                                         << "\", \"first_bar\": " << block.firstBar
+                                         << ", \"bar_count\": " << block.barCount
+                                         << ", \"energy_percent\": " << block.energyPercent << "}";
+                            }
+                            manifest << "]\n}\n";
+                            manifest.close();
+                            if (!manifest) {
+                                errorText = "Ошибка записи composition_rework_manifest.json";
+                            } else {
+                                exportedPaths.push_back(pathToQString(manifestPath));
+                            }
+                        }
+                    }
+                }
+            } catch (const std::exception& exception) {
+                errorText = QString::fromUtf8(exception.what());
+            } catch (...) {
+                errorText = "Неизвестная ошибка Composition Rework.";
+            }
+
+            if (!errorText.isEmpty()) {
+                std::error_code cleanupError;
+                std::filesystem::remove_all(targetDirectory, cleanupError);
+                exportedPaths.clear();
+            }
+
+            QMetaObject::invokeMethod(this,
+                [this, exportedPaths, errorText, targetPath, options,
+                 stemCount, keyLabel, scaleLabel] {
+                    if (worker_.joinable()) worker_.join();
+                    setBusy(false);
+                    if (!errorText.isEmpty()) {
+                        statusLabel_->setText("Composition Rework завершился с ошибкой.");
+                        appendLog("COMPOSITION REWORK ERROR  " + errorText);
+                        QMessageBox::critical(this, "Ошибка Composition Rework", errorText);
+                        return;
+                    }
+                    for (const auto& path : exportedPaths) {
+                        auto* item = new QListWidgetItem(QFileInfo(path).fileName(), filesList_);
+                        item->setData(Qt::UserRole, path);
+                    }
+                    summaryLabel_->setText(QString(
+                        "Composition Rework · %1 тактов · %2 BPM · %3 · %4 · %5 отдельных стемов · seed %6")
+                        .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel)
+                        .arg(stemCount).arg(options.seed));
+                    statusLabel_->setText(QString("Готово · общий WAV, %1 стемов и карта композиции сохранены.")
+                        .arg(stemCount));
+                    appendLog(QString("COMPOSITION REWORK DONE  %1 WAV stems · mix · arrangement manifest")
+                        .arg(stemCount));
+                    openFolderButton_->setEnabled(true);
+                    lastOutputDirectory_ = targetPath;
+                    tabs_->setCurrentIndex(1);
+                }, Qt::QueuedConnection);
+        });
+    } catch (const std::exception& exception) {
+        setBusy(false);
+        const QString message = QString::fromUtf8(exception.what());
+        appendLog("COMPOSITION REWORK THREAD ERROR  " + message);
+        QMessageBox::critical(this, "Не удалось запустить Composition Rework", message);
     }
 }
 
