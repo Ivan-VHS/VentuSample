@@ -147,7 +147,7 @@
     "audit": "Record repository, PR, source/target refs, checks, review state, merge method, commit SHA, and outcome."
   },
   "agent_identity": {
-    "chatgpt_github_user": null,
-    "note": "ChatGPT has no assignable GitHub login. A real GitHub App or service-account identity is required for autonomous API actions; grant least privilege and do not grant ruleset bypass."
+    "automation_github_user": null,
+    "note": "An assistant is not a GitHub account. Autonomous API actions require a dedicated GitHub App or service account with least privilege; do not grant ruleset-bypass permissions."
   }
 }
