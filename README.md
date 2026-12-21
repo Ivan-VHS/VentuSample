@@ -42,6 +42,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze peak, RMS, crest and gated integrated loudness.
+- Mix up to 64 local WAV stems and run the ONE Post / Mix / Master processing chain.
 - Export PCM16 WAV assets and a pack manifest.
 - Monitor real file-level render progress and cancel a batch safely between WAV exports; cancelled batches remove only their own partial outputs.
 - Persist versioned creative-session and preset data.

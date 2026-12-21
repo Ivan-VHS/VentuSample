@@ -257,8 +257,12 @@ add_library(ventusample_core STATIC
     src/sample_quality.hpp
     src/mastering.cpp
     src/mastering.hpp
-    src/sound_completion.cpp
-    src/sound_completion.hpp
+    src/one_knob.cpp
+    src/one_knob.hpp
+    src/living_audio_enhancer.cpp
+    src/living_audio_enhancer.hpp
+    src/living_instrument_forge.cpp
+    src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
     src/clife.cpp
     src/clife.hpp
@@ -330,13 +334,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/audio_workstation_dialog.cpp
-            src/audio_workstation_dialog.hpp
-            src/live_humanizer_dialog.cpp
-            src/live_humanizer_dialog.hpp
-        )
-        target_link_libraries(VentuSample PRIVATE
-            ventusample_core ventusample_repository_path_policy Qt6::Widgets
+            src/one_knob_dialog.cpp
+            src/one_knob_dialog.hpp
         )
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
@@ -620,6 +619,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
     target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
+
+    add_executable(ventusample_one_knob_tests tests/test_one_knob.cpp)
+    target_link_libraries(ventusample_one_knob_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-one-knob COMMAND ventusample_one_knob_tests)
     add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
     target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)
