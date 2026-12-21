@@ -8,6 +8,10 @@ enum class Theme {
     Amber = Dark, // legacy alias only; MORA exposes exactly two appearance modes
 };
 
+// VentuSample's product-owned Lobster Noir profile is the default workstation theme.
+inline constexpr Theme defaultTheme = Theme::LobsterNoir;
+inline constexpr char defaultThemeId[] = "lobster";
+
 struct Palette {
     const char* page;
     const char* surface;
@@ -26,22 +30,6 @@ struct Palette {
     const char* onSecondaryAccent;
 };
 
-inline constexpr int nativeBackdropAttribute = 38;
-inline constexpr int nativeBackdropMainWindow = 2;
-inline constexpr int spacingBasePx = 4;
-inline constexpr int minimumTargetPx = 44;
-inline constexpr int focusRingWidthPx = 2;
-inline constexpr int feedbackMotionMinMs = 80;
-inline constexpr int feedbackMotionMaxMs = 140;
-inline constexpr int panelMotionMaxMs = 240;
-inline constexpr int contextMotionMaxMs = 380;
-inline constexpr int ecoMotionMaxMs = 80;
-
-inline constexpr int spacingAt(int index) noexcept {
-    constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
-    return scale[index < 0 ? 0 : (index > 6 ? 6 : index)];
-}
-
 inline Palette palette(Theme theme) noexcept {
     if (theme == Theme::Light) {
         return {
@@ -59,7 +47,7 @@ inline Palette palette(Theme theme) noexcept {
     };
 }
 
-/* Preserve the previously shipped bool API used by existing tests/callers. */
+/* Preserve the existing boolean API while fixing the duplicate overload. */
 inline Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }

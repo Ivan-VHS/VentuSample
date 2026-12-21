@@ -5,7 +5,6 @@
 
 #include <cassert>
 #include <cmath>
-#include <string>
 
 int main() {
     const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700");
