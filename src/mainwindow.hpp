@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "composition_rework.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -57,6 +58,7 @@ private:
     void switchPresetSlots();
     void exportMidi();
     void startGeneration();
+    void startCompositionRework();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
@@ -111,6 +113,7 @@ private:
     QSpinBox* sourcePitchSpin_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
+    QPushButton* compositionButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
