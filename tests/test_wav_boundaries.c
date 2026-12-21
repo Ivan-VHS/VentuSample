@@ -50,8 +50,25 @@ static int write_fixture(const char *path, uint32_t riff_size,
     return 0;
 }
 
+static void test_audio_capacity_uses_native_storage_width(void) {
+    ventu_audio_buffer audio = {0};
+
+    assert(ventu_audio_generate_tone(&audio, 384000u, 3u, 440.0, 0.01) == 0);
+    assert(audio.sample_rate == 384000u);
+    assert(audio.channels == 3u);
+    assert(audio.frames == 3840u);
+    ventu_audio_free(&audio);
+
+    /* 601 seconds at 8 kHz exceeds both the former 30-second and
+     * 4,800,000-frame implementation ceilings. */
+    assert(ventu_audio_generate_tone(&audio, 8000u, 1u, 100.0, 601.0) == 0);
+    assert(audio.frames == 4808000u);
+    assert(audio.channels == 1u);
+    ventu_audio_free(&audio);
+}
+
 int main(void) {
-    const char *path = "pytyliki_wav_boundary_fixture.wav";
+    const char *path = "ventusample_native_wav_boundary_fixture.wav";
     ventu_audio_buffer audio = {0};
 
     assert(write_fixture(path, 38u, 2u, 2u) == 0);
@@ -75,6 +92,7 @@ int main(void) {
     ventu_audio_free(&audio);
 
     remove(path);
+    test_audio_capacity_uses_native_storage_width();
     puts("WAV RIFF container boundary tests passed.");
     return 0;
 }

@@ -1,14 +1,58 @@
 #include "project_quality.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <array>
 #include <cmath>
+#include <cctype>
 #include <iterator>
 #include <set>
+#include <string>
 #include <string_view>
+#include <utility>
 
 namespace ventu {
 namespace {
+
+std::set<std::string> conceptTokens(std::string_view value)
+{
+    static const std::set<std::string> stopWords{
+        "a", "an", "and", "as", "at", "by", "for", "from", "in", "into",
+        "of", "on", "or", "the", "to", "with"
+    };
+    std::set<std::string> result;
+    std::string token;
+    const auto flush = [&]() {
+        if (!token.empty() && !stopWords.contains(token)) result.insert(token);
+        token.clear();
+    };
+
+    for (const unsigned char character : value) {
+        if (std::isalnum(character) != 0 || character >= 0x80u) {
+            token.push_back(static_cast<char>(character < 0x80u
+                ? std::tolower(character) : character));
+        } else {
+            flush();
+        }
+    }
+    flush();
+    return result;
+}
+
+bool conceptsOverlap(std::string_view left, std::string_view right)
+{
+    const auto leftTokens = conceptTokens(left);
+    const auto rightTokens = conceptTokens(right);
+    if (leftTokens.empty() || rightTokens.empty()) return false;
+
+    std::size_t shared = 0u;
+    for (const auto& token : leftTokens) {
+        if (rightTokens.contains(token)) ++shared;
+    }
+
+    const std::size_t smaller = std::min(leftTokens.size(), rightTokens.size());
+    return shared >= 2u && shared * 4u >= smaller * 3u;
+}
 
 constexpr const char* specializationAliases[] = {
     "Профилизация", "Профильная направленность", "Профессиональная специализация",
@@ -86,6 +130,49 @@ bool text(const std::string& value, std::size_t limit) {
         value.find('\0') == std::string::npos;
 }
 
+std::vector<std::string> semanticTokens(const std::string& value) {
+    std::vector<std::string> tokens;
+    std::string token;
+    for (const unsigned char byte : value) {
+        // Preserve UTF-8 bytes as word content; normalize ASCII case and separators.
+        const bool wordCharacter =
+            (byte >= 0x80u) ||
+            (byte >= static_cast<unsigned char>('a') && byte <= static_cast<unsigned char>('z')) ||
+            (byte >= static_cast<unsigned char>('A') && byte <= static_cast<unsigned char>('Z')) ||
+            (byte >= static_cast<unsigned char>('0') && byte <= static_cast<unsigned char>('9'));
+        if (wordCharacter) {
+            token.push_back(byte < 0x80u
+                ? static_cast<char>(std::tolower(byte))
+                : static_cast<char>(byte));
+        } else if (!token.empty()) {
+            tokens.push_back(std::move(token));
+            token.clear();
+        }
+    }
+    if (!token.empty()) tokens.push_back(std::move(token));
+    return tokens;
+}
+
+bool semanticOverlap(const std::string& left, const std::string& right) {
+    const auto leftTokens = semanticTokens(left);
+    const auto rightTokens = semanticTokens(right);
+    if (leftTokens.size() < 2u || rightTokens.size() < 2u) return false;
+
+    const auto* shorter = &leftTokens;
+    const auto* longer = &rightTokens;
+    if (shorter->size() > longer->size()) std::swap(shorter, longer);
+
+    // An exclusion that merely adds qualifiers to a scoped capability is still
+    // an overlap. Require every meaningful token from the shorter phrase so
+    // generic shared words do not collapse unrelated concepts into one.
+    for (const auto& token : *shorter) {
+        if (std::find(longer->begin(), longer->end(), token) == longer->end()) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool formulaValid(const FormulaContract& formula) {
     const bool precisionValid =
         formula.precision == FormulaPrecision::Binary32 ||
@@ -106,6 +193,34 @@ bool formulaValid(const FormulaContract& formula) {
         formula.deterministic;
 }
 
+std::set<std::string> meaningfulTerms(const std::string& value) {
+    std::set<std::string> terms;
+    std::string token;
+    for (const unsigned char character : value) {
+        if (std::isalnum(character) != 0) {
+            token.push_back(static_cast<char>(std::tolower(character)));
+        } else {
+            if (token.size() > 2u) terms.insert(token);
+            token.clear();
+        }
+    }
+    if (token.size() > 2u) terms.insert(token);
+    return terms;
+}
+
+bool semanticOverlap(const std::string& left, const std::string& right) {
+    const auto leftTerms = meaningfulTerms(left);
+    const auto rightTerms = meaningfulTerms(right);
+    if (leftTerms.size() < 2u || rightTerms.size() < 2u) return false;
+
+    std::size_t shared = 0u;
+    for (const auto& term : leftTerms) {
+        if (rightTerms.contains(term)) ++shared;
+    }
+    const auto smaller = std::min(leftTerms.size(), rightTerms.size());
+    return shared >= 2u && shared * 2u >= smaller;
+}
+
 } // namespace
 
 std::size_t qualityConceptCount() noexcept { return concepts.size(); }
@@ -116,16 +231,16 @@ const QualityConcept& qualityConceptAt(std::size_t index) {
 
 bool validateQualityConcepts() noexcept {
     for (std::size_t i = 0; i < concepts.size(); ++i) {
-        const auto& concept = concepts[i];
-        if (!concept.id || !concept.label || !concept.definition ||
-            concept.aliases == nullptr || concept.aliasCount != 20u) return false;
+        const auto& qualityConcept = concepts[i];
+        if (!qualityConcept.id || !qualityConcept.label || !qualityConcept.definition ||
+            qualityConcept.aliases == nullptr || qualityConcept.aliasCount != 20u) return false;
         for (std::size_t j = 0; j < i; ++j) {
-            if (std::string_view(concept.id) == concepts[j].id) return false;
+            if (std::string_view(qualityConcept.id) == concepts[j].id) return false;
         }
-        for (std::size_t j = 0; j < concept.aliasCount; ++j) {
-            if (!concept.aliases[j] || std::string_view(concept.aliases[j]).empty()) return false;
+        for (std::size_t j = 0; j < qualityConcept.aliasCount; ++j) {
+            if (!qualityConcept.aliases[j] || std::string_view(qualityConcept.aliases[j]).empty()) return false;
             for (std::size_t k = 0; k < j; ++k) {
-                if (std::string_view(concept.aliases[j]) == concept.aliases[k]) return false;
+                if (std::string_view(qualityConcept.aliases[j]) == qualityConcept.aliases[k]) return false;
             }
         }
     }
@@ -202,15 +317,25 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     if (!text(profile.specializationId, 96u) || profile.scope.empty() || profile.exclusions.empty())
         return reject("specialization requires an id, explicit scope and exclusions");
     std::set<std::string> scopeIds;
-    for (const auto& item : profile.scope) {
+    for (std::size_t index = 0; index < profile.scope.size(); ++index) {
+        const auto& item = profile.scope[index];
         if (!text(item, 160u) || !scopeIds.insert(item).second)
             return reject("specialization scope entries must be non-empty and unique");
+        for (std::size_t previous = 0; previous < index; ++previous) {
+            if (semanticOverlap(item, profile.scope[previous])) {
+                return reject("specialization scope entries must not restate the same capability");
+            }
+        }
     }
     std::set<std::string> exclusionIds;
     for (const auto& item : profile.exclusions) {
         if (!text(item, 160u) || !exclusionIds.insert(item).second ||
             scopeIds.contains(item))
             return reject("specialization exclusions must be unique and disjoint from scope");
+        for (const auto& scopeItem : profile.scope) {
+            if (semanticOverlap(scopeItem, item))
+                return reject("specialization exclusions must be unique and disjoint from scope");
+        }
     }
     const bool audienceValid =
         profile.audience == QualityAudience::EndUser ||

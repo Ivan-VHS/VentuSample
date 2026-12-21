@@ -1,4 +1,5 @@
 #include "audio_loudness.hpp"
+#include "analysis/signal_analysis_v1.h"
 
 #include <array>
 #include <cmath>
@@ -105,6 +106,46 @@ void testShortSilenceAndInvalidInput() {
             "non-finite input samples must be rejected");
 }
 
+void testVersionedCLoudnessBridge() {
+    auto audio = tone(48000, 2, 0.12589254117941673, 2.0);
+    ventusample_audio_buffer_view_v1 view{};
+    view.samples = audio.samples.data();
+    view.frames = static_cast<uint64_t>(audio.frames());
+    view.sample_rate = static_cast<uint32_t>(audio.sampleRate);
+    view.channels = static_cast<uint32_t>(audio.channels);
+
+    ventusample_audio_loudness_v1 report{};
+    report.struct_size = VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE;
+    report.abi_version = VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION;
+    require(ventusample_audio_loudness_analyze_v1(&view, &report) ==
+                VENTUSAMPLE_AUDIO_LOUDNESS_OK,
+            "the versioned C ABI must analyze a valid 48 kHz buffer");
+    require(report.integrated_valid == 1u &&
+            std::abs(report.integrated_lufs - (-18.0)) < 0.04,
+            "the C ABI must preserve integrated loudness calibration");
+    require(report.momentary_valid == 0u && report.short_term_valid == 0u &&
+            report.momentary_lufs == 0.0 && report.short_term_lufs == 0.0,
+            "unsupported momentary and short-term values must remain explicitly invalid");
+
+    char json[512]{};
+    uint64_t written = 0u;
+    require(ventusample_audio_loudness_json_v1(&report, json, sizeof(json), &written) ==
+                VENTUSAMPLE_AUDIO_LOUDNESS_OK,
+            "the C ABI must serialize a validated loudness report");
+    require(written > 0u && std::string(json).find("\"integrated_lufs_milli\":-18000") != std::string::npos,
+            "the JSON ABI must encode milli-LUFS as a locale-independent integer");
+
+    auto shortAudio = tone(48000, 2, 0.5, 0.25);
+    view.samples = shortAudio.samples.data();
+    view.frames = static_cast<uint64_t>(shortAudio.frames());
+    ventusample_audio_loudness_v1 shortReport{};
+    shortReport.struct_size = VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE;
+    shortReport.abi_version = VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION;
+    require(ventusample_audio_loudness_analyze_v1(&view, &shortReport) ==
+                VENTUSAMPLE_AUDIO_LOUDNESS_OK && shortReport.integrated_valid == 0u,
+            "short but structurally valid audio must return an invalid window, not a fabricated value");
+}
+
 void testPackManifestContainsLoudness() {
     ventu::Parameters parameters;
     parameters.target = ventu::Target::Drums;
@@ -137,6 +178,7 @@ int main() {
     testRelativeGateAndReadOnlyBehavior();
     testShortSilenceAndInvalidInput();
     testPackManifestContainsLoudness();
+    testVersionedCLoudnessBridge();
     std::cout << "VentuSample integrated loudness tests passed.\n";
     return 0;
 }
