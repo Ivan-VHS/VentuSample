@@ -34,16 +34,17 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Qt 6 Widgets
+      - name: Install Qt 6 Widgets and Multimedia
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.8.3"
           host: windows
           target: desktop
           arch: win64_msvc2022_64
+          modules: 'qtmultimedia'
           cache: true
       - name: Configure native release and tests
         shell: pwsh
