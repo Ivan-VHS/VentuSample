@@ -121,6 +121,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/procedural_instrument.cpp
+    src/procedural_instrument.hpp
     src/reaper_expression.cpp
     src/cineforge.cpp
     src/audio_suite.cpp
@@ -326,6 +328,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+
+    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
+    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
