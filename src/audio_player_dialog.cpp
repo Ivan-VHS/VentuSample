@@ -1,12 +1,28 @@
 #include "audio_player_dialog.hpp"
 
+#include "native_dsp/ventu_audio.h"
+
 #include <QAbstractItemView>
+#include <QAudioDevice>
 #include <QAudioOutput>
+#include <QComboBox>
+#include <QMediaDevices>
+#include <QMediaMetaData>
+#include <QPainter>
+#include <QPointer>
+#include <QRunnable>
+#include <QThreadPool>
 #include <QDir>
 #include <QDirIterator>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFile>
 #include <QFileDialog>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QTextStream>
+#include <QStringConverter>
 #include <QFileInfo>
 #include <QFont>
 #include <QFrame>
@@ -23,12 +39,20 @@
 #include <QStyle>
 #include <QShortcut>
 #include <QVBoxLayout>
+#include <QMetaObject>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
+#include <utility>
 
 namespace ventu {
 namespace {
+
+constexpr int kMaximumQueueSize = 512;
+constexpr int kMaximumDirectoryEntries = 10000;
+constexpr int kMaximumWaveformColumns = 1800;
+constexpr qint64 kMaximumPlaylistBytes = 1024 * 1024;
 
 const QStringList& audioNameFilters() {
     static const QStringList filters{
@@ -64,6 +88,77 @@ QFrame* makeCard(QWidget* parent) {
 }
 
 } // namespace
+
+AudioWaveformView::AudioWaveformView(QWidget* parent) : QWidget(parent) {
+    setMinimumHeight(100);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    setAccessibleName(QStringLiteral("Waveform preview"));
+    setAccessibleDescription(
+        QStringLiteral("PCM16 WAV min/max envelope. Source audio is not changed."));
+}
+
+void AudioWaveformView::setEnvelope(std::vector<float> minimum,
+                                    std::vector<float> maximum) {
+    if (minimum.size() != maximum.size()) {
+        clearEnvelope();
+        return;
+    }
+    minimum_ = std::move(minimum);
+    maximum_ = std::move(maximum);
+    update();
+}
+
+void AudioWaveformView::clearEnvelope() {
+    minimum_.clear();
+    maximum_.clear();
+    update();
+}
+
+void AudioWaveformView::setPlayhead(double fraction) {
+    if (!std::isfinite(fraction)) fraction = 0.0;
+    playhead_ = std::clamp(fraction, 0.0, 1.0);
+    update();
+}
+
+void AudioWaveformView::paintEvent(QPaintEvent* event) {
+    Q_UNUSED(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.fillRect(rect(), QColor("#171113"));
+    const QRectF area = QRectF(rect()).adjusted(12.0, 10.0, -12.0, -10.0);
+
+    painter.setPen(QPen(QColor("#514044"), 1.0, Qt::DotLine));
+    for (int line = 1; line < 4; ++line) {
+        const qreal y = area.top() + area.height() * line / 4.0;
+        painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
+    }
+    painter.setPen(QPen(QColor("#765D61"), 1.0));
+    painter.drawLine(QPointF(area.left(), area.center().y()),
+                     QPointF(area.right(), area.center().y()));
+
+    if (minimum_.empty() || minimum_.size() != maximum_.size()) {
+        painter.setPen(QColor("#AA9DA0"));
+        painter.drawText(area, Qt::AlignCenter,
+                         QStringLiteral("WAVEFORM PREVIEW  /  PCM16 WAV"));
+    } else {
+        painter.setPen(QPen(QColor("#E36B6C"), 1.0, Qt::SolidLine, Qt::RoundCap));
+        const qreal center = area.center().y();
+        const qreal amplitude = area.height() * 0.46;
+        const qreal step = area.width() /
+            static_cast<qreal>(std::max<std::size_t>(1u, minimum_.size()));
+        for (std::size_t index = 0u; index < minimum_.size(); ++index) {
+            const qreal x = area.left() + (static_cast<qreal>(index) + 0.5) * step;
+            const qreal upper = center - static_cast<qreal>(maximum_[index]) * amplitude;
+            const qreal lower = center - static_cast<qreal>(minimum_[index]) * amplitude;
+            painter.drawLine(QPointF(x, upper), QPointF(x, lower));
+        }
+    }
+
+    const qreal playheadX = area.left() + area.width() * playhead_;
+    painter.setPen(QPen(QColor("#FFF4F3"), 1.5));
+    painter.drawLine(QPointF(playheadX, area.top()),
+                     QPointF(playheadX, area.bottom()));
+}
 
 AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
     : QDialog(parent),
