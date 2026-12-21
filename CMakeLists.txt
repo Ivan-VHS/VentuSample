@@ -145,6 +145,21 @@ else()
     target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+# Native UTKA Master Suite effects share the live DAW's real-time AudioProcessor contract.
+add_library(ventusample_utka_master_suite STATIC
+    src/utka_master_suite.cpp
+    src/utka_master_suite.hpp
+    src/utka_genre_presets.hpp
+)
+target_include_directories(ventusample_utka_master_suite PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(ventusample_utka_master_suite PUBLIC ventusample_daw)
+target_compile_features(ventusample_utka_master_suite PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_utka_master_suite PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_utka_master_suite PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 option(VENTU_BUILD_VST3_HOST "Build the optional Steinberg VST3 host adapter" OFF)
 set(VENTU_VST3_SDK_ROOT "" CACHE PATH "Path to the externally installed Steinberg VST3 SDK source tree")
 if(VENTU_BUILD_VST3_HOST)
@@ -410,7 +425,11 @@ if(VENTU_BUILD_DESKTOP)
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )
-        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        target_link_libraries(VentuSample PRIVATE
+            ventusample_core
+            ventusample_utka_master_suite
+            Qt6::Widgets
+        )
         if(TARGET ventusample_csharp_music_engine)
             add_dependencies(VentuSample ventusample_csharp_music_engine)
         endif()
@@ -502,7 +521,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -510,6 +529,17 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    add_executable(ventusample_utka_master_suite_tests
+        tests/test_utka_master_suite.cpp
+    )
+    target_link_libraries(ventusample_utka_master_suite_tests PRIVATE
+        ventusample_utka_master_suite
+    )
+    target_compile_features(ventusample_utka_master_suite_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-utka-master-suite
+        COMMAND ventusample_utka_master_suite_tests
+    )
 
     add_executable(ventusample_generation_provider_policy_tests
         tests/test_generation_provider_policy.cpp
