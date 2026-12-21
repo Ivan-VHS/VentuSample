@@ -1769,10 +1769,44 @@ void MainWindow::applyTheme() {
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
-        QCheckBox::indicator { width: 20px; height: 20px; }
-        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 3px; }
-        QListWidget::item { padding: 7px; }
-        QListWidget::item:selected { background: %8; color: %2; }
+        QCheckBox::indicator {
+            width: 22px; height: 22px; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 5px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+        }
+        QCheckBox::indicator:checked {
+            background: qradialgradient(cx:0.35, cy:0.25, radius:1.0, fx:0.35, fy:0.25,
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border: 1px solid %6;
+        }
+        QPushButton#primaryButton, QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#primaryButton:hover, QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled, QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover, QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
+            background: transparent; border: 0;
+        }
+        /* NeonPulse pack browser: sharp, tactile leaves and clear selected state. */
+        QListWidget::item {
+            padding: 9px 10px; margin: 3px;
+            border: 1px solid %4; border-radius: 5px;
+        }
+        QListWidget::item:hover { background: %3; border-color: %6; }
+        QListWidget::item:selected {
+            background: %8; color: %2;
+            border-color: %6; border-left: 3px solid %6;
+        }
+        QToolBox::tab {
+            padding: 10px 13px; margin: 2px;
+            border: 1px solid %4; border-radius: 5px;
+            background: %3; color: %5; font-weight: 700;
+        }
+        QToolBox::tab:selected { border-color: %6; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
