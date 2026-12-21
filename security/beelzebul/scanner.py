@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, json, math, os, re, subprocess, sys
 from pathlib import Path
 from typing import Any
-VERSION="1.0.0"
+VERSION="1.1.0"
 SEVERITY_WEIGHT={"critical":25,"high":12,"medium":5,"low":1}
 SEVERITY_RANK={"critical":4,"high":3,"medium":2,"low":1}
 TEXT_SUFFIXES={".py",".pyi",".c",".h",".cc",".cpp",".cxx",".hpp",".js",".jsx",".ts",".tsx",".go",".rs",".java",".cs",".rb",".php",".sh",".ps1",".yml",".yaml",".json",".toml",".ini",".cfg",".conf",".properties",".xml",".html",".css",".sql",".md",".txt",".cmake",".gradle",".lock"}
@@ -20,7 +20,7 @@ BIDI={0x061C,0x200E,0x200F,*range(0x202A,0x202F),*range(0x2066,0x206A)}
 ODD_SPACES={0x00A0,*range(0x2000,0x200B),0x202F,0x205F,0x3000}
 HTTP_SCHEME="ht"+"tp"+"://"
 SEMANTIC_PATTERNS=[
-("M01",re.compile(r"\b(?:eval|exec)\s*\("),"high","Dynamic expression execution requires a strict trust boundary."),
+("M01",re.compile(r"(?<![.\w>:])(?:eval|exec)\s*\("),"high","Dynamic expression execution requires a strict trust boundary."),
 ("M02",re.compile(r"\bshell\s*=\s*True\b"),"high","Shell-enabled process execution can turn data into commands."),
 ("M03",re.compile(r"\bos\.(?:system|popen)\s*\("),"high","Direct operating-system command execution requires review."),
 ("M04",re.compile(r"\bpickle\.(?:load|loads)\s*\("),"high","Unsafe object deserialization can execute attacker-controlled payloads."),
@@ -89,6 +89,19 @@ def inspect_file(path,data,max_bytes):
             add(findings,"A14","high",path,number,"Credential-like value may be sent to console or logs.","medium")
         if semantic:
             for rid,pattern,severity,message in SEMANTIC_PATTERNS:
+                if rid=="M01" and suffix not in {".py",".pyi",".js",".jsx",".ts",".tsx",".mjs",".cjs"}:
+                    continue
+                if rid=="M14":
+                    # Inspect actual regex pattern literals, not ordinary source expressions
+                    # such as C/C++ arithmetic grouped in parentheses.
+                    if suffix not in {".py",".pyi",".js",".jsx",".ts",".tsx",".mjs",".cjs"}:
+                        continue
+                    regex_literals = re.findall(
+                        r"""(?:re\.compile|RegExp|new\s+RegExp)\s*\(\s*[rubfRUBF]*(['"])(.*?)\1""",
+                        line,
+                    )
+                    if not any(pattern.search(match[1]) for match in regex_literals):
+                        continue
                 if pattern.search(line):
                     if rid=="M05" and re.search(r"SafeLoader|safe_load",line):continue
                     add(findings,rid,severity,path,number,message,"medium")
