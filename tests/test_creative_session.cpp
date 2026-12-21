@@ -62,5 +62,45 @@ int main() {
     require(!ventu::session::appendEvent(invalid, "parameter.change", "bpm", "bad\nvalue", error),
         "control characters must fail");
     std::cout << "VentuSample creative session tests passed.\n";
+    auto timelineBase = sample();
+    require(ventu::session::appendEvent(timelineBase, "parameter.change", "bpm", "93", error),
+        "timeline base event must append");
+    ventu::session::TimelineBranch branch;
+    branch.branchId = "branch-100-bpm";
+    branch.sessionId = timelineBase.sessionId;
+    branch.baseEventCount = timelineBase.events.size();
+    branch.edits.push_back({"bpm", "93", "100"});
+    require(ventu::session::validateBranch(branch, error), "valid creative branch must validate");
+
+    ventu::session::MergePreview merge;
+    require(ventu::session::previewMerge(branch, timelineBase, merge, error),
+        "clean branch merge preview must be computed");
+    require(merge.state == ventu::session::MergeState::Ready &&
+            merge.stagedEvents.size() == 1u && merge.stagedEvents[0].value == "100",
+        "non-conflicting branch must produce a staged merge event");
+    require(timelineBase.events.size() == 1u && timelineBase.events[0].value == "93",
+        "merge preview must not mutate the source session");
+
+    auto concurrentlyEdited = timelineBase;
+    require(ventu::session::appendEvent(concurrentlyEdited, "parameter.change", "bpm", "105", error),
+        "concurrent edit must append");
+    require(ventu::session::previewMerge(branch, concurrentlyEdited, merge, error),
+        "conflicting branch merge preview must be computed");
+    require(merge.state == ventu::session::MergeState::Conflict &&
+            merge.stagedEvents.empty() && !merge.conflicts.empty(),
+        "concurrent target edit must be surfaced instead of overwritten");
+
+    auto alreadyApplied = timelineBase;
+    require(ventu::session::appendEvent(alreadyApplied, "parameter.change", "bpm", "100", error),
+        "already-applied branch value must append");
+    require(ventu::session::previewMerge(branch, alreadyApplied, merge, error),
+        "idempotent merge preview must be computed");
+    require(merge.state == ventu::session::MergeState::NoChanges,
+        "branch already present in current history must be a no-op");
+
+    branch.edits.push_back({"bpm", "100", "110"});
+    require(!ventu::session::validateBranch(branch, error),
+        "duplicate target edits in one branch must fail");
+
     return 0;
 }

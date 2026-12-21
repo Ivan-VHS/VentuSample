@@ -41,8 +41,14 @@ bool applyScenario(Plan& plan, std::string_view scenarioId) {
     const auto found = std::find_if(kScenarios.begin(), kScenarios.end(),
         [scenarioId](const Scenario& item) { return item.id == scenarioId; });
     if (found == kScenarios.end()) return false;
-    plan.allocations = found->allocations;
-    return calculate(plan);
+
+    // Validate the proposed allocation before replacing the caller's current plan.
+    Plan candidate = plan;
+    candidate.allocations = found->allocations;
+    if (!calculate(candidate)) return false;
+
+    plan = candidate;
+    return true;
 }
 
 bool calculate(Plan& plan, std::string* error) {
