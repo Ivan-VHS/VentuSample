@@ -4,6 +4,7 @@
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 #include "genre_contract.hpp"
+#include "procedural_instrument.hpp"
 
 #include <algorithm>
 #include <array>
@@ -14,6 +15,7 @@
 #include <cctype>
 #include <limits>
 #include <random>
+#include <optional>
 #include <sstream>
 #include <system_error>
 
@@ -526,6 +528,7 @@ std::string toString(Timbre value) {
     case Timbre::Organ: return "Organ";
     case Timbre::Brass: return "Brass";
     case Timbre::Strings: return "Strings";
+    case Timbre::Procedural: return "Procedural";
     }
     return "Keys";
 }
@@ -560,6 +563,14 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.timbre == Timbre::Procedural) {
+        if (p.proceduralInstrumentPath.empty())
+            return "Для тембра Procedural выберите файл рецепта .vti.";
+        ProceduralInstrument instrument;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(p.proceduralInstrumentPath, instrument, instrumentError))
+            return "Некорректный процедурный инструмент: " + instrumentError;
+    }
     return {};
 }
 
@@ -661,6 +672,23 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     std::mt19937 noiseRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Noise));
     std::mt19937 modulationRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Modulation));
     std::mt19937 jitterRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Jitter));
+    std::mt19937 instrumentRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument));
+    std::optional<ProceduralInstrument> proceduralInstrument;
+    if (p.timbre == Timbre::Procedural) {
+        ProceduralInstrument loaded;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(p.proceduralInstrumentPath, loaded, instrumentError)) return {};
+        proceduralInstrument = std::move(loaded);
+    }
+    const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
+                                double pan, double stereoWidth, double voiceGrit) {
+        if (proceduralInstrument) {
+            addProceduralTone(audio, start, hz, seconds, amp, pan, stereoWidth,
+                              *proceduralInstrument, instrumentRng);
+        } else {
+            addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth, voiceGrit, noiseRng);
+        }
+    };
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
@@ -750,8 +778,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     audio.midiNotes.push_back({barStart,
                         static_cast<std::size_t>(std::max(1.0, padLength * p.sampleRate)),
                         midi, 68, 1u, MidiPart::Melody});
-                    addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
-                            p.timbre, (i - 1) * 0.34, width, grit, noiseRng);
+                    renderTone(barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
+                               (i - 1) * 0.34, width, grit);
                 }
                 const int notesPerBar = density < 0.3 ? 2 : (density < 0.7 ? 4 : 6);
                 for (int n = 0; n < notesPerBar; ++n) {
@@ -762,8 +790,10 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     if (p.microHumanize) noteOnset += uniform(jitterRng, -0.001, 0.001) * p.sampleRate;
                     const auto noteAt = static_cast<std::size_t>(std::max(0.0, noteOnset));
                     audio.eventFrames.push_back(noteAt);
-                    addTone(audio, noteAt, midiHz(rootMidi + degree + octave), (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
-                            uniform(envelopeRng, 0.12, 0.27), p.timbre, uniform(modulationRng, -0.66, 0.66), width, grit, noiseRng);
+                    renderTone(noteAt, midiHz(rootMidi + degree + octave),
+                               (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
+                               uniform(envelopeRng, 0.12, 0.27),
+                               uniform(modulationRng, -0.66, 0.66), width, grit);
                 }
             }
             if (bassOn) {
