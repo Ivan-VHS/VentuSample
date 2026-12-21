@@ -582,6 +582,9 @@ void AudioPlayerDialog::buildUi() {
     });
     connect(shuffleButton_, &QPushButton::clicked, this, [this] {
         shuffleEnabled_ = !shuffleEnabled_;
+        shufflePlayed_.clear();
+        if (shuffleEnabled_ && currentIndex_ >= 0)
+            shufflePlayed_.insert(currentIndex_);
         shuffleButton_->setText(shuffleEnabled_
             ? QStringLiteral("SHUFFLE · ON")
             : QStringLiteral("SHUFFLE · OFF"));
@@ -836,6 +839,7 @@ void AudioPlayerDialog::playAt(int index, bool startPlayback) {
     if (index < 0 || index >= tracks_.size()) return;
 
     currentIndex_ = index;
+    if (shuffleEnabled_) shufflePlayed_.insert(index);
     playlist_->setCurrentRow(index);
     const QFileInfo info(tracks_.at(index).toLocalFile());
     trackTitle_->setText(info.completeBaseName().isEmpty()
@@ -883,10 +887,23 @@ void AudioPlayerDialog::playNext() {
     if (tracks_.isEmpty()) return;
     int index = currentIndex_ + 1;
     if (shuffleEnabled_ && tracks_.size() > 1) {
-        index = currentIndex_;
-        for (int attempt = 0; attempt < 8 && index == currentIndex_; ++attempt)
-            index = QRandomGenerator::global()->bounded(tracks_.size());
-        if (index == currentIndex_) index = (currentIndex_ + 1) % tracks_.size();
+        QList<int> candidates;
+        for (int candidate = 0; candidate < tracks_.size(); ++candidate) {
+            if (candidate != currentIndex_ && !shufflePlayed_.contains(candidate))
+                candidates.push_back(candidate);
+        }
+        if (candidates.isEmpty()) {
+            // Manual Next begins a new shuffle cycle; natural end handling
+            // decides whether the current cycle should repeat.
+            shufflePlayed_.clear();
+            if (currentIndex_ >= 0) shufflePlayed_.insert(currentIndex_);
+            for (int candidate = 0; candidate < tracks_.size(); ++candidate) {
+                if (candidate != currentIndex_) candidates.push_back(candidate);
+            }
+        }
+        if (!candidates.isEmpty()) {
+            index = candidates.at(QRandomGenerator::global()->bounded(candidates.size()));
+        }
     } else if (index >= tracks_.size()) {
         index = 0;
     }
@@ -899,17 +916,25 @@ void AudioPlayerDialog::handleTrackEnd() {
         player_->play();
         return;
     }
-    if (shuffleEnabled_ && tracks_.size() > 1) {
-        playNext();
-        return;
-    }
-    if (currentIndex_ + 1 < tracks_.size()) {
-        playNext();
-        return;
-    }
-    if (repeatMode_ == 1 && !tracks_.isEmpty()) {
-        playAt(0, true);
-        return;
+    if (shuffleEnabled_) {
+        if (shufflePlayed_.size() < tracks_.size()) {
+            playNext();
+            return;
+        }
+        if (repeatMode_ == 1 && !tracks_.isEmpty()) {
+            shufflePlayed_.clear();
+            playNext();
+            return;
+        }
+    } else {
+        if (currentIndex_ + 1 < tracks_.size()) {
+            playNext();
+            return;
+        }
+        if (repeatMode_ == 1 && !tracks_.isEmpty()) {
+            playAt(0, true);
+            return;
+        }
     }
     player_->stop();
     player_->setPosition(0);
@@ -930,6 +955,12 @@ void AudioPlayerDialog::removeSelectedTrack() {
         waveformPool_->clear();
         waveform_->clearEnvelope();
     }
+    QSet<int> shiftedShuffleHistory;
+    for (int playedIndex : shufflePlayed_) {
+        if (playedIndex == row) continue;
+        shiftedShuffleHistory.insert(playedIndex > row ? playedIndex - 1 : playedIndex);
+    }
+    shufflePlayed_ = std::move(shiftedShuffleHistory);
     tracks_.removeAt(row);
     delete playlist_->takeItem(row);
 
@@ -951,6 +982,7 @@ void AudioPlayerDialog::clearQueue() {
     waveform_->setPlayhead(0.0);
     tracks_.clear();
     playlist_->clear();
+    shufflePlayed_.clear();
     currentIndex_ = -1;
     durationMs_ = 0;
     seekSlider_->setRange(0, 0);
