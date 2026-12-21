@@ -43,38 +43,38 @@ jobs:
       - name: Run portable launch checks
         env:
           IVHS_LAUNCHCHECK_COMMANDS: |
-          [
-            {
-              "name": "Configure portable C++ engine",
-              "command": [
-                "cmake",
-                "--preset",
-                "portable-release"
-              ],
-              "timeout_seconds": 300
-            },
-            {
-              "name": "Build portable C++ engine",
-              "command": [
-                "cmake",
-                "--build",
-                "--preset",
-                "portable-release",
-                "--parallel",
-                "2"
-              ],
-              "timeout_seconds": 900
-            },
-            {
-              "name": "Run portable C++ engine tests",
-              "command": [
-                "ctest",
-                "--preset",
-                "portable-release"
-              ],
-              "timeout_seconds": 300
-            }
-          ]
+            [
+              {
+                "name": "Configure portable C++ engine",
+                "command": [
+                  "cmake",
+                  "--preset",
+                  "portable-release"
+                ],
+                "timeout_seconds": 300
+              },
+              {
+                "name": "Build portable C++ engine",
+                "command": [
+                  "cmake",
+                  "--build",
+                  "--preset",
+                  "portable-release",
+                  "--parallel",
+                  "2"
+                ],
+                "timeout_seconds": 900
+              },
+              {
+                "name": "Run portable C++ engine tests",
+                "command": [
+                  "ctest",
+                  "--preset",
+                  "portable-release"
+                ],
+                "timeout_seconds": 300
+              }
+            ]
           IVHS_ALLOW_EMPTY: "0"
         run: python scripts/ivhs_platform_launchcheck.py
 
