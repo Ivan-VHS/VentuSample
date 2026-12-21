@@ -6,13 +6,13 @@ enum class Theme {
     Light,
     Dark,
     Imperial,
-    Triad1, Triad2, Triad3, Triad4, Triad5, Triad6, Triad7, Triad8, Triad9,
+    Veles,
 };
 
 // New installations use the audio-derived Imperial Noir profile.
 // C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Triad1;
-inline constexpr char defaultThemeId[] = "triad-1-volcanic-amber";
+inline constexpr Theme defaultTheme = Theme::Veles;
+inline constexpr char defaultThemeId[] = "veles";
 
 struct Palette {
     const char* page;
@@ -33,7 +33,14 @@ struct Palette {
 };
 
 inline Palette palette(Theme theme) noexcept {
-    if (theme == Theme::Light) {
+    switch (theme) {
+    case Theme::Veles:
+        return {
+            "#17100B", "#281A12", "#F1E0C1", "#D2B78C", "#B8A17D",
+            "#705037", "#B17A38", "#D39A52", "#140E09", "#D7B66A",
+            "#17100B", "#47301E", "#F2CF78", "#5F7440", "#F2E4C7"
+        };
+    case Theme::Light:
         return {
             "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
             "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
