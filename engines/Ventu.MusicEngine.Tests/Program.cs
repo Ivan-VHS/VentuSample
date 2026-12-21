@@ -3,7 +3,9 @@ using Ventu.MusicEngine.Composition;
 using Ventu.MusicEngine.Contracts;
 using Ventu.MusicEngine.Core;
 using Ventu.MusicEngine.Engine;
-using Ventu.MusicEngine.Export;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Ventu.MusicEngine.Model;
 
 namespace Ventu.MusicEngine.Tests;
 
@@ -19,6 +21,7 @@ internal static class Program
             TestPromptConditioning();
             TestDeterministicComposition();
             TestAudioRenderAndExport();
+            TestModelManifestContract();
             Console.WriteLine($"Ventu.MusicEngine tests passed ({_assertions} assertions).");
             return 0;
         }
@@ -134,10 +137,62 @@ internal static class Program
                 "audio rendering must be deterministic on the same runtime");
             Require(first.Peak > 0.0 && first.Peak <= 1.0,
                 "master render must be non-silent and bounded");
+
+            var pcm16Request = request with
+            {
+                OutputDirectory = Path.Combine(output, "pcm16"),
+                ExportPcm24 = false,
+                ExportStems = false,
+                ExportMidi = false
+            };
+            var pcm16Result = new MusicGenerationEngine().Generate(pcm16Request);
+            var pcm16Bytes = File.ReadAllBytes(pcm16Result.MasterWave);
+            Require(BitConverter.ToUInt16(pcm16Bytes, 34) == 16,
+                "PCM16 request must produce a 16-bit WAV master");
         }
         finally
         {
             if (Directory.Exists(output)) Directory.Delete(output, recursive: true);
+        }
+    }
+
+    private static void TestModelManifestContract()
+    {
+        var directory = Path.Combine(Path.GetTempPath(),
+            "ventu-model-contract-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var weightsPath = Path.Combine(directory, "weights.onnx");
+            var weights = "Ventu test model artifact"u8.ToArray();
+            File.WriteAllBytes(weightsPath, weights);
+            var digest = Convert.ToHexString(SHA256.HashData(weights)).ToLowerInvariant();
+            var manifestPath = Path.Combine(directory, "model.json");
+            var manifest = new NeuralModelManifest
+            {
+                ModelId = "test-text-audio",
+                Version = "1.0.0",
+                Format = "onnx",
+                WeightsFile = "weights.onnx",
+                WeightsSha256 = digest,
+                License = "test-only",
+                DatasetProvenance = "synthetic-test-fixture",
+                Runtime = "onnxruntime",
+                MaximumMemoryBytes = 2_147_483_648,
+                MaximumDurationSeconds = 30
+            };
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest));
+            var valid = NeuralModelContract.ValidateAsync(manifestPath).GetAwaiter().GetResult();
+            Require(valid.Valid, "a manifest with a matching relative artifact digest must validate");
+
+            var unsafeManifest = manifest with { WeightsFile = "../weights.onnx" };
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(unsafeManifest));
+            var unsafeResult = NeuralModelContract.ValidateAsync(manifestPath).GetAwaiter().GetResult();
+            Require(!unsafeResult.Valid, "model manifest path traversal must be rejected");
+        }
+        finally
+        {
+            if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
         }
     }
 
