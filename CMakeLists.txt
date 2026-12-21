@@ -429,9 +429,16 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
-        add_test(NAME ventusample-pack-audit COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_ventusample_pack_audit -v)
-        add_test(NAME ventusample-media-preservation COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
-        add_test(NAME ventusample-lco-sonification COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
+        add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_ventusample_pack_audit -v)
+        add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
+        add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
+        set_tests_properties(
+            ventusample-manifest-fixture
+            ventusample-pack-audit
+            ventusample-media-preservation
+            ventusample-lco-sonification
+            PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        )
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
     endif()
 endif()
@@ -441,7 +448,7 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_careguard_tests tests/test_careguard.cpp)
     target_link_libraries(ventusample_careguard_tests PRIVATE ventusample_careguard)
     add_test(NAME ventusample-careguard-v1 COMMAND ventusample_careguard_tests)
-    add_executable(ventusample_clife_tests tests/test_clife.cpp)
+    add_executable(ventusample_clife_tests tests/test_clife.cpp src/clife.cpp)
     target_link_libraries(ventusample_clife_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-clife-checkpoint-recovery COMMAND ventusample_clife_tests)
 endif()

@@ -261,7 +261,8 @@
           "variation",
           "musical_key",
           "scale",
-          "mode_family"
+          "mode_family",
+          "seed_streams"
         ],
         "properties": {
           "file": {
@@ -428,8 +429,7 @@
               "envelope",
               "noise",
               "modulation",
-              "jitter",
-              "instrument"
+              "jitter"
             ],
             "properties": {
               "algorithm": {
@@ -461,16 +461,6 @@
                 "maximum": 4294967295
               },
               "jitter": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "instrument": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "audio_enhancement": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 4294967295

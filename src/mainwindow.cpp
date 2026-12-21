@@ -18,6 +18,7 @@
 #include <QDialogButtonBox>
 #include <QCheckBox>
 #include <QCoreApplication>
+#include <QDialogButtonBox>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -324,9 +325,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#286783"),
-             QStringLiteral("#F1F5F7"),
-             QStringLiteral("#875B24")
+             QStringLiteral("#050505"),
+             QStringLiteral("#FFD700"),
+             QStringLiteral("#FFFFFF")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
