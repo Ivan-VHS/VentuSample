@@ -14,7 +14,7 @@ void require(bool condition, const char* message) {
 ventu::ProjectQualityProfile profile() {
     ventu::ProjectQualityProfile value;
     value.specializationId = "offline-sample-generation";
-    value.scope = {"seeded procedural generation", "bounded PCM16 WAV editing", "offline DSP rendering"};
+    value.scope = {"seeded procedural audio generation", "bounded PCM16 WAV editing", "offline DSP rendering"};
     value.exclusions = {"real-time DAW hosting", "automatic genre recognition", "unlicensed source redistribution"};
     value.audience = ventu::QualityAudience::Producer;
     value.tone = ventu::QualityTone::Respectful;

@@ -227,6 +227,7 @@ else()
 endif()
 
 add_library(ventusample_core STATIC
+    src/clife.cpp
     src/generator.cpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp

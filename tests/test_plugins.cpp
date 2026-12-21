@@ -322,7 +322,7 @@ void testTopLevelManifestFieldsAreNotShadowedByNestedKeys() {
     if (discovered != 1u) {
         std::cerr << "DEBUG discovered=" << discovered << " diagnostics:";
         for (const auto& diagnostic : diagnostics) std::cerr << " [" << diagnostic << "]";
-        std::cerr << '\\n';
+        std::cerr << '\n';
     }
     require(discovered == 1u,
             "nested host and metadata keys must not shadow top-level manifest fields");
