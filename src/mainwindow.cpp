@@ -325,7 +325,7 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#050505"),
+             QStringLiteral("#070707"),
              QStringLiteral("#FFD700"),
              QStringLiteral("#FFFFFF")
          }) {
