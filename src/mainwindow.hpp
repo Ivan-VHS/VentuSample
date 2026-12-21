@@ -57,6 +57,7 @@ private:
     void switchPresetSlots();
     void exportMidi();
     void startGeneration();
+    void startFullSongGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
