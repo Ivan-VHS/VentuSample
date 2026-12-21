@@ -558,7 +558,11 @@ void AudioPlayerDialog::buildUi() {
 
     connect(previousButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::playPrevious);
-    connect(stopButton, &QPushButton::clicked, player_, &QMediaPlayer::stop);
+    connect(stopButton, &QPushButton::clicked, this, [this] {
+        player_->stop();
+        player_->setPosition(0);
+        updatePosition(0);
+    });
     connect(nextButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::playNext);
     connect(repeatButton_, &QPushButton::clicked, this, [this] {
@@ -840,6 +844,7 @@ void AudioPlayerDialog::playAt(int index, bool startPlayback) {
     timeLabel_->setText(QStringLiteral("00:00"));
     durationLabel_->setText(QStringLiteral("00:00"));
     player_->setSource(tracks_.at(index));
+    loadWaveform(info.absoluteFilePath());
     setStatus(QStringLiteral("Загрузка дорожки…"));
     if (startPlayback) player_->play();
 }
@@ -875,9 +880,10 @@ void AudioPlayerDialog::playNext() {
     if (tracks_.isEmpty()) return;
     int index = currentIndex_ + 1;
     if (shuffleEnabled_ && tracks_.size() > 1) {
-        do {
+        index = (currentIndex_ + 1) % tracks_.size();
+        for (int attempt = 0; attempt < 8 && index == currentIndex_; ++attempt)
             index = QRandomGenerator::global()->bounded(tracks_.size());
-        } while (index == currentIndex_);
+        if (index == currentIndex_) index = (currentIndex_ + 1) % tracks_.size();
     } else if (index >= tracks_.size()) {
         index = 0;
     }
@@ -890,6 +896,10 @@ void AudioPlayerDialog::handleTrackEnd() {
         player_->play();
         return;
     }
+    if (shuffleEnabled_ && tracks_.size() > 1) {
+        playNext();
+        return;
+    }
     if (currentIndex_ + 1 < tracks_.size()) {
         playNext();
         return;
@@ -899,6 +909,8 @@ void AudioPlayerDialog::handleTrackEnd() {
         return;
     }
     player_->stop();
+    player_->setPosition(0);
+    updatePosition(0);
     setStatus(QStringLiteral("Очередь завершена"));
 }
 
@@ -911,6 +923,9 @@ void AudioPlayerDialog::removeSelectedTrack() {
         player_->stop();
         player_->setSource(QUrl());
         currentIndex_ = -1;
+        ++waveformRequest_;
+        waveformPool_->clear();
+        waveform_->clearEnvelope();
     }
     tracks_.removeAt(row);
     delete playlist_->takeItem(row);
@@ -928,6 +943,10 @@ void AudioPlayerDialog::removeSelectedTrack() {
 void AudioPlayerDialog::clearQueue() {
     player_->stop();
     player_->setSource(QUrl());
+    ++waveformRequest_;
+    waveformPool_->clear();
+    waveform_->clearEnvelope();
+    waveform_->setPlayhead(0.0);
     tracks_.clear();
     playlist_->clear();
     currentIndex_ = -1;
@@ -949,6 +968,10 @@ void AudioPlayerDialog::updatePosition(qint64 position) {
         seekSlider_->setValue(static_cast<int>(bounded));
     }
     timeLabel_->setText(formatTime(position));
+    if (durationMs_ > 0) {
+        waveform_->setPlayhead(std::clamp(
+            static_cast<double>(position) / static_cast<double>(durationMs_), 0.0, 1.0));
+    }
 }
 
 void AudioPlayerDialog::updateDuration(qint64 duration) {
@@ -958,6 +981,7 @@ void AudioPlayerDialog::updateDuration(qint64 duration) {
             durationMs_, std::numeric_limits<int>::max())));
     seekSlider_->setEnabled(durationMs_ > 0);
     durationLabel_->setText(formatTime(durationMs_));
+    updatePosition(player_->position());
 }
 
 void AudioPlayerDialog::updatePlaybackState(QMediaPlayer::PlaybackState state) {
