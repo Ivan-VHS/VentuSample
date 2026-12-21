@@ -33,6 +33,7 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QSignalBlocker>
@@ -95,7 +96,8 @@ AudioWaveformView::AudioWaveformView(QWidget* parent) : QWidget(parent) {
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
     setAccessibleName(QStringLiteral("Waveform preview"));
     setAccessibleDescription(
-        QStringLiteral("PCM16 WAV min/max envelope. Source audio is not changed."));
+        QStringLiteral("PCM16 WAV min/max envelope. Click or drag to seek; source audio is not changed."));
+    setMouseTracking(true);
 }
 
 void AudioWaveformView::setEnvelope(std::vector<float> minimum,
@@ -119,6 +121,30 @@ void AudioWaveformView::setPlayhead(double fraction) {
     if (!std::isfinite(fraction)) fraction = 0.0;
     playhead_ = std::clamp(fraction, 0.0, 1.0);
     update();
+}
+
+void AudioWaveformView::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton && width() > 24) {
+        const double fraction = std::clamp(
+            (event->position().x() - 12.0) / static_cast<double>(width() - 24),
+            0.0, 1.0);
+        emit seekRequested(fraction);
+        event->accept();
+        return;
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void AudioWaveformView::mouseMoveEvent(QMouseEvent* event) {
+    if ((event->buttons() & Qt::LeftButton) != 0 && width() > 24) {
+        const double fraction = std::clamp(
+            (event->position().x() - 12.0) / static_cast<double>(width() - 24),
+            0.0, 1.0);
+        emit seekRequested(fraction);
+        event->accept();
+        return;
+    }
+    QWidget::mouseMoveEvent(event);
 }
 
 void AudioWaveformView::paintEvent(QPaintEvent* event) {
@@ -181,6 +207,14 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
             this, &AudioPlayerDialog::updatePosition);
     connect(player_, &QMediaPlayer::durationChanged,
             this, &AudioPlayerDialog::updateDuration);
+    connect(player_, &QMediaPlayer::metaDataChanged,
+            this, &AudioPlayerDialog::updateMetadata);
+    connect(waveform_, &AudioWaveformView::seekRequested, this, [this](double fraction) {
+        if (durationMs_ <= 0) return;
+        const qint64 position = static_cast<qint64>(
+            static_cast<double>(durationMs_) * fraction);
+        player_->setPosition(position);
+    });
     connect(player_, &QMediaPlayer::playbackStateChanged,
             this, &AudioPlayerDialog::updatePlaybackState);
     connect(player_, &QMediaPlayer::mediaStatusChanged, this,
@@ -815,6 +849,30 @@ void AudioPlayerDialog::savePlaylist() {
         QMessageBox::warning(this, QStringLiteral("Плейлист не сохранён"), error);
     else
         setStatus(QStringLiteral("Плейлист сохранён: ") + QFileInfo(path).fileName());
+}
+
+void AudioPlayerDialog::updateMetadata() {
+    if (currentIndex_ < 0 || currentIndex_ >= tracks_.size()) return;
+
+    const QMediaMetaData metadata = player_->metaData();
+    const auto textValue = [&metadata](QMediaMetaData::Key key) {
+        const QVariant value = metadata.value(key);
+        const QString direct = value.toString().trimmed();
+        if (!direct.isEmpty()) return direct;
+        return value.toStringList().join(QStringLiteral(", ")).trimmed();
+    };
+    const QString path = tracks_.at(currentIndex_).toLocalFile();
+    const QString title = textValue(QMediaMetaData::Title);
+    const QString artist = textValue(QMediaMetaData::ContributingArtist);
+    const QString album = textValue(QMediaMetaData::AlbumTitle);
+    const QFileInfo info(path);
+
+    if (!title.isEmpty()) trackTitle_->setText(title);
+    QStringList details;
+    if (!artist.isEmpty()) details.push_back(artist);
+    if (!album.isEmpty()) details.push_back(album);
+    details.push_back(info.suffix().toUpper());
+    trackSubtitle_->setText(details.join(QStringLiteral("  ·  ")));
 }
 
 void AudioPlayerDialog::refreshAudioDevices() {
