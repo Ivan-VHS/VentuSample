@@ -34,6 +34,8 @@ struct Event {
     Role role{Role::Kick};
     std::uint8_t velocity{100};
     std::string articulation;
+
+    bool operator==(const Event&) const = default;
 };
 
 struct Section {
