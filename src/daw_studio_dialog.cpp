@@ -662,8 +662,9 @@ void DawTimelineWidget::paintEvent(QPaintEvent* event) {
                          Qt::AlignLeft | Qt::AlignVCenter, fromUtf8(track.name));
         painter.setPen(muted);
         const QString kind = track.kind == daw::TrackKind::Audio ? "AUDIO" : "MIDI";
-        const QString state = (track.muted ? "  MUTE" : "")
-            + (track.solo ? "  SOLO" : "");
+        QString state;
+        if (track.muted) state += "  MUTE";
+        if (track.solo) state += "  SOLO";
         painter.drawText(QRect(12, y + 34, kTrackLabelWidth - 24, 18),
                          Qt::AlignLeft | Qt::AlignVCenter, kind + state);
 
