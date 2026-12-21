@@ -21,7 +21,7 @@ class MediaPreservationTests(unittest.TestCase):
         before=(self.source / "take.wav").read_bytes()
         manifest=create_manifest(self.source,self.archive,["take.wav","notes.txt"])
         self.assertFalse(manifest["source_modified"])
-        self.assertEqual(manifest["records"][0]["media_type"],"audio/wav")
+        self.assertEqual(next(record for record in manifest["records"] if record["path"] == "take.wav")["media_type"],"audio/wav")
         self.assertTrue(verify_manifest(self.archive,manifest)["valid"])
         self.assertEqual((self.source / "take.wav").read_bytes(),before)
         out=self.root / "manifest.json"
