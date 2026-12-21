@@ -414,7 +414,7 @@
         "Автоматическое масштабирование"
       ],
       "priority": "P2",
-      "status": "planned",
+      "status": "not_applicable",
       "objective": "Define environment-aware deployment and scaling only where the repository has a real deployable target.",
       "target": "Require protected environments and an explicit human approval before external deployment.",
       "trigger": [
@@ -429,7 +429,8 @@
         "External deployment requires a protected environment and human approval.",
         "No production rollout is enabled by this roadmap."
       ],
-      "acceptance": "A deployment workflow is added only with a documented target, rollback path, permissions, and approval gate."
+      "acceptance": "A deployment workflow is added only with a documented target, rollback path, permissions, and approval gate.",
+      "not_applicable_reason": "VentuSample is a local desktop DAW and sample workstation with no hosted production service or deployment runtime. Desktop archive releases are distribution artifacts, not service deployment or autoscaling targets."
     },
     {
       "id": "15-consolidate-test-matrix",
