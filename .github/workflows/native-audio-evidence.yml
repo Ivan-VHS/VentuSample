@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Configure native engine without optional Qt desktop
@@ -29,6 +29,16 @@ jobs:
         run: cmake --build build-native --parallel 2
       - name: Run deterministic generator, DSP and manifest tests
         run: ctest --test-dir build-native --output-on-failure --output-junit build-native/ctest-results.xml
+      - name: Generate full game and OS sound-theme pack
+        run: ./build-native/ventusample_game_audio_pack build-native/game-audio "VentuSample AAA Starter Pack" 20261219 6
+      - name: Publish generated game and OS audio pack
+        if: success()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ventusample-aaa-game-and-os-audio
+          path: build-native/game-audio/
+          if-no-files-found: error
+          retention-days: 30
       - name: Publish tested native engine and test report
         if: always()
         uses: actions/upload-artifact@v7

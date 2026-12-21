@@ -11,41 +11,28 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
 
 permissions:
-  actions: read
-  checks: read
-  contents: write
-  pull-requests: write
+  contents: read
 
 concurrency:
   group: verified-mainline-auto-merge-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: false
 
 jobs:
-  enable-auto-merge:
-    if: github.event.workflow_run.conclusion == 'success' && (github.event.workflow_run.event == 'pull_request' || github.event.workflow_run.event == 'pull_request_review')
-    name: Enable squash auto-merge after complete CI
-    runs-on: ubuntu-latest
+
+  evaluate-and-enable:
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Check out trusted workflow sources
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Validate shell syntax and policy schema
-        run: |
-          set -euo pipefail
-          bash -n .github/auto-merge-omega.sh
-          jq -e '
-            .schema_version == 1 and
-            .base_branch == "main" and
-            .merge_method == "squash" and
-            .require_copilot_approval == true and
-            .require_human_approval == false and
-            .require_current_head_approval == true and
-            .require_resolved_review_threads == true and
-            (.required_workflows | type == "array" and length > 0)
-          ' .github/auto-merge-omega-policy.v1.json >/dev/null
+      - name: Validate merge evaluator syntax
+        run: bash -n .github/auto-merge-omega.sh
+      - name: Validate canonical orchestration contracts
+        run: python3 .github/scripts/validate_orchestration_contract.py
 
 
   evaluate-and-enable:
