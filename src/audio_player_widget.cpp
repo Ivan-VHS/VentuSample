@@ -923,6 +923,63 @@ void AudioPlayerWidget::clearQueue() {
 void AudioPlayerWidget::setVisualTheme(const QColor& surface, const QColor& accent,
                                        const QColor& muted) {
     waveform_->setVisualColors(surface, accent, muted);
+    const QString page = surface.name();
+    const QString signal = accent.name();
+    const QString secondary = muted.name();
+    setStyleSheet(QStringLiteral(R"QSS(
+        QGroupBox#audioPlayerPanel {
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:1 #0A0809);
+            border: 1px solid %3;
+            border-left: 3px solid %2;
+            border-bottom: 2px solid #050405;
+            border-radius: 10px;
+            margin-top: 12px;
+            padding: 16px 12px 12px;
+            font-weight: 700;
+        }
+        QGroupBox#audioPlayerPanel::title {
+            color: %3; left: 12px; padding: 0 6px;
+        }
+        QTableWidget#audioQueueTable {
+            background: %1;
+            alternate-background-color: #1A1113;
+            color: #FFFFFF;
+            border: 1px solid %3;
+            border-radius: 7px;
+            selection-background-color: %2;
+            selection-color: #FFFFFF;
+            gridline-color: #392B2E;
+        }
+        QTableWidget#audioQueueTable::item {
+            padding: 7px 8px;
+            border-bottom: 1px solid #302326;
+        }
+        QTableWidget#audioQueueTable::item:selected {
+            background: %2;
+            color: #FFFFFF;
+        }
+        QPushButton[active="true"] {
+            background: %2;
+            color: #FFFFFF;
+            border: 1px solid %2;
+        }
+        QWidget#audioWaveform {
+            border: 1px solid %3;
+            border-radius: 8px;
+        }
+        QSlider#audioSeekSlider::groove:horizontal {
+            height: 7px; background: #2A1A1D;
+            border: 1px solid %3; border-radius: 4px;
+        }
+        QSlider#audioSeekSlider::sub-page:horizontal {
+            background: %2; border-radius: 3px;
+        }
+        QSlider#audioSeekSlider::handle:horizontal {
+            width: 16px; margin: -6px 0;
+            background: #FFFFFF; border: 2px solid %2; border-radius: 8px;
+        }
+    )QSS").arg(page, signal, secondary));
 }
 
 void AudioPlayerWidget::appendStatus(const QString& message) {
