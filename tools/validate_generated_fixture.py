@@ -43,6 +43,7 @@ def main() -> int:
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
+    file_properties = schema["properties"]["files"]["items"]["properties"]
     for entry in pack["files"]:
         assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
         assert (FIXTURE / entry["file"]).is_file()

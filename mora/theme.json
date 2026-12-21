@@ -55,22 +55,23 @@
     }
   },
   "material": {
-    "style": "imperial-glass",
-    "surfaceOpacity": 0.78,
-    "elevatedOpacity": 0.88,
-    "backdropBlurPx": 18,
-    "backdropSaturationPercent": 140,
-    "borderOpacity": 0.14
+    "style": "warm-matte",
+    "surfaceOpacity": 0.94,
+    "elevatedOpacity": 0.98,
+    "backdropBlurPx": 8,
+    "backdropSaturationPercent": 108,
+    "borderOpacity": 0.28
   },
   "shape": {
-    "windowRadius": 20,
-    "cardRadius": 16,
-    "controlRadius": 10
+    "windowRadius": 16,
+    "cardRadius": 12,
+    "controlRadius": 8
   },
   "gridPx": 8,
   "spacing": [
     4,
     8,
+    12,
     16,
     24,
     32,
@@ -80,7 +81,7 @@
   "interaction": {
     "minimumTargetPx": 44,
     "focusRingPx": 2,
-    "focusColor": "#FFD700"
+    "focusColor": "#612D22"
   },
   "motion": {
     "fastMs": 120,
@@ -96,9 +97,9 @@
   },
   "typography": {
     "ui": "Inter",
-    "display": "Inter",
+    "display": "Georgia",
     "code": "JetBrains Mono",
     "fallback": "Segoe UI, SF Pro Display, system-ui"
   },
-  "defaultPalette": "dark"
+  "defaultPalette": "light"
 }
