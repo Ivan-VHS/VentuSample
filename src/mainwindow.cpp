@@ -4,6 +4,7 @@
 #include "mora_theme.hpp"
 #include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
+#include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
@@ -665,6 +666,237 @@ void MainWindow::buildUi() {
     studioScroll->setFrameShape(QFrame::NoFrame);
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
+
+    auto* arrangementTab = new QWidget();
+    auto* arrangementLayout = new QVBoxLayout(arrangementTab);
+    auto* arrangementIntro = new QLabel(
+        "<h2>Offline Arrangement Studio</h2>"
+        "<p>Локальный многодорожечный проект: Drums, Bass, Melody и дополнительные аудиодорожки. "
+        "Сохраняются клипы, настройки, MIDI, отдельные WAV-стемы и общий master.</p>"
+        "<p>Без облачных запросов, подписок и обязательных внешних сервисов.</p>");
+    arrangementIntro->setWordWrap(true);
+    auto* arrangementCardLayout = new QVBoxLayout();
+    arrangementCardLayout->addWidget(arrangementIntro);
+    arrangementLayout->addWidget(makeCard("PROJECT ENGINE  /  ЛОКАЛЬНАЯ АРАНЖИРОВКА",
+        arrangementCardLayout));
+
+    auto* arrangementActions = new QHBoxLayout();
+    auto* createArrangementButton =
+        new ventu::ui_materials::MaterialButton("СОЗДАТЬ ПРОЕКТ + STEMS");
+    auto* openArrangementButton =
+        new ventu::ui_materials::MaterialButton("ОТКРЫТЬ .VSP ПРОЕКТ");
+    arrangementActions->addWidget(createArrangementButton, 1);
+    arrangementActions->addWidget(openArrangementButton);
+    arrangementLayout->addLayout(arrangementActions);
+
+    auto* arrangementStatus = new QLabel("Готово к локальной аранжировке · 32 дорожки максимум");
+    arrangementStatus->setObjectName("mutedText");
+    arrangementLayout->addWidget(arrangementStatus);
+    auto* arrangementTracks = new QListWidget();
+    arrangementTracks->setAccessibleName("Дорожки открытого проекта");
+    arrangementTracks->setMinimumHeight(220);
+    arrangementLayout->addWidget(arrangementTracks, 1);
+    auto* arrangementInfo = new QLabel(
+        "Экспорт: editable clips / WAV stems / master.wav / arrangement.mid / project.vsp. "
+        "Лимиты: 32 дорожки, 64 клипа на дорожку, до 20 млн кадров.");
+    arrangementInfo->setObjectName("mutedText");
+    arrangementInfo->setWordWrap(true);
+    arrangementLayout->addWidget(arrangementInfo);
+    tabs->addTab(arrangementTab, "Аранжировка");
+
+    connect(createArrangementButton, &QPushButton::clicked, this,
+        [this, createArrangementButton, openArrangementButton, arrangementStatus,
+         arrangementTracks] {
+            if (!generateButton_->isEnabled()) {
+                QMessageBox::information(this, "Аранжировка",
+                    "Дождись завершения текущего рендеринга.");
+                return;
+            }
+            if (worker_.joinable()) worker_.join();
+
+            bool accepted = false;
+            const QString projectName = QInputDialog::getText(this, "Новый проект",
+                "Название проекта:", QLineEdit::Normal, "Ventu Session", &accepted).trimmed();
+            if (!accepted || projectName.isEmpty()) return;
+
+            const QString parent = QFileDialog::getExistingDirectory(this,
+                "Папка для проекта", QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
+            if (parent.isEmpty()) return;
+
+            QString folderName;
+            for (const QChar ch : projectName) {
+                if (ch.isLetterOrNumber() || ch == '-' || ch == '_') folderName.append(ch);
+                else if (folderName.isEmpty() || folderName.back() != '_') folderName.append('_');
+                if (folderName.size() >= 56) break;
+            }
+            while (folderName.endsWith('_')) folderName.chop(1);
+            if (folderName.isEmpty()) folderName = "VentuSession";
+            folderName += ".vsp";
+            const QString destination = QDir(parent).filePath(folderName);
+            if (QFileInfo::exists(destination)) {
+                QMessageBox::warning(this, "Проект уже существует",
+                    "Выбери другое имя или папку. Существующий проект не будет перезаписан.");
+                return;
+            }
+
+            const ventu::Parameters projectParameters = parameters();
+            const std::string projectTitle = projectName.toUtf8().toStdString();
+            const auto destinationPath = pathFromQString(QDir::cleanPath(destination));
+
+            saveSettings();
+            setBusy(true);
+            createArrangementButton->setEnabled(false);
+            openArrangementButton->setEnabled(false);
+            arrangementTracks->clear();
+            arrangementStatus->setText("Создание дорожек и локальный рендеринг…");
+
+            try {
+                worker_ = std::thread([this, projectParameters, projectTitle, destinationPath,
+                    createArrangementButton, openArrangementButton, arrangementStatus, arrangementTracks] {
+                    ventu::arrangement::Project project;
+                    ventu::arrangement::PackageReceipt receipt;
+                    std::string error;
+                    bool success = false;
+                    try {
+                        success = ventu::arrangement::createBeatProject(
+                            projectParameters, projectTitle, project, error);
+                        if (success)
+                            success = ventu::arrangement::exportProjectPackage(
+                                project, destinationPath, receipt, error);
+                    } catch (const std::exception& exception) {
+                        error = std::string("Project render failed: ") + exception.what();
+                    } catch (...) {
+                        error = "Unknown project render failure.";
+                    }
+                    const QString errorText = QString::fromUtf8(error.c_str());
+                    const QString projectPath = pathToQString(destinationPath);
+                    const QStringList stems = [&receipt] {
+                        QStringList paths;
+                        for (const auto& path : receipt.stems) paths.push_back(pathToQString(path));
+                        return paths;
+                    }();
+                    QMetaObject::invokeMethod(this,
+                        [this, success, errorText, projectPath, stems,
+                         createArrangementButton, openArrangementButton,
+                         arrangementStatus, arrangementTracks] {
+                            if (worker_.joinable()) worker_.join();
+                            setBusy(false);
+                            createArrangementButton->setEnabled(true);
+                            openArrangementButton->setEnabled(true);
+                            if (!success) {
+                                arrangementStatus->setText("Проект не создан · см. журнал");
+                                appendLog("ARRANGEMENT ERROR  " + errorText);
+                                QMessageBox::critical(this, "Ошибка проекта", errorText);
+                                return;
+                            }
+                            arrangementTracks->clear();
+                            for (const QString& track : {QStringLiteral("Drums"),
+                                                          QStringLiteral("Bass"),
+                                                          QStringLiteral("Melody")})
+                                arrangementTracks->addItem(track + "  ·  generated lane");
+                            for (const QString& stem : stems) {
+                                const QString name = QFileInfo(stem).fileName();
+                                auto* item = new QListWidgetItem(name + "  ·  WAV STEM", filesList_);
+                                item->setData(Qt::UserRole, stem);
+                            }
+                            const QString master = QDir(projectPath).filePath("renders/master.wav");
+                            const QString midi = QDir(projectPath).filePath("renders/arrangement.mid");
+                            const QString manifest = QDir(projectPath).filePath("project.vsp");
+                            for (const QString& path : {master, midi, manifest}) {
+                                if (QFileInfo::exists(path)) {
+                                    auto* item = new QListWidgetItem(QFileInfo(path).fileName(), filesList_);
+                                    item->setData(Qt::UserRole, path);
+                                }
+                            }
+                            lastOutputDirectory_ = projectPath;
+                            openFolderButton_->setEnabled(true);
+                            arrangementStatus->setText("Проект сохранён локально · 3 дорожки · WAV stems + master + MIDI");
+                            summaryLabel_->setText("Многодорожечный проект: Drums / Bass / Melody · " + projectPath);
+                            appendLog("ARRANGEMENT READY  " + projectPath);
+                        }, Qt::QueuedConnection);
+                });
+            } catch (const std::exception& exception) {
+                setBusy(false);
+                createArrangementButton->setEnabled(true);
+                openArrangementButton->setEnabled(true);
+                arrangementStatus->setText("Не удалось запустить рендеринг");
+                QMessageBox::critical(this, "Ошибка проекта", QString::fromUtf8(exception.what()));
+            }
+        });
+
+    connect(openArrangementButton, &QPushButton::clicked, this,
+        [this, createArrangementButton, openArrangementButton,
+         arrangementStatus, arrangementTracks] {
+            if (!generateButton_->isEnabled()) {
+                QMessageBox::information(this, "Аранжировка",
+                    "Дождись завершения текущего рендеринга.");
+                return;
+            }
+            if (worker_.joinable()) worker_.join();
+            const QString directory = QFileDialog::getExistingDirectory(this,
+                "Открыть VentuSample проект", QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
+            if (directory.isEmpty()) return;
+
+            const auto projectPath = pathFromQString(QDir::cleanPath(directory));
+            setBusy(true);
+            createArrangementButton->setEnabled(false);
+            openArrangementButton->setEnabled(false);
+            arrangementStatus->setText("Проверка манифеста и загрузка локальных клипов…");
+
+            try {
+                worker_ = std::thread([this, projectPath, createArrangementButton,
+                    openArrangementButton, arrangementStatus, arrangementTracks] {
+                    ventu::arrangement::Project project;
+                    std::string error;
+                    bool success = false;
+                    try {
+                        success = ventu::arrangement::loadProjectPackage(projectPath, project, error);
+                    } catch (const std::exception& exception) {
+                        error = std::string("Project load failed: ") + exception.what();
+                    } catch (...) {
+                        error = "Unknown project load failure.";
+                    }
+                    const QString errorText = QString::fromUtf8(error.c_str());
+                    QStringList tracks;
+                    if (success) {
+                        for (const auto& track : project.tracks) {
+                            const QString label = QString::fromUtf8(track.name.c_str())
+                                + QString("  ·  %1 clips  ·  %2 dB  ·  pan %3%4")
+                                    .arg(static_cast<qulonglong>(track.clips.size()))
+                                    .arg(track.gainDb, 0, 'f', 1)
+                                    .arg(track.pan, 0, 'f', 2)
+                                    .arg(track.muted ? "  ·  MUTED" : "");
+                            tracks.push_back(label);
+                        }
+                    }
+                    const QString name = success ? QString::fromUtf8(project.name.c_str()) : QString{};
+                    QMetaObject::invokeMethod(this,
+                        [this, success, errorText, tracks, name, createArrangementButton,
+                         openArrangementButton, arrangementStatus, arrangementTracks] {
+                            if (worker_.joinable()) worker_.join();
+                            setBusy(false);
+                            createArrangementButton->setEnabled(true);
+                            openArrangementButton->setEnabled(true);
+                            if (!success) {
+                                arrangementStatus->setText("Не удалось открыть проект");
+                                appendLog("ARRANGEMENT LOAD ERROR  " + errorText);
+                                QMessageBox::warning(this, "Ошибка открытия проекта", errorText);
+                                return;
+                            }
+                            arrangementTracks->clear();
+                            arrangementTracks->addItems(tracks);
+                            arrangementStatus->setText("Открыт проект: " + name);
+                            appendLog("ARRANGEMENT OPENED  " + name);
+                        }, Qt::QueuedConnection);
+                });
+            } catch (const std::exception& exception) {
+                setBusy(false);
+                createArrangementButton->setEnabled(true);
+                openArrangementButton->setEnabled(true);
+                arrangementStatus->setText("Не удалось запустить загрузку проекта");
+                QMessageBox::critical(this, "Ошибка проекта", QString::fromUtf8(exception.what()));
+            }
+        });
 
     auto* outputTab = new QWidget();
     auto* outputLayout = new QVBoxLayout(outputTab);

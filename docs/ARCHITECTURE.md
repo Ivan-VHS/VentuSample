@@ -36,7 +36,7 @@ The six-circle manifesto is applied as a **domain ownership model**, not as a ma
 | 4 — Iron Probe | Signal evidence, diagnostics, quality and telemetry | Measurements report results without silently changing rendered samples |
 | 5 — Flow Weave | Optional Qt desktop and workflow orchestration | Consumes core contracts; does not own DSP or file-format semantics |
 
-The musical-time module is a coordinate contract only: it does not schedule audio, mutate generator timing or imply that project persistence and DAW editing are implemented. The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
+The musical-time module supplies bounded tick/frame and tempo-map coordinates. The offline arrangement layer consumes validated generator output as clips; it supports track gain/pan/mute/solo, local project persistence, MIDI note events, WAV stems and a master print. This remains an offline clip/project model, not a real-time scheduler or complete visual DAW editor. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
 
 ## Cognitive intent–pact workflow
 
@@ -141,3 +141,8 @@ library and has no dependency on the audio renderer, DSP, plugins, Qt or the
 Reaper bridge. The `ventusample_core` aggregate keeps a public compatibility
 link; the focused budget test links directly to the standalone target. The
 former source-tree header remains a compatibility shim for existing includes.
+
+
+## Offline multitrack project layer
+
+See OFFLINE_MULTITRACK_PROJECTS_V1.md for the project package and data contract. The first integrated CRATE arrangement creates independent Drums, Bass and Melody lanes using the existing seeded renderer; additional mono/stereo audio lanes can be added through the project API. A project stores up to 32 tracks and 64 clips per track, clips at a common sample rate, bounded clip offsets, track gain/pan/mute/solo state, generator parameters and MIDI note events. Offline printing creates source clip WAVs, independent stereo stems, a master WAV and a type-1 MIDI arrangement. Package import treats the manifest as data, validates file bounds and symbolic-link boundaries, and never executes project content. It introduces no cloud or paid generation dependency.
