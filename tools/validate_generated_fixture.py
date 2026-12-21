@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = Path(__import__("tempfile").gettempdir()) / "ventusample-tests" / "pack"
+FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
@@ -43,8 +44,14 @@ def main() -> int:
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_keys = set(file_schema["required"])
+    allowed_file_keys = set(file_properties)
     for entry in pack["files"]:
-        assert set(entry) == set(schema["properties"]["files"]["items"]["required"])
+        entry_keys = set(entry)
+        assert required_file_keys <= entry_keys, (required_file_keys - entry_keys)
+        assert entry_keys <= allowed_file_keys, (entry_keys - allowed_file_keys)
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
