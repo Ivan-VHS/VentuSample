@@ -1,4 +1,4 @@
-# VentuSample
+# VentuSample — офлайн-майстерня аудіо та семплів
 
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
@@ -6,80 +6,37 @@
 
 **Детермінована offline-генерація аудіо, обробка семплів і production-workstation.**
 
-VentuSample створює відтворювані лупи, chops, біти та production-матеріали з явного seed, style-профілів і обмежених параметрів. Переносний рушій поєднує DSP-компоненти на C11 і ядро на C++20. За наявності Qt 6 збирається нативна desktop-workstation.
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
+VentuSample — це робоче середовище для процедурної генерації та офлайн-обробки аудіо. Ядро C++20 і DSP-шар C11 створюють та обробляють звук на основі явних параметрів, пресетів і seed. Необов’язковий desktop-інтерфейс Qt 6 допомагає налаштувати сесію, а рендеринг виконується офлайн і створює файли, які можна перевіряти, повторно використовувати та передавати.
 
-## Production workflow
+[Швидкий старт](#збирання-майстерні) · [Матриця можливостей](docs/FEATURES.md) · [Виробничий процес CRATE](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop пресети](examples/hip-hop-presets/README.md) · [Архітектура](docs/ARCHITECTURE.md) · [Документація](docs/README.md) · [English](README.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-Сесія генерації поєднує seed, профіль стилю та обмежені параметри. Рушій рендерить локальні аудіобуфери й експортує файли разом із версіонованими метаданими.
+## Створення й обробка звуку
 
-- Генерація melody, drums, bass і фразових варіацій.
-- Імпорт обмеженого PCM16 WAV та поділ джерела на чотири зрізи.
-- Resampling із кроком у півтон та явним зв’язком pitch/speed.
-- Offline-фільтри, saturation, compression і seeded effects routing.
-- Аналіз peak, RMS, crest та gated integrated loudness.
-- Експорт PCM16 WAV і pack manifest.
-- Збереження версіонованих creative-session і preset даних.
+- **Генерація за seed.** Повторюйте підтримувані рендери з тими самими seed, параметрами та одним із 14 документованих процедурних стилів.
+- **Побудова груву.** Створюйте лупи, мелодії, ударні, басові партії та набори one-shot із узгодженим таймінгом і контрольованими варіаціями.
+- **Налаштування pocket.** Процес CRATE підтримує 60–190 BPM, swing 50–68% і обмежене зміщення snare.
+- **Робота з вихідним семплом.** Імпортуйте mono/stereo PCM16 WAV у межах контракту, розміщуйте чотири зрізи й змінюйте висоту тону кроками до ±12 півтонів.
+- **Офлайн-обробка.** Створюйте детерміновані DSP-маршрути з обмеженими wet/feedback, контролем RMS, фільтрацією, сатурацією, стереокомпресією та захистом пікового рівня.
+- **Аналіз результату.** Переглядайте peak, RMS, crest factor і підтримувані вимірювання integrated LUFS. Integrated LUFS обчислюється лише для файлів тривалістю від 400 мс.
+- **Експорт паків.** Створюйте PCM16 WAV-файли з версіонованими маніфестами ventusample.pack та супровідними метаданими.
+- **Процес CRATE.** Послідовно працюйте з вихідним матеріалом, нарізкою, pocket, ударними, лупами, аранжуванням, текстурами, маршрутизацією, міксом та експортом.
 
-CRATE розділяє роботу на Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix і Print.
+Обмеження імпорту WAV: mono або stereo PCM16, 8–192 кГц, до 128 MiB і 20 мільйонів кадрів. Поточний обсяг підтримки наведено в [матриці можливостей](docs/FEATURES.md).
 
-## Музична часова шкала та структура композиції
+## Збирання майстерні
 
-Ventu тепер містить переносний модуль музичних координат на C++20: 960 тіків на чверть, обмежену карту змінного темпу, зміни розміру, іменовані маркери секцій і двостороннє перетворення музичних тіків в аудіокадри. Це дає змогу планувати довгі форми без примусової прив'язки до одного BPM або розміру.
+**Вимоги:** CMake 3.21+, компілятор C++20 і компілятор C для DSP-шару C11. Qt 6 Widgets необов’язковий. Для Linux рекомендовано Ninja.
 
-Це контракт часу, а не твердження про готовий редактор аранжування, автоматичну транскрипцію чи детекцію темпу. Наявний offline-renderer та адресація аудіо за кадрами не змінюються, доки інтеграцію окремо не під'єднають до цієї шкали.
+### Desktop-застосунок Qt 6
 
-## Audio та file contracts
+~~~sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+```
 
-| Область | Поточний контракт |
-|---|---|
-| Вхідний WAV | PCM16, mono/stereo, 8–192 kHz, до 128 MiB і 20 млн кадрів |
-| Chopping | Чотири зрізи; semitone resampling від -12 до +12 |
-| Variation | Явні або похідні seed; phrase turns кожні чотири такти |
-| Timing | Спільний swing, snare offset та обмежена micro-humanization |
-| Processing | Offline-фільтри, saturation і linked-stereo bus compression |
-| Export | PCM16 WAV і pack manifest v2 |
-| Analysis | Peak, RMS, crest і gated integrated LUFS |
-| Presets | Версіонований JSON-контракт ventusample.preset.v1 |
-
-Integrated LUFS обчислюється для файлів тривалістю від 400 мс. Mastering pass не задає обов’язкової гучності й не заявляє відповідність EBU R128. Процедурні профілі — оригінальні набори параметрів, а не емуляція конкретних артистів або записів.
-
-## Стартові presets
-
-| Файл | Параметри |
-|---|---|
-| east-coast-pocket-93.json | 93 BPM, 58% swing |
-| boom-bap-crate-88.json | 88 BPM, 62% swing |
-| g-unit-knock-93.json | 93 BPM, 56% swing |
-| golden-era-chop-90.json | 90 BPM, 60% swing |
-
-Presets містять рецепти параметрів, а не аудіофайли чи сторонні семпли.
-
-## Архітектура та поточні межі
-
-~~~text
-seed + profile + bounded parameters
-                 |
-                 v
-        generator and session model
-                 |
-                 v
-       C11 DSP primitives + C++20 core
-                 |
-           offline rendering
-                 |
-          +------+------+
-          v             v
-       analysis    effects routing
-          +------+------+
-                 v
-          PCM16 WAV + manifest
-~~~
-
-Qt 6 workstation надає offline generation, керування вихідними семплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files і generation diagnostics.
+### Переносне ядро без Qt
 
 Поточний audio contract — offline rendering. Цей README не заявляє real-time DAW engine, live recording, VST/AU host, cloud service або hardware audio driver. Багатодоріжковий і real-time workflow слід описувати як реалізований лише після появи transport, track processing, device lifecycle та перевірок у репозиторії.
 
@@ -94,42 +51,27 @@ Qt 6 workstation надає offline generation, керування вихідн�
 
 Qt не потрібен:
 
-~~~sh
+```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
 cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
-~~~
+```
 
-## Збирання Qt workstation
+Desktop-ціль реєструється за наявності Qt 6 Widgets. Якщо Qt недоступний, використовуйте збірку переносного ядра.
 
-~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-~~~
+## Межі поточного функціоналу
 
-Якщо Qt 6 Widgets недоступний, portable core може зібратися без desktop executable.
+VentuSample — не real-time DAW, не VST/AU-хост, не хмарний аудіосервіс і не апаратний аудіодрайвер. Він не надає живого запису, моніторингу чи маршрутизації аудіопристроїв. Документований mastering-аналіз має обмежений обсяг: він не застосовує цільові значення гучності й не сертифікує відповідність EBU R128. Повна пісенна таймлайн-секція, автоматична нарізка transient і спеціалізований multi-stem експорт не належать до підтвердженого поточного набору функцій.
 
-## CMake options
+Ventu Audio Script (.vas) — обмежений формат для опису підтримуваних офлайн DSP-планів, а не мова загального призначення чи середовище real-time callback.
 
-- VENTU_BUILD_DESKTOP — збирання Qt workstation, якщо знайдено Qt 6.
-- VENTU_BUILD_TESTS — тести генератора та контрактів.
-- VENTU_ENABLE_SANITIZERS — ASan і UBSan для GCC/Clang.
-- REAPER_SOURCE_DIR — явний локальний checkout Reaper для optional expression integration.
+## Візуальна система
 
-Peer-репозиторії автоматично не завантажуються.
+Desktop-інтерфейс VentuSample використовує **MORA** — спільну дизайн-систему Ivan-VHS. Канонічні назви тем — **MORA Light** і **MORA Dark**. Зміна теми впливає на вигляд робочого середовища, а не на аудіосигнал, параметри рендерингу чи експортовані файли.
 
-## Документація та ліцензія
+## Документація
 
-- [Кінематографічна аранжировка та музична часова шкала v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
-- [Архітектура й audio contract](docs/ARCHITECTURE.md)
-- [Матриця функцій](docs/FEATURES.md)
-- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [DSP, MIDI та resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Hip-hop preset collection](examples/hip-hop-presets/README.md)
-- [Індекс документації](docs/README.md)
-- [Участь](CONTRIBUTING.md)
+[Виробничий процес CRATE](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI та ресемплінг](docs/MIDI_AND_RESAMPLING.md) · [Плагіни](docs/PLUGINS.md) · [Інтеграція джерел](docs/SOURCE_INTEGRATION.md)
 
 Ліцензія: [Apache-2.0](LICENSE).
 
@@ -137,3 +79,6 @@ Peer-репозиторії автоматично не завантажують
 
 - [Початок роботи](GETTING_STARTED.uk.md)
 - [Поширені запитання](FAQ.uk.md)
+
+## Повнота інженерної організації репозиторію
+Карта приймання проєкту за шкалою 0→100: [профіль інженерної повноти](docs/REPOSITORY_ENGINEERING_COMPLETENESS_V1.md). Машинний контракт шляхів і workflow: [repository-completeness.v1.json](repository-completeness.v1.json). Перевірка запускається командою `python tools/verify_repository_completeness.py`.
