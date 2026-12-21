@@ -134,9 +134,10 @@ void testFailureIsAtomic() {
 void testMonoBufferAdapter() {
     auto audio = makeSignal();
     audio.channels = 1;
+    const std::size_t stereoFrames = audio.samples.size() / 2u;
     std::vector<float> mono;
-    mono.reserve(audio.frames());
-    for (std::size_t frame = 0; frame < audio.frames(); ++frame)
+    mono.reserve(stereoFrames);
+    for (std::size_t frame = 0; frame < stereoFrames; ++frame)
         mono.push_back(audio.samples[frame * 2u]);
     audio.samples = std::move(mono);
     auto step = ventu::makeAudioWorkstationStep("suite:low-end-lock");
