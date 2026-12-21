@@ -124,6 +124,8 @@ add_library(ventusample_core STATIC
     src/reaper_expression.cpp
     src/cineforge.cpp
     src/audio_suite.cpp
+    src/daw_engine.cpp
+    src/daw_engine.hpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -209,6 +211,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/daw_studio_dialog.cpp
+            src/daw_studio_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         if(Qt6Multimedia_FOUND)
@@ -331,6 +335,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
+    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-offline-daw-engine COMMAND ventusample_daw_engine_tests)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
