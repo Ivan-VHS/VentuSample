@@ -82,6 +82,8 @@ void testMixedTransactionalChain() {
     require(report.success, "mixed three-engine chain should process");
     require(report.completedSteps == 4u, "all mixed-chain steps should run");
     require(report.processedModules.size() == 4u, "report should retain full module order");
+    require(report.diagnostics.valid, "unified render should include read-only audio diagnostics");
+    require(report.stereoPhase.valid, "stereo material should receive a phase analysis report");
     require(audio.samples.size() == original.size(), "mixed chain must preserve sample shape");
     require(audio.samples != original, "mixed chain must change audio samples");
 }
