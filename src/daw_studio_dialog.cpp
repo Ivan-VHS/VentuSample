@@ -20,6 +20,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QListWidget>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -940,6 +941,21 @@ void DawStudioDialog::buildUi() {
     soloCheck_ = new QCheckBox("Solo", inspector);
     inspectorLayout->addWidget(muteCheck_);
     inspectorLayout->addWidget(soloCheck_);
+
+    auto* insertHeading = new QLabel("INSERT RACK  /  BUILT-IN DSP", inspector);
+    insertHeading->setObjectName("dialogSectionTitle");
+    inspectorLayout->addWidget(insertHeading);
+    insertsList_ = new QListWidget(inspector);
+    insertsList_->setMinimumHeight(112);
+    insertsList_->setAccessibleName("Channel effect insert rack");
+    inspectorLayout->addWidget(insertsList_, 1);
+    auto* insertActions = new QHBoxLayout();
+    editFxButton_ = makeButton("Параметры", inspector);
+    removeFxButton_ = makeButton("Удалить FX", inspector);
+    insertActions->addWidget(editFxButton_);
+    insertActions->addWidget(removeFxButton_);
+    inspectorLayout->addLayout(insertActions);
+
     auto* mixerHelp = new QLabel(
         "Gain automation заменяет статический фейдер на отмеченных точках. "
         "FX Insert добавляет встроенный offline-процессор в выбранный канал.",
@@ -980,6 +996,13 @@ void DawStudioDialog::buildUi() {
         project_.timeline.sampleRate = rate;
         markChanged("Частота дискретизации проекта изменена.");
     });
+    connect(insertsList_, &QListWidget::itemDoubleClicked,
+            this, [this](QListWidgetItem*) { editSelectedEffect(); });
+    connect(editFxButton_, &QPushButton::clicked,
+            this, &DawStudioDialog::editSelectedEffect);
+    connect(removeFxButton_, &QPushButton::clicked,
+            this, &DawStudioDialog::removeSelectedEffect);
+
     connect(gainBox_, &QDoubleSpinBox::valueChanged, this, [this](double value) {
         if (updatingInspector_ || selectedTrackIndex_ < 0
             || selectedTrackIndex_ >= static_cast<int>(project_.tracks.size())) return;
@@ -1027,8 +1050,10 @@ void DawStudioDialog::updateInspector() {
     panBox_->setEnabled(validTrack);
     muteCheck_->setEnabled(validTrack);
     soloCheck_->setEnabled(validTrack);
+    const std::vector<AudioPluginChainItem>* activeInserts = &project_.masterInserts;
     if (validTrack) {
         const auto& track = project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)];
+        activeInserts = &track.inserts;
         selectedItemLabel_->setText(QString("%1\n%2  /  %3")
             .arg(fromUtf8(track.name))
             .arg(track.kind == daw::TrackKind::Audio ? "AUDIO" : "MIDI")
@@ -1050,8 +1075,22 @@ void DawStudioDialog::updateInspector() {
             soloCheck_->setChecked(track.solo);
         }
     } else {
-        selectedItemLabel_->setText("Выбери дорожку на таймлайне.");
+        selectedItemLabel_->setText("MASTER INSERT RACK\nMaster output processing");
     }
+    insertsList_->clear();
+    for (std::size_t index = 0u; index < activeInserts->size(); ++index) {
+        const auto& insert = (*activeInserts)[index];
+        const auto* descriptor = findAudioPlugin(insert.pluginId);
+        const QString name = descriptor == nullptr
+            ? fromUtf8(insert.pluginId) : fromUtf8(descriptor->name);
+        auto* item = new QListWidgetItem(
+            QString("%1  /  %2").arg(index + 1u).arg(name), insertsList_);
+        item->setData(Qt::UserRole, fromUtf8(insert.pluginId));
+    }
+    const bool hasInsert = !activeInserts->empty();
+    insertsList_->setEnabled(hasInsert);
+    editFxButton_->setEnabled(hasInsert);
+    removeFxButton_->setEnabled(hasInsert);
     undoButton_->setEnabled(!undoStack_.empty());
     redoButton_->setEnabled(!redoStack_.empty());
     updatingInspector_ = false;
@@ -1439,12 +1478,85 @@ void DawStudioDialog::addEffect() {
         && selectedTrackIndex_ < static_cast<int>(project_.tracks.size())) {
         project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].inserts.push_back(insert);
         markChanged(QString("FX Insert добавлен: %1.").arg(choice));
+        rebuildTimeline();
     } else {
         project_.masterInserts.push_back(insert);
         markChanged(QString("Master FX добавлен: %1.").arg(choice));
+        rebuildTimeline();
     }
 }
 
+void DawStudioDialog::editSelectedEffect() {
+    const bool selectedTrack = selectedTrackIndex_ >= 0
+        && selectedTrackIndex_ < static_cast<int>(project_.tracks.size());
+    auto& chain = selectedTrack
+        ? project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].inserts
+        : project_.masterInserts;
+    const int row = insertsList_->currentRow();
+    if (row < 0 || row >= static_cast<int>(chain.size())) return;
+    const AudioPluginChainItem current = chain[static_cast<std::size_t>(row)];
+    const auto* descriptor = findAudioPlugin(current.pluginId);
+    const QString name = descriptor == nullptr ? fromUtf8(current.pluginId) : fromUtf8(descriptor->name);
+
+    QDialog editor(this);
+    editor.setWindowTitle(QString("FX Parameters — %1").arg(name));
+    auto* layout = new QVBoxLayout(&editor);
+    auto* form = new QFormLayout();
+    const auto addControl = [&editor, form](const QString& label, float value) {
+        auto* control = new QDoubleSpinBox(&editor);
+        control->setRange(0.0, 1.0);
+        control->setDecimals(2);
+        control->setSingleStep(0.05);
+        control->setValue(value);
+        form->addRow(label, control);
+        return control;
+    };
+    auto* amount = addControl("Amount", current.parameters.amount);
+    auto* wet = addControl("Wet", current.parameters.wet);
+    auto* rate = addControl("Rate", current.parameters.rate);
+    auto* tone = addControl("Tone", current.parameters.tone);
+    auto* width = addControl("Width", current.parameters.width);
+    layout->addLayout(form);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &editor);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &editor, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
+    if (editor.exec() != QDialog::Accepted) return;
+
+    pushUndoSnapshot();
+    auto& updatedChain = selectedTrack
+        ? project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].inserts
+        : project_.masterInserts;
+    if (row >= static_cast<int>(updatedChain.size())) return;
+    auto& parameters = updatedChain[static_cast<std::size_t>(row)].parameters;
+    parameters.amount = static_cast<float>(amount->value());
+    parameters.wet = static_cast<float>(wet->value());
+    parameters.rate = static_cast<float>(rate->value());
+    parameters.tone = static_cast<float>(tone->value());
+    parameters.width = static_cast<float>(width->value());
+    markChanged(QString("FX обновлён: %1.").arg(name));
+    rebuildTimeline();
+}
+
+void DawStudioDialog::removeSelectedEffect() {
+    const bool selectedTrack = selectedTrackIndex_ >= 0
+        && selectedTrackIndex_ < static_cast<int>(project_.tracks.size());
+    auto& chain = selectedTrack
+        ? project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].inserts
+        : project_.masterInserts;
+    const int row = insertsList_->currentRow();
+    if (row < 0 || row >= static_cast<int>(chain.size())) return;
+    const auto* descriptor = findAudioPlugin(chain[static_cast<std::size_t>(row)].pluginId);
+    const QString name = descriptor == nullptr ? "FX" : fromUtf8(descriptor->name);
+    pushUndoSnapshot();
+    auto& updatedChain = selectedTrack
+        ? project_.tracks[static_cast<std::size_t>(selectedTrackIndex_)].inserts
+        : project_.masterInserts;
+    if (row < static_cast<int>(updatedChain.size()))
+        updatedChain.erase(updatedChain.begin() + row);
+    markChanged(QString("FX удалён: %1.").arg(name));
+    rebuildTimeline();
+}
 void DawStudioDialog::addAutomationPoint() {
     if (selectedTrackIndex_ < 0
         || selectedTrackIndex_ >= static_cast<int>(project_.tracks.size())) {
