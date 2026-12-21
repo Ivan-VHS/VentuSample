@@ -1,4 +1,4 @@
-# VentuSample — System Control Center
+# System Control Center
 
 **Основное приложение-навигатор:** VentuSample Studio → **Вид и навигация → Открыть нативный Control Center…**
 
