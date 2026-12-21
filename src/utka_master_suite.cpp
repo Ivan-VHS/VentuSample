@@ -304,7 +304,7 @@ void Processor::processSample(double& left, double& right) noexcept {
         case Effect::GlueMax: {
             const double dryL = left, dryR = right;
             double lowL = lowL_.run(left), lowR = lowR_.run(right);
-            double belowL = midL_.run(left), belowR = midL_.run(right);
+            double belowL = midL_.run(left), belowR = midR_.run(right);
             double midL = belowL - lowL, midR = belowR - lowR;
             double highL = left - belowL, highR = right - belowR;
             lowComp_.run(lowL, lowR); midComp_.run(midL, midR); highComp_.run(highL, highR);
