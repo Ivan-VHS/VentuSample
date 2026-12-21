@@ -14,8 +14,9 @@ enum class LiveHumanizerFamily : unsigned char {
     Timing, Pitch, Dynamics, Saturation, Filter, Space, Modulation
 };
 
-// P1-P4 preserve the source document's 0..100 values. P5 preserves its
-// signed compatibility value. The source did not name these five controls.
+// P1-P4 preserve the source document's 0..100 defaults. The source only
+// specifies P5's default (-0.5), not its range; the adapter accepts -1..1.
+// The source does not name these five controls.
 struct LiveHumanizerParameters {
     float p1{15.0f};
     float p2{20.0f};
