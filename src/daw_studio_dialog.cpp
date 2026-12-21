@@ -871,6 +871,13 @@ void DawStudioDialog::buildUi() {
     redoButton_ = addAction("↷ Redo", [this] { redo(); });
     addAction("+ Audio", [this] { addTrack(daw::TrackKind::Audio); });
     addAction("+ MIDI", [this] { addTrack(daw::TrackKind::Midi); });
+    addAction("Master Bus", [this] {
+        selectedTrackIndex_ = -1;
+        selectedClipKind_ = -1;
+        selectedClipIndex_ = -1;
+        timeline_->setSelection(-1, -1, -1);
+        updateInspector();
+    });
     addAction("Импорт WAV", [this] { importAudio(); });
     addAction("MIDI Clip", [this] { addMidiClip(); });
     addAction("Piano Roll", [this] { editSelectedMidiClip(); });
