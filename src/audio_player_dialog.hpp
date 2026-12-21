@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QDialog>
 #include <QMediaPlayer>
+#include <QSet>
 #include <QStringList>
 #include <QUrl>
 #include <QVector>
@@ -109,6 +110,7 @@ private:
     qint64 durationMs_{0};
     std::uint64_t waveformRequest_{0};
     bool shuffleEnabled_{false};
+    QSet<int> shufflePlayed_;
     bool seeking_{false};
 };
 
