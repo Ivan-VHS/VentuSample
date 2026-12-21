@@ -320,7 +320,7 @@ void MainWindow::buildUi() {
         QString details = QString(
             "%1\nТехнический индекс: %2/100 (%3)\n"
             "Формат: %4 Hz · %5 ch · %6 кадров · %7 s\n"
-            "Peak: %8 dBFS · True peak: %9 dBTP\n"
+            "Peak: %8 dBFS · True peak estimate: %9 dBTP\n"
             "RMS: %10 dBFS · Crest: %11 dB\n"
             "DC offset: %12 · Clipping ratio: %13\n"
             "LUFS: %14\n"
