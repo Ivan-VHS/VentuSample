@@ -9,7 +9,7 @@ Ventu Session Studio is the offline multitrack production workspace inside Ventu
 - MIDI clips with editable note events in the Piano Roll table: pitch, velocity, channel, bar, beat and duration.
 - Timeline selection and sixteenth-note clip movement, with undo/redo snapshots.
 - Track mute, solo, gain and pan controls.
-- Track and master insert chains using the built-in offline DSP catalog.
+- Track and master insert chains using the built-in offline DSP catalog, with per-insert Amount/Wet/Rate/Tone/Width controls and insert removal.
 - Gain automation points interpolated over the musical timeline.
 - Versioned `.ventudaw` JSON project save/load with structural validation and atomic file replacement.
 - Offline stereo mixdown to PCM16, PCM24 or IEEE Float32 WAV, plus Standard MIDI File type 1 export with tempo and meter metadata.
