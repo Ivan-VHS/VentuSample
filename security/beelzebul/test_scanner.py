@@ -48,7 +48,7 @@ class ScannerRegressionTests(unittest.TestCase):
             {"path": "legacy/d.py", "severity": "high"},
         ]
         correlate(findings, {}, set())
-        self.assertFalse([item for item in findings if item["rule_id"] == "Q14"])
+        self.assertFalse([item for item in findings if item.get("rule_id") == "Q14"])
 
     def test_policy_contract_has_66_unique_rules(self):
         findings=[];policy=validate_policy(Path(__file__).resolve().parents[2],findings)

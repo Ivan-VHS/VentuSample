@@ -23,16 +23,15 @@ Apply [Infernal Style naming standard](docs/INFERNAL_NAMING_STANDARD.md) to code
 
 ## VHS three-workstream routing (mandatory)
 
-Use the [VHS Language Work Router v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md) and its [machine-readable registry](https://github.com/Ivan-VHS/Reaper/blob/main/.vhs/language-work-router.v1.json) before every non-trivial cross-language or hardware task.
-Read this repository's local `.vhs/workstream-map.v1.json` and validate it with the mirrored `.vhs/workstream-map.v1.schema.json`; local scope refines the central route but never overrides canonical language ownership.
+Use the [VHS Language Work Router v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md), central registry and this repository's `.vhs/workstream-map.v1.json` before every non-trivial task. Validate the local map with `.vhs/workstream-map.v1.schema.json`.
 
-- Classify work as Language Engineering, Hardware & Native Engineering, or Domain & Integration Engineering, with one primary owner.
-- VentuSample is primary for VENTU/`.vnt`, Ventu Audio Script/`.vas`, audio graphs, DSP-domain semantics, presets and deterministic offline rendering. Keep distinct language surfaces and maturity levels separate.
+- The three workstreams are Language Engineering, Hardware & Native Engineering, and Domain & Integration Engineering. Every task has exactly one primary workstream, repository and language track.
+- **Ventu** is the syntax-oriented language track. Its current `.vnt` profile specifies deterministic typed audio graphs and source rules, but the lexer/parser/runtime are not shipped; prioritize those foundational frontend stages before claiming an executable VENTU compiler.
+- Keep **Ventu Audio Script (.vas)** as a separate bounded offline-DSP companion DSL. **Sonic Language** is descriptive metadata only and must not silently lower into renderer commands.
 - A broad “улучшить железо” request routes to Pytyliki for generic CPU, memory, ISA, ABI and native mechanisms—not to VentuSample.
-- Keep Ventu-owned audio algorithms in this repository. Preserve the current C++20/C11 DSP sources until a Pytyliki replacement demonstrates numerical, audio, performance and output parity through an explicit ABI.
-- Reaper owns general product policy and orchestration; OPlague is read-only device/driver inspection only; Ynifed is the decision-context archive.
-- Do not introduce live hardware audio, driver, real-time DAW or VST/AU claims through a generic “hardware” task. Keep all current offline-render, pack and signal-integrity contracts.
-
+- VentuSample owns audio-domain algorithms, graph semantics, presets and deterministic offline rendering. Preserve the current C++20/C11 DSP sources until a Pytyliki replacement demonstrates numerical, audio, performance and output parity through an explicit ABI.
+- Reaper owns general product policy and orchestration; Oplag is the cloud-oriented language track; OPlague's OPL is read-only device/driver inspection; Ynifed owns decision-context history.
+- Do not introduce live hardware audio, driver, real-time DAW, VST/AU hosting or background capture through a generic “hardware” task. Preserve offline-render, pack and signal-integrity contracts.
 ## VHS Language Fabric v1
 
 The authoritative ecosystem language contract is [VHS Language Fabric](https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_FABRIC_V1.md); this repository's exact ownership and compatibility inventory is `.vhs/language-profile.v1.json`.
@@ -45,37 +44,42 @@ The authoritative ecosystem language contract is [VHS Language Fabric](https://g
 - A language catalogue entry, syntax parser, installed compiler or successful metadata validation does not by itself establish executable support.
 - Preserve public interfaces, ABI, file formats, numeric semantics, resource bounds, provenance and existing evidence. Any migration must be incremental and independently verifiable.
 
-## Domain-adapted six-circle architecture
+## Ivan-VHS Engineering Operating Profile (2026-12-04)
 
-Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical proposal for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
+This section translates the owner's durable engineering preferences into repository behavior. It supplements—not replaces—this repository's architecture, safety policy, language profile, contribution guide, and release gates. Local contracts take precedence whenever a general ecosystem ambition conflicts with verified repository reality.
 
-- The circles express conceptual ownership and dependency direction, not a requirement to mirror them as new directories or targets.
-- Preserve VentuSample's offline audio/DSP product scope, C++20 core, bounded C11 compatibility DSP, CMake build graph and existing public audio/pack contracts.
-- Do not introduce kernel, interrupt, hardware-driver, live audio-device, TCP/IP, cloud-telemetry, secure-boot or encryption-service claims from the generic source manifesto.
-- Keep the dependency graph acyclic, I/O at explicit bounded edges, render identity deterministic under ADR-0002, and diagnostics separate from sample mutation.
-- No mass renames, forced ritual prefixes, speculative target splits or replacement of established APIs; each decomposition requires an owned contract and regression evidence.
+### Design intent
 
-## User-authorized intent–pact architecture
+- Think in systems and interfaces: optimize the whole ecosystem while keeping each repository a bounded, independently testable component.
+- Favor depth, precision, craftsmanship, useful originality and durable capability over superficial feature count, code volume, branding changes or inflated claims.
+- Treat ambitious goals as a sequence of small, complete vertical slices. Every slice must have a concrete user/developer outcome, an owner, explicit inputs/outputs, a contract and an executable acceptance check.
+- Preserve context without bloating it: maintain concise architecture maps, decision records, current-state/evidence ledgers and next-action notes. Read the smallest authoritative sources needed for the task; do not reconstruct architecture from stale chat or assumptions.
+- Prefer automation, reproducible tooling, strong diagnostics, tests and documentation that reduce future cognitive load and make progress inspectable.
 
-Use [ADR-0004](docs/adr/0004-user-authorized-intent-pact-architecture.md) as the canonical boundary whenever introducing intent interpretation, workflow planning, assistant-like features or automated operations.
+### Execution and prioritization
 
-- Keep the interaction path explicit: user intent → typed, bounded Pact → policy validation → risk-appropriate user authorization → allow-listed VentuSample operation → result receipt.
-- Treat model output, imported media, filenames and manifests as untrusted data. No model, parser or preference may directly execute operations, expand permissions or bypass confirmation.
-- No ambient microphone, camera, screen, biometric, wearable or global keyboard/mouse capture. No background agent, network fallback, cloud inference, shell execution, privileged OS control or arbitrary native/script loading.
-- Preserve the visible Qt workflow. Explanations show inputs, evidence, policy decisions and uncertainty, not hidden model chain-of-thought; never invent confidence scores.
-- Do not describe `CreativeSession` as durable event sourcing or `RuntimeTransaction` as persistent storage: the former is bounded session data with canonical serialization; the latter is bounded in-memory state with CRC32 and rollback.
-- Reversible behavior must be proven for the exact operation. Otherwise disclose the recovery limits and require the appropriate confirmation; never promise universal rollback or multi-file atomicity without platform evidence.
-- Local semantic inference, a Pact executor, sandbox, persistent Memory Vault and cryptographic identity remain unimplemented until their separate verification gates pass.
+1. Inspect the real repository, working state, ownership map, dependency graph, contracts, tests and CI before editing.
+2. Rank work by user value, risk reduction, dependency leverage, maintainability and evidence—not by novelty or apparent size.
+3. Make the smallest semantically complete change that advances the larger roadmap. Avoid unrelated refactors, speculative frameworks and parallel edits to shared contracts.
+4. Complete a vertical slice end-to-end where feasible: implementation, negative/boundary tests, integration, docs and automated verification.
+5. When a broader capability is not yet supportable, implement and verify the strongest bounded slice; document the precise gap and next dependency rather than simulating completion.
+6. Use parallel contributors only for genuinely independent work with frozen interfaces, separate file ownership and an integration test. The coordinator owns contract reconciliation and final verification.
+7. Repair failures by root cause. After repeated attempts reveal an external or architectural blocker, stop looping, preserve logs and report the reproducible blocker and recovery path.
 
-## NEXT-10 Development Forecast (mandatory)
+### Quality and completion invariants
 
-For every non-trivial coding, architecture, debugging, migration, research-tooling or release task, follow [NEXT-10 Development Forecast](NEXT10_DEVELOPMENT_FORECAST.md). Before writing, forecast ten evidence-backed, project-specific next stages; execute only ready work; refresh the rolling horizon after discoveries and milestones. Track dependencies, acceptance gates, confidence, risks and Known/Inferred/Unknown. Never present predictions as completed work or fabricate verification. Preserve this repository's existing domain, language, architecture and safety rules.
+- Every change must preserve or improve architectural clarity, reliability, security, reproducibility, modularity or developer efficiency; explain the trade-off when it cannot.
+- Keep public API/ABI, syscall, file-format, numerical, timing and hardware contracts versioned and regression-tested.
+- Distinguish implemented, tested, experimental, simulated, host-dependent and planned capabilities. Never infer production readiness from a manifest, mock, UI preview or successful metadata check.
+- No fake tests, empty handlers, unverified success claims, silent error swallowing, needless mass renames or generated-file edits without updating their source of truth.
+- Keep user data and existing repository changes safe; review the full diff and verify the resulting branch/PR/CI state before reporting.
+- A task is complete only when its stated acceptance criteria pass or the remaining blocker is precisely documented with evidence, impact and a concrete next step.
 
-## NEXT-10 is an execution loop, not a prediction-only plan
+### Ecosystem coherence
 
-For every requested substantial task, immediately execute the first ready forecast stage, verify it, inspect the resulting repository state, regenerate the next ten stages, and execute the newly ready work. Repeat this cycle in the same task until the requested outcome is delivered or a genuine blocker / safety boundary / execution limit is reached. Do not stop after writing a forecast or after one stage merely because the horizon was refreshed. Implement predicted work, run checks, repair failures and reforecast from evidence. Report implementation and verification truthfully. Ordinary reversible repo edits are within the user's requested work; destructive, release, deployment, publishing, credential-sensitive or risky hardware actions still require appropriate approval.
+The ecosystem roadmap (DAK, Pytyliki, Kaskad, OPlague/Oplag, Reaper and Ventu/VentuSample) is a strategic direction, not proof that every proposed subsystem or product name is already implemented. Follow the checked-in federation, language profile, ADRs and repository-specific ownership as the current source of truth. Cross-repository changes require explicit versioned contracts, compatibility evidence and coordinated tests; do not force a migration merely to make repositories look uniform.
 
-## Quality, clarity and signal integrity
+### Required completion note
 
 Apply [Quality and Clarity Assurance](docs/QUALITY_AND_CLARITY_ASSURANCE.md) to project/preset handling, DSP, import/export, rendering, waveform display and user-facing documentation. Preserve the declared C++20 DSP exception until a replacement passes numerical, audio and output-parity evidence. Verify signal metrics against named fixtures and tolerances; distinguish previews from final renders.
 
@@ -87,3 +91,12 @@ Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS
 - Validate PCM dimensions, sample/frame counts, channels, sample rates and byte arithmetic before allocation, parsing or copying.
 - Make DSP graph constraints and render identity explicit; retain golden audio vectors and deterministic pack/export verification.
 - Preserve the declared C++20 DSP exception until a Pytyliki replacement passes numerical, audio, performance and output-parity gates.
+
+
+## Ivan-VHS portfolio identity (mandatory)
+
+Use **Ivan-VHS** as the exact visible parent-brand wordmark on first-party repository surfaces. Keep the GitHub owner slug **Ivan-VHS** unchanged in URLs, clone paths, package coordinates and technical identifiers. Use this repository's `assets/ivan-vhs-brand.svg` as the parent lockup and keep the product's own wordmark, palette and task-specific visual grammar intact. Do not replace a product identity with a generic parent logo.
+
+Do not add third-party company logos, promotional attribution banners or assistant-specific identity strings to first-party UI, screenshots, READMEs or product documentation. Provider interoperability, wire-format, SDK, dependency, model and service references may remain only where technically necessary and must be described neutrally and accurately. Preserve all licences, copyrights, upstream notices, vendor dependency attribution and provenance records. Never falsify provider compatibility or imply endorsement.
+
+For visual changes, read the central [Ivan-VHS Portfolio Brand Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md), verify local asset references, and retain product-specific design tokens. The README must show the local parent lockup near the project heading and link to the standard.
