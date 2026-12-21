@@ -7,7 +7,6 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QProgressBar>
-#include <QAbstractSpinBox>
 
 #include <algorithm>
 #include <cmath>

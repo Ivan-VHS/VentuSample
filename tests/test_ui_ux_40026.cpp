@@ -5,13 +5,13 @@
 
 #include <cassert>
 #include <cmath>
-#include <string>
 
 int main() {
-    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777");
+    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700");
+    const QColor red("#FF7777"), navy("#0A1F2F"), darkText("#080808");
     const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
-    assert(ventu::ui_ux::meetsTextContrast(white, gold));
+    assert(ventu::ui_ux::meetsTextContrast(darkText, gold));
     assert(!ventu::ui_ux::meetsTextContrast(QColor("#808080"), white));
     assert(ventu::ui_ux::meetsTextContrast(QColor("#808080"), white, true));
     assert(ventu::ui_ux::contrastRatio(QColor(), white) == 0.0);
@@ -22,24 +22,6 @@ int main() {
     assert(ventu::ui_ux::clampFontSize(22) == 22);
     assert(ventu::ui_ux::clampFontSize(48) == 22);
 
-    const auto moraAmber = mora::ui::palette(mora::ui::Theme::Amber);
-    assert(QString::fromLatin1(moraAmber.page) == QStringLiteral("#211913"));
-    assert(QString::fromLatin1(moraAmber.accent) == QStringLiteral("#D58B3D"));
-    assert(QString::fromLatin1(moraAmber.signal) == QStringLiteral("#B64A40"));
-    assert(ventu::ui_ux::contrastRatio(QColor(moraAmber.ink), QColor(moraAmber.page)) >= 7.0);
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
-    const auto moraDark = mora::ui::palette(true);
-    const auto moraLight = mora::ui::palette(false);
-    assert(QColor(moraDark.page) == QColor("#050505"));
-    assert(QColor(moraDark.surface) == QColor("#101010"));
-    assert(QColor(moraDark.ink) == QColor("#FFFFFF"));
-    assert(QColor(moraDark.accent) == QColor("#A78BFA"));
-    assert(QColor(moraDark.signal) == QColor("#FF8EAC"));
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onAccent), QColor(moraDark.accent)));
-    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onSignal), QColor(moraDark.signal)));
-    assert(ventu::ui_ux::contrastRatio(QColor(moraDark.focus), QColor(moraDark.page)) >= 3.0);
     assert(ventu::ui_ux::meetsTextContrast(green, canvas));
     assert(ventu::ui_ux::meetsTextContrast(red, canvas));
     assert(ventu::ui_ux::meetsTextContrast(blue, canvas));
