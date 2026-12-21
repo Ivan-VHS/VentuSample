@@ -1213,7 +1213,8 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
     };
 
     file.write("RIFF", 4);
-    write32(36u + dataBytes);
+    write32(36u + factChunkBytes + dataBytes);
+    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
     file.write("WAVEfmt ", 8);
     write32(16u);
     write16(static_cast<std::uint16_t>(formatCode));
@@ -1222,6 +1223,11 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
     write32(byteRate);
     write16(blockAlign);
     write16(static_cast<std::uint16_t>(bitsPerSample));
+    if (formatCode == 3u) {
+        file.write("fact", 4);
+        write32(4u);
+        write32(static_cast<std::uint32_t>(audio.frames()));
+    }
     file.write("data", 4);
     write32(dataBytes);
 

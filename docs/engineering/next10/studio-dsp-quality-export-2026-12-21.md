@@ -24,7 +24,7 @@ Branch: feat/studio-dsp-quality-export-2026-12-21
 | 3 | Add reusable PolyBLEP primitive | Bounded sample rate/frequency, resettable phase and alias projection regression | Very high frequencies are deliberately rejected | High | Implemented |
 | 4 | Integrate band-limited timbre partials and voice release | Organ/Brass BLEP components, upper partial suppression, smooth voice-window fade | Subjective sound still needs listening review | Medium | Implemented |
 | 5 | Extend primary WAV reader | PCM16/PCM24/Float32 parsing, strict RIFF extent, block alignment and finite float validation | Keep source size/frame limits | High | Implemented |
-| 6 | Extend WAV writer | PCM16 default; PCM24 optional TPDF; Float32 headroom; true-peak estimate explicitly opt-in | Estimate is not a certification | High | Implemented |
+| 6 | Extend WAV writer | PCM16 exact legacy quantization; PCM24 optional TPDF; Float32 fact chunk/headroom; true-peak estimate explicitly opt-in | Estimate is not a certification | High | Implemented |
 | 7 | Add regression tests and CTest target | Alias attenuation, round-trip precision, dither determinism, float headroom, malformed RIFF | Native compile not yet available locally | High | Implemented / execution pending |
 | 8 | Update documentation and API examples | README index and Studio DSP Quality v1 match actual implementation | Do not claim listening sign-off | High | Implemented |
 | 9 | Run build, focused tests and project quality checks | CMake build and CTest on current revision; CI gives platform/revision evidence | Local GitHub DNS/toolchain unavailable; use PR CI | Medium | Pending CI |

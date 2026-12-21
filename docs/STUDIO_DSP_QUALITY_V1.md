@@ -32,7 +32,7 @@ The parser validates physical file size and declared RIFF extent before consumin
 The primary C++20 `writeWave` API supports:
 - PCM16 — existing default, retained for existing callers;
 - PCM24 — signed 24-bit little-endian integer PCM with optional deterministic TPDF dither;
-- Float32 — IEEE 754 little-endian float, preserving values above full scale for downstream mastering.
+- Float32 — IEEE 754 little-endian float with a frame-count fact chunk, preserving values above full scale for downstream mastering.
 
 Example:
 

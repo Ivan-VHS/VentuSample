@@ -143,6 +143,9 @@ void testFloat32RoundTripPreservesHeadroom() {
     require(ventu::writeWave(path,audio,error,options),"Float32 export should succeed");
     const auto bytes=readBytes(path);
     require(read16(bytes,20u)==3u&&read16(bytes,34u)==32u,"Float32 format header should be valid");
+    require(bytes.size()==56u+audio.samples.size()*4u,"Float32 WAV should include its fact chunk");
+    require(bytes[36u]=='f'&&bytes[37u]=='a'&&bytes[38u]=='c'&&bytes[39u]=='t'&&
+            read16(bytes,40u)==4u,"Float32 WAV should include a four-byte fact chunk");
     const auto decoded=ventu::loadWave(path,error);
     require(error.empty()&&decoded.samples==audio.samples,"Float32 samples should round-trip exactly");
     require(decoded.samples[0]<-1.0F&&decoded.samples[1]>1.0F,"Float32 should preserve headroom");
