@@ -8,6 +8,8 @@
 
 namespace ventu {
 
+struct MasteringOptions;
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -25,6 +27,8 @@ enum class SeedDomain : std::uint32_t {
     Noise = 0x7E95761Eu,
     Modulation = 0x9E3779B9u,
     Jitter = 0xD1B54A35u,
+    AudioEnhancement = 0x6A09E667u,
+    Instrument = 0xBB67AE85u,
 };
 
 struct Parameters {
@@ -65,6 +69,11 @@ struct Parameters {
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
     bool masteringEnabled{false};
+    bool livingEnhancementEnabled{false};
+    int livingWarmthPercent{35};
+    int livingTransientPunchPercent{25};
+    int livingStereoWidthPercent{45};
+    int livingDeHarshPercent{30};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
@@ -160,5 +169,9 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory,
+                         const AudioBuffer* sourceSample,
+                         const MasteringOptions& masteringOptions);
 
 } // namespace ventu

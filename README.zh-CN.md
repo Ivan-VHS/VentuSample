@@ -1,75 +1,38 @@
-# VentuSample
+# VentuSample — 离线音频与采样工作站
 
-**确定性离线音频生成、采样处理与制作工作站。**
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
 
-VentuSample 使用显式 seed、风格配置和有界参数生成可重复的 loop、chop、beat 与制作素材。可移植引擎由 C11 DSP 组件和 C++20 核心组成；检测到 Qt 6 时还可构建原生桌面工作站。
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
+VentuSample 是一款用于程序化音频生成和离线处理的工作站。C++20 核心与 C11 DSP 层根据明确的参数、预设和 seed 创建并处理音频。可选的 Qt 6 桌面界面用于配置创作会话；渲染始终离线执行，并生成可检查、复用和分享的文件。
 
-## 制作工作流
+[快速开始](#构建工作站) · [功能矩阵](docs/FEATURES.md) · [CRATE 制作流程](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop 预设库](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [文档](docs/README.md) · [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md)
 
-一次生成会话由 seed、风格配置和有界参数组成。引擎渲染本地音频缓冲区，并将音频文件与版本化元数据一起导出。
+## 创建与处理音频
 
-- 生成 melody、drums、bass 和乐句级变化。
-- 导入受限 PCM16 WAV，并将源音频切分为四个 slice。
-- 按半音重采样，并显式控制 pitch/speed 耦合。
-- 应用离线滤波、饱和、压缩和 seeded effects routing。
-- 分析 peak、RMS、crest 与 gated integrated loudness。
-- 导出 PCM16 WAV 和 pack manifest。
-- 保存版本化 creative-session 与 preset 数据。
+- **按 seed 生成。** 使用相同 seed、参数和 14 种已记录程序化风格之一，重复生成受支持的结果。
+- **构建律动。** 生成循环、旋律、鼓组、低音和 one-shot 套件，并保持统一节奏与可控变化。
+- **调整 pocket。** CRATE 工作流支持 60–190 BPM、50–68% swing，以及有界范围内的 snare 时间偏移。
+- **处理源采样。** 导入受限的 mono/stereo PCM16 WAV，放置四个切片，并以半音为单位进行最多 ±12 半音的重采样。
+- **离线处理。** 构建确定性的 DSP 路由，使用受限 wet/feedback、RMS 控制、滤波、饱和、立体声压缩和采样峰值保护。
+- **测量结果。** 查看 peak、RMS、crest factor 和受支持的 integrated LUFS 测量。只有时长至少 400 毫秒的输出才会报告 integrated LUFS。
+- **导出素材包。** 输出 PCM16 WAV 文件、版本化 ventusample.pack 清单及相关元数据。
+- **使用 CRATE 流程。** 依次处理素材检查、切片、律动、鼓组、循环、编排、音色、路由、混音和导出。
 
-CRATE 将制作流程划分为 Crate、Chop、Pocket、Drum、Loop、Arrangement、Texture、Beat Routing、Mix 和 Print。
+WAV 输入边界：mono 或 stereo PCM16、8–192 kHz、最大 128 MiB、最多 2000 万帧。请参阅[功能矩阵](docs/FEATURES.md)了解当前支持范围。
 
-## 音频与文件契约
+## 构建工作站
 
-| 范围 | 当前契约 |
-|---|---|
-| 输入 WAV | PCM16、单声道或立体声、8–192 kHz、最大 128 MiB 和 2000 万帧 |
-| Chopping | 四个 slice；半音重采样范围 -12 到 +12 |
-| Variation | 显式或派生 seed；每四小节进行 phrase turn |
-| Timing | 共享 swing、snare offset 和有界 micro-humanization |
-| Processing | 离线滤波、饱和和 linked-stereo bus compression |
-| Export | PCM16 WAV 与 pack manifest v2 |
-| Analysis | Peak、RMS、crest 和 gated integrated LUFS |
-| Presets | 版本化 ventusample.preset.v1 JSON 契约 |
+**要求：** CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 为可选组件。Linux 推荐使用 Ninja。
 
-Integrated LUFS 仅对时长至少 400 ms 的文件报告。Mastering pass 不强制指定响度目标，也不声称符合 EBU R128。程序化风格配置是原创参数组合，不是对特定艺人或录音的仿制。
+### Qt 6 桌面应用
 
-## 示例 presets
+~~~sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel 2
+ctest --test-dir build --output-on-failure
+```
 
-| 文件 | 起始参数 |
-|---|---|
-| east-coast-pocket-93.json | 93 BPM，58% swing |
-| boom-bap-crate-88.json | 88 BPM，62% swing |
-| g-unit-knock-93.json | 93 BPM，56% swing |
-| golden-era-chop-90.json | 90 BPM，60% swing |
-
-Preset 保存参数方案，不包含音频文件或第三方采样。
-
-## 架构与当前边界
-
-~~~text
-seed + profile + bounded parameters
-                 |
-                 v
-        generator and session model
-                 |
-                 v
-       C11 DSP primitives + C++20 core
-                 |
-           offline rendering
-                 |
-          +------+------+
-          v             v
-       analysis    effects routing
-          +------+------+
-                 v
-          PCM16 WAV + manifest
-~~~
-
-Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots、audio-suite dialogs、stochastic routing、plug-in 管理、输出文件和生成诊断。
+### 不依赖 Qt 的可移植核心
 
 当前音频契约是离线渲染。本文档不声称已有实时 DAW 引擎、现场录音路径、VST/AU host、云服务或硬件音频驱动。只有当 transport、track processing、device lifecycle 和对应测试进入仓库后，才能将多轨或实时工作流描述为已实现。
 
@@ -84,40 +47,26 @@ Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots�
 
 此配置不需要 Qt：
 
-~~~sh
+```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
 cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
-~~~
+```
 
-## 构建 Qt 工作站
+只有检测到 Qt 6 Widgets 时才会注册桌面目标。没有 Qt 时，请构建可移植核心。
 
-~~~sh
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
-ctest --test-dir build --output-on-failure
-~~~
+## 当前功能边界
 
-若未安装 Qt 6 Widgets，portable core 仍可构建，但不会生成桌面可执行文件。
+VentuSample 不是实时 DAW、VST/AU 插件宿主、云音频服务或硬件音频驱动。它不提供实时录音、监听或音频设备路由。文档中的 mastering 分析范围有限，不会自动应用响度目标，也不认证符合 EBU R128。完整歌曲时间线、自动 transient 切片和专用多轨导出不属于当前已验证的功能范围。
 
-## CMake 选项
+Ventu Audio Script (.vas) 是用于描述受支持离线 DSP 计划的受限源格式，不是通用编程语言，也不是实时 callback 环境。
 
-- VENTU_BUILD_DESKTOP：检测到 Qt 6 时构建 Qt 工作站。
-- VENTU_BUILD_TESTS：配置生成器与契约测试。
-- VENTU_ENABLE_SANITIZERS：使用 GCC/Clang 启用 ASan 和 UBSan。
-- REAPER_SOURCE_DIR：为可选 expression integration 指定本地 Reaper checkout。
+## 视觉系统
 
-不会自动下载 peer repository。
+VentuSample 桌面界面采用 Ivan-VHS 产品共用的 **MORA** 设计系统。规范主题名称为 **MORA Light** 和 **MORA Dark**。主题变化只影响工作站界面，不会改变音频信号、渲染参数或导出的媒体文件。
 
-## 文档与许可证
+## 文档
 
-- [架构与音频契约](docs/ARCHITECTURE.md)
-- [功能矩阵](docs/FEATURES.md)
-- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [DSP、MIDI 与 resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Hip-hop preset collection](examples/hip-hop-presets/README.md)
-- [文档索引](docs/README.md)
-- [贡献指南](CONTRIBUTING.md)
+[CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [源集成](docs/SOURCE_INTEGRATION.md)
 
-许可证：[Apache-2.0](LICENSE)。
+提交更改前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 使用 [Apache-2.0 许可证](LICENSE)。
