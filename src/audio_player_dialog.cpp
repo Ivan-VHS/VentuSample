@@ -222,6 +222,7 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
                 if (status == QMediaPlayer::EndOfMedia) {
                     handleTrackEnd();
                 } else if (status == QMediaPlayer::LoadedMedia) {
+                    updateMetadata();
                     setStatus(QStringLiteral("Готово к воспроизведению"));
                 } else if (status == QMediaPlayer::BufferingMedia) {
                     setStatus(QStringLiteral("Буферизация…"));
