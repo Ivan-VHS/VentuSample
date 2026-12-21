@@ -10,6 +10,8 @@
 #include <vector>
 
 class QCheckBox;
+class QMouseEvent;
+class QPaintEvent;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
@@ -27,6 +29,7 @@ public:
 
 signals:
     void selectionChanged(int trackIndex, int clipKind, int clipIndex);
+    void editAboutToStart();
     void projectEdited();
     void clipActivated(int trackIndex, int clipKind, int clipIndex);
 
@@ -51,6 +54,7 @@ private:
     int dragStartX_{0};
     std::uint64_t dragOriginalTick_{0u};
     bool dragging_{false};
+    bool dragChanged_{false};
 };
 
 class DawStudioDialog final : public QDialog {
@@ -100,6 +104,7 @@ private:
     int selectedTrackIndex_{-1};
     int selectedClipKind_{-1};
     int selectedClipIndex_{-1};
+    QString projectPath_;
     bool updatingInspector_{false};
     bool dirty_{false};
 };
