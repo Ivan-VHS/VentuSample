@@ -1,6 +1,7 @@
 # VentuSample — 离线音频与采样工作站
 
-**将创意变成可重复生成的采样、循环或节拍素材包。**
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+
 
 VentuSample 是一款用于程序化音频生成和离线处理的工作站。C++20 核心与 C11 DSP 层根据明确的参数、预设和 seed 创建并处理音频。可选的 Qt 6 桌面界面用于配置创作会话；渲染始终离线执行，并生成可检查、复用和分享的文件。
 
