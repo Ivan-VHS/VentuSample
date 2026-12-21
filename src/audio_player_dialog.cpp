@@ -464,6 +464,7 @@ void AudioPlayerDialog::buildUi() {
     queueLayout->addLayout(queueHeader);
 
     playlist_ = new QListWidget(queueCard);
+    playlist_->setObjectName(QStringLiteral("audioPlayerQueue"));
     playlist_->setSelectionMode(QAbstractItemView::SingleSelection);
     playlist_->setUniformItemSizes(true);
     playlist_->setAccessibleName(QStringLiteral("Очередь воспроизведения"));
