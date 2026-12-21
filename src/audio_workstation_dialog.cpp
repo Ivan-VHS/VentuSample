@@ -469,7 +469,24 @@ void AudioWorkstationDialog::setBusy(bool busy) {
     stochastic_->setEnabled(!busy);
     living_->setEnabled(!busy);
     mastering_->setEnabled(!busy);
-    for (auto* control : controls_) control->setEnabled(!busy && control->maximum() > control->minimum());
+    if (busy) {
+        for (auto* control : controls_) control->setEnabled(false);
+    } else {
+        std::size_t activeCount = 0u;
+        const int row = rackList_ ? rackList_->currentRow() : -1;
+        if (row >= 0 && static_cast<std::size_t>(row) < rack_.size()) {
+            const auto& step = rack_[static_cast<std::size_t>(row)];
+            const auto key = engineKey(step.engine).toStdString() + ":" + step.moduleId;
+            if (const auto* module = ventu::findAudioWorkstationModule(key))
+                activeCount = module->parameterCount;
+        } else if (library_ && library_->currentItem()) {
+            if (const auto* module = ventu::findAudioWorkstationModule(
+                    library_->currentItem()->data(Qt::UserRole).toString().toStdString()))
+                activeCount = module->parameterCount;
+        }
+        for (std::size_t i = 0; i < controls_.size(); ++i)
+            controls_[i]->setEnabled(i < activeCount);
+    }
 }
 
 void AudioWorkstationDialog::renderExport() {
@@ -515,12 +532,24 @@ void AudioWorkstationDialog::renderExport() {
             }
             saved = ventu::savePcm16Wav(path, stereo, error);
         }
-        const QString details = saved
+        QString details = saved
             ? QString("Готово: %1 · стадий: %2 · модулей: %3")
                 .arg(QFileInfo(output).fileName())
                 .arg(report.completedSteps)
                 .arg(static_cast<qulonglong>(report.processedModules.size()))
             : QString::fromStdString(error);
+        if (saved) {
+            details += QString("\\nPeak %1 dBFS · RMS %2 dBFS · clipped %3")
+                .arg(report.diagnostics.peak > 0.0
+                    ? 20.0 * std::log10(report.diagnostics.peak) : -120.0, 0, 'f', 1)
+                .arg(report.diagnostics.rms > 0.0
+                    ? 20.0 * std::log10(report.diagnostics.rms) : -120.0, 0, 'f', 1)
+                .arg(static_cast<qulonglong>(report.diagnostics.clippedSamples));
+            if (report.loudness.integratedLufs)
+                details += QString(" · %1 LUFS").arg(*report.loudness.integratedLufs, 0, 'f', 1);
+            details += report.stereoPhase.phaseRisk
+                ? " · phase risk" : " · phase check clear";
+        }
         QMetaObject::invokeMethod(this, [this, saved, details] {
             setBusy(false);
             status_->setText(saved ? details : "Ошибка: " + details);
