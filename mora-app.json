@@ -5,17 +5,35 @@
   "summary": "Процедурная аудиостанция",
   "description": "Нативная C++20-станция для генерации сэмпл-паков, офлайн-DSP, WAV-анализа и локальных пресетов.",
   "category": "audio",
-  "accent": "#266FC7",
-  "capabilities": ["Sample generation", "Offline DSP", "WAV processing", "Presets A/B", "JSON manifests"],
+  "accent": "#FFE600",
+  "capabilities": [
+    "Sample generation",
+    "Offline DSP",
+    "WAV processing",
+    "Presets A/B",
+    "JSON manifests"
+  ],
   "entrypoint": {
     "kind": "native",
     "path": "build/VentuSample",
-    "platforms": ["windows", "linux", "macos"],
-    "requires": ["CMake 3.21+", "Qt 6 Widgets"]
+    "platforms": [
+      "windows",
+      "linux",
+      "macos"
+    ],
+    "requires": [
+      "CMake 3.21+",
+      "Qt 6 Widgets"
+    ]
   },
   "integration": {
     "theme_environment": "MORA_THEME_MODE",
-    "themes": ["dark", "light"],
+    "themes": [
+      "mora",
+      "imperial",
+      "light",
+      "dark"
+    ],
     "window_mode": "separate-native-window",
     "local_only": true
   }

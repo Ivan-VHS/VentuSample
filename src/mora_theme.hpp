@@ -8,7 +8,14 @@ enum class Theme {
     Amber, // Legacy alias for MORA Dark.
     Light,
     Dark,
+    Imperial,
+    Veles,
 };
+
+// New installations use the high-contrast, light-first IVHS Triad 22 profile.
+// Dark/Imperial remains available as an explicit user preference.
+inline constexpr Theme defaultTheme = Theme::Light;
+inline constexpr char defaultThemeId[] = "light";
 
 struct Palette {
     const char* page;

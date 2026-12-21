@@ -55,6 +55,14 @@ Use a producer-aware, creative but factual voice. Show real audio previews, wave
 
 Use the existing audio product visual language and shared desktop design semantics. Do not introduce an unrelated visual identity merely to make promotional images look louder.
 
+### Imperial Noir & Glass visual extension
+
+Ventu may combine its creator-facing audio identity with the portfolio's Imperial Noir material layer: a near-black workspace, charcoal glass framing, crisp warm-white type, restrained gold transport/focus cues and fine graphite edges. This is an optional presentation layer; it does not replace the existing audio vocabulary or change render, seed, preset, routing or export semantics.
+
+Translate the reference's hierarchy into audio work: a dominant arrangement or sample-preview surface, a clear transport/progress line, compact project metadata, labelled actions close to the selected clip/track, and a related-takes or asset list. Use waveforms, meters and timelines only when they are backed by real project/audio state. Do not reproduce video thumbnails, ratings, social metrics or download affordances that do not represent shipped behavior.
+
+Keep waveform, clip, plugin, mixer and metering surfaces opaque. Glass is limited to shell chrome and transient contextual panels, with a solid fallback and reduced-motion support. Gold signals focus, selection or active transport; red remains reserved for critical/destructive states. A stopped transport must never look active, and a preview image must never stand in for actual waveform/audio evidence.
+
 ## Promotion sequence
 
 - Publish a short “seed → profile → render → WAV pack” demonstration.
