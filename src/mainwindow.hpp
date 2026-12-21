@@ -122,6 +122,7 @@ private:
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
+    QLineEdit* proceduralInstrumentPath_{};
     QSlider* sourceMixSlider_{};
     QSpinBox* sourcePitchSpin_{};
     QComboBox* sourceChopGridBox_{};

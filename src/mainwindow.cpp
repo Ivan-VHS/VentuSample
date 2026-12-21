@@ -129,7 +129,7 @@ QStringList styleNames() {
 QStringList targetNames() { return {"Полный луп", "Мелодия", "Ударные", "Бас", "One-shot kit"}; }
 QStringList scaleNames() { return {"Natural Minor", "Harmonic Minor", "Dorian", "Phrygian", "Major", "Minor Pentatonic"}; }
 QStringList samplerNames() { return {"Clean", "MPC 2500", "MPC 3000XL", "MPC 5000"}; }
-QStringList timbreNames() { return {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"}; }
+QStringList timbreNames() { return {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings", "Procedural (VTI)"}; }
 QStringList keyNames() { return {"C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"}; }
 QStringList rateNames() { return {"22050", "44100", "48000", "96000"}; }
 
@@ -779,6 +779,15 @@ void MainWindow::buildUi() {
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
     studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
+    auto* instrumentGrid = new QGridLayout();
+    proceduralInstrumentPath_ = new QLineEdit();
+    proceduralInstrumentPath_->setPlaceholderText("Необязательно: .vti-рецепт процедурного инструмента");
+    proceduralInstrumentPath_->setAccessibleName("Рецепт процедурного инструмента VTI");
+    auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
+    instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
+    instrumentGrid->addWidget(proceduralBrowse, 0, 3);
+    studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
     outputPath_ = new QLineEdit();
@@ -1210,6 +1219,13 @@ void MainWindow::buildUi() {
             QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
             "WAV audio (*.wav *.WAV)");
         if (!path.isEmpty()) sourceSamplePath_->setText(path);
+    });
+    connect(proceduralBrowse, &QPushButton::clicked, this, [this] {
+        const QString initial = proceduralInstrumentPath_->text().isEmpty()
+            ? QDir::currentPath() : QFileInfo(proceduralInstrumentPath_->text()).absolutePath();
+        const QString path = QFileDialog::getOpenFileName(this, "Выбрать процедурный инструмент",
+            initial, "Ventu Instrument Recipe (*.vti)");
+        if (!path.isEmpty()) proceduralInstrumentPath_->setText(path);
     });
     connect(sourceMixSlider_, &QSlider::valueChanged, this, [this](int value) {
         sourceMixValue_->setText(QString::number(value));
@@ -1764,6 +1780,7 @@ void MainWindow::loadSettings() {
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
     sourceSamplePath_->setText(settings.value("source_sample", "").toString());
+    proceduralInstrumentPath_->setText(settings.value("procedural_instrument", "").toString());
     sourceMixSlider_->setValue(settings.value("source_mix", 65).toInt());
     sourcePitchSpin_->setValue(settings.value("source_pitch", 0).toInt());
     const int chopSteps = settings.value("source_chop_steps", 4).toInt();
@@ -1836,6 +1853,7 @@ void MainWindow::saveSettings() {
     settings.setValue("dark", selectedTheme == "dark");
     settings.setValue("output", outputPath_->text());
     settings.setValue("source_sample", sourceSamplePath_->text());
+    settings.setValue("procedural_instrument", proceduralInstrumentPath_->text());
     settings.setValue("source_mix", sourceMixSlider_->value());
     settings.setValue("source_pitch", sourcePitchSpin_->value());
     const std::array<int, 4> chopSteps{4, 8, 16, 32};
@@ -2250,6 +2268,7 @@ ventu::Parameters MainWindow::parameters() const {
     p.snareOffsetMs = snareOffsetSpin_->value();
     p.sampleRate = rateBox_->currentText().toInt();
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
+    p.proceduralInstrumentPath = proceduralInstrumentPath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
     p.sourcePitchSemitones = sourcePitchSpin_->value();
     const std::array<int, 4> chopSteps{4, 8, 16, 32};
@@ -2279,6 +2298,7 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     scaleBox_->setCurrentIndex(static_cast<int>(p.scale));
     samplerBox_->setCurrentIndex(static_cast<int>(p.sampler));
     timbreBox_->setCurrentIndex(static_cast<int>(p.timbre));
+    proceduralInstrumentPath_->setText(QString::fromUtf8(p.proceduralInstrumentPath.c_str()));
     rateBox_->setCurrentText(QString::number(p.sampleRate));
     bpmSpin_->setValue(p.bpm);
     barsSpin_->setValue(p.bars);
