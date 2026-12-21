@@ -1,6 +1,7 @@
 #include "daw_studio_widget.hpp"
 #include "daw_render.hpp"
 #include "generator.hpp"
+#include "utka_master_suite.hpp"
 #ifdef VENTU_BUILD_VST3_HOST
 #include "vst3/vst3_host.hpp"
 #endif
@@ -131,6 +132,32 @@ void DawStudioWidget::buildUi() {
     connect(print, &QPushButton::clicked, this, [this] { exportMaster(); });
     connect(vstInsert, &QPushButton::clicked, this, [this] { insertVst3(); });
     connect(vstParams, &QPushButton::clicked, this, [this] { editVst3Parameters(); });
+
+    auto* utkaRack = new QHBoxLayout();
+    utkaGenreBox_ = new QComboBox(this);
+    for (const auto genre : utka::genres())
+        utkaGenreBox_->addItem(QString::fromUtf8(genre.data(), static_cast<qsizetype>(genre.size())));
+    utkaGenreBox_->setCurrentIndex(4);
+    utkaGenreBox_->setMinimumWidth(190);
+    utkaGenreBox_->setToolTip(QStringLiteral("Genre starting point applied to newly inserted UTKA effects."));
+    utkaTargetBox_ = new QComboBox(this);
+    utkaTargetBox_->addItems({QStringLiteral("Selected track"), QStringLiteral("Master bus")});
+    utkaTargetBox_->setToolTip(QStringLiteral("Choose the channel or master insert rack."));
+    utkaInsertButton_ = new QPushButton(QStringLiteral("ADD UTKA FX"), this);
+    utkaParametersButton_ = new QPushButton(QStringLiteral("UTKA PARAMETERS"), this);
+    utkaApplyGenreButton_ = new QPushButton(QStringLiteral("APPLY GENRE"), this);
+    utkaRack->addWidget(new QLabel(QStringLiteral("UTKA MASTER SUITE 5")));
+    utkaRack->addWidget(new QLabel(QStringLiteral("GENRE")));
+    utkaRack->addWidget(utkaGenreBox_, 1);
+    utkaRack->addWidget(new QLabel(QStringLiteral("TARGET")));
+    utkaRack->addWidget(utkaTargetBox_);
+    utkaRack->addWidget(utkaInsertButton_);
+    utkaRack->addWidget(utkaParametersButton_);
+    utkaRack->addWidget(utkaApplyGenreButton_);
+    root->addLayout(utkaRack);
+    connect(utkaInsertButton_, &QPushButton::clicked, this, [this] { insertUtkaEffect(); });
+    connect(utkaParametersButton_, &QPushButton::clicked, this, [this] { editUtkaParameters(); });
+    connect(utkaApplyGenreButton_, &QPushButton::clicked, this, [this] { applyUtkaGenrePreset(); });
 
     arrangement_ = new QTreeWidget(this);
     arrangement_->setColumnCount(5);
@@ -350,7 +377,8 @@ void DawStudioWidget::refreshArrangement() {
         auto* trackItem = new QTreeWidgetItem(arrangement_);
         trackItem->setText(0, QStringLiteral("%1  ·  %2")
             .arg(QString::fromStdString(track.name), kindName(track.kind)));
-        trackItem->setText(4, track.muted ? QStringLiteral("MUTED") : QStringLiteral("READY"));
+        trackItem->setText(4, track.muted ? QStringLiteral("MUTED")
+            : QStringLiteral("READY · %1 FX").arg(track.inserts.size()));
         trackItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
         trackItem->setData(0, Qt::UserRole + 1, QStringLiteral("track"));
         if (track.id == selectedTrackId_ && selectedClipId_.empty()) select = trackItem;
@@ -823,6 +851,151 @@ void DawStudioWidget::editVst3Parameters() {
     dialog.exec();
 #endif
 }
+
+void DawStudioWidget::insertUtkaEffect() {
+    if (engine_.isPlaying() || recording_) stopTransport();
+
+    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
+    Track* track = masterTarget ? nullptr : selectedTrack();
+    if (!masterTarget && (!track || track->kind != TrackKind::Audio)) {
+        QMessageBox::information(this, QStringLiteral("Select an audio track"),
+            QStringLiteral("Choose an audio track or set TARGET to Master bus."));
+        return;
+    }
+
+    QStringList labels;
+    for (const auto& effect : utka::effects())
+        labels.push_back(QStringLiteral("%1 — %2")
+            .arg(QString::fromUtf8(effect.name.data(), static_cast<qsizetype>(effect.name.size())),
+                 QString::fromUtf8(effect.description.data(), static_cast<qsizetype>(effect.description.size()))));
+    bool accepted = false;
+    const QString selected = QInputDialog::getItem(this, QStringLiteral("UTKA Master Suite 5"),
+        QStringLiteral("Choose a processor"), labels, 0, false, &accepted);
+    if (!accepted) return;
+    const int index = labels.indexOf(selected);
+    if (index < 0 || static_cast<std::size_t>(index) >= utka::effects().size()) return;
+
+    const auto genre = static_cast<std::size_t>(std::max(0, utkaGenreBox_->currentIndex()));
+    auto processor = utka::makeProcessor(utka::effects()[static_cast<std::size_t>(index)].effect, genre);
+    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
+    chain.push_back(processor);
+    rebuildEngine();
+    if (!engine_.isPrepared()) {
+        chain.pop_back();
+        rebuildEngine();
+        QMessageBox::warning(this, QStringLiteral("UTKA insert failed"),
+            QStringLiteral("The selected processor could not be prepared by the Ventu audio engine."));
+        return;
+    }
+    refreshArrangement();
+    updateTransportDisplay();
+}
+
+void DawStudioWidget::editUtkaParameters() {
+    if (engine_.isPlaying() || recording_) stopTransport();
+
+    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
+    Track* track = masterTarget ? nullptr : selectedTrack();
+    if (!masterTarget && track == nullptr) return;
+    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
+
+    std::vector<std::shared_ptr<utka::Processor>> processors;
+    for (const auto& insert : chain)
+        if (auto processor = std::dynamic_pointer_cast<utka::Processor>(insert))
+            processors.push_back(std::move(processor));
+    if (processors.empty()) {
+        QMessageBox::information(this, QStringLiteral("No UTKA insert"),
+            QStringLiteral("Add a UTKA processor to this target first."));
+        return;
+    }
+
+    QStringList names;
+    for (const auto& processor : processors) {
+        const auto title = processor->name();
+        const auto genre = utka::genres()[processor->genreIndex()];
+        names.push_back(QStringLiteral("%1 · %2")
+            .arg(QString::fromUtf8(title.data(), static_cast<qsizetype>(title.size())),
+                 QString::fromUtf8(genre.data(), static_cast<qsizetype>(genre.size()))));
+    }
+    bool accepted = false;
+    const QString selected = QInputDialog::getItem(this, QStringLiteral("UTKA parameters"),
+        QStringLiteral("Processor"), names, 0, false, &accepted);
+    if (!accepted) return;
+    const int selectedIndex = names.indexOf(selected);
+    if (selectedIndex < 0) return;
+    const auto processor = processors[static_cast<std::size_t>(selectedIndex)];
+    const auto effect = processor->effect();
+    const auto& specs = utka::parameters(effect);
+
+    QDialog dialog(this);
+    const auto title = processor->name();
+    dialog.setWindowTitle(QStringLiteral("UTKA · %1").arg(
+        QString::fromUtf8(title.data(), static_cast<qsizetype>(title.size()))));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout();
+    std::vector<std::pair<std::size_t, QDoubleSpinBox*>> controls;
+    controls.reserve(specs.size());
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        const auto& spec = specs[i];
+        auto* control = new QDoubleSpinBox(&dialog);
+        control->setRange(spec.minimum, spec.maximum);
+        control->setDecimals(3);
+        control->setSingleStep(std::max(0.01, (spec.maximum - spec.minimum) / 100.0));
+        control->setValue(processor->parameter(i));
+        if (!spec.unit.empty())
+            control->setSuffix(QStringLiteral(" %1").arg(
+                QString::fromUtf8(spec.unit.data(), static_cast<qsizetype>(spec.unit.size()))));
+        form->addRow(QString::fromUtf8(spec.name.data(), static_cast<qsizetype>(spec.name.size())), control);
+        controls.emplace_back(i, control);
+    }
+    layout->addLayout(form);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    layout->addWidget(buttons);
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    for (const auto& [parameterIndex, control] : controls)
+        (void)processor->setParameter(parameterIndex, control->value());
+    rebuildEngine();
+    refreshArrangement();
+    updateTransportDisplay();
+}
+
+void DawStudioWidget::applyUtkaGenrePreset() {
+    if (engine_.isPlaying() || recording_) stopTransport();
+
+    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
+    Track* track = masterTarget ? nullptr : selectedTrack();
+    if (!masterTarget && track == nullptr) return;
+    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
+    std::vector<std::shared_ptr<utka::Processor>> processors;
+    for (const auto& insert : chain)
+        if (auto processor = std::dynamic_pointer_cast<utka::Processor>(insert))
+            processors.push_back(std::move(processor));
+    if (processors.empty()) {
+        QMessageBox::information(this, QStringLiteral("No UTKA insert"),
+            QStringLiteral("Add a UTKA processor to this target first."));
+        return;
+    }
+    QStringList names;
+    for (const auto& processor : processors) {
+        const auto name = processor->name();
+        names.push_back(QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size())));
+    }
+    bool accepted = false;
+    const QString selected = QInputDialog::getItem(this, QStringLiteral("Apply genre"),
+        QStringLiteral("Processor"), names, 0, false, &accepted);
+    if (!accepted) return;
+    const int index = names.indexOf(selected);
+    if (index < 0) return;
+    const auto genre = static_cast<std::size_t>(std::max(0, utkaGenreBox_->currentIndex()));
+    (void)processors[static_cast<std::size_t>(index)]->setGenre(genre);
+    rebuildEngine();
+    refreshArrangement();
+    updateTransportDisplay();
+}
+
 std::uint64_t DawStudioWidget::projectLengthFrames() const noexcept {
     std::uint64_t end = 0u;
     for (const auto& track : project_.tracks)
