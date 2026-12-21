@@ -51,6 +51,7 @@ public:
     ~AudioPlayerWidget() override;
 
     int enqueueFiles(const QStringList& files, bool playImmediately = false);
+    void openFiles();
     QStringList queuedFiles() const;
     bool savePlaylistToFile(const QString& path, QString* error = nullptr) const;
     bool loadPlaylistFromFile(const QString& path, QString* error = nullptr);
