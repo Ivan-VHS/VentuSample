@@ -4,6 +4,7 @@
 
 - [Engineering governance](ENGINEERING_GOVERNANCE_V1.md)
 - [Architecture Decision Records](adr/README.md)
+- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — conceptual ownership and dependency direction for the offline audio product.
 - [Mathematical traceability](../math/README.md)
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
 
@@ -14,12 +15,50 @@
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
+| `ventusample_musical_time` | Bounded 960-PPQ tempo, meter, section and frame-coordinate model | Standard-library-only C++20 leaf; no DSP, Qt, file or device dependency |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
 | `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
 | `VentuSample` | Optional Qt desktop and dialogs | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
+
+## Six-circle ownership model
+
+The six-circle manifesto is applied as a **domain ownership model**, not as a mandatory directory layout or a claim that every circle already has a separate build target. The detailed decision, non-goals and verification gates are recorded in [ADR-0003](adr/0003-domain-adapted-six-circle-architecture.md).
+
+| Circle | VentuSample responsibility | Dependency boundary |
+|---|---|---|
+| 0 — Abyss Core | Bounded native audio primitives and reusable DSP kernels | No Qt, filesystem workflow, hardware access or OS services |
+| 1 — Ritual I/O | Explicit WAV/pack import-export and peer adapters | Validate untrusted data before processing; no background network transport |
+| 2 — Covenant Configuration | Typed parameters, validation, presets, seeds and creative sessions | Explicit versioned state; no implicit process/device snapshot |
+| 3 — Pulse DSP | Seeded generation, offline routing, effects and mastering | Bounded offline buffers; no real-time audio-device path |
+| 4 — Iron Probe | Signal evidence, diagnostics, quality and telemetry | Measurements report results without silently changing rendered samples |
+| 5 — Flow Weave | Optional Qt desktop and workflow orchestration | Consumes core contracts; does not own DSP or file-format semantics |
+
+The musical-time module is a coordinate contract only: it does not schedule audio, mutate generator timing or imply that project persistence and DAW editing are implemented. The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
+
+## Cognitive intent–pact workflow
+
+[ADR-0004](adr/0004-user-authorized-intent-pact-architecture.md) translates *The Architecture of the Unseen* into a user-authorized workflow direction. It does not make VentuSample an autonomous agent or replace the Qt desktop.
+
+`explicit intent → typed interpretation → inspectable Pact → policy check → user authorization → allow-listed offline operation → result receipt → optional saved session`
+
+| Cognitive stage | VentuSample mapping | Current maturity |
+|---|---|---|
+| Sensory Cortex | Explicit in-app UI events, user-entered values, selected assets and requested offline measurements | Existing product inputs; no ambient sensor collection |
+| Semantic Weaver | Typed controls, parsers and validated domain values | Existing foundations; no general intent model or LLM |
+| Covenant Engine | Versioned Pact with operations, preconditions, risk and confirmation scope | Proposed; not implemented |
+| Iron Hand | Existing offline generator, DSP, import/export and session APIs | Bounded operations exist; no autonomous executor |
+| Memory Vault | Creative-session data, source provenance, result receipts and future versioned persistence | Partial in-memory/serialization foundations; no durable global journal |
+
+The three laws are engineering constraints: preserve state through bounded staging and explicit recovery; expose the inputs, evidence, policy result and actual outcome; and keep the user in control of permissions and consequential actions. A Pact is data, not executable text. Model output or imported content cannot authorize work. The user approves the exact plan when the risk policy requires a seal; changed preconditions invalidate that approval.
+
+The current `CreativeSession` holds bounded session events and can serialize them canonically, but serialization alone does not establish durable storage. `RuntimeTransaction` stages bounded in-memory state and supports CRC32 validation and rollback, but it is not a persistent audit log and CRC32 is not cryptographic authentication.
+
+No continuous microphone/camera/screen/biometric/global-input capture, background agent, remote inference fallback, shell execution, privileged OS control or arbitrary external script/native loading is enabled by this architecture. The Qt desktop remains the visible interface; contextual plan previews and clarification can be added without removing the GUI.
+
+
 
 ## Functional layers
 
