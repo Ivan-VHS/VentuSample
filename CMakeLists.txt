@@ -124,6 +124,7 @@ add_library(ventusample_core STATIC
     src/reaper_expression.cpp
     src/cineforge.cpp
     src/audio_suite.cpp
+    src/live_humanizer.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -207,6 +208,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/live_humanizer_dialog.cpp
+            src/live_humanizer_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         if(Qt6Multimedia_FOUND)
@@ -412,6 +415,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
     target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)
+    add_executable(ventusample_live_humanizer_tests tests/test_live_humanizer.cpp)
+    target_link_libraries(ventusample_live_humanizer_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-live-humanizer COMMAND ventusample_live_humanizer_tests)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
