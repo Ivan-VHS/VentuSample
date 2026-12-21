@@ -1,46 +1,37 @@
-# VentuSample
+# VentuSample — 离线音频与采样工作站
 
-**设计声音。固定输入。离线渲染。可重复复现。**
+**将创意变成可重复生成的采样、循环或节拍素材包。**
 
-VentuSample 是一款用于确定性采样生成与离线音频处理的工作站。Seed、配置文件和参数驱动原生 C11 DSP 层及 C++20 音频核心；引擎输出有界 PCM16 WAV 资源和版本化音色包清单。可选的 Qt 6 桌面界面用于配置工作流，但不会把引擎变成实时音频主机。
+VentuSample 是一款用于程序化音频生成和离线处理的工作站。C++20 核心与 C11 DSP 层根据明确的参数、预设和 seed 创建并处理音频。可选的 Qt 6 桌面界面用于配置创作会话；渲染始终离线执行，并生成可检查、复用和分享的文件。
 
-[构建与试用](#构建与验证) · [功能矩阵](docs/FEATURES.md) · [架构](docs/ARCHITECTURE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [预设包](examples/hip-hop-presets/README.md) · [文档索引](docs/README.md)
+[快速开始](#构建工作站) · [功能矩阵](docs/FEATURES.md) · [CRATE 制作流程](docs/CRATE_PRODUCTION_SUITE.md) · [Hip-hop 预设库](examples/hip-hop-presets/README.md) · [架构](docs/ARCHITECTURE.md) · [文档](docs/README.md) · [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md)
 
-## 功能
+## 创建与处理音频
 
-- **可重复生成。** Seed、参数和内置程序化风格配置支持重复生成受支持的渲染结果。
-- **处理源音频。** 导入有界 mono/stereo PCM16 WAV，设置切片并按半音重采样。
-- **构建节奏。** 组合 loop、旋律、鼓组和 bass，使用统一时间网格、swing 与受控变化。
-- **离线处理。** 通过有界 DSP 图处理音频，并明确限制 wet/feedback、RMS 控制和 sample peak 保护。
-- **导出可移植资源。** 写入 PCM16 WAV、版本化清单、指标和源元数据。
-- **描述创作会话。** Creative Session v1 模型记录 seed、预设、时间信息、源哈希、许可 ID 和有序操作。自动采集和 UI 持久化仍是独立的实现任务。
-- **可选桌面端。** Qt 6 Widgets 应用为可选项；不依赖 Qt 也可构建可移植核心。
+- **按 seed 生成。** 使用相同 seed、参数和 14 种已记录程序化风格之一，重复生成受支持的结果。
+- **构建律动。** 生成循环、旋律、鼓组、低音和 one-shot 套件，并保持统一节奏与可控变化。
+- **调整 pocket。** CRATE 工作流支持 60–190 BPM、50–68% swing，以及有界范围内的 snare 时间偏移。
+- **处理源采样。** 导入受限的 mono/stereo PCM16 WAV，放置四个切片，并以半音为单位进行最多 ±12 半音的重采样。
+- **离线处理。** 构建确定性的 DSP 路由，使用受限 wet/feedback、RMS 控制、滤波、饱和、立体声压缩和采样峰值保护。
+- **测量结果。** 查看 peak、RMS、crest factor 和受支持的 integrated LUFS 测量。只有时长至少 400 毫秒的输出才会报告 integrated LUFS。
+- **导出素材包。** 输出 PCM16 WAV 文件、版本化 ventusample.pack 清单及相关元数据。
+- **使用 CRATE 流程。** 依次处理素材检查、切片、律动、鼓组、循环、编排、音色、路由、混音和导出。
 
-## 格式与执行边界
+WAV 输入边界：mono 或 stereo PCM16、8–192 kHz、最大 128 MiB、最多 2000 万帧。请参阅[功能矩阵](docs/FEATURES.md)了解当前支持范围。
 
-| 表面 | 契约 | 边界 |
-|---|---|---|
-| 预设 | `ventusample.preset.v1` | 经 schema 验证的设置 |
-| 音色包交换 | `ventusample.pack.v1` / `v2` | JSON 清单与 WAV 资源 |
-| 渲染音频 | RIFF PCM16 stereo WAV | 有界本地文件输出，并带 peak/RMS 元数据 |
-| 音频脚本 | Ventu Audio Script v1 (`.vas`) | 声明式离线 DSP 链计划，不是通用运行时 |
-| 插件层 | 原生离线 DSP 图 | 不提供实时 VST/AU 托管 |
+## 构建工作站
 
-VentuSample 不是 DAW、实时音频引擎、VST/AU 主机、云端渲染器或硬件音频驱动。它不会在后台录音，不会隐式控制设备，也不会发送后台网络遥测。
+**要求：** CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 为可选组件。Linux 推荐使用 Ninja。
 
-## 构建与验证
+### Qt 6 桌面应用
 
-**要求：** CMake 3.21+、C++20 编译器，以及用于 C11 DSP 层的 C 编译器。Qt 6 Widgets 可选。Linux 推荐使用 Ninja。
-
-检测到 Qt 6 时构建桌面应用：
-
-```sh
+~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots、audio-suite dialogs、stochastic routing、plug-in 管理、输出文件和生成诊断。
+### 不依赖 Qt 的可移植核心
 
 当前音频契约是离线渲染。本文档不声称已有实时 DAW 引擎、现场录音路径、VST/AU host、云服务或硬件音频驱动。只有当 transport、track processing、device lifecycle 和对应测试进入仓库后，才能将多轨或实时工作流描述为已实现。
 
@@ -61,47 +52,20 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ```
 
-只有检测到 Qt 6 Widgets 时才会生成桌面目标。core-only 构建是可移植的基线配置。标准开发流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+只有检测到 Qt 6 Widgets 时才会注册桌面目标。没有 Qt 时，请构建可移植核心。
 
-## VentuSample Studio 界面
+## 当前功能边界
 
-下图是 VentuSample Studio 界面的实际截图。工作流图仅作为辅助示意，不代表支持实时播放或外部插件托管。
+VentuSample 不是实时 DAW、VST/AU 插件宿主、云音频服务或硬件音频驱动。它不提供实时录音、监听或音频设备路由。文档中的 mastering 分析范围有限，不会自动应用响度目标，也不认证符合 EBU R128。完整歌曲时间线、自动 transient 切片和专用多轨导出不属于当前已验证的功能范围。
 
-![VentuSample Studio UI 截图](assets/screenshots/ventusample-studio.png)
+Ventu Audio Script (.vas) 是用于描述受支持离线 DSP 计划的受限源格式，不是通用编程语言，也不是实时 callback 环境。
 
-![VentuSample 离线制作工作流](assets/readme/workflow.svg)
+## 视觉系统
 
-## 架构与证据
+VentuSample 桌面界面采用 Ivan-VHS 产品共用的 **MORA** 设计系统。规范主题名称为 **MORA Light** 和 **MORA Dark**。主题变化只影响工作站界面，不会改变音频信号、渲染参数或导出的媒体文件。
 
-处理路径明确且可检查：
+## 文档
 
-```text
-Seed + profile + parameters
-          |
-          v
-Deterministic generator
-          |
-          v
-Offline C11 DSP layer
-          |
-          v
-C++20 audio core
-          |
-          +------> PCM16 WAV assets
-          |
-          +------> Versioned pack manifest
-```
+[CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) · [插件](docs/PLUGINS.md) · [源集成](docs/SOURCE_INTEGRATION.md)
 
-可选 Qt 界面负责配置输入并呈现结果，不拥有渲染语义。[架构](docs/ARCHITECTURE.md)、[功能矩阵](docs/FEATURES.md)、[ADR](docs/adr/README.md)和[数学追溯索引](math/README.md)定义模块职责、格式与数值证据。
-
-## 音频引擎文档
-
-- [CRATE 制作套件](docs/CRATE_PRODUCTION_SUITE.md) — 有界制作工作流。
-- [Hip-hop 预设包](examples/hip-hop-presets/README.md) — 用于采样生成的确定性起点。
-- [MIDI 与重采样](docs/MIDI_AND_RESAMPLING.md) — 时间与音高处理。
-- [插件](docs/PLUGINS.md) — 离线 DSP 扩展边界。
-- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) — 研究与实现状态。
-
-修改引擎、DSP 图或音色包格式前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 采用 [Apache-2.0 License](LICENSE)。
-
-**确定性输入。有界处理。明确格式。离线渲染。**
+提交更改前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)。VentuSample 使用 [Apache-2.0 许可证](LICENSE)。
