@@ -135,9 +135,6 @@ int boundedDuration(const Preferences& preferences, int requestedMs) {
     if (preferences.expressiveMotion) {
         return std::min(mora::ui::contextMotionMaxMs, static_cast<int>(std::lround(safeDuration * 1.35)));
     }
-    if (preferences.expressiveMotion) {
-        return std::min(380, static_cast<int>(std::lround(safeDuration * 1.35)));
-    }
     return safeDuration;
 }
 

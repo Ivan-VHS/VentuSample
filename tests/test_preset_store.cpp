@@ -45,6 +45,7 @@ int main(int argc, char** argv) {
     source.stochasticPluginMask = 0x35u;
     source.stochasticEnabled = true;
     source.exportMidi = true;
+    source.sourceChopSteps = 16;
 
     QString error;
     QString name;
@@ -68,9 +69,17 @@ int main(int argc, char** argv) {
             "enum selections should round trip");
     require(restored.exportMidi,
             "loading a portable preset must preserve the application-wide MIDI preference");
+    require(restored.sourceChopSteps == source.sourceChopSteps,
+            "source chop grid should round trip in a preset");
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
+    require(restored.livingEnhancementEnabled == source.livingEnhancementEnabled
+            && restored.livingWarmthPercent == source.livingWarmthPercent
+            && restored.livingTransientPunchPercent == source.livingTransientPunchPercent
+            && restored.livingStereoWidthPercent == source.livingStereoWidthPercent
+            && restored.livingDeHarshPercent == source.livingDeHarshPercent,
+            "Living Audio Enhancement controls should round trip in preset v1");
 
     auto firstChoices = portable;
     auto firstValues = firstChoices.value("parameters").toObject();
