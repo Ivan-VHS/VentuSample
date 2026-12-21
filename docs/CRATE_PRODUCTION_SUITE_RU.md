@@ -25,8 +25,8 @@ CRATE построен вокруг практик хип-хоп-продакш�
 
 | Комната CRATE | Задача битмейкера | Состояние VentuSample |
 |---|---|---|
-| **Crate Scout** | Разобрать выбранный пользователем sample crate, проверить формат и границы файлов, сохранить заметки об источниках. | Есть ограниченный импорт PCM16 WAV и манифесты паков. Автоматическое определение BPM, тональности, транзиентов и лицензии для любых импортов не заявляется. |
-| **Chop Bench** | Разделить исходную фразу на chops, изменить питч и собрать новый loop. | Реализованы четыре среза и транспонирование по полутонам. Автоматическая нарезка по транзиентам не заявляется. |
+| **Crate Scout** | Разобрать выбранный пользователем sample crate, проверить формат и границы файлов, сохранить заметки об источниках. | Есть импорт WAV PCM16/24/Float32 и манифесты паков. Новый Sample Workbench дополнительно измеряет peak/RMS/crest, низ/середину и stereo correlation, предлагает до 64 срезов и non-expanding sample-peak guard −6 dBFS по умолчанию; он не определяет BPM, тональность или лицензию. |
+| **Chop Bench** | Разделить исходную фразу на chops, изменить питч и собрать новый loop. | Старый генератор сохраняет четыре среза. Отдельный Sample Workbench даёт карту до 64 chops: transient, grid, micro и asymmetric; автоматический поиск атак ограничен эвристическим сканированием. |
 | **Pocket Engine** | Настроить BPM, swing, snare drag/push и humanized timing. | Доступны BPM 60–190, swing 50–68%, snare offset −30…+30 мс, triplet rolls и micro-humanization. Анализ cadence измеряет запланированные события генератора. |
 | **Drum Room** | Собрать kick, snare, hats и percussion в цельный drum break. | Реализованы генерация барабанов по seed, взвешенный подбор тембров и сдержанные hats в Golden Era-профиле. |
 | **Loop Lab** | Создать sample-led loop, мелодическую фразу и басовую основу. | Реализованы цели Full Loop, Melody, Drums, Bass и One-Shot Kit с seed-генерацией в 14 документированных стилях. |
@@ -41,7 +41,7 @@ CRATE построен вокруг практик хип-хоп-продакш�
 CRATE повторяет работу хип-хоп-продюсера в студии:
 
 1. **Поднять crate.** Выбрать исходные WAV и оставить оригиналы нетронутыми.
-2. **Нарезать фразу.** Разместить поддерживаемые четыре среза, выбрать pitch и source blend.
+2. **Нарезать фразу.** Использовать старый четырёхсрезовый генератор либо построить отдельную карту Sample Workbench до 64 срезов, затем выстроить sequence и repitch.
 3. **Зафиксировать pocket.** Выбрать BPM, swing, snare offset и humanization.
 4. **Собрать break.** Настроить drum density и использовать профиль для voicing kick/snare/hat.
 5. **Положить loop.** Сгенерировать или соединить melody, bass и sample-led материал.
@@ -73,13 +73,17 @@ Beat Evolution работает только с музыкальным мате�
 У каждого источника и процессора есть конкретная студийная роль.
 
 - **Source crate:** выбранные пользователем аудиофайлы, ограниченные метаданные формата и заметки пользователя об источнике и правах.
-- **Chop map:** порядок срезов, source pitch и blend в пределах текущего четырёхсрезового workflow.
+- **Chop map:** старый generator хранит четыре среза; отдельный Sample Workbench строит до 64 проверенных диапазонов и детерминированную последовательность.
 - **Pocket card:** BPM, swing, snare offset, triplet rolls и humanization.
 - **Beat profile:** один из документированных хип-хоп-стилей генератора.
 - **Texture chain:** упорядоченные DSP module IDs и поддерживаемые настройки.
 - **Beat print:** WAV-файл, render seed, variation и существующие метаданные пака.
 
 Исполняться могут только проверенные first-party handlers. Обнаружение plugin manifest остаётся metadata-only: найденная DLL/SO или entrypoint манифеста автоматически не загружается. Импортированное аудио считается недоверенными данными и проходит существующие проверки размера, числа кадров, чанков и формата.
+
+## 5.1 Sample Intelligence & MPC Workbench
+
+Новый модуль документирован отдельно: [Sample Intelligence & MPC Workbench — RU](SAMPLE_INTELLIGENCE_MPC_WORKBENCH_RU.md) · [English edition](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md). Он добавляет диагностику источника, четыре режима chop map, MPC lane-offset helper, sample swing 54–58%, pitch/resample, gate, half-speed layer, tape-stop и sample-bus low-end guard. Это офлайн-workflow; автоматический BPM/key/rights detection и live DAW не заявляются.
 
 ## 6. Десять проверок качества CRATE
 

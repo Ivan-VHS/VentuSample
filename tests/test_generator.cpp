@@ -23,6 +23,9 @@ void testValidation() {
     p.bpm = 40;
     require(!ventu::validate(p).empty(), "out-of-range BPM should be rejected");
     p.bpm = 93;
+    p.sourceChopSteps = 12;
+    require(!ventu::validate(p).empty(), "unsupported source chop grid should be rejected");
+    p.sourceChopSteps = 4;
     p.lowPassHz = 20;
     require(!ventu::validate(p).empty(), "invalid filter ordering should be rejected");
     p.lowPassHz = 18000;
@@ -31,6 +34,30 @@ void testValidation() {
     require(ventu::render(p, 0).samples.empty(), "invalid parameters should not allocate an audio render");
     p.sampleRate = 96000; p.lowPassHz = 18000; p.bpm = 60; p.bars = 16; p.variations = 32;
     require(!ventu::validate(p).empty(), "oversized pack estimate should be rejected");
+}
+
+void testLivingInstrumentForgeFeedsTheMainRenderer() {
+    ventu::Parameters p;
+    p.target = ventu::Target::Melody;
+    p.sampleRate = 22050;
+    p.lowPassHz = 10000;
+    p.bpm = 120;
+    p.bars = 1;
+    p.variations = 1;
+    p.microHumanize = false;
+    p.seed = 2468;
+
+    p.timbre = ventu::Timbre::Pluck;
+    const auto pluckA = ventu::render(p, 0);
+    const auto pluckB = ventu::render(p, 0);
+    require(!pluckA.samples.empty(), "living instrument forge should feed melody rendering");
+    require(pluckA.samples == pluckB.samples, "instrument rendering must remain deterministic");
+
+    p.timbre = ventu::Timbre::Strings;
+    const auto strings = ventu::render(p, 0);
+    require(!strings.samples.empty() && strings.samples != pluckA.samples,
+            "different instrument models should change the rendered melody");
+    require(ventu::measure(strings).rms > 0.0, "living string render must not be silent");
 }
 
 void testDeterministicRender() {
@@ -167,6 +194,118 @@ void testCadenceGridAudit() {
     require(empty.valid && !empty.analyzed, "one-shot or event-free audio should report cadence as not applicable");
 }
 
+
+void testStereoMetering() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples = {
+        1.0F, 0.0F,
+        0.0F, 1.0F,
+       -1.0F, 0.0F,
+        0.0F,-1.0F
+    };
+    const auto stats = ventu::measure(audio);
+    require(std::abs(stats.leftRms - std::sqrt(0.5)) < 1.0e-6,
+            "left-channel RMS should be measured independently");
+    require(std::abs(stats.rightRms - std::sqrt(0.5)) < 1.0e-6,
+            "right-channel RMS should be measured independently");
+    require(std::abs(stats.stereoCorrelation) < 1.0e-6,
+            "orthogonal stereo channels should have near-zero correlation");
+
+    for (std::size_t frame = 0; frame < audio.frames(); ++frame)
+        audio.samples[frame * 2u + 1u] = -audio.samples[frame * 2u];
+    const auto antiPhase = ventu::measure(audio);
+    require(std::abs(antiPhase.stereoCorrelation + 1.0) < 1.0e-6,
+            "inverted right channel should report negative-one correlation");
+}
+
+void testTpdfDitherIsDeterministic() {
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
+    std::error_code ec;
+    std::filesystem::remove_all(directory, ec);
+    std::filesystem::create_directories(directory, ec);
+    require(!ec, "dither test directory should be created");
+
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples.resize(4096u * 2u);
+    for (std::size_t frame = 0; frame < 4096u; ++frame) {
+        const float value = static_cast<float>(0.000025 * std::sin(
+            2.0 * 3.14159265358979323846 * 997.0 * static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    const auto readBytes = [](const std::filesystem::path& path) {
+        std::ifstream stream(path, std::ios::binary);
+        return std::vector<char>(std::istreambuf_iterator<char>(stream),
+                                 std::istreambuf_iterator<char>());
+    };
+    std::string error;
+    ventu::WavExportOptions options;
+    options.tpdfDither = true;
+    options.ditherSeed = 0x1234u;
+    require(ventu::writeWave(directory / "first.wav", audio, error, options),
+            "dithered WAV should be written");
+    require(ventu::writeWave(directory / "repeat.wav", audio, error, options),
+            "repeat dithered WAV should be written");
+    require(readBytes(directory / "first.wav") == readBytes(directory / "repeat.wav"),
+            "fixed dither seed should produce byte-identical WAV output");
+
+    options.ditherSeed = 0x5678u;
+    require(ventu::writeWave(directory / "alternate.wav", audio, error, options),
+            "alternate-seed dithered WAV should be written");
+    require(readBytes(directory / "first.wav") != readBytes(directory / "alternate.wav"),
+            "changing the dither seed should change low-level quantization noise");
+    std::filesystem::remove_all(directory, ec);
+}
+
+void testPeakNormalizationIsOptInAndRecorded() {
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
+    std::error_code ec;
+    std::filesystem::remove_all(directory, ec);
+    std::filesystem::create_directories(directory, ec);
+    require(!ec, "normalization test directory should be created");
+
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples = {
+        0.25F, -0.25F,
+        0.125F, -0.125F,
+       -0.25F, 0.25F,
+       -0.125F, 0.125F
+    };
+
+    std::string error;
+    ventu::WavExportMetadata untouchedMetadata;
+    ventu::WavExportOptions options;
+    require(ventu::writeWave(directory / "default.wav", audio, error, options, &untouchedMetadata),
+            "default WAV export should succeed");
+    require(!untouchedMetadata.normalized,
+            "peak normalization must remain disabled by default");
+    const auto untouched = ventu::loadWave(directory / "default.wav", error);
+    require(error.empty(), "un-normalized WAV should be readable");
+    require(std::abs(ventu::measure(untouched).peak - 0.25) < 2.0e-4,
+            "opt-out export should preserve the source peak");
+
+    options.normalizePeak = true;
+    options.targetPeakDbfs = -6.0;
+    ventu::WavExportMetadata normalizedMetadata;
+    require(ventu::writeWave(directory / "normalized.wav", audio, error, options, &normalizedMetadata),
+            "normalized WAV export should succeed");
+    require(normalizedMetadata.normalized && !normalizedMetadata.normalizationSkipped,
+            "WAV metadata should record applied peak normalization");
+    const auto normalized = ventu::loadWave(directory / "normalized.wav", error);
+    require(error.empty(), "normalized WAV should be readable");
+    const double targetPeak = std::pow(10.0, -6.0 / 20.0);
+    require(std::abs(ventu::measure(normalized).peak - targetPeak) < 2.0e-4,
+            "normalization should reach the configured sample-peak target");
+    std::filesystem::remove_all(directory, ec);
+}
+
 void testBillionaireGoldenEraProfile() {
     ventu::Parameters p;
     p.style = ventu::Style::BillionaireGoldenEra;
@@ -277,6 +416,15 @@ void testWaveAndPackExport() {
     require(chopped.samples.size() == audio.samples.size(), "sample chops should preserve target loop length");
     require(chopped.samples != audio.samples, "source chop layer should alter the rendered mix");
 
+    p.sourceChopSteps = 8;
+    const auto eighthNoteChops = ventu::render(p, 0, {}, &imported);
+    const auto repeatedEighthNoteChops = ventu::render(p, 0, {}, &imported);
+    require(eighthNoteChops.samples == repeatedEighthNoteChops.samples,
+            "8-cut source grid should remain deterministic");
+    require(eighthNoteChops.samples != chopped.samples,
+            "8-cut source grid should change the actual source reconstruction");
+    p.sourceChopSteps = 4;
+
     const auto pack = temp / "pack";
     const auto batch = ventu::generatePack(p, pack);
     require(static_cast<bool>(batch), "sample pack generation should succeed");
@@ -298,6 +446,8 @@ void testWaveAndPackExport() {
     require(json.find("East Coast") != std::string::npos, "manifest should record the selected style");
     require(json.find("single.wav") != std::string::npos, "manifest should identify the imported source by basename");
     require(json.find("density_percent") != std::string::npos, "manifest should include the full parameter snapshot");
+    require(json.find("source_chop_steps") != std::string::npos,
+            "manifest should include the selected source chop grid");
     require(json.find("variations") != std::string::npos, "manifest should include the variation count");
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
     require(json.find("audio_format") != std::string::npos, "manifest should declare its output format");
@@ -560,6 +710,7 @@ void testPeakNormalizationIsOptInAndRecorded() {
 
 int main() {
     testValidation();
+    testLivingInstrumentForgeFeedsTheMainRenderer();
     testDeterministicRender();
     testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();

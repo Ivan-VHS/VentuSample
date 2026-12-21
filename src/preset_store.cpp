@@ -100,8 +100,10 @@ bool readDecimal(const QJsonObject& object, const char* key, double& result,
     return true;
 }
 
-bool readBoolean(const QJsonObject& object, const char* key, bool& result, QString& error) {
+bool readBoolean(const QJsonObject& object, const char* key, bool& result, QString& error,
+                 bool optional = false) {
     const auto value = object.value(QLatin1String(key));
+    if (optional && value.isUndefined()) return true;
     if (!value.isBool()) {
         error = QStringLiteral("Preset field '%1' must be true or false.").arg(QLatin1String(key));
         return false;
@@ -153,6 +155,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"sample_rate", p.sampleRate},
         {"source_mix_percent", p.sourceMixPercent},
         {"source_pitch_semitones", p.sourcePitchSemitones},
+        {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
@@ -164,7 +167,12 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"stochastic_intensity_percent", p.stochasticIntensityPercent},
         {"stochastic_trigger_mode", p.stochasticTriggerMode},
         {"stochastic_plugin_mask", static_cast<int>(p.stochasticPluginMask)},
-        {"stochastic_topology", p.stochasticTopology}
+        {"stochastic_topology", p.stochasticTopology},
+        {"living_enhancement_enabled", p.livingEnhancementEnabled},
+        {"living_warmth_percent", p.livingWarmthPercent},
+        {"living_transient_punch_percent", p.livingTransientPunchPercent},
+        {"living_stereo_width_percent", p.livingStereoWidthPercent},
+        {"living_de_harsh_percent", p.livingDeHarshPercent}
     };
     if (includeSeed) values.insert("seed", p.seed);
     return QJsonObject{
@@ -200,9 +208,11 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "style","target","scale","sampler","timbre","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
-        "source_pitch_semitones","bus_compression_ratio","tpdf_dither","normalize_peak",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
-        "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology"
+        "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
+        "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
+        "living_stereo_width_percent","living_de_harsh_percent"
     };
     if (!knownFieldsOnly(values, allowed, error)) return false;
 
@@ -214,6 +224,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     }
 
     Parameters candidate = current;
+    candidate.sourceChopSteps = 4;
     int value = 0;
     if (!readEnum(values, "style", styles(), value, error)) return false;
     candidate.style = static_cast<Style>(value);
@@ -241,11 +252,21 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readInteger(values, "sample_rate", candidate.sampleRate, 22050, 96000, error)
         || !readInteger(values, "source_mix_percent", candidate.sourceMixPercent, 0, 100, error)
         || !readInteger(values, "source_pitch_semitones", candidate.sourcePitchSemitones, -12, 12, error)
+        || !readInteger(values, "source_chop_steps", candidate.sourceChopSteps, 4, 32, error, true)
         || !readInteger(values, "stochastic_intensity_percent", candidate.stochasticIntensityPercent, 0, 100, error)
         || !readInteger(values, "stochastic_trigger_mode", candidate.stochasticTriggerMode, 0, 2, error)
         || !readInteger(values, "stochastic_plugin_mask", value, 0, 255, error)
-        || !readInteger(values, "stochastic_topology", candidate.stochasticTopology, 0, 2, error)) return false;
+        || !readInteger(values, "stochastic_topology", candidate.stochasticTopology, 0, 2, error)
+        || !readInteger(values, "living_warmth_percent", candidate.livingWarmthPercent, 0, 100, error, true)
+        || !readInteger(values, "living_transient_punch_percent", candidate.livingTransientPunchPercent, 0, 100, error, true)
+        || !readInteger(values, "living_stereo_width_percent", candidate.livingStereoWidthPercent, 0, 100, error, true)
+        || !readInteger(values, "living_de_harsh_percent", candidate.livingDeHarshPercent, 0, 100, error, true)) return false;
     candidate.stochasticPluginMask = static_cast<std::uint32_t>(value);
+    if (candidate.sourceChopSteps != 4 && candidate.sourceChopSteps != 8
+        && candidate.sourceChopSteps != 16 && candidate.sourceChopSteps != 32) {
+        error = QStringLiteral("Preset source_chop_steps must be 4, 8, 16 or 32.");
+        return false;
+    }
     if (hasSeed && !readInteger(values, "seed", candidate.seed, 0, std::numeric_limits<int>::max(), error))
         return false;
 
@@ -256,7 +277,8 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readBoolean(values, "triplet_rolls", candidate.tripletRolls, error)
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
-        || !readBoolean(values, "stochastic_enabled", candidate.stochasticEnabled, error)) return false;
+        || !readBoolean(values, "stochastic_enabled", candidate.stochasticEnabled, error)
+        || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)) return false;
 
     const std::string issue = ventu::validate(candidate);
     if (!issue.empty()) {
