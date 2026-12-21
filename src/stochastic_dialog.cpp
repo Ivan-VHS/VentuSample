@@ -52,11 +52,11 @@ StochasticDialog::StochasticDialog(QWidget* parent) : QDialog(parent) {
 
     auto* root = new QVBoxLayout(this);
     auto* title = new QLabel("STOCHASTIC ROUTING ENGINE");
-    title->setStyleSheet("font-family:Georgia;font-size:20px;font-weight:800;color:#0039A6;");
+    title->setObjectName("dialogHeading");
     auto* subtitle = new QLabel(
         "SEEDED CHAIN MUTATION  ·  ROUND-ROBIN  ·  PARALLEL SPLIT  ·  LOCKED SLOTS  ·  OFFLINE SAFETY");
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet("font-size:10px;font-weight:700;color:#0B1F3A;");
+    subtitle->setObjectName("dialogSubtitle");
     root->addWidget(title);
     root->addWidget(subtitle);
 
@@ -94,7 +94,7 @@ StochasticDialog::StochasticDialog(QWidget* parent) : QDialog(parent) {
     auto* slotActions = new QHBoxLayout();
     lockButton_ = new QPushButton("LOCK / UNLOCK SLOT");
     renderButton_ = new QPushButton("RENDER + EXPORT SELECTED CHAIN");
-    renderButton_->setStyleSheet("background:#B51A10;color:white;font-weight:800;padding:10px;");
+    renderButton_->setObjectName("primaryButton");
     slotActions->addWidget(lockButton_);
     slotActions->addStretch();
     slotActions->addWidget(renderButton_);
@@ -106,12 +106,12 @@ StochasticDialog::StochasticDialog(QWidget* parent) : QDialog(parent) {
     status_ = new QLabel(
         "Генерация детерминирована Seed. Для рендера нужен локальный PCM16/PCM24/Float32 WAV; исходник не перезаписывается.");
     status_->setWordWrap(true);
-    status_->setStyleSheet("padding:8px;border:1px solid #0039A6;border-radius:3px;");
+    status_->setObjectName("dialogNote");
     root->addWidget(status_);
 
     auto* actions = new QHBoxLayout();
     auto* build = new QPushButton("BUILD / MUTATE CHAIN");
-    build->setStyleSheet("background:#0039A6;color:white;font-weight:800;padding:10px;");
+    build->setObjectName("primaryButton");
     auto* close = new QPushButton("Закрыть");
     actions->addWidget(build);
     actions->addStretch();
@@ -203,7 +203,7 @@ void StochasticDialog::updatePlanView() {
                 .arg(static_cast<int>(slot.effect.parameters.rate * 100.0f))
                 .arg(slot.locked ? "LOCKED" : "MUTABLE"), slots_);
         item->setData(Qt::UserRole, static_cast<int>(i));
-        if (slot.locked) item->setForeground(QColor("#B51A10"));
+        if (slot.locked) item->setForeground(QColor("#E95D5B"));
     }
     const bool serial = !plan.serial.empty();
     lockButton_->setEnabled(serial && !plan.serial.empty());

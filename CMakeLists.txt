@@ -108,10 +108,24 @@ add_library(ventusample_audio_evidence STATIC
     src/audio_evidence.cpp
     src/audio_evidence.hpp
 )
+
+add_library(ventusample_audio_archive_evidence STATIC
+    src/audio_archive_evidence.cpp
+    src/audio_archive_evidence.hpp
+)
+target_include_directories(ventusample_audio_archive_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_audio_archive_evidence PUBLIC cxx_std_20)
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_spatial_audio)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -119,11 +133,18 @@ foreach(target ventusample_musical_time ventusample_occasion_planner ventusample
     endif()
 endforeach()
 
+
+
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/audio_script.cpp
     src/reaper_expression.cpp
-    src/cineforge.cpp
+    src/midi_export.cpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/cineforge.cpp
+    src/stochastic_routing.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -144,10 +165,15 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
+    # Keep the compiler and executor in core so desktop and API tests link the real implementation.
+    src/audio_script.cpp
+    src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/mastering.cpp
     src/mastering.hpp
+    src/sound_completion.cpp
+    src/sound_completion.hpp
     src/runtime_transaction.cpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -158,7 +184,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -176,11 +202,16 @@ endif()
 if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets)
     if(Qt6Widgets_FOUND)
+        find_package(Qt6 QUIET COMPONENTS Multimedia)
         set(CMAKE_AUTOMOC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
+            src/audio_script_dialog.cpp
+            src/audio_script_dialog.hpp
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/material_widgets.cpp
+            src/material_widgets.hpp
             src/preset_store.cpp
             src/preset_store.hpp
             src/arrangement_store.cpp
@@ -193,16 +224,27 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
-            src/midi_export.cpp
-            src/midi_export.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/sound_completion_dialog.cpp
+            src/sound_completion_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        if(Qt6Multimedia_FOUND)
+            target_sources(VentuSample PRIVATE
+                src/audio_player_dialog.cpp
+                src/audio_player_dialog.hpp
+            )
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_compile_definitions(VentuSample PRIVATE VENTU_HAS_QT_MULTIMEDIA=1)
+            message(STATUS "VentuSample: native audio player enabled (Qt Multimedia)")
+        else()
+            message(STATUS "VentuSample: Qt Multimedia not found; native audio player is omitted")
+        endif()
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests
@@ -238,6 +280,13 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_ui_ux_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_ui_ux_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            add_executable(ventusample_material_widget_tests
+                tests/test_material_widgets.cpp
+                src/material_widgets.cpp
+                src/material_widgets.hpp
+            )
+            target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
+            target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -254,7 +303,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -277,6 +326,9 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-arrangement-store COMMAND ventusample_arrangement_store_tests)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
+        add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
+        set_tests_properties(ventusample-material-widgets PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
@@ -307,9 +359,17 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
+    add_executable(ventusample_audio_archive_evidence_tests tests/test_audio_archive_evidence.cpp)
+    target_link_libraries(ventusample_audio_archive_evidence_tests PRIVATE ventusample_audio_archive_evidence)
+    add_test(NAME ventusample-audio-archive-evidence-v1 COMMAND ventusample_audio_archive_evidence_tests)
+
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
     add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
+    add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.cpp)
+    target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
+    add_test(NAME ventusample-spatial-audio-v1 COMMAND ventusample_spatial_audio_tests)
 
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
@@ -369,9 +429,9 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
-        add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_ventusample_pack_audit -v)
-        add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
-        add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
+        add_test(NAME ventusample-pack-audit COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_ventusample_pack_audit -v)
+        add_test(NAME ventusample-media-preservation COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
+        add_test(NAME ventusample-lco-sonification COMMAND ${CMAKE_COMMAND} -E env "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}" ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
     endif()
 endif()
@@ -395,7 +455,20 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_mastering_tests tests/test_mastering.cpp)
     target_link_libraries(ventusample_mastering_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-mastering COMMAND ventusample_mastering_tests)
+    add_executable(ventusample_living_audio_enhancer_tests tests/test_living_audio_enhancer.cpp)
+    target_link_libraries(ventusample_living_audio_enhancer_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-living-audio-enhancer COMMAND ventusample_living_audio_enhancer_tests)
+    add_executable(ventusample_living_instrument_forge_tests tests/test_living_instrument_forge.cpp)
+    target_link_libraries(ventusample_living_instrument_forge_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-living-instrument-forge COMMAND ventusample_living_instrument_forge_tests)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
+
+    add_executable(ventusample_sound_completion_tests tests/test_sound_completion.cpp)
+    target_link_libraries(ventusample_sound_completion_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
 endif()
+
+# C11 access catalogue and registry consistency test.
+add_subdirectory(native/function_access)

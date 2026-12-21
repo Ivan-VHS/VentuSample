@@ -3,6 +3,7 @@
 #undef NDEBUG
 #endif
 #include <assert.h>
+#include <float.h>
 #include <math.h>
 #include <string.h>
 
@@ -69,6 +70,30 @@ int main(void) {
     assert(fabs((double)output[0]) <= limiter.threshold + 1e-6);
     for (i = 1u; i < 128u; ++i) {
         assert(fabs((double)output[i]) <= limiter.threshold + 1e-6);
+    }
+
+    {
+        float mutable_coefficients[2] = {FLT_MAX, 0.0f};
+        float guarded_state[2] = {0.0f, 0.0f};
+        float overflow_input[1] = {2.0f};
+        float guarded_output[1] = {0.0f};
+        ventu_dsp_fir guarded_fir;
+        const float original_state[2] = {guarded_state[0], guarded_state[1]};
+
+        assert(ventu_dsp_fir_init(&guarded_fir, mutable_coefficients,
+                                  2u, guarded_state, 2u) == 0);
+        assert(ventu_dsp_fir_process(&guarded_fir, overflow_input,
+                                     guarded_output, 1u) == -2);
+        assert(guarded_fir.cursor == 0u);
+        assert(guarded_state[0] == original_state[0] &&
+               guarded_state[1] == original_state[1]);
+
+        mutable_coefficients[0] = NAN;
+        assert(ventu_dsp_fir_process(&guarded_fir, overflow_input,
+                                     guarded_output, 1u) == -1);
+        assert(guarded_fir.cursor == 0u);
+        assert(guarded_state[0] == original_state[0] &&
+               guarded_state[1] == original_state[1]);
     }
 
     input[0] = NAN;

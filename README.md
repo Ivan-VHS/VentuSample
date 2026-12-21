@@ -1,19 +1,21 @@
 # VentuSample
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS engineering portfolio — VentuSample" width="100%"></p>
 
-**Deterministic offline audio generation, sample processing and production workstation.**
+[Ivan-VHS brand standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_BRAND_STANDARD_V1.md)
 
-VentuSample creates repeatable loops, chops, beats and production assets from explicit seeds, style profiles and bounded parameters. The portable engine combines C11 DSP components with a C++20 core. When Qt 6 is available, the repository also builds a native desktop workstation.
+## What VentuSample generates
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
+## Create and shape audio
+
+The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
 ## Desktop application
 
-[**VentuSample desktop releases and downloads**](https://github.com/Ivan-VHS/VentuSample/releases)
+The WAV input contract is bounded: mono or stereo PCM16, 8–192 kHz, up to 128 MiB and 20 million frames. See the [feature matrix](docs/FEATURES.md) for the current supported surface.
 
-The Windows x64 package is built by `.github/workflows/release.yml` from an exact `vX.Y.Z` tag after explicit release confirmation. The workflow creates a draft release containing VentuSample-windows-x64.zip and SHA256SUMS.txt; review and publish that draft before treating it as a public download. Build locally with the Qt 6 instructions below.
+## Build the workstation
 
+**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
 
 ## Production workflow
 
@@ -113,29 +115,24 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 
-If Qt 6 Widgets is unavailable, CMake can still configure the portable core, but it will not produce the desktop executable.
+### Build the portable core without Qt
 
-## CMake options
+~~~sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build-core --parallel
+ctest --test-dir build-core --output-on-failure
+~~~
 
-| Option | Default | Purpose |
-|---|---:|---|
-| VENTU_BUILD_DESKTOP | ON | Build the Qt workstation when Qt 6 is available |
-| VENTU_BUILD_TESTS | ON | Configure generator and contract tests |
-| VENTU_ENABLE_SANITIZERS | OFF | Enable ASan and UBSan with GCC/Clang |
-| REAPER_SOURCE_DIR | Empty | Explicit local Reaper checkout for optional expression integration |
+The desktop target is registered when Qt 6 Widgets is available. Without Qt, use the portable core build.
 
-The optional Reaper integration uses a caller-supplied local source tree. The build does not fetch peer repositories automatically.
+## What the current workflow does not claim
 
-## Documentation
+VentuSample is not a real-time DAW, VST/AU plug-in host, cloud audio service or hardware audio driver. It does not provide live recording, monitoring or device routing. The documented mastering analysis is bounded and does not apply loudness targets or certify EBU R128 programme compliance. A full song timeline, automatic transient slicing and dedicated multi-stem export are not implied by the current feature set.
 
-- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
-- [Architecture and audio contract](docs/ARCHITECTURE.md)
-- [Feature matrix](docs/FEATURES.md)
-- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Preset collection](examples/hip-hop-presets/README.md)
-- [Documentation index](docs/README.md)
-- [Contributing](CONTRIBUTING.md)
+Ventu Audio Script (.vas) is a bounded source format for describing supported offline DSP plans; it is not a general-purpose programming language or a real-time callback environment.
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
+
+## Sovereign repository operations
+
+See [Sovereign repository operations](.ivhs/README.md) for origin auditing, verified offline Git bundles, guarded internal mirroring, and Forgejo migration procedures.
