@@ -125,6 +125,8 @@ add_library(ventusample_core STATIC
     src/cineforge.cpp
     src/audio_suite.cpp
     src/creative_session.cpp
+    src/composition_rework.cpp
+    src/composition_rework.hpp
     src/creative_session.hpp
     src/genre_contract.cpp
     src/project_quality.cpp
@@ -326,6 +328,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+
+    add_executable(ventusample_composition_rework_tests tests/test_composition_rework.cpp)
+    target_link_libraries(ventusample_composition_rework_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-composition-rework-v1 COMMAND ventusample_composition_rework_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
