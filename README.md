@@ -103,11 +103,9 @@ seed + profile + bounded parameters
 
 ## Current application boundary
 
-The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
+The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. Its local Playback Deck adds a bounded queue, play/pause/stop/previous/next, seeking, volume, mute, playback speed, output-device selection, shuffle/repeat, local M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned from the player without leaving VentuSample.
 
-The repository catalogue is available as a native Qt dialog from **Вид и навигация → Открыть нативный Control Center…**. It uses the existing catalogue and C11 path-validation boundary; the HTML page remains an optional browser preview, not a required desktop surface.
-
-The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
+Offline generation and rendering remain deterministic and independent from playback. The Playback Deck is a local-file listening surface backed by Qt Multimedia's system output; codec availability follows the installed platform backend, and waveform preview is limited to WAV files accepted by the bounded PCM16 reader. It is not a real-time DSP callback, live recorder, multitrack DAW transport, VST/AU host, cloud streamer or hardware audio driver.
 
 ## Requirements
 
@@ -115,6 +113,7 @@ The current audio contract is offline rendering. This README does not claim a re
 - C11 and C++20 compilers.
 - Git.
 - Qt 6 Widgets for the optional desktop target.
+- Qt 6 Multimedia to enable local Playback Deck playback; the portable core and remaining desktop UI stay buildable without it.
 
 ## Build the portable core
 

@@ -360,6 +360,61 @@ int ventu_audio_apply_gain(ventu_audio_buffer*a,double db){if(!audio_valid(a)||!
 int ventu_audio_apply_lowpass(ventu_audio_buffer*a,double cutoff){if(!audio_valid(a)||!isfinite(cutoff)||cutoff<=0.0||cutoff>=a->sample_rate*0.49)return -1;double alpha=1.0-exp(-2.0*PL_PI*cutoff/(double)a->sample_rate);for(unsigned c=0;c<a->channels;c++){double y=0.0;for(size_t i=0;i<a->frames;i++){size_t k=i*a->channels+c;y+=alpha*((double)a->samples[k]-y);a->samples[k]=(float)y;}}return 0;}
 int ventu_audio_apply_compressor(ventu_audio_buffer*a,double db,double ratio){if(!audio_valid(a)||!isfinite(db)||!isfinite(ratio)||db< -60.0||db>0.0||ratio<1.0||ratio>20.0)return -1;double threshold=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>threshold){double compressed=threshold*pow(ax/threshold,1.0/ratio);a->samples[i]=(float)copysign(compressed,x);}}return 0;}
 int ventu_audio_apply_saturation(ventu_audio_buffer*a,double drive){if(!audio_valid(a)||!isfinite(drive)||drive<0.1||drive>12.0)return -1;double norm=tanh(drive);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++)a->samples[i]=(float)(tanh((double)a->samples[i]*drive)/norm);return 0;}
+
+static int waveform_ranges_overlap(const void *left, size_t left_size,
+                                   const void *right, size_t right_size) {
+    const uintptr_t left_start = (uintptr_t)left;
+    const uintptr_t right_start = (uintptr_t)right;
+    if (left_size > UINTPTR_MAX - left_start ||
+        right_size > UINTPTR_MAX - right_start) return 1;
+    return left_start < right_start + right_size &&
+           right_start < left_start + left_size;
+}
+
+int ventu_audio_build_waveform(const ventu_audio_buffer *audio, size_t columns,
+                               float *minimum, float *maximum) {
+    size_t sample_count;
+    size_t sample_bytes;
+    size_t output_bytes;
+
+    if (!audio_valid(audio) || minimum == NULL || maximum == NULL ||
+        minimum == maximum || columns == 0u || columns > 4096u ||
+        columns > audio->frames) return -1;
+
+    sample_count = audio->frames * (size_t)audio->channels;
+    sample_bytes = sample_count * sizeof(float);
+    output_bytes = columns * sizeof(float);
+    if (waveform_ranges_overlap(minimum, output_bytes, maximum, output_bytes) ||
+        waveform_ranges_overlap(minimum, output_bytes, audio->samples, sample_bytes) ||
+        waveform_ranges_overlap(maximum, output_bytes, audio->samples, sample_bytes)) {
+        return -1;
+    }
+
+    for (size_t column = 0u; column < columns; ++column) {
+        const size_t whole_frames = audio->frames / columns;
+        const size_t remainder_frames = audio->frames % columns;
+        const size_t first_frame = column * whole_frames +
+            (column * remainder_frames) / columns;
+        const size_t next_column = column + 1u;
+        const size_t end_frame = next_column * whole_frames +
+            (next_column * remainder_frames) / columns;
+        float low = 1.0f;
+        float high = -1.0f;
+
+        for (size_t frame = first_frame; frame < end_frame; ++frame) {
+            for (unsigned channel = 0u; channel < audio->channels; ++channel) {
+                const float sample =
+                    audio->samples[frame * (size_t)audio->channels + channel];
+                if (sample < low) low = sample;
+                if (sample > high) high = sample;
+            }
+        }
+        minimum[column] = low;
+        maximum[column] = high;
+    }
+    return 0;
+}
+
 int ventu_audio_measure(const ventu_audio_buffer*a,ventu_audio_stats*s){if(!audio_valid(a)||!s)return -1;memset(s,0,sizeof(*s));size_t n=a->frames*a->channels;double sum=0.0,squares=0.0;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>s->peak)s->peak=ax;if(ax>=1.0)s->clipped_samples++;sum+=x;squares+=x*x;}s->dc=sum/(double)n;s->rms=sqrt(squares/(double)n);s->crest_db=s->rms>0.0?20.0*log10(s->peak/s->rms):0.0;return 0;}
 
 

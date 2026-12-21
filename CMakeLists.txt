@@ -381,19 +381,19 @@ if(VENTU_BUILD_DESKTOP)
             target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-            add_executable(ventusample_control_center_tests
-                tests/test_control_center_dialog.cpp
-                src/control_center_dialog.cpp
-                src/control_center_dialog.hpp
-                src/control_center.qrc
-            )
-            target_link_libraries(ventusample_control_center_tests PRIVATE
-                ventusample_repository_path_policy Qt6::Widgets
-            )
-            target_include_directories(ventusample_control_center_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-            target_compile_definitions(ventusample_control_center_tests PRIVATE
-                VENTUSAMPLE_TEST_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
-            )
+            if(Qt6Multimedia_FOUND)
+                add_executable(ventusample_audio_player_tests
+                    tests/test_audio_player_dialog.cpp
+                    src/audio_player_dialog.cpp
+                    src/audio_player_dialog.hpp
+                )
+                target_link_libraries(ventusample_audio_player_tests PRIVATE
+                    ventusample_core Qt6::Widgets Qt6::Multimedia
+                )
+                target_include_directories(ventusample_audio_player_tests PRIVATE
+                    ${CMAKE_CURRENT_SOURCE_DIR}/src
+                )
+            endif()
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -453,6 +453,11 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-native-control-center COMMAND ventusample_control_center_tests)
         set_tests_properties(ventusample-material-widgets ventusample-native-control-center PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        if(Qt6Multimedia_FOUND)
+            add_test(NAME ventusample-audio-player COMMAND ventusample_audio_player_tests)
+            set_tests_properties(ventusample-audio-player PROPERTIES
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        endif()
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
@@ -466,6 +471,10 @@ if(VENTU_BUILD_TESTS)
     target_include_directories(ventusample_native_wav_boundary_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
     target_link_libraries(ventusample_native_wav_boundary_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-native-wav-boundaries COMMAND ventusample_native_wav_boundary_tests)
+    add_executable(ventusample_audio_waveform_tests tests/test_audio_waveform.c)
+    target_include_directories(ventusample_audio_waveform_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+    target_link_libraries(ventusample_audio_waveform_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-waveform-envelope COMMAND ventusample_audio_waveform_tests)
 
     add_executable(ventusample_native_dsp_engine_tests tests/test_dsp_engine.c)
     target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)

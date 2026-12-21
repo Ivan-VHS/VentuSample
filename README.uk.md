@@ -36,9 +36,54 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-### Переносне ядро без Qt
+| Область | Поточний контракт |
+|---|---|
+| Вхідний WAV | PCM16, mono/stereo, 8–192 kHz, до 128 MiB і 20 млн кадрів |
+| Chopping | Чотири зрізи; semitone resampling від -12 до +12 |
+| Variation | Явні або похідні seed; phrase turns кожні чотири такти |
+| Timing | Спільний swing, snare offset та обмежена micro-humanization |
+| Processing | Offline-фільтри, saturation і linked-stereo bus compression |
+| Export | PCM16 WAV і pack manifest v2 |
+| Analysis | Peak, RMS, crest і gated integrated LUFS |
+| Presets | Версіонований JSON-контракт ventusample.preset.v1 |
 
-Поточний audio contract — offline rendering. Цей README не заявляє real-time DAW engine, live recording, VST/AU host, cloud service або hardware audio driver. Багатодоріжковий і real-time workflow слід описувати як реалізований лише після появи transport, track processing, device lifecycle та перевірок у репозиторії.
+Integrated LUFS обчислюється для файлів тривалістю від 400 мс. Mastering pass не задає обов’язкової гучності й не заявляє відповідність EBU R128. Процедурні профілі — оригінальні набори параметрів, а не емуляція конкретних артистів або записів.
+
+## Стартові presets
+
+| Файл | Параметри |
+|---|---|
+| east-coast-pocket-93.json | 93 BPM, 58% swing |
+| boom-bap-crate-88.json | 88 BPM, 62% swing |
+| g-unit-knock-93.json | 93 BPM, 56% swing |
+| golden-era-chop-90.json | 90 BPM, 60% swing |
+
+Presets містять рецепти параметрів, а не аудіофайли чи сторонні семпли.
+
+## Архітектура та поточні межі
+
+~~~text
+seed + profile + bounded parameters
+                 |
+                 v
+        generator and session model
+                 |
+                 v
+       C11 DSP primitives + C++20 core
+                 |
+           offline rendering
+                 |
+          +------+------+
+          v             v
+       analysis    effects routing
+          +------+------+
+                 v
+          PCM16 WAV + manifest
+~~~
+
+Qt 6 workstation надає offline generation, керування вихідними семплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files і generation diagnostics. Окремий Playback Deck додає локальну чергу до 512 файлів, play/pause/stop, попередній/наступний трек, seek, гучність, mute, швидкість, вибір аудіовиходу, shuffle/repeat, M3U, drag-and-drop і waveform-прев'ю PCM16 WAV. Згенеровані WAV можна прослухати безпосередньо у VentuSample.
+
+Offline generation і rendering залишаються детермінованими та незалежними від плеєра. Playback Deck відтворює локальні файли через системний вихід Qt Multimedia; підтримка кодеків залежить від platform backend, а waveform доступний для WAV, які приймає обмежений PCM16 loader. Це не real-time DSP callback, не live recording, не multitrack DAW transport, не VST/AU host, не cloud streaming і не hardware audio driver.
 
 ## Вимоги
 
@@ -46,6 +91,7 @@ ctest --test-dir build --output-on-failure
 - Компілятори C11 і C++20.
 - Git.
 - Qt 6 Widgets для optional desktop target.
+- Qt 6 Multimedia для Playback Deck; без нього portable core та решта desktop залишаються доступними, але вкладка плеєра не збирається.
 
 ## Збирання portable core
 
