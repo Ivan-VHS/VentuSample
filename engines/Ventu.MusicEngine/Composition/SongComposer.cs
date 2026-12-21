@@ -59,16 +59,16 @@ public static class SongComposer
             var sectionEnergy = section.Energy * conditioning.Energy;
 
             plan.ChordNotes.Add(new MusicNoteEvent(startBeat, 3.90,
-                chordRoot + 48, (int)(65 + sectionEnergy * 22), "harmony"));
+                chordRoot + 24, (int)(65 + sectionEnergy * 22), "harmony"));
             plan.ChordNotes.Add(new MusicNoteEvent(startBeat, 3.90,
-                chordThird + 48, (int)(58 + sectionEnergy * 19), "harmony"));
+                chordThird + 24, (int)(58 + sectionEnergy * 19), "harmony"));
             plan.ChordNotes.Add(new MusicNoteEvent(startBeat, 3.90,
-                chordFifth + 48, (int)(54 + sectionEnergy * 20), "harmony"));
+                chordFifth + 24, (int)(54 + sectionEnergy * 20), "harmony"));
             if (conditioning.HarmonicColor > 0.62)
                 plan.ChordNotes.Add(new MusicNoteEvent(startBeat, 3.90,
-                    chordSeventh + 48, (int)(36 + sectionEnergy * 24), "harmony"));
+                    chordSeventh + 24, (int)(36 + sectionEnergy * 24), "harmony"));
 
-            var bassRoot = chordRoot + 24;
+            var bassRoot = chordRoot - 12;
             plan.BassNotes.Add(new MusicNoteEvent(startBeat,
                 isAmbient ? 3.4 : 1.65, bassRoot, (int)(88 + sectionEnergy * 12), "bass"));
             if (conditioning.Density > 0.45 && random.Chance(0.74))
@@ -76,7 +76,7 @@ public static class SongComposer
                 var passing = random.Chance(0.35) ? chordFifth : chordThird;
                 var bassBeat = isHouse ? startBeat + 2.0 : startBeat + 2.5;
                 plan.BassNotes.Add(new MusicNoteEvent(bassBeat, 0.8,
-                    passing + 24, (int)(70 + sectionEnergy * 14), "bass"));
+                    passing - 12, (int)(70 + sectionEnergy * 14), "bass"));
             }
 
             AddDrums(plan, bar, section, conditioning, random,
@@ -161,7 +161,7 @@ public static class SongComposer
         {
             if (!random.Chance(density * (section.Energy > 0.75 ? 0.84 : 0.58)))
                 continue;
-            var octave = random.Chance(0.16) ? 84 : 72;
+            var octave = random.Chance(0.16) ? 79 : 72;
             var scaleNote = scale[random.NextInt(scale.Length)];
             var note = octave + scaleNote - root;
             var duration = random.Chance(0.25) ? 0.25 : 0.45;
