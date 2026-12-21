@@ -208,8 +208,8 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/sample_workbench.cpp
-    src/sample_workbench.hpp
+    src/audio_workstation.cpp
+    src/live_humanizer.cpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -301,8 +301,10 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/sample_workbench_dialog.cpp
-            src/sample_workbench_dialog.hpp
+            src/audio_workstation_dialog.cpp
+            src/audio_workstation_dialog.hpp
+            src/live_humanizer_dialog.cpp
+            src/live_humanizer_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         if(Qt6Multimedia_FOUND)
@@ -605,79 +607,12 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
 endif()
 
-# Deterministic sample-pack manifest, integrity and rights metadata.
-add_library(ventusample_pack_manifest STATIC
-    src/pack_manifest.cpp
-    src/pack_manifest.hpp
-)
-target_include_directories(ventusample_pack_manifest PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_pack_manifest PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_pack_manifest PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_pack_manifest PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
 
 if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_pack_manifest_tests tests/test_pack_manifest.cpp)
-    target_link_libraries(ventusample_pack_manifest_tests PRIVATE ventusample_pack_manifest)
-    add_test(NAME ventusample-pack-manifest-contracts COMMAND ventusample_pack_manifest_tests)
+    add_executable(ventusample_live_humanizer_tests tests/test_live_humanizer.cpp)
+    target_link_libraries(ventusample_live_humanizer_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-live-humanizer COMMAND ventusample_live_humanizer_tests)
+    add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
+    target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-unified-audio-workstation COMMAND ventusample_audio_workstation_tests)
 endif()
-
-# Safe, metadata-only RIFF/WAVE probe for pack validation and sample inspection.
-add_library(ventusample_wav_probe STATIC
-    src/wav_probe.cpp
-    src/wav_probe.hpp
-)
-target_include_directories(ventusample_wav_probe PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_wav_probe PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_wav_probe PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_wav_probe PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_wav_probe_tests tests/test_wav_probe.cpp)
-    target_link_libraries(ventusample_wav_probe_tests PRIVATE ventusample_wav_probe)
-    add_test(NAME ventusample-wav-probe-contracts COMMAND ventusample_wav_probe_tests)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_framework_scale3_tests tests/test_framework_scale3.cpp)
-    target_include_directories(ventusample_framework_scale3_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    if(MSVC)
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE /W4 /permissive-)
-    else()
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    endif()
-    add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
-endif()
-
-# Trill Drill Will: deterministic phrase maps and arrangement sections.
-# This target is independent from the audio callback and does not render PCM.
-add_library(ventusample_trill_drill_will STATIC
-    src/trill_drill_will.cpp
-    src/trill_drill_will.hpp
-)
-target_include_directories(ventusample_trill_drill_will PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_trill_drill_will PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_trill_drill_will PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(ventusample_trill_drill_will PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_trill_drill_will_tests
-        tests/test_trill_drill_will.cpp)
-    target_link_libraries(ventusample_trill_drill_will_tests PRIVATE
-        ventusample_trill_drill_will)
-    add_test(NAME ventusample-trill-drill-will-v1
-        COMMAND ventusample_trill_drill_will_tests)
-endif()
-

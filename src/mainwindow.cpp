@@ -10,8 +10,11 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "analysis/signal_analysis_v1.h"
-#include "native_dsp/ventu_audio.h"
+#include "live_humanizer_dialog.hpp"
+#include "audio_workstation_dialog.hpp"
+#if defined(VENTU_HAS_QT_MULTIMEDIA)
+#include "audio_player_dialog.hpp"
+#endif
 #include "material_widgets.hpp"
 
 #include <QApplication>
@@ -303,9 +306,32 @@ void MainWindow::buildUi() {
     arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
                                &MainWindow::resetArrangementTimebase);
 
-    auto* pluginsMenu = menuBar()->addMenu("Плагины");
-    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
-        ventu::showQuantumAudioLab(this);
+    auto* structureMenu = menuBar()->addMenu("Структура и объекты");
+    connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
+        structureMenu->clear();
+        if (!tabs_ || tabs_->count() == 0) {
+            auto* unavailable = structureMenu->addAction("Разделы ещё не загружены");
+            unavailable->setEnabled(false);
+            return;
+        }
+        for (int index = 0; index < tabs_->count(); ++index) {
+            const QString label = tabs_->tabText(index);
+            auto* action = structureMenu->addAction(label);
+            action->setCheckable(true);
+            action->setChecked(index == tabs_->currentIndex());
+            connect(action, &QAction::triggered, this, [this, index] {
+                if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
+            });
+        }
+    });
+
+    auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
+    processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+
+    auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
+    analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
+        AudioWorkstationDialog dialog(this);
+        dialog.exec();
     });
     analysisMenu->addAction("Mix Booth — анализ исходного WAV…", this, &MainWindow::analyzeWavSource);
     analysisMenu->addAction("Очистить журнал", this, [this] {
@@ -359,8 +385,8 @@ void MainWindow::buildUi() {
         StochasticDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Ventu Audio Suite — 66 DSP эффектов…", this, [this] {
-        AudioSuiteDialog dialog(this);
+    extensionsMenu->addAction("Ventu Unified Audio Workstation — 332 процессора…", this, [this] {
+        AudioWorkstationDialog dialog(this);
         dialog.exec();
     });
     extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
