@@ -3,6 +3,7 @@
 
 #include <QColor>
 
+#include <array>
 #include <cassert>
 #include <cmath>
 
@@ -22,6 +23,45 @@ int main() {
     assert(ventu::ui_ux::clampFontSize(22) == 22);
     assert(ventu::ui_ux::clampFontSize(48) == 22);
 
+    const auto moraAmber = mora::ui::palette(mora::ui::Theme::Amber);
+    assert(QString::fromLatin1(moraAmber.page) == QStringLiteral("#211913"));
+    assert(QString::fromLatin1(moraAmber.accent) == QStringLiteral("#D58B3D"));
+    assert(QString::fromLatin1(moraAmber.signal) == QStringLiteral("#B64A40"));
+    assert(ventu::ui_ux::contrastRatio(QColor(moraAmber.ink), QColor(moraAmber.page)) >= 7.0);
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
+    const std::array<mora::ui::Theme, 9> naturalThemes{
+        mora::ui::Theme::Triad1, mora::ui::Theme::Triad2, mora::ui::Theme::Triad3,
+        mora::ui::Theme::Triad4, mora::ui::Theme::Triad5, mora::ui::Theme::Triad6,
+        mora::ui::Theme::Triad7, mora::ui::Theme::Triad8, mora::ui::Theme::Triad9
+    };
+    for (const auto selected : naturalThemes) {
+        const auto palette = mora::ui::palette(selected);
+        assert(ventu::ui_ux::contrastRatio(QColor(palette.ink), QColor(palette.page)) >= 4.5);
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onAccent), QColor(palette.accent)));
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onSignal), QColor(palette.signal)));
+        assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onSecondaryAccent), QColor(palette.secondaryAccent)));
+    }
+    const auto imperial = mora::ui::palette(mora::ui::Theme::Imperial);
+    assert(QString::fromLatin1(imperial.page) == QStringLiteral("#050505"));
+    assert(QString::fromLatin1(imperial.surface) == QStringLiteral("#101010"));
+    assert(QString::fromLatin1(imperial.accent) == QStringLiteral("#FFD700"));
+    assert(QString::fromLatin1(imperial.signal) == QStringLiteral("#FF7777"));
+    assert(ventu::ui_ux::contrastRatio(QColor(imperial.ink), QColor(imperial.page)) >= 7.0);
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onAccent), QColor(imperial.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onSignal), QColor(imperial.signal)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(imperial.onSecondaryAccent), QColor(imperial.secondaryAccent)));
+    const auto moraDark = mora::ui::palette(true);
+    const auto moraLight = mora::ui::palette(false);
+    assert(QColor(moraDark.page) == QColor("#050505"));
+    assert(QColor(moraDark.surface) == QColor("#101010"));
+    assert(QColor(moraDark.ink) == QColor("#FFFFFF"));
+    assert(QColor(moraDark.accent) == QColor("#A78BFA"));
+    assert(QColor(moraDark.signal) == QColor("#FF8EAC"));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onAccent), QColor(moraDark.accent)));
+    assert(ventu::ui_ux::meetsTextContrast(QColor(moraDark.onSignal), QColor(moraDark.signal)));
+    assert(ventu::ui_ux::contrastRatio(QColor(moraDark.focus), QColor(moraDark.page)) >= 3.0);
     assert(ventu::ui_ux::meetsTextContrast(green, canvas));
     assert(ventu::ui_ux::meetsTextContrast(red, canvas));
     assert(ventu::ui_ux::meetsTextContrast(blue, canvas));

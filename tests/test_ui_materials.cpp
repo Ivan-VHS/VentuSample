@@ -38,7 +38,20 @@ int main() {
     assert(std::strcmp(lobster.secondaryAccent, "#E95D5B") == 0);
     assert(std::strcmp(lobster.onSecondaryAccent, "#0A0809") == 0);
 
-    const auto legacyAmberAlias = mora::ui::palette(mora::ui::Theme::Amber);
+    const auto amber = mora::ui::palette(mora::ui::Theme::Amber);
+    const auto defaultPalette = mora::ui::palette(mora::ui::defaultTheme);
+    assert(std::strcmp(mora::ui::defaultThemeId, "triad-1-volcanic-amber") == 0);
+    assert(std::strcmp(defaultPalette.page, "#0A0B0E") == 0);
+    assert(std::strcmp(defaultPalette.surface, "#212225") == 0);
+    assert(std::strcmp(defaultPalette.ink, "#FFFFFF") == 0);
+    assert(std::strcmp(defaultPalette.accent, "#FFB800") == 0);
+    assert(std::strcmp(defaultPalette.onAccent, "#000000") == 0);
+    const auto triad4 = mora::ui::palette(mora::ui::Theme::Triad4);
+    const auto triad7 = mora::ui::palette(mora::ui::Theme::Triad7);
+    assert(std::strcmp(triad4.page, "#F8FAFC") == 0);
+    assert(std::strcmp(triad4.accent, "#0066FF") == 0);
+    assert(std::strcmp(triad7.page, "#06121E") == 0);
+    assert(std::strcmp(triad7.accent, "#00E5A8") == 0);
     const auto lightByEnum = mora::ui::palette(mora::ui::Theme::Light);
     const auto darkByEnum = mora::ui::palette(mora::ui::Theme::Dark);
     assert(light.page != nullptr && dark.page != nullptr && legacyAmberAlias.page != nullptr);
