@@ -143,6 +143,10 @@ add_library(ventusample_core STATIC
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
+    src/production_concept_catalog.cpp
+    src/production_concept_catalog.hpp
+    src/native_dsp/production_catalog_guard.c
+    src/native_dsp/production_catalog_guard.h
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/audio_script.cpp
@@ -285,6 +289,15 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_stereo_phase_tests tests/test_stereo_phase.cpp)
     target_link_libraries(ventusample_stereo_phase_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stereo-phase-watch COMMAND ventusample_stereo_phase_tests)
+    add_executable(ventusample_production_concept_catalog_tests tests/test_production_concept_catalog.cpp)
+    target_link_libraries(ventusample_production_concept_catalog_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-production-concept-catalog COMMAND ventusample_production_concept_catalog_tests)
+    add_executable(ventusample_production_catalog_guard_tests
+        tests/test_production_catalog_guard.c
+        src/native_dsp/production_catalog_guard.c)
+    target_include_directories(ventusample_production_catalog_guard_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+    add_test(NAME ventusample-production-catalog-guard COMMAND ventusample_production_catalog_guard_tests)
     if(VENTU_BUILD_DESKTOP AND Qt6Widgets_FOUND)
         add_test(NAME ventusample-preset-store COMMAND ventusample_preset_tests)
         set_tests_properties(ventusample-preset-store PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
