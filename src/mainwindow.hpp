@@ -5,6 +5,10 @@
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
 
+#ifdef VENTU_HAS_MULTIMEDIA
+#include "audio_player_widget.hpp"
+#endif
+
 #include <QMainWindow>
 
 #include <array>
