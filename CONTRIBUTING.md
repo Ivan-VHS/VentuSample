@@ -12,19 +12,9 @@ VentuSample is an offline sample-generation workstation. Preserve deterministic 
 
 Use [engineering governance v1](docs/ENGINEERING_GOVERNANCE_V1.md) for SSOT, verification and release policy. CMake owns the actual build; documentation must not introduce parallel build commands or versions.
 
-## Source of truth
-
-- Product scope and commands: README.md.
-- Native targets, options and CTest: CMakeLists.txt.
-- Public audio/data formats: schemas and format documentation.
-- Module ownership and signal path: docs/ARCHITECTURE.md.
-- Architecture decisions: docs/adr/; numeric references: math/README.md.
-
-See [engineering governance](docs/ENGINEERING_GOVERNANCE_V1.md). CMake owns the actual build; docs must not create parallel command definitions.
-
 ## Architecture decisions and mathematical traceability
 
-Add ADRs for DSP ownership, offline-pipeline ordering, Qt/core boundaries, plugin lifecycle or pack compatibility. Use `@math-ref MATH-VENTU-<DOMAIN>-<NNN>` only for non-trivial DSP/numeric algorithms, with sample rate, channels, precision, clipping/bounds, implementation and deterministic fixtures.
+Add or update an ADR when changing DSP ownership, offline pipeline ordering, Qt/core boundaries, plugin lifecycle or audio/pack compatibility. Use `@math-ref MATH-VENTU-<DOMAIN>-<NNN>` only for non-trivial numeric/signal algorithms; record sample rate, channels, numeric precision, clipping/bounds, implementation and deterministic fixtures. Finite property-style tests do not prove universal DSP theorems.
 
 ## Before opening a pull request
 
@@ -53,10 +43,6 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-## Architecture decisions and mathematical traceability
-
-Add or update an ADR when changing DSP ownership, offline pipeline ordering, Qt/core boundaries, plugin lifecycle or audio/pack compatibility. Use `@math-ref MATH-VENTU-<DOMAIN>-<NNN>` only for non-trivial numeric/signal algorithms. References must state sample rate, channels, numeric precision, clipping/bounds, implementation and deterministic fixtures. Finite property-style tests do not prove universal DSP theorems.
-
 ## Pull request expectations
 
 Describe the audio path, sample format, numerical limits, seed behavior, thread lifecycle and compatibility impact. Attach only genuine application screenshots; label workflow diagrams as illustrations. Keep claims aligned with [FEATURES.md](docs/FEATURES.md) and [ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -68,3 +54,7 @@ To wrap an existing JSON result in the common report metadata contract, run pyth
 ## Independent approval
 
 All non-trivial changes follow the [PNO independent approval protocol](docs/INDEPENDENT_APPROVAL_PROTOCOL.md). Automated CI success is not independent approval. Reviews count only when they attest the exact current head SHA, declare conflicts and identify concrete evidence. VentuSample changes affecting DSP, buffer safety, native engine, pack schemas or federation use the high-assurance path. Numerical checks and acoustic listening evidence are recorded separately.
+
+## Documentation changes
+
+Update public documentation in the same change as code, CLI, schema, configuration or build behavior. Follow [the compression and integrity standard](docs/DOCUMENTATION_COMPRESSION_STANDARD.md); verify every retained contract against its source and preserve all limits, warnings and recovery behavior.

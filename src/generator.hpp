@@ -27,6 +27,8 @@ enum class SeedDomain : std::uint32_t {
     Noise = 0x7E95761Eu,
     Modulation = 0x9E3779B9u,
     Jitter = 0xD1B54A35u,
+    AudioEnhancement = 0x6A09E667u,
+    Instrument = 0xBB67AE85u,
 };
 
 struct Parameters {
@@ -67,6 +69,11 @@ struct Parameters {
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
     bool masteringEnabled{false};
+    bool livingEnhancementEnabled{false};
+    int livingWarmthPercent{35};
+    int livingTransientPunchPercent{25};
+    int livingStereoWidthPercent{45};
+    int livingDeHarshPercent{30};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
