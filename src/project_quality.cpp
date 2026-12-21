@@ -3,12 +3,55 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cctype>
 #include <iterator>
 #include <set>
+#include <string>
 #include <string_view>
+#include <vector>
 
 namespace ventu {
 namespace {
+
+std::set<std::string> conceptTokens(std::string_view value)
+{
+    static const std::set<std::string> stopWords{
+        "a", "an", "and", "as", "at", "by", "for", "from", "in", "into",
+        "of", "on", "or", "the", "to", "with"
+    };
+    std::set<std::string> result;
+    std::string token;
+    const auto flush = [&]() {
+        if (!token.empty() && !stopWords.contains(token)) result.insert(token);
+        token.clear();
+    };
+
+    for (const unsigned char character : value) {
+        if (std::isalnum(character) != 0 || character >= 0x80u) {
+            token.push_back(static_cast<char>(character < 0x80u
+                ? std::tolower(character) : character));
+        } else {
+            flush();
+        }
+    }
+    flush();
+    return result;
+}
+
+bool conceptsOverlap(std::string_view left, std::string_view right)
+{
+    const auto leftTokens = conceptTokens(left);
+    const auto rightTokens = conceptTokens(right);
+    if (leftTokens.empty() || rightTokens.empty()) return false;
+
+    std::size_t shared = 0u;
+    for (const auto& token : leftTokens) {
+        if (rightTokens.contains(token)) ++shared;
+    }
+
+    const std::size_t smaller = std::min(leftTokens.size(), rightTokens.size());
+    return shared >= 2u && shared * 4u >= smaller * 3u;
+}
 
 constexpr const char* specializationAliases[] = {
     "Профилизация", "Профильная направленность", "Профессиональная специализация",
@@ -208,8 +251,13 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     }
     std::set<std::string> exclusionIds;
     for (const auto& item : profile.exclusions) {
+        const bool overlapsScope = std::any_of(
+            profile.scope.begin(), profile.scope.end(),
+            [&item](const std::string& scopeItem) {
+                return conceptsOverlap(scopeItem, item);
+            });
         if (!text(item, 160u) || !exclusionIds.insert(item).second ||
-            scopeIds.contains(item))
+            scopeIds.contains(item) || overlapsScope)
             return reject("specialization exclusions must be unique and disjoint from scope");
     }
     const bool audienceValid =
