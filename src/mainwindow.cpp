@@ -43,6 +43,8 @@
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
+#include <QPainter>
+#include <QPainterPath>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
@@ -62,9 +64,60 @@
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
-#include <utility>
+#include <cmath>
 
 namespace {
+class VentuSignalGraphic final : public QWidget {
+public:
+    explicit VentuSignalGraphic(QWidget *parent = nullptr) : QWidget(parent)
+    {
+        setFixedHeight(82);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAccessibleName(QStringLiteral("VentuSample abstract signal graphic"));
+        setAccessibleDescription(QStringLiteral("Decorative sample waveform and step-sequencer motif."));
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillRect(rect(), QColor("#101010"));
+        painter.setPen(QPen(QColor("#343434"), 1));
+        painter.drawLine(18, height() - 12, width() - 18, height() - 12);
+        painter.drawLine(18, 17, width() - 18, 17);
+
+        QPainterPath waveform;
+        const qreal center = height() * 0.56;
+        const qreal span = qMax(1, width() - 36);
+        for (int index = 0; index <= 160; ++index) {
+            const qreal x = 18.0 + span * index / 160.0;
+            const qreal envelope = 0.18 + 0.82 * std::sin(3.14159265358979323846 * index / 160.0);
+            const qreal y = center - std::sin(index * 0.39) * envelope * 17.0
+                                  - std::sin(index * 0.91) * envelope * 5.0;
+            if (index == 0) waveform.moveTo(x, y);
+            else waveform.lineTo(x, y);
+        }
+        painter.setPen(QPen(QColor("#FFE600"), 1.6));
+        painter.drawPath(waveform);
+
+        const int bars = 28;
+        const qreal step = span / bars;
+        for (int index = 0; index < bars; ++index) {
+            const qreal x = 18.0 + step * index + step * 0.24;
+            const qreal barHeight = 6.0 + (index * 17 % 29);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(index % 7 == 0 ? QColor("#FFE600") : QColor("#686868"));
+            painter.drawRoundedRect(QRectF(x, 22, step * 0.48, barHeight), 1.5, 1.5);
+        }
+        painter.setPen(QColor("#D4D4D4"));
+        painter.setFont(QFont("Segoe UI", 8, QFont::DemiBold));
+        painter.drawText(QRect(20, height() - 11, width() - 40, 10),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("OFFLINE DSP  /  SEEDED SAMPLE WORKFLOW"));
+    }
+};
+
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
 
 QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
@@ -372,6 +425,7 @@ void MainWindow::buildUi() {
     beatIndicator_->setVisible(false);
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
+    root->addWidget(new VentuSignalGraphic(central));
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
     root->addWidget(draperyBanner_);
