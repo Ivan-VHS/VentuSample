@@ -1,18 +1,21 @@
 #pragma once
 
+#include <cstddef>
+
 namespace mora::ui {
 
 enum class Theme {
-    Amber,
+    Amber, // Legacy alias for MORA Dark.
     Light,
     Dark,
     Imperial,
+    Veles,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+// New installations use the high-contrast, light-first IVHS Triad 22 profile.
+// Dark/Imperial remains available as an explicit user preference.
+inline constexpr Theme defaultTheme = Theme::Light;
+inline constexpr char defaultThemeId[] = "light";
 
 struct Palette {
     const char* page;
@@ -43,41 +46,32 @@ inline constexpr int panelMotionMaxMs = 240;
 inline constexpr int contextMotionMaxMs = 380;
 inline constexpr int ecoMotionMaxMs = 80;
 
-inline constexpr int spacingAt(int index) noexcept {
+inline constexpr int spacingAt(std::size_t index) noexcept {
     constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
-    return scale[index < 0 ? 0 : (index > 6 ? 6 : index)];
+    return scale[index < (sizeof(scale) / sizeof(scale[0]))
+        ? index : (sizeof(scale) / sizeof(scale[0])) - 1];
 }
 
-inline Palette palette(Theme theme) noexcept {
-    switch (theme) {
-    case Theme::Light:
+inline constexpr Palette palette(Theme theme) noexcept {
+    if (theme == Theme::Light) {
         return {
-            "#FCFBF7", "#FFFFFF", "#0A0A0A", "#2E2E2E", "#4A4A4A",
-            "#D4D4D4", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#FFF9B0", "#0A0A0A",
-            "#CCA000", "#0A0A0A"
-        };
-    case Theme::Dark:
-    case Theme::Imperial:
-        return {
-            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
-            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
-            "#CCA000", "#0A0A0A"
-        };
-    case Theme::Amber:
-    default:
-        return {
-            "#050505", "#141414", "#FFFFFF", "#F5EED6", "#D4D4D4",
-            "#4A4A4A", "#FFE600", "#E09F00", "#0A0A0A",
-            "#FFC400", "#0A0A0A", "#2E2E2E", "#F7FF00",
-            "#CCA000", "#0A0A0A"
+            "#EDE7DC", "#F8F4EC", "#272018", "#51463B", "#706255",
+            "#D5C7B4", "#775DAA", "#60488F", "#FFFFFF",
+            "#AA4541", "#FFFFFF", "#EBDCC5", "#3E756B",
+            "#3E756B", "#FFFFFF"
         };
     }
+    // MORA Dark and the source-compatible Amber mode share the same
+    // neutral material foundation. VentuSample retains its violet identity.
+    return {
+        "#0B0C0E", "#181B20", "#F5F1E8", "#D7D0C5", "#B4AA9B",
+        "#45454A", "#B59AE8", "#C9B6F0", "#21182D",
+        "#E17470", "#270D0A", "#342A41", "#86B7AA",
+        "#86B7AA", "#0D1B16"
+    };
 }
 
-/* Preserve the previously shipped bool API used by existing tests/callers. */
-inline Palette palette(bool dark) noexcept {
+inline constexpr Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
 

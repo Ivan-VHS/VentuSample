@@ -1,6 +1,7 @@
 #pragma once
 
 #include "quantum_audio.hpp"
+#include "audio_workstation.hpp"
 
 #include <cstddef>
 #include <string>
@@ -11,7 +12,7 @@ namespace ventu {
 
 inline constexpr std::size_t kAudioScriptMaxSourceBytes = 64u * 1024u;
 inline constexpr std::size_t kAudioScriptMaxTokens = 4096u;
-inline constexpr std::size_t kAudioScriptMaxSteps = 133u;
+inline constexpr std::size_t kAudioScriptMaxSteps = 512u;
 
 struct AudioScriptDiagnostic {
     std::string code;
@@ -23,7 +24,8 @@ struct AudioScriptDiagnostic {
 
 struct AudioScriptProgram {
     std::string name;
-    std::vector<QuantumAudioChainStep> chain;
+    std::vector<QuantumAudioChainStep> chain; // Quantum v1 compatibility view.
+    std::vector<AudioWorkstationStep> workstationChain;
 };
 
 /* Compile a bounded .vas document into a validated, offline DSP-chain plan.
@@ -35,5 +37,11 @@ bool compileAudioScript(std::string_view source,
 /* Apply a compiled plan through the transactional, offline Quantum Audio API. */
 QuantumAudioChainReport executeAudioScript(const AudioScriptProgram& program,
                                             AudioBuffer& audio);
+
+// Unified .vas execution path. Supports namespaced Quantum, Audio Suite and
+// Live Humanizer modules in one chain while preserving executeAudioScript().
+AudioWorkstationReport executeUnifiedAudioScript(const AudioScriptProgram& program,
+                                                  AudioBuffer& audio,
+                                                  const AudioWorkstationOptions& options = {});
 
 } // namespace ventu
