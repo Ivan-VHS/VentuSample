@@ -3,6 +3,7 @@
 | Feature | Contract |
 |---|---|
 | Generator | loops, melody, drums, bass, 8-hit kits |
+| Composition Rework | 4/8/16-bar sectioned musical samples; harmony, motif, bass, drums, texture, optional source phrase rearrangement, WAV stems and MIDI events |
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
 | Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
