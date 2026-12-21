@@ -54,6 +54,12 @@ Integrated LUFS 仅对时长至少 400 ms 的文件报告。Mastering pass 不�
 
 Preset 保存参数方案，不包含音频文件或第三方采样。
 
+## 本地播放与当前边界
+
+在安装 Qt Multimedia 的 Qt 6 桌面版本中，Playback Deck 可播放用户选择的本地音频文件，并提供播放队列、播放/暂停/停止、上一首/下一首、seek、音量、输出设备选择、播放速度、shuffle/repeat、拖放和本地 M3U 播放列表。生成的 WAV 可直接从结果列表中试听。支持的编码格式取决于系统 Qt Multimedia 后端；波形预览目前只支持现有有界 PCM16 WAV 解码器可读取的文件。
+
+Playback Deck 是本地试听界面，与确定性离线渲染器分离。它不提供现场录音、实时 DSP 回调、多轨 DAW 时间线、VST/AU 插件托管、云端流媒体或硬件音频驱动。没有 Qt Multimedia 时，portable core 和其余工作站仍可构建，只是不生成播放标签。
+
 ## 架构与当前边界
 
 ~~~text
@@ -84,7 +90,7 @@ Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots�
 - CMake 3.21+。
 - C11 和 C++20 编译器。
 - Git。
-- 可选桌面目标需要 Qt 6 Widgets。
+- 可选桌面目标需要 Qt 6 Widgets；Playback Deck 还需要 Qt 6 Multimedia。
 
 ## 构建 portable core
 
