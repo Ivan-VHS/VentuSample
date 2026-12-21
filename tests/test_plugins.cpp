@@ -185,6 +185,15 @@ void testManifestDiscoveryAndLifecycle() {
     const auto swapped = manager.execute("hello-extension", {});
     require(swapped.success && swapped.summary == "hot-swapped reviewed handler",
             "dispatch should use the replacement handler after the guarded swap");
+    require(manager.shutdownPlugin("hello-extension"),
+            "an initialized plugin should support an explicit shutdown");
+    bool stoppedStateFound = false;
+    for (const auto& status : manager.statuses()) {
+        if (status.descriptor.id == "hello-extension") {
+            stoppedStateFound = status.enabled && !status.initialized && status.handlerAttached;
+        }
+    }
+    require(stoppedStateFound, "explicit shutdown should clear initialized state without disabling its handler");
     fs::remove_all(root, ec);
 }
 
@@ -381,6 +390,107 @@ void testInvalidAndUnknownPlugin() {
     const auto unknown = manager.execute("does-not-exist", context);
     require(!unknown.success, "unknown plugin should return a bounded error");
 }
+
+void testExecutionBudgetsAndHealth() {
+    ventu::PluginManager manager;
+    const auto initialHealth = manager.health();
+    require(initialHealth.registered == manager.plugins().size(),
+            "plugin health should report the complete registered inventory");
+    require(initialHealth.ready && initialHealth.handlerAttached == initialHealth.registered,
+            "every enabled built-in plugin must have a reviewed handler");
+
+    bool handlerCalled = false;
+    ventu::PluginDescriptor descriptor{
+        "budget-probe", "Budget Probe", "Diagnostics", "1.0.0",
+        "Exercises host-side plugin admission limits.", "budget-probe", {"bounded-output"}
+    };
+    require(manager.registerPlugin(
+        descriptor,
+        [&](const ventu::PluginContext& context) {
+            handlerCalled = true;
+            constexpr std::uint64_t estimatedBytes = 1024u;
+            if (estimatedBytes > context.executionPolicy.maxEstimatedOutputBytes) {
+                return ventu::PluginResult{false, "output budget exceeded", {}};
+            }
+            ventu::PluginResult result{true, "bounded execution accepted", {}};
+            result.estimatedOutputBytes = estimatedBytes;
+            return result;
+        }),
+        "budget probe should register through the same public plugin SDK");
+
+    const auto registeredHealth = manager.health();
+    require(registeredHealth.ready &&
+            registeredHealth.registered == initialHealth.registered + 1u,
+            "plugin health should include a newly registered host extension");
+
+    ventu::PluginContext context;
+    context.executionPolicy.maxEstimatedOutputBytes = 512u;
+    const auto rejected = manager.execute("budget-probe", context);
+    require(handlerCalled && !rejected.success &&
+            rejected.summary.find("budget exceeded") != std::string::npos,
+            "plugin handler should reject an estimated output larger than its host budget");
+
+    handlerCalled = false;
+    context.executionPolicy.maxEstimatedOutputBytes = 2048u;
+    const auto accepted = manager.execute("budget-probe", context);
+    require(handlerCalled && accepted.success && accepted.estimatedOutputBytes == 1024u,
+            "plugin handler should accept a result inside the declared host budget");
+    require(manager.health().ready,
+            "budget rejection must not corrupt the plugin manager's healthy registration state");
+}
+
+}
+
+void testExecutionBudgetsAndHealth() {
+    ventu::PluginManager manager;
+    ventu::PluginDescriptor descriptor{
+        "budget-check", "Budget Check", "Tests", "1.0.0",
+        "Exercises plugin output budgets and health accounting.", "test", {"budgets"}
+    };
+    require(manager.registerPlugin(
+        descriptor,
+        [](const ventu::PluginContext&) {
+            ventu::PluginResult result{true, "completed", {"detail"}};
+            result.estimatedOutputBytes = 4096u;
+            return result;
+        }), "budget test plugin should register");
+
+    const auto initialHealth = manager.health();
+    require(initialHealth.ready && initialHealth.registered >= 1u &&
+            initialHealth.enabled >= 1u && initialHealth.handlerAttached >= 1u,
+            "plugin health should report a ready registered handler");
+
+    ventu::PluginContext context;
+    context.correlationId = "budget-test-run";
+    context.executionPolicy.maxEstimatedOutputBytes = 1024u;
+    context.executionPolicy.softDeadlineMs = 2000u;
+    const auto rejected = manager.execute("budget-check", context);
+    require(!rejected.success && rejected.summary.find("budget exceeded") != std::string::npos,
+            "plugin output beyond the configured budget should be rejected");
+    require(rejected.executionId == context.correlationId,
+            "execution should preserve its correlation identifier");
+
+    auto statuses = manager.statuses();
+    auto budgetStatus = std::find_if(statuses.begin(), statuses.end(), [](const auto& status) {
+        return status.descriptor.id == "budget-check";
+    });
+    require(budgetStatus != statuses.end() && budgetStatus->invocations == 1u &&
+            budgetStatus->failures == 1u && budgetStatus->lastExecutionId == context.correlationId,
+            "execution accounting should record the rejected run");
+
+    context.executionPolicy.maxEstimatedOutputBytes = 8192u;
+    const auto accepted = manager.execute("budget-check", context);
+    require(accepted.success && accepted.estimatedOutputBytes == 4096u,
+            "plugin output within the configured budget should be accepted");
+    const auto finalStatuses = manager.statuses();
+    const auto finalBudgetStatus = std::find_if(
+        finalStatuses.begin(), finalStatuses.end(), [](const auto& status) {
+            return status.descriptor.id == "budget-check";
+        });
+    require(finalBudgetStatus != finalStatuses.end() &&
+            finalBudgetStatus->invocations == 2u && finalBudgetStatus->successes == 1u &&
+            finalBudgetStatus->failures == 1u,
+            "execution counters should distinguish successful and rejected runs");
 }
 
 int main() {
