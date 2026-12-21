@@ -1,60 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="280" viewBox="0 0 1440 280" role="img" aria-labelledby="title desc">
-<title id="title">VentuSample — verified workflow</title>
-<desc id="desc">Vector diagram of the implemented VentuSample workflow. It is an architecture illustration, not a screenshot.</desc>
-<defs><linearGradient id="line" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#FFD700"/><stop offset=".5" stop-color="#79B8FF"/><stop offset="1" stop-color="#6EDAA3"/></linearGradient>
-<style>
- .label{font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:2px;fill:#49627C}
- .title{font:700 23px Inter,Segoe UI,Arial,sans-serif;letter-spacing:-.4px;fill:#142B49}
- .num{font:700 10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1px;fill:#6B8299}
- .nodeTitle{font:700 14px Inter,Segoe UI,Arial,sans-serif;letter-spacing:.5px;fill:#142B49}
- .nodeBody{font:400 11px Inter,Segoe UI,Arial,sans-serif;fill:#546C85}
- .foot{font:500 10px ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:1px;fill:#60758D}
-</style></defs>
-<rect width="1440" height="280" rx="22" fill="#F4F7FB"/>
-<path d="M22 17H1418" stroke="url(#line)" stroke-width="3" opacity=".9"/>
-<text x="28" y="43" class="label">IMPLEMENTED DATA FLOW</text>
-<text x="1412" y="43" class="label" text-anchor="end">VENTUSAMPLE / SYSTEM MAP</text>
-<path d="M279 147H308" stroke="#7890A9" stroke-width="2" stroke-linecap="round"/><path d="M302 141L308 147L302 153" fill="none" stroke="#7890A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M564 147H593" stroke="#7890A9" stroke-width="2" stroke-linecap="round"/><path d="M587 141L593 147L587 153" fill="none" stroke="#7890A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M849 147H878" stroke="#7890A9" stroke-width="2" stroke-linecap="round"/><path d="M872 141L878 147L872 153" fill="none" stroke="#7890A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M1134 147H1163" stroke="#7890A9" stroke-width="2" stroke-linecap="round"/><path d="M1157 141L1163 147L1157 153" fill="none" stroke="#7890A9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-<g transform="translate(28 76)">
-  <rect width="246" height="142" rx="16" fill="#FFFFFF" stroke="#D8E3EE" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="5" rx="2.5" fill="#FFD700"/>
-  <text x="18" y="31" class="num">01</text>
-  <text x="18" y="61" class="nodeTitle">PARAMETERS</text>
-  <text x="18" y="89" class="nodeBody">Profile • BPM</text>
-  <text x="18" y="109" class="nodeBody">key • seed • limits</text>
-  <circle cx="224" cy="122" r="4" fill="#FFD700"/>
-  </g><g transform="translate(313 76)">
-  <rect width="246" height="142" rx="16" fill="#FFFFFF" stroke="#D8E3EE" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="5" rx="2.5" fill="#79B8FF"/>
-  <text x="18" y="31" class="num">02</text>
-  <text x="18" y="61" class="nodeTitle">RENDER</text>
-  <text x="18" y="89" class="nodeBody">C++20 generator</text>
-  <text x="18" y="109" class="nodeBody">stereo float buffer</text>
-  <circle cx="224" cy="122" r="4" fill="#79B8FF"/>
-  </g><g transform="translate(598 76)">
-  <rect width="246" height="142" rx="16" fill="#FFFFFF" stroke="#D8E3EE" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="5" rx="2.5" fill="#6EDAA3"/>
-  <text x="18" y="31" class="num">03</text>
-  <text x="18" y="61" class="nodeTitle">ROUTE</text>
-  <text x="18" y="89" class="nodeBody">Optional stochastic</text>
-  <text x="18" y="109" class="nodeBody">seeded offline effects</text>
-  <circle cx="224" cy="122" r="4" fill="#6EDAA3"/>
-  </g><g transform="translate(883 76)">
-  <rect width="246" height="142" rx="16" fill="#FFFFFF" stroke="#D8E3EE" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="5" rx="2.5" fill="#FFD700"/>
-  <text x="18" y="31" class="num">04</text>
-  <text x="18" y="61" class="nodeTitle">PROCESS</text>
-  <text x="18" y="89" class="nodeBody">DSP chain</text>
-  <text x="18" y="109" class="nodeBody">ordered local kernels</text>
-  <circle cx="224" cy="122" r="4" fill="#FFD700"/>
-  </g><g transform="translate(1168 76)">
-  <rect width="246" height="142" rx="16" fill="#FFFFFF" stroke="#D8E3EE" stroke-width="1.2"/>
-  <rect x="0" y="0" width="246" height="5" rx="2.5" fill="#79B8FF"/>
-  <text x="18" y="31" class="num">05</text>
-  <text x="18" y="61" class="nodeTitle">EXPORT</text>
-  <text x="18" y="89" class="nodeBody">PCM16 WAV</text>
-  <text x="18" y="109" class="nodeBody">versioned JSON manifest</text>
-  <circle cx="224" cy="122" r="4" fill="#79B8FF"/>
-  </g>
-<text x="28" y="251" class="foot">OFFLINE PIPELINE — NO DAW HOST, AUDIO-DEVICE CALLBACK, CLOUD PROJECT OR BROWSER PLAYBACK</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="420" viewBox="0 0 1440 420" role="img" aria-labelledby="title desc">
+<title id="title">VentuSample offline audio workflow</title>
+<desc id="desc">Architecture illustration showing seeded settings, deterministic generation, the C11 DSP support layer, the C++20 offline audio core, PCM16 WAV assets and versioned pack manifests. Optional Qt configuration stays outside the render path.</desc>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#111219"/><stop offset="1" stop-color="#1D202B"/></linearGradient>
+ <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#A78BFA"/><stop offset=".55" stop-color="#D6B9FF"/><stop offset="1" stop-color="#6CD9C2"/></linearGradient>
+ <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#B8B6C8" stroke-opacity=".06"/></pattern>
+</defs>
+<rect width="1440" height="420" fill="url(#bg)"/><rect width="1440" height="420" fill="url(#grid)"/>
+<text x="44" y="48" fill="#C1AEFF" font-family="ui-monospace,Consolas,monospace" font-size="11" letter-spacing="2.5">VENTUSAMPLE / OFFLINE RENDER ARCHITECTURE</text>
+<text x="1395" y="48" fill="#A4A4B2" font-family="ui-monospace,Consolas,monospace" font-size="10" text-anchor="end">SEEDED · LOCAL · REPRODUCIBLE</text>
+<g transform="translate(44 102)" font-family="Segoe UI,Arial">
+ <g><rect width="220" height="180" fill="#1C1D28" stroke="#675E8A"/><rect width="220" height="5" fill="#A78BFA"/><text x="22" y="42" fill="#C1AEFF" font-family="ui-monospace,monospace" font-size="11">01 / INPUT</text><text x="22" y="82" fill="#F2F0F8" font-size="23" font-weight="700">Seed + profile</text><text x="22" y="112" fill="#B6B4C1" font-size="14">Parameters · timing</text><text x="22" y="138" fill="#B6B4C1" font-size="14">Source / licence IDs</text><text x="22" y="164" fill="#C1AEFF" font-family="ui-monospace,monospace" font-size="10">DETERMINISTIC INPUT</text></g>
+ <g transform="translate(270 0)"><rect width="220" height="180" fill="#1C1D28" stroke="#675E8A"/><rect width="220" height="5" fill="#A78BFA"/><text x="22" y="42" fill="#C1AEFF" font-family="ui-monospace,monospace" font-size="11">02 / GENERATE</text><text x="22" y="82" fill="#F2F0F8" font-size="23" font-weight="700">Pattern engine</text><text x="22" y="112" fill="#B6B4C1" font-size="14">Seeded variation</text><text x="22" y="138" fill="#B6B4C1" font-size="14">Shared timing + swing</text><text x="22" y="164" fill="#C1AEFF" font-family="ui-monospace,monospace" font-size="10">REPEATABLE PLAN</text></g>
+ <g transform="translate(540 0)"><rect width="220" height="180" fill="#1C1D28" stroke="#675E8A"/><rect width="220" height="5" fill="#FF8EAC"/><text x="22" y="42" fill="#FF8EAC" font-family="ui-monospace,monospace" font-size="11">03 / PROCESS</text><text x="22" y="82" fill="#F2F0F8" font-size="23" font-weight="700">DSP layer</text><text x="22" y="112" fill="#B6B4C1" font-size="14">C11 support kernels</text><text x="22" y="138" fill="#B6B4C1" font-size="14">Bounded offline graph</text><text x="22" y="164" fill="#FF8EAC" font-family="ui-monospace,monospace" font-size="10">NO LIVE AUDIO HOST</text></g>
+ <g transform="translate(810 0)"><rect width="220" height="180" fill="#1C1D28" stroke="#675E8A"/><rect width="220" height="5" fill="#6CD9C2"/><text x="22" y="42" fill="#6CD9C2" font-family="ui-monospace,monospace" font-size="11">04 / CORE</text><text x="22" y="82" fill="#F2F0F8" font-size="23" font-weight="700">Audio core</text><text x="22" y="112" fill="#B6B4C1" font-size="14">C++20 scalar renderer</text><text x="22" y="138" fill="#B6B4C1" font-size="14">RMS / peak protection</text><text x="22" y="164" fill="#6CD9C2" font-family="ui-monospace,monospace" font-size="10">OFFLINE TRANSACTION</text></g>
+ <g transform="translate(1080 0)"><rect width="220" height="180" fill="#1C1D28" stroke="#675E8A"/><rect width="220" height="5" fill="#D8AE53"/><text x="22" y="42" fill="#E8C97D" font-family="ui-monospace,monospace" font-size="11">05 / EXPORT</text><text x="22" y="82" fill="#F2F0F8" font-size="23" font-weight="700">Pack + evidence</text><text x="22" y="112" fill="#B6B4C1" font-size="14">PCM16 WAV assets</text><text x="22" y="138" fill="#B6B4C1" font-size="14">Versioned manifest</text><text x="22" y="164" fill="#E8C97D" font-family="ui-monospace,monospace" font-size="10">SOURCE + METRICS</text></g>
+ <g fill="none" stroke="url(#accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M226 90h78m-10-9 10 9-10 9M496 90h78m-10-9 10 9-10 9M766 90h78m-10-9 10 9-10 9M1036 90h78m-10-9 10 9-10 9"/></g>
+</g>
+<rect x="44" y="316" width="1300" height="60" fill="#141720" stroke="#3D3E50"/>
+<path d="M44 316h5v60h-5" fill="#6CD9C2"/>
+<text x="66" y="341" fill="#6CD9C2" font-family="ui-monospace,monospace" font-size="11">OPTIONAL CONTROL SURFACE</text>
+<text x="66" y="363" fill="#D6D4DE" font-family="Segoe UI,Arial" font-size="14">Qt 6 Widgets configures the job; it is outside the DSP and render path. Portable core builds do not require Qt.</text>
+<text x="1395" y="400" fill="#8B8B9B" font-family="ui-monospace,monospace" font-size="10" text-anchor="end">ARCHITECTURE ILLUSTRATION · NOT A SCREENSHOT OR AUDIO METER CAPTURE</text>
 </svg>
