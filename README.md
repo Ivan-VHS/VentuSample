@@ -175,3 +175,7 @@ This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL
 ## Offline multitrack projects
 
 The local arrangement layer composes independent Drums, Bass and Melody generator lanes, supports additional mono/stereo audio lanes, and renders per-track WAV stems plus a stereo master and Standard MIDI File type 1. A portable .vsp package stores the generator recipe, track mixer state, clip positions, source clips and MIDI note events. Project creation, rendering, save/load and stem export do not require a network connection, cloud model, account or paid credits. See docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.
+
+## Trill Drill Will
+
+[Trill Drill Will Framework v1](docs/TRILL_DRILL_WILL_FRAMEWORK_V1.md) adds deterministic Trill, Drill and Hybrid phrase event maps with a section-based arrangement arc. It is an independent C++20 planner, not a PCM renderer or real-time audio callback.
