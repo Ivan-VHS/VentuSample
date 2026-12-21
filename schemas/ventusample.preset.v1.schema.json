@@ -201,6 +201,11 @@
           "minimum": -12,
           "maximum": 12
         },
+        "source_chop_steps": {
+          "type": "integer",
+          "enum": [4, 8, 16, 32],
+          "description": "Optional MPC chop grid; absent fields migrate to the legacy four-cut mode."
+        },
         "bus_compression_ratio": {
           "type": "number",
           "minimum": 1,
@@ -248,6 +253,29 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 2
+        },
+        "living_enhancement_enabled": {
+          "type": "boolean"
+        },
+        "living_warmth_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_transient_punch_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_stereo_width_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "living_de_harsh_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
         }
       },
       "allOf": [
