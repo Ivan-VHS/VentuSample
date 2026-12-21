@@ -121,6 +121,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/procedural_instrument.cpp
+    src/procedural_instrument.hpp
     src/reaper_expression.cpp
     src/cineforge.cpp
     src/audio_suite.cpp
@@ -174,6 +176,15 @@ if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
+if(VENTU_DOTNET_EXECUTABLE)
+    add_custom_target(ventusample_generate_instrument_bank
+        COMMAND ${VENTU_DOTNET_EXECUTABLE} run --project ${CMAKE_CURRENT_SOURCE_DIR}/tools/InstrumentForge/InstrumentForge.csproj --
+                --out ${CMAKE_CURRENT_BINARY_DIR}/generated-instruments --count 24 --seed 20261221
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Generating a deterministic Ventu procedural-instrument bank")
 endif()
 
 if(VENTU_BUILD_DESKTOP)
@@ -272,6 +283,14 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
+    if(VENTU_DOTNET_EXECUTABLE)
+        add_test(NAME ventusample-instrument-forge-selftest
+            COMMAND ${VENTU_DOTNET_EXECUTABLE} run --project ${CMAKE_CURRENT_SOURCE_DIR}/tools/InstrumentForge/InstrumentForge.csproj -- --self-test)
+        set_tests_properties(ventusample-instrument-forge-selftest PROPERTIES
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+            ENVIRONMENT "DOTNET_CLI_TELEMETRY_OPTOUT=1")
+    endif()
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
@@ -330,6 +349,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
+    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
