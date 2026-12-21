@@ -184,3 +184,92 @@ std::string canonicalJson(const CreativeSession& session, std::string& error) {
 }
 
 } // namespace ventu::session
+
+namespace ventu::session {
+
+bool validateBranch(const TimelineBranch& branch, std::string& error) {
+    error.clear();
+    if (!token(branch.branchId, 64u) || !token(branch.sessionId, 64u)) {
+        error = "branch and session identifiers must be bounded ASCII tokens.";
+        return false;
+    }
+    if (branch.edits.empty() || branch.edits.size() > 64u) {
+        error = "timeline branch must contain between one and 64 edits.";
+        return false;
+    }
+    if (branch.baseEventCount > MaxEvents) {
+        error = "branch base event count exceeds the session limit.";
+        return false;
+    }
+    for (std::size_t i = 0u; i < branch.edits.size(); ++i) {
+        const auto& edit = branch.edits[i];
+        if (!token(edit.target, 128u) || !eventValueValid(edit.baseValue) ||
+            !eventValueValid(edit.branchValue)) {
+            error = "branch edit target or values are invalid.";
+            return false;
+        }
+        for (std::size_t j = i + 1u; j < branch.edits.size(); ++j) {
+            if (edit.target == branch.edits[j].target) {
+                error = "a branch may edit each event target only once.";
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool previewMerge(const TimelineBranch& branch, const CreativeSession& current,
+                  MergePreview& preview, std::string& error) {
+    error.clear();
+    preview = MergePreview{};
+    if (!validate(current, error) || !validateBranch(branch, error)) return false;
+    if (branch.sessionId != current.sessionId ||
+        branch.baseEventCount > current.events.size()) {
+        error = "branch does not belong to this session history.";
+        return false;
+    }
+
+    for (const auto& edit : branch.edits) {
+        const SessionEvent* latest = nullptr;
+        for (const auto& event : current.events) {
+            if (event.target == edit.target) latest = &event;
+        }
+        if (latest == nullptr) {
+            preview.conflicts.push_back(edit.target + ":missing_target");
+            continue;
+        }
+        if (latest->value == edit.branchValue) continue;
+        if (latest->value != edit.baseValue) {
+            preview.conflicts.push_back(edit.target + ":changed_since_fork");
+        }
+    }
+
+    if (!preview.conflicts.empty()) {
+        preview.state = MergeState::Conflict;
+        return true;
+    }
+
+    std::size_t nextEdit = 0u;
+    for (const auto& edit : branch.edits) {
+        const SessionEvent* latest = nullptr;
+        for (const auto& event : current.events) {
+            if (event.target == edit.target) latest = &event;
+        }
+        if (latest == nullptr || latest->value == edit.branchValue) continue;
+        if (current.events.size() + nextEdit >= MaxEvents) {
+            error = "merge preview would exceed the session event limit.";
+            preview.stagedEvents.clear();
+            return false;
+        }
+        preview.stagedEvents.push_back(SessionEvent{
+            static_cast<std::uint64_t>(current.events.size() + nextEdit + 1u),
+            "timeline.merge", edit.target, edit.branchValue
+        });
+        ++nextEdit;
+    }
+    preview.state = preview.stagedEvents.empty() ? MergeState::NoChanges : MergeState::Ready;
+    return true;
+}
+
+
+} // namespace ventu::session
