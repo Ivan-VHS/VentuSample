@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace ventu {
 
@@ -32,6 +33,34 @@ struct AudioDiagnostics {
 AudioDiagnostics analyzeAudio(
     const AudioBuffer& audio,
     double clippingThreshold = 0.999
+);
+
+
+struct AudioQualityPolicy {
+    double maximumPeak{0.98};
+    double maximumAbsDcOffset{0.005};
+    std::size_t maximumClippedSamples{0};
+    bool requireNonSilent{true};
+};
+
+struct AudioQualityFinding {
+    std::string code;
+    std::string message;
+};
+
+struct AudioQualityAssessment {
+    bool valid{false};
+    bool passed{false};
+    std::string message;
+    AudioDiagnostics diagnostics;
+    std::vector<AudioQualityFinding> findings;
+};
+
+// Runs measured audio diagnostics against a repeatable delivery policy.
+// It never alters samples or implies that a particular mastering target is universal.
+AudioQualityAssessment assessAudioQuality(
+    const AudioBuffer& audio,
+    const AudioQualityPolicy& policy = AudioQualityPolicy{}
 );
 
 } // namespace ventu
