@@ -208,6 +208,14 @@ void testMixedEngineUnifiedScript() {
     require(std::abs(program.workstationChain[2].parameters[4] + 0.5) < 1e-12,
             "signed P5 values should survive parsing");
 
+    auto legacyAudio = fixture();
+    const auto legacyBefore = legacyAudio.samples;
+    const auto legacyReport = ventu::executeAudioScript(program, legacyAudio);
+    require(!legacyReport.success,
+            "Quantum-only compatibility execution must reject mixed-engine plans");
+    require(legacyAudio.samples == legacyBefore,
+            "rejected legacy execution must not partially run the Quantum subset");
+
     auto audio = fixture();
     const auto report = ventu::executeUnifiedAudioScript(program, audio);
     require(report.success && report.completedSteps == 3u,
