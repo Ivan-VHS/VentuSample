@@ -1,9 +1,9 @@
 # Feature matrix
 
 | Feature | Contract |
+|---|---|
 | Playback Deck | Qt Multimedia local file playback; queue ≤512; seek, volume, device selection, speed, shuffle/repeat; local M3U only |
 | Waveform preview | Non-mutating min/max envelope for WAV accepted by the bounded PCM16 reader; ≤1,800 columns in the desktop view |
-|---|---|
 | Generator | loops, melody, drums, bass, 8-hit kits |
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
@@ -13,7 +13,7 @@
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
 | Export | PCM16 WAV + manifest v2; v1 compatibility retained |
-| Analysis | peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction | bounded in-memory analysis; no audio-device access |
+| Analysis | Peak, RMS, crest and gated integrated LUFS (BS.1770-5) per file; mastering report includes interpolated true peak and limiter reduction. Offline analysis remains in-memory; local playback is a separate Qt Multimedia surface. |
 | Key labels | key/mode on pitched material; no fabricated drum key |
 | Reaper | v1 manifest metrics/comparison; JSON only, no waveform audit |
 | Ventu Audio Script v1 | bounded .vas source compiler; plugin catalogue resolution; offline transactional DSP plans; no general-purpose execution or real-time callback |
