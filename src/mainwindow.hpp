@@ -142,7 +142,6 @@ private:
     QTabWidget* tabs_{};
     int dawTabIndex_{-1};
     int workstationTabIndex_{-1};
-    QListWidget* sectionNav_{};
     QLabel* inspectorStyle_{};
     QLabel* inspectorTarget_{};
     QLabel* inspectorTempo_{};
