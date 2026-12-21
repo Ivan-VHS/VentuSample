@@ -6,6 +6,7 @@
 #include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
 #include "cineforge_dialog.hpp"
+#include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "arrangement_store.hpp"
@@ -288,6 +289,10 @@ void MainWindow::buildUi() {
     pluginsMenu->addAction("Менеджер плагинов…", this, [this] { showPlugins(); });
     pluginsMenu->addAction("AETHER-ANAS // CINEFORGE Hollywood Stem Engine…", this, [this] {
         CineForgeDialog dialog(this);
+        dialog.exec();
+    });
+    extensionsMenu->addAction("Creative Pack Foundry — Game / OS / App…", this, [this] {
+        CreativePackDialog dialog(this);
         dialog.exec();
     });
     extensionsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
