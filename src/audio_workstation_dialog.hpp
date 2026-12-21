@@ -58,5 +58,6 @@ private:
     std::vector<ventu::AudioWorkstationStep> rack_;
     ventu::AudioBuffer source_;
     std::thread worker_;
+    bool loadingControls_{false};
 };
 
