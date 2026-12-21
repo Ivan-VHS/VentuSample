@@ -20,8 +20,8 @@
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
-| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
-| `VentuSample` | Optional Qt desktop and dialogs | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
+| `ventusample_core` | Genre-envelope validation, generator, reference analysis, creative-pack orchestration, CineForge, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
+| `VentuSample` | Optional Qt desktop, Creative Pack Foundry, dialogs and workflow controls | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
 
 ## Six-circle ownership model
 

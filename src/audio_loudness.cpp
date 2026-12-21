@@ -1,4 +1,8 @@
 #include "audio_loudness.hpp"
+#include "analysis/signal_analysis_v1.h"
+
+#include <cstring>
+#include <sstream>
 
 #include <algorithm>
 #include <array>
@@ -229,3 +233,96 @@ LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio) {
 }
 
 } // namespace ventu
+
+
+extern "C" int32_t ventusample_audio_loudness_analyze_v1(
+    const ventusample_audio_buffer_view_v1 *audio,
+    ventusample_audio_loudness_v1 *report) {
+    if (audio == nullptr || report == nullptr || audio->samples == nullptr ||
+        audio->frames == 0u || audio->frames > UINT64_C(20000000) ||
+        audio->sample_rate != VENTUSAMPLE_AUDIO_LOUDNESS_SAMPLE_RATE ||
+        (audio->channels != 1u && audio->channels != 2u) ||
+        audio->frames > static_cast<uint64_t>(std::numeric_limits<std::size_t>::max()) /
+                            audio->channels) {
+        return VENTUSAMPLE_AUDIO_LOUDNESS_INVALID_ARGUMENT;
+    }
+    if (report->struct_size < VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE)
+        return VENTUSAMPLE_AUDIO_LOUDNESS_BUFFER_TOO_SMALL;
+    if (report->struct_size != VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE ||
+        report->abi_version != VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION) {
+        return VENTUSAMPLE_AUDIO_LOUDNESS_INVALID_ARGUMENT;
+    }
+
+    ventu::AudioBuffer buffer;
+    buffer.sampleRate = static_cast<int>(audio->sample_rate);
+    buffer.channels = static_cast<int>(audio->channels);
+    const auto sampleCount = static_cast<std::size_t>(audio->frames) *
+                             static_cast<std::size_t>(audio->channels);
+    buffer.samples.assign(audio->samples, audio->samples + sampleCount);
+
+    const auto analysis = ventu::analyzeIntegratedLoudness(buffer);
+    if (!analysis.valid) return VENTUSAMPLE_AUDIO_LOUDNESS_INVALID_ARGUMENT;
+
+    ventusample_audio_loudness_v1 result{};
+    result.struct_size = VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE;
+    result.abi_version = VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION;
+    result.sample_rate = audio->sample_rate;
+    result.channels = audio->channels;
+    result.frames = audio->frames;
+    result.integrated_blocks_total =
+        static_cast<uint32_t>(analysis.blockCount);
+    result.integrated_blocks_used =
+        static_cast<uint32_t>(analysis.relativeGatedBlockCount);
+    if (analysis.integratedLufs.has_value() &&
+        std::isfinite(*analysis.integratedLufs)) {
+        result.integrated_lufs = *analysis.integratedLufs;
+        result.integrated_valid = 1u;
+    }
+
+    // v1 of this implementation intentionally exposes integrated loudness only.
+    // Momentary and short-term fields remain zero/invalid until separately implemented.
+    *report = result;
+    return VENTUSAMPLE_AUDIO_LOUDNESS_OK;
+}
+
+extern "C" int32_t ventusample_audio_loudness_json_v1(
+    const ventusample_audio_loudness_v1 *report,
+    char *output,
+    uint64_t capacity,
+    uint64_t *written) {
+    if (report == nullptr || output == nullptr || written == nullptr ||
+        report->struct_size != VENTUSAMPLE_AUDIO_LOUDNESS_V1_SIZE ||
+        report->abi_version != VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION ||
+        report->sample_rate != VENTUSAMPLE_AUDIO_LOUDNESS_SAMPLE_RATE ||
+        (report->channels != 1u && report->channels != 2u) ||
+        report->frames == 0u || report->integrated_valid > 1u ||
+        report->momentary_valid > 1u || report->short_term_valid > 1u ||
+        report->integrated_blocks_used > report->integrated_blocks_total ||
+        (report->integrated_valid != 0u &&
+         !std::isfinite(report->integrated_lufs))) {
+        return VENTUSAMPLE_AUDIO_LOUDNESS_INVALID_ARGUMENT;
+    }
+
+    std::ostringstream json;
+    json << "{\"schema\":\"ventusample.audio-loudness.v1\""
+         << ",\"sample_rate\":" << report->sample_rate
+         << ",\"channels\":" << report->channels
+         << ",\"frames\":" << report->frames
+         << ",\"integrated_lufs_milli\":";
+    if (report->integrated_valid != 0u) {
+        json << static_cast<long long>(std::llround(report->integrated_lufs * 1000.0));
+    } else {
+        json << "null";
+    }
+    json << ",\"integrated_blocks_total\":" << report->integrated_blocks_total
+         << ",\"integrated_blocks_used\":" << report->integrated_blocks_used
+         << ",\"momentary_valid\":false,\"short_term_valid\":false}";
+
+    const std::string payload = json.str();
+    if (capacity <= static_cast<uint64_t>(payload.size()))
+        return VENTUSAMPLE_AUDIO_LOUDNESS_BUFFER_TOO_SMALL;
+
+    std::memcpy(output, payload.c_str(), payload.size() + 1u);
+    *written = static_cast<uint64_t>(payload.size());
+    return VENTUSAMPLE_AUDIO_LOUDNESS_OK;
+}
