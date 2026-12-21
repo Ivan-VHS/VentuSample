@@ -20,7 +20,6 @@ constexpr std::uint32_t kMaxSampleRate = 96000u;
 constexpr std::size_t kMaxSourceFrames = 20'000'000u;
 constexpr std::size_t kMaxWavBytes = 512u * 1024u * 1024u;
 constexpr std::uint32_t kMaxSmfBytes = 32u * 1024u * 1024u;
-constexpr std::uint8_t kDefaultMidiChannel = 0u;
 
 bool supportedSampleRate(std::uint32_t value) {
     return value == 22050u || value == 44100u || value == 48000u || value == 96000u;
@@ -122,7 +121,8 @@ double interpolationGainDb(const std::vector<AutomationPoint>& points,
                            const std::vector<std::uint64_t>& framePositions,
                            std::uint64_t frame, double fallbackDb) {
     if (points.empty()) return fallbackDb;
-    if (frame <= framePositions.front()) return fallbackDb;
+    if (frame < framePositions.front()) return fallbackDb;
+    if (frame == framePositions.front()) return points.front().gainDb;
     for (std::size_t index = 1u; index < points.size(); ++index) {
         if (frame <= framePositions[index]) {
             const std::uint64_t leftFrame = framePositions[index - 1u];
@@ -173,7 +173,8 @@ void mixAudioClip(const Project& project, const AudioClip& clip,
             clip.sourceOffsetFrames + clip.sourceLengthFrames - 1u);
         const std::size_t first = std::min(sourceIndex, finalSourceIndex);
         const std::size_t second = std::min(first + 1u, finalSourceIndex);
-        const float fraction = static_cast<float>(sourcePosition - static_cast<long double>(first));
+        const float fraction = static_cast<float>(std::clamp(
+            sourcePosition - static_cast<long double>(first), 0.0L, 1.0L));
         float envelope = 1.0f;
         const long double sourceOffset = static_cast<long double>(offset) * sourceStep;
         if (clip.fadeInFrames > 0u && sourceOffset < static_cast<long double>(clip.fadeInFrames)) {
