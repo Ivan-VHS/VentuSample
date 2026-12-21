@@ -39,7 +39,32 @@ struct CreativeSession {
     std::vector<SessionEvent> events;
 };
 
+struct TimelineEdit {
+    std::string target;
+    std::string baseValue;
+    std::string branchValue;
+};
+
+struct TimelineBranch {
+    std::string branchId;
+    std::string sessionId;
+    std::size_t baseEventCount{};
+    std::vector<TimelineEdit> edits;
+};
+
+enum class MergeState { Ready, NoChanges, Conflict };
+
+struct MergePreview {
+    MergeState state{MergeState::Conflict};
+    std::vector<SessionEvent> stagedEvents;
+    std::vector<std::string> conflicts;
+};
+
 bool validate(const CreativeSession& session, std::string& error);
+bool validateBranch(const TimelineBranch& branch, std::string& error);
+/* Three-way merge preview; it never mutates the current creative session. */
+bool previewMerge(const TimelineBranch& branch, const CreativeSession& current,
+                  MergePreview& preview, std::string& error);
 bool registerSource(CreativeSession& session, const SourceAsset& source, std::string& error);
 bool appendEvent(CreativeSession& session, const std::string& kind,
                  const std::string& target, const std::string& value,
