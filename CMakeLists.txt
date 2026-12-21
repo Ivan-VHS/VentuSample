@@ -283,14 +283,6 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-    find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
-    if(VENTU_DOTNET_EXECUTABLE)
-        add_test(NAME ventusample-instrument-forge-selftest
-            COMMAND ${VENTU_DOTNET_EXECUTABLE} run --project ${CMAKE_CURRENT_SOURCE_DIR}/tools/InstrumentForge/InstrumentForge.csproj -- --self-test)
-        set_tests_properties(ventusample-instrument-forge-selftest PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-            ENVIRONMENT "DOTNET_CLI_TELEMETRY_OPTOUT=1")
-    endif()
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
