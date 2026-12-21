@@ -1,6 +1,9 @@
 #include "audio_workstation.hpp"
 
 #include "audio_suite.hpp"
+#include "audio_diagnostics.hpp"
+#include "audio_loudness.hpp"
+#include "stereo_phase.hpp"
 #include "quantum_audio.hpp"
 
 #include <algorithm>
@@ -215,7 +218,7 @@ const AudioWorkstationModuleDescriptor* findAudioWorkstationModule(
     std::string_view namespacedKey) noexcept {
     const auto& catalog = catalogStorage();
     const auto found = std::find_if(catalog.begin(), catalog.end(),
-        [&](const auto& item) { return item.key == namespacedKey; });
+        [&](const auto& item) { return std::string_view(item.key) == namespacedKey; });
     return found == catalog.end() ? nullptr : &*found;
 }
 
@@ -326,6 +329,9 @@ AudioWorkstationReport processAudioWorkstationChain(
         return report;
     }
     report.after = measure(candidate);
+    report.diagnostics = analyzeAudio(candidate);
+    report.loudness = analyzeIntegratedLoudness(candidate);
+    report.stereoPhase = analyzeStereoPhase(candidate);
     report.success = true;
     report.message = report.completedSteps == 0u
         ? "No-op workstation render; source buffer preserved."
