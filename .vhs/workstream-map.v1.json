@@ -1,6 +1,6 @@
 {
   "schema": "vhs.repository-workstream-map.v1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "authority": "https://github.com/Ivan-VHS/Reaper/blob/main/docs/LANGUAGE_WORK_ROUTER_V1.md",
   "repository": "Ivan-VHS/VentuSample",
   "primary_workstream": "domain-integration-engineering",
@@ -82,5 +82,23 @@
     "Offline rendering remains the default and the product boundary.",
     "Preserve existing domain-owned C++20 DSP and C11 DSP until parity-gated migration is complete.",
     "No real-time DAW, VST/AU host or hardware-driver capability is implied."
-  ]
+  ],
+  "primary_language_track": "ventu",
+  "language_track": {
+    "id": "ventu",
+    "display_name": "Ventu",
+    "intended_identity": "syntax_oriented_language",
+    "source_surfaces": [
+      "VENTU typed audio-graph source profile (.vnt)",
+      "Ventu Audio Script companion DSL (.vas)",
+      "Sonic descriptive vocabulary (metadata only)"
+    ],
+    "current_status": "VENTU .vnt has a specified syntax/domain profile but no lexer, parser or language runtime. VAS .vas is a separate bounded offline DSP-chain DSL. Sonic is descriptive metadata, not an executable parser.",
+    "next_gap": "Implement .vnt lexical rules, parser, byte-accurate source spans, AST and graph type checker with positive, negative and malformed-input fixtures before claiming an executable VENTU frontend.",
+    "not_claimed": [
+      "Do not treat VENTU .vnt, VAS .vas and Sonic metadata as one grammar.",
+      "No real-time host, live audio driver or physical device access is implied."
+    ]
+  },
+  "language_task_policy": "For language work, inspect the owned source profile and tests, then choose the earliest unimplemented stage that blocks the requested capability. Do not infer execution maturity from a specification, parser, static check or manifest alone; preserve single ownership and versioned interfaces."
 }
