@@ -10,6 +10,7 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "audio_workstation_dialog.hpp"
 #ifdef VENTU_HAS_DAW_STUDIO
 #include "daw_studio_widget.hpp"
 #endif
@@ -53,6 +54,7 @@
 #include <QUuid>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScreen>
 #include <QSplitter>
 #include <QShortcut>
 #include <QSettings>
@@ -198,8 +200,16 @@ void applyMaterialPalette(QWidget* root,
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(720, 520);
-    resize(1320, 900);
+    setMinimumSize(960, 540);
+    if (const QScreen* screen = QApplication::primaryScreen()) {
+        const QRect available = screen->availableGeometry();
+        const QSize maximum(
+            std::max(960, static_cast<int>(available.width() * 0.94)),
+            std::max(540, static_cast<int>(available.height() * 0.90)));
+        resize(QSize(1600, 900).scaled(maximum, Qt::KeepAspectRatio));
+    } else {
+        resize(1600, 900);
+    }
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
@@ -265,9 +275,13 @@ void MainWindow::showControlCenter() {
 
 void MainWindow::buildUi() {
     auto* dawMenu = menuBar()->addMenu("DAW / Аранжировка");
-    dawMenu->addAction("Открыть Ventu Session Studio…", this, [this] {
-        ventu::DawStudioDialog dialog(this);
-        dialog.exec();
+    dawMenu->addAction("Открыть Ventu DAW", this, [this] {
+        if (tabs_ && dawTabIndex_ >= 0) {
+            tabs_->setCurrentIndex(dawTabIndex_);
+        } else {
+            QMessageBox::information(this, "Ventu DAW",
+                "Вкладка DAW доступна при сборке с Qt 6 Multimedia.");
+        }
     });
 
     auto* fileMenu = menuBar()->addMenu("Файл");
@@ -355,9 +369,9 @@ void MainWindow::buildUi() {
                            this, &MainWindow::startFullSongGeneration);
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
-        AudioWorkstationDialog dialog(this);
-        dialog.exec();
+    analysisMenu->addAction("Перейти к единой стойке плагинов…", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
     analysisMenu->addAction("Проверить качество WAV…", this, [this] {
         const QString selected = QFileDialog::getOpenFileName(
@@ -497,9 +511,9 @@ void MainWindow::buildUi() {
         StochasticDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Ventu Unified Audio Workstation — 332 процессора…", this, [this] {
-        AudioWorkstationDialog dialog(this);
-        dialog.exec();
+    extensionsMenu->addAction("Единая стойка плагинов · 332 процессора", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
     extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
         SampleWorkbenchDialog dialog(this);
@@ -522,7 +536,7 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(30, 24, 30, 24);
+    root->setContentsMargins(12, 10, 12, 10);
     root->setSpacing(12);
 
     auto* brandStripe = new QWidget(central);
@@ -851,8 +865,12 @@ void MainWindow::buildUi() {
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
 #ifdef VENTU_HAS_DAW_STUDIO
-    tabs->addTab(new ventu::daw::DawStudioWidget(), "Ventu DAW");
+    dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Ventu DAW");
 #endif
+    workstationTabIndex_ = tabs->addTab(
+        new AudioWorkstationDialog(tabs), "Плагины · 332");
+    tabs->setTabToolTip(workstationTabIndex_,
+        "Quantum Audio 133 · Audio Suite 66 · Live Humanizer 133");
 
     auto* outputTab = new QWidget();
     auto* outputLayout = new QVBoxLayout(outputTab);
@@ -900,8 +918,8 @@ void MainWindow::buildUi() {
 
     auto* navigation = new QFrame(central);
     navigation->setObjectName("shellNavigation");
-    navigation->setMinimumWidth(mora::ui::shellNavigationMinimumPx);
-    navigation->setMaximumWidth(280);
+    navigation->setMinimumWidth(150);
+    navigation->setMaximumWidth(210);
     auto* navigationLayout = new QVBoxLayout(navigation);
     navigationLayout->setContentsMargins(8, 12, 8, 12);
     navigationLayout->setSpacing(8);
@@ -910,8 +928,9 @@ void MainWindow::buildUi() {
     navigationLayout->addWidget(navigationTitle);
     sectionNav_ = new QListWidget(navigation);
     sectionNav_->setObjectName("workspaceNavigation");
-    sectionNav_->addItems({"Генератор", "Результаты и журнал", "О приложении"});
-    sectionNav_->setCurrentRow(0);
+    for (int index = 0; index < tabs_->count(); ++index)
+        sectionNav_->addItem(tabs_->tabText(index));
+    sectionNav_->setCurrentRow(tabs_->currentIndex());
     sectionNav_->setMinimumHeight(132);
     navigationLayout->addWidget(sectionNav_, 1);
     auto* navigationHint = new QLabel("ЛОКАЛЬНАЯ СЕССИЯ\nOFFLINE DSP\nWAV PCM16");
@@ -921,10 +940,10 @@ void MainWindow::buildUi() {
 
     auto* inspector = new QFrame(central);
     inspector->setObjectName("shellInspector");
-    inspector->setMinimumWidth(mora::ui::shellInspectorMinimumPx);
-    inspector->setMaximumWidth(320);
+    inspector->setMinimumWidth(190);
+    inspector->setMaximumWidth(250);
     auto* inspectorLayout = new QVBoxLayout(inspector);
-    inspectorLayout->setContentsMargins(14, 12, 14, 12);
+    inspectorLayout->setContentsMargins(10, 8, 10, 8);
     inspectorLayout->setSpacing(5);
     auto* inspectorTitle = new QLabel("ИНСПЕКТОР");
     inspectorTitle->setObjectName("fieldLabel");
@@ -936,7 +955,7 @@ void MainWindow::buildUi() {
         (*value)->setObjectName("inspectorValue");
         (*value)->setWordWrap(true);
         (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        inspectorLayout->addSpacing(10);
+        inspectorLayout->addSpacing(6);
         inspectorLayout->addWidget(caption);
         inspectorLayout->addWidget(*value);
     };
@@ -963,23 +982,32 @@ void MainWindow::buildUi() {
     shellSplitter->setCollapsible(0, true);
     shellSplitter->setCollapsible(1, false);
     shellSplitter->setCollapsible(2, true);
-    shellSplitter->setSizes({
-        mora::ui::shellNavigationPreferredPx,
-        820,
-        mora::ui::shellInspectorPreferredPx
-    });
+    shellSplitter->setSizes({170, 1100, 230});
     root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
 
     connect(sectionNav_, &QListWidget::currentRowChanged, tabs_,
             &QTabWidget::setCurrentIndex);
-    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+    const auto updateWorkspaceDensity = [this, navigation, inspector, shellSplitter](int index) {
+        const bool focused = index == workstationTabIndex_
+#ifdef VENTU_HAS_DAW_STUDIO
+            || index == dawTabIndex_
+#endif
+            ;
+        navigation->setVisible(!focused);
+        inspector->setVisible(!focused);
+        shellSplitter->setSizes(focused ? QList<int>{0, 1, 0}
+                                        : QList<int>{170, 1100, 230});
+    };
+    connect(tabs_, &QTabWidget::currentChanged, this, [this, updateWorkspaceDensity](int index) {
         if (sectionNav_ && sectionNav_->currentRow() != index) {
             const QSignalBlocker blocker(sectionNav_);
             sectionNav_->setCurrentRow(index);
         }
+        updateWorkspaceDensity(index);
         refreshWorkspaceInspector();
     });
+    updateWorkspaceDensity(tabs_->currentIndex());
     const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
     connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
     connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
