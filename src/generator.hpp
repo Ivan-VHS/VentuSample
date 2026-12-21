@@ -16,7 +16,7 @@ enum class Style {
 enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
-enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings };
+enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
 
 enum class SeedDomain : std::uint32_t {
     Pattern = 0xA341316Cu,
@@ -25,6 +25,7 @@ enum class SeedDomain : std::uint32_t {
     Noise = 0x7E95761Eu,
     Modulation = 0x9E3779B9u,
     Jitter = 0xD1B54A35u,
+    Instrument = 0x94D049BBu,
 };
 
 struct Parameters {
@@ -48,6 +49,7 @@ struct Parameters {
     int snareOffsetMs{15};
     int sampleRate{44100};
     std::string sourceSamplePath;
+    std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     double busCompressionRatio{4.0};
