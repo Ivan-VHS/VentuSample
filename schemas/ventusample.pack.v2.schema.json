@@ -417,6 +417,65 @@
                 "maximum": 100
               }
             }
+          },
+          "seed_streams": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "algorithm",
+              "pattern",
+              "pitch",
+              "envelope",
+              "noise",
+              "modulation",
+              "jitter",
+              "instrument"
+            ],
+            "properties": {
+              "algorithm": {
+                "const": "vhs-domain-mix32-mt19937-v1"
+              },
+              "pattern": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "envelope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "noise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "modulation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "jitter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "instrument": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "audio_enhancement": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
+            }
           }
         }
       }
@@ -582,6 +641,48 @@
         },
         "seed_algorithm": {
           "const": "vhs-domain-mix32-mt19937-v1"
+        }
+      }
+    },
+    "instrument_engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "models",
+        "seed_domain",
+        "seed_algorithm",
+        "patch_policy"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "ventu-living-instrument-forge-v1"
+        },
+        "models": {
+          "type": "array",
+          "minItems": 6,
+          "maxItems": 6,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": [
+              "plucked-string",
+              "bowed-string",
+              "reed",
+              "breath",
+              "brass",
+              "modal-metal"
+            ]
+          }
+        },
+        "seed_domain": {
+          "const": "Instrument"
+        },
+        "seed_algorithm": {
+          "const": "vhs-domain-mix32-mt19937-v1"
+        },
+        "patch_policy": {
+          "const": "per-variation-with-per-note-articulation"
         }
       }
     }

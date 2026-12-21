@@ -33,6 +33,30 @@ void testValidation() {
     require(!ventu::validate(p).empty(), "oversized pack estimate should be rejected");
 }
 
+void testLivingInstrumentForgeFeedsTheMainRenderer() {
+    ventu::Parameters p;
+    p.target = ventu::Target::Melody;
+    p.sampleRate = 22050;
+    p.lowPassHz = 10000;
+    p.bpm = 120;
+    p.bars = 1;
+    p.variations = 1;
+    p.microHumanize = false;
+    p.seed = 2468;
+
+    p.timbre = ventu::Timbre::Pluck;
+    const auto pluckA = ventu::render(p, 0);
+    const auto pluckB = ventu::render(p, 0);
+    require(!pluckA.samples.empty(), "living instrument forge should feed melody rendering");
+    require(pluckA.samples == pluckB.samples, "instrument rendering must remain deterministic");
+
+    p.timbre = ventu::Timbre::Strings;
+    const auto strings = ventu::render(p, 0);
+    require(!strings.samples.empty() && strings.samples != pluckA.samples,
+            "different instrument models should change the rendered melody");
+    require(ventu::measure(strings).rms > 0.0, "living string render must not be silent");
+}
+
 void testDeterministicRender() {
     ventu::Parameters p;
     p.sampleRate = 22050;
@@ -560,6 +584,7 @@ void testPeakNormalizationIsOptInAndRecorded() {
 
 int main() {
     testValidation();
+    testLivingInstrumentForgeFeedsTheMainRenderer();
     testDeterministicRender();
     testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();

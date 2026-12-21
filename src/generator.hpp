@@ -26,6 +26,7 @@ enum class SeedDomain : std::uint32_t {
     Modulation = 0x9E3779B9u,
     Jitter = 0xD1B54A35u,
     AudioEnhancement = 0x6A09E667u,
+    Instrument = 0xBB67AE85u,
 };
 
 struct Parameters {
