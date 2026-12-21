@@ -138,7 +138,10 @@ public static class SongComposer
             if (random.Chance(probability))
             {
                 var velocity = beat % 1.0 == 0.0 ? 62 : random.NextInt(26) + 28;
-                plan.DrumHits.Add(new DrumHit(start + beat, "hat", velocity));
+                var swungBeat = beat;
+                if (Math.Abs((beat % 1.0) - 0.5) < 0.001)
+                    swungBeat += (conditioning.Swing - 0.5) * 0.25;
+                plan.DrumHits.Add(new DrumHit(start + swungBeat, "hat", velocity));
             }
         }
 
@@ -154,10 +157,11 @@ public static class SongComposer
     {
         if (section.Name == "Intro" && bar % 2 == 0) return;
         var density = ambient ? 0.12 : conditioning.Density;
-        var step = conditioning.Style.Contains("boom bap", StringComparison.OrdinalIgnoreCase)
-            ? 0.5 : 0.5;
+        var isBoomBap = conditioning.Style.Contains("boom bap", StringComparison.OrdinalIgnoreCase) ||
+                        conditioning.Style.Contains("hip hop", StringComparison.OrdinalIgnoreCase);
+        var step = isBoomBap ? 0.5 : 0.25;
         var start = bar * 4.0;
-        for (double beat = 0.5; beat < 4.0; beat += step)
+        for (double beat = step; beat < 4.0; beat += step)
         {
             if (!random.Chance(density * (section.Energy > 0.75 ? 0.84 : 0.58)))
                 continue;
@@ -165,7 +169,10 @@ public static class SongComposer
             var scaleNote = scale[random.NextInt(scale.Length)];
             var note = octave + scaleNote - root;
             var duration = random.Chance(0.25) ? 0.25 : 0.45;
-            plan.LeadNotes.Add(new MusicNoteEvent(start + beat, duration, note,
+            var performedBeat = beat;
+            if (Math.Abs((beat % 1.0) - 0.5) < 0.001)
+                performedBeat += (conditioning.Swing - 0.5) * 0.25;
+            plan.LeadNotes.Add(new MusicNoteEvent(start + performedBeat, duration, note,
                 random.NextInt(24) + 54, "lead"));
         }
     }
