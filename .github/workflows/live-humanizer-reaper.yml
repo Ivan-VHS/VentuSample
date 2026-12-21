@@ -7,6 +7,9 @@ on:
       - "schemas/ventusample.live-humanizer-133.v1.schema.json"
       - "integrations/reaper/live_humanizer_133.rpr"
       - "integrations/reaper/live_humanizer_133_tests.rpr"
+      - "integrations/reaper/unified_audio_workstation.rpr"
+      - "src/audio_workstation.cpp"
+      - "src/audio_workstation.hpp"
       - ".github/workflows/live-humanizer-reaper.yml"
   push:
     branches: [main, "feat/**"]
@@ -50,3 +53,13 @@ jobs:
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper integrations/reaper/live_humanizer_133_tests.rpr
+      - name: Parse unified audio workstation contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: python -m reaper --check integrations/reaper/unified_audio_workstation.rpr
+      - name: Execute unified audio workstation contract in both engines
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          python -m reaper integrations/reaper/unified_audio_workstation.rpr
+          python -m reaper --engine vm integrations/reaper/unified_audio_workstation.rpr
