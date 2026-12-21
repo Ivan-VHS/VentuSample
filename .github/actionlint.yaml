@@ -1,4 +1,5 @@
-# Custom self-hosted runner labels declared by this repository.
 self-hosted-runner:
   labels:
+    - self-hosted
+    - linux
     - e2k
