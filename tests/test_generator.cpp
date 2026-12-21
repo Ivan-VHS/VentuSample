@@ -1,6 +1,7 @@
 #include "generator.hpp"
 
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -708,6 +709,69 @@ void testPeakNormalizationIsOptInAndRecorded() {
     std::filesystem::remove_all(directory, errorCode);
 }
 
+void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
+    std::error_code errorCode;
+    const auto root = std::filesystem::temp_directory_path() / "ventusample-cancel-progress-test";
+    std::filesystem::remove_all(root, errorCode);
+    errorCode.clear();
+    std::filesystem::create_directories(root, errorCode);
+    require(!errorCode, "cancellation test directory should be created");
+
+    const auto runScenario = [&](ventu::Target target, const char* folderName,
+                                 std::size_t expectedTotal) {
+        const auto directory = root / folderName;
+        std::filesystem::create_directories(directory, errorCode);
+        require(!errorCode, "scenario output directory should be created");
+
+        // A pre-existing, unrelated file must survive cancellation.
+        const auto sentinel = directory / "keep-me.txt";
+        {
+            std::ofstream keep(sentinel, std::ios::binary);
+            keep << "belongs to the user";
+        }
+        require(std::filesystem::exists(sentinel), "sentinel file should exist before rendering");
+
+        ventu::Parameters parameters;
+        parameters.target = target;
+        parameters.sampleRate = 22050;
+        parameters.lowPassHz = 10000;
+        parameters.bpm = 120;
+        parameters.bars = 1;
+        parameters.variations = target == ventu::Target::OneShotKit ? 1 : 3;
+        parameters.exportMidi = target != ventu::Target::OneShotKit;
+
+        std::atomic_bool cancelRequested{false};
+        std::size_t callbackCount = 0;
+        const auto result = ventu::generatePack(
+            parameters, directory, &cancelRequested,
+            [&](std::size_t completed, std::size_t total) {
+                ++callbackCount;
+                require(total == expectedTotal, "progress total should equal planned WAV exports");
+                require(completed == callbackCount, "progress should advance once per completed WAV");
+                if (completed == 1u) cancelRequested.store(true, std::memory_order_relaxed);
+            });
+
+        require(result.cancelled, "the generator should report a cooperative cancellation");
+        require(result.error.empty(), "a user cancellation should not be reported as a render error");
+        require(result.completedFiles == 1u, "the cancelled result should retain honest completed-work count");
+        require(result.totalFiles == expectedTotal, "the cancelled result should retain its planned total");
+        require(result.files.empty() && result.midiFiles.empty(),
+                "cancelled output paths must not be presented as a completed pack");
+        require(callbackCount == 1u, "progress callback should fire for the completed WAV only");
+        require(std::filesystem::exists(sentinel), "cancellation must preserve unrelated user files");
+        std::size_t remaining = 0;
+        for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+            if (entry.path() != sentinel) ++remaining;
+        }
+        require(remaining == 0u, "partial WAV/MIDI files must be removed and no manifest published");
+    };
+
+    runScenario(ventu::Target::FullLoop, "loop", 3u);
+    runScenario(ventu::Target::OneShotKit, "oneshots", 8u);
+
+    std::filesystem::remove_all(root, errorCode);
+}
+
 int main() {
     testValidation();
     testLivingInstrumentForgeFeedsTheMainRenderer();
@@ -722,6 +786,7 @@ int main() {
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
     testMidiExport();
+    testBatchCancellationRemovesOnlyCurrentPackOutputs();
     std::cout << "VentuSample generator tests passed.\n";
     return 0;
 }

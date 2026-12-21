@@ -215,6 +215,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 }
 
 MainWindow::~MainWindow() {
+    cancelRequested_.store(true, std::memory_order_relaxed);
     if (worker_.joinable()) worker_.join();
 }
 
@@ -782,13 +783,13 @@ void MainWindow::buildUi() {
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    compositionButton_ = new ventu::ui_materials::MaterialButton("ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
-    compositionButton_->setObjectName("secondaryButton");
-    compositionButton_->setMinimumHeight(48);
+    cancelButton_ = new ventu::ui_materials::MaterialButton("Отменить");
+    cancelButton_->setEnabled(false);
+    cancelButton_->setAccessibleName("Отменить текущую генерацию");
     openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
-    actionRow->addWidget(compositionButton_, 1);
+    actionRow->addWidget(cancelButton_);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
     progress_ = new QProgressBar();
@@ -796,7 +797,7 @@ void MainWindow::buildUi() {
     progress_->setValue(0);
     progress_->setTextVisible(false);
     progress_->setAccessibleName("Ход генерации аудиопака");
-    progress_->setAccessibleDescription("Во время фонового рендеринга процент не имитируется.");
+    progress_->setAccessibleDescription("Показывает число завершённых WAV-экспортов относительно запланированного количества.");
     progress_->setFixedHeight(8);
     exportCardLayout->addWidget(progress_);
     statusLabel_ = new QLabel("Готов к генерации · локальная обработка · без сетевых запросов");
@@ -1264,7 +1265,13 @@ void MainWindow::buildUi() {
         if (lpSlider_->value() > maximum) lpSlider_->setValue(maximum);
     });
     connect(generateButton_, &QPushButton::clicked, this, &MainWindow::startGeneration);
-    connect(compositionButton_, &QPushButton::clicked, this, &MainWindow::startCompositionRework);
+    connect(cancelButton_, &QPushButton::clicked, this, [this] {
+        if (!cancelButton_->isEnabled()) return;
+        cancelRequested_.store(true, std::memory_order_relaxed);
+        cancelButton_->setEnabled(false);
+        statusLabel_->setText("Отмена запрошена · текущий файл завершится, затем пакет будет удалён.");
+        appendLog("CANCEL REQUESTED  waiting for the current WAV export boundary");
+    });
     connect(openFolderButton_, &QPushButton::clicked, this, [this] {
         const QString path = lastOutputDirectory_.isEmpty() ? outputPath_->text() : lastOutputDirectory_;
         if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
@@ -2390,9 +2397,10 @@ void MainWindow::setBusy(bool busy) {
         compositionButton_->setText(busy ? "РЕНДЕР COMPOSITION REWORK…" : "ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
     }
     generateButton_->setText(busy ? "СОЗДАНИЕ НАБОРА СЭМПЛОВ…" : "СОЗДАТЬ SAMPLE PACK");
-    progress_->setRange(0, busy ? 0 : 100);
-    if (!busy) progress_->setValue(100);
-    statusLabel_->setText(busy ? "Рендеринг выполняется в рабочем потоке. Интерфейс остаётся отзывчивым." : statusLabel_->text());
+    cancelButton_->setEnabled(busy && !cancelRequested_.load(std::memory_order_relaxed));
+    if (busy) {
+        statusLabel_->setText("Рендеринг выполняется в рабочем потоке. Прогресс отражает готовые WAV-файлы.");
+    }
 }
 
 void MainWindow::appendLog(const QString& message) {
@@ -2423,6 +2431,10 @@ void MainWindow::startGeneration() {
     filesList_->clear();
     lastOutputDirectory_ = canonical;
     openFolderButton_->setEnabled(false);
+    cancelRequested_.store(false, std::memory_order_relaxed);
+    const int renderSteps = p.variations * (p.target == ventu::Target::OneShotKit ? 8 : 1);
+    progress_->setRange(0, renderSteps);
+    progress_->setValue(0);
     setBusy(true);
     appendLog(QString("START  %1 BPM · %2 bars · %3 variants · seed %4")
         .arg(p.bpm).arg(p.bars).arg(p.variations).arg(p.seed));
@@ -2436,7 +2448,22 @@ void MainWindow::startGeneration() {
         worker_ = std::thread([this, p, canonical] {
             ventu::BatchResult result;
             try {
-                result = ventu::generatePack(p, pathFromQString(canonical));
+                result = ventu::generatePack(
+                    p, pathFromQString(canonical), &cancelRequested_,
+                    [this](std::size_t completed, std::size_t total) {
+                        QMetaObject::invokeMethod(this, [this, completed, total] {
+                            if (progress_) {
+                                progress_->setRange(0, static_cast<int>(total));
+                                progress_->setValue(static_cast<int>(completed));
+                            }
+                            if (statusLabel_) {
+                                statusLabel_->setText(QString("Рендеринг · %1 / %2 WAV-файлов завершено")
+                                    .arg(static_cast<qulonglong>(completed))
+                                    .arg(static_cast<qulonglong>(total)));
+                            }
+                        }, Qt::QueuedConnection);
+                    }
+                );
             } catch (const std::exception& exception) {
                 result.error = std::string("Необработанная ошибка рендеринга: ") + exception.what();
             } catch (...) {
@@ -2448,15 +2475,28 @@ void MainWindow::startGeneration() {
             for (const auto& file : result.midiFiles) midiFiles.push_back(pathToQString(file));
             const QString error = QString::fromUtf8(result.error.c_str());
             const auto cadence = result.cadence;
-            QMetaObject::invokeMethod(this, [this, files, midiFiles, error, p, cadence] {
+            const bool cancelled = result.cancelled;
+            const auto completedFiles = result.completedFiles;
+            const auto totalFiles = result.totalFiles;
+            QMetaObject::invokeMethod(this, [this, files, midiFiles, error, p, cadence,
+                                             cancelled, completedFiles, totalFiles] {
             if (worker_.joinable()) worker_.join();
             setBusy(false);
+            if (cancelled) {
+                statusLabel_->setText(QString("Генерация отменена · %1 / %2 WAV-файлов успело завершиться; частичный пакет удалён.")
+                    .arg(static_cast<qulonglong>(completedFiles))
+                    .arg(static_cast<qulonglong>(totalFiles)));
+                appendLog("CANCELLED  partial WAV/MIDI outputs from this pack were removed");
+                openFolderButton_->setEnabled(false);
+                return;
+            }
             if (!error.isEmpty()) {
                 statusLabel_->setText("Ошибка экспорта — подробности в журнале.");
                 appendLog("ERROR  " + error);
                 QMessageBox::critical(this, "Ошибка генерации", error);
                 return;
             }
+            progress_->setValue(progress_->maximum());
             for (const auto& path : files) {
                 auto* item = new QListWidgetItem(QFileInfo(path).fileName(), filesList_);
                 item->setData(Qt::UserRole, path);
@@ -2725,6 +2765,7 @@ void MainWindow::startCompositionRework() {
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     saveSettings();
+    cancelRequested_.store(true, std::memory_order_relaxed);
     if (worker_.joinable()) worker_.join();
     event->accept();
 }
