@@ -612,7 +612,7 @@ void AudioPlayerDialog::removeSelectedTrack() {
 
     if (row < currentIndex_) --currentIndex_;
     if (removedCurrent && !tracks_.isEmpty()) {
-        currentIndex_ = std::min(row, tracks_.size() - 1);
+        currentIndex_ = static_cast<int>(std::min<qsizetype>(row, tracks_.size() - 1));
         playlist_->setCurrentRow(currentIndex_);
     }
     updateQueueCount();

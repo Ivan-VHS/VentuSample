@@ -1,10 +1,11 @@
 #include "generator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "living_audio_enhancer.hpp"
+#include "procedural_instrument.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 #include "genre_contract.hpp"
-#include "procedural_instrument.hpp"
 
 #include <algorithm>
 #include <array>
@@ -208,6 +209,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         case Timbre::Organ:   wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
         case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
         case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
+        case Timbre::Procedural: wave = 0.0; break; // Recipe voices bypass the legacy oscillator.
         }
         const double noise = grit > 0.0 ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
         addStereo(audio, start + i, (wave + noise) * env * amp, pan, width);
@@ -465,8 +467,12 @@ void appendSeedStreams(std::ostream& output, const Parameters& p, int variation)
            << ", \"envelope\": " << deriveSeed(masterSeed, variation, SeedDomain::Envelope)
            << ", \"noise\": " << deriveSeed(masterSeed, variation, SeedDomain::Noise)
            << ", \"modulation\": " << deriveSeed(masterSeed, variation, SeedDomain::Modulation)
-           << ", \"jitter\": " << deriveSeed(masterSeed, variation, SeedDomain::Jitter)
-           << "}";
+           << ", \"jitter\": " << deriveSeed(masterSeed, variation, SeedDomain::Jitter);
+    if (p.livingEnhancementEnabled) {
+        output << ", \"audio_enhancement\": "
+               << deriveSeed(masterSeed, variation, SeedDomain::AudioEnhancement);
+    }
+    output << "}";
 }
 
 } // namespace
@@ -544,6 +550,11 @@ std::string validate(const Parameters& p) {
     if (p.densityPercent < 0 || p.densityPercent > 100 || p.gritPercent < 0 || p.gritPercent > 100 ||
         p.saturationPercent < 0 || p.saturationPercent > 100 || p.stereoPercent < 0 || p.stereoPercent > 100)
         return "Проценты плотности, зерна, сатурации и ширины должны находиться в диапазоне 0–100.";
+    if (p.livingWarmthPercent < 0 || p.livingWarmthPercent > 100 ||
+        p.livingTransientPunchPercent < 0 || p.livingTransientPunchPercent > 100 ||
+        p.livingStereoWidthPercent < 0 || p.livingStereoWidthPercent > 100 ||
+        p.livingDeHarshPercent < 0 || p.livingDeHarshPercent > 100)
+        return "Параметры Living Audio Enhancement должны находиться в диапазоне 0–100%.";
     if (p.highPassHz < 20 || p.highPassHz > 300 || p.lowPassHz < 2000 || p.lowPassHz > 20000 || p.lowPassHz <= p.highPassHz || p.lowPassHz > static_cast<int>(p.sampleRate * 0.49))
         return "Проверьте фильтры: HP 20–300 Гц, LP 2–20 кГц и ниже частоты Найквиста.";
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
@@ -563,13 +574,16 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.timbre == Timbre::Procedural && p.target == Target::OneShotKit)
+        return "Процедурный тембр доступен для Full Loop и Melody; one-shot kit использует собственные ударные генераторы.";
     const bool melodicTarget = p.target == Target::FullLoop || p.target == Target::Melody;
     if (p.timbre == Timbre::Procedural && melodicTarget) {
         if (p.proceduralInstrumentPath.empty())
             return "Для тембра Procedural выберите файл рецепта .vti.";
         ProceduralInstrument instrument;
         std::string instrumentError;
-        if (!loadProceduralInstrument(p.proceduralInstrumentPath, instrument, instrumentError))
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      instrument, instrumentError))
             return "Некорректный процедурный инструмент: " + instrumentError;
     }
     return {};
@@ -679,7 +693,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     if (p.timbre == Timbre::Procedural && rendersMelody) {
         ProceduralInstrument loaded;
         std::string instrumentError;
-        if (!loadProceduralInstrument(p.proceduralInstrumentPath, loaded, instrumentError)) return {};
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      loaded, instrumentError))
+            return {};
         proceduralInstrument = std::move(loaded);
     }
     const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
@@ -688,7 +704,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             addProceduralTone(audio, start, hz, seconds, amp, pan, stereoWidth,
                               *proceduralInstrument, instrumentRng);
         } else {
-            addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth, voiceGrit, noiseRng);
+            addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth,
+                    voiceGrit, noiseRng);
         }
     };
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -1310,6 +1327,24 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
 
+        if (p.livingEnhancementEnabled) {
+            LivingAudioOptions enhancement{};
+            enhancement.enabled = true;
+            enhancement.warmth = static_cast<float>(p.livingWarmthPercent) / 100.0F;
+            enhancement.transientPunch = static_cast<float>(p.livingTransientPunchPercent) / 100.0F;
+            enhancement.stereoWidth = static_cast<float>(p.livingStereoWidthPercent) / 100.0F;
+            enhancement.deHarsh = static_cast<float>(p.livingDeHarshPercent) / 100.0F;
+            enhancement.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
+                                          SeedDomain::AudioEnhancement);
+            const auto enhancementReport = enhanceAudio(audio, enhancement, 2.0, 80.0, 4u);
+            if (!enhancementReport.valid) {
+                error = enhancementReport.message.empty()
+                    ? "Living Audio Enhancement rejected the rendered audio."
+                    : enhancementReport.message;
+                return false;
+            }
+        }
+
         masteringReport = masterAudio(audio, mastering);
         if (!masteringReport.valid) {
             error = masteringReport.message.empty()
@@ -1393,6 +1428,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
                  << ", \"oversampling\": " << mastering.oversampling << "},\n";
+    }
+    if (p.livingEnhancementEnabled) {
+        manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
+                 << ", \"warmth_percent\": " << p.livingWarmthPercent
+                 << ", \"transient_punch_percent\": " << p.livingTransientPunchPercent
+                 << ", \"stereo_width_percent\": " << p.livingStereoWidthPercent
+                 << ", \"de_harsh_percent\": " << p.livingDeHarshPercent
+                 << ", \"oversampling\": 4, \"lookahead_ms\": 2.0, \"release_ms\": 80.0"
+                 << ", \"output_ceiling\": 0.98, \"noise_amount\": 0.00004"
+                 << ", \"seed_domain\": \"AudioEnhancement\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\"},\n";
     }
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]

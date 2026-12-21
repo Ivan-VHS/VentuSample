@@ -45,6 +45,11 @@ int main(int argc, char** argv) {
     source.stochasticPluginMask = 0x35u;
     source.stochasticEnabled = true;
     source.exportMidi = true;
+    source.livingEnhancementEnabled = true;
+    source.livingWarmthPercent = 61;
+    source.livingTransientPunchPercent = 42;
+    source.livingStereoWidthPercent = 73;
+    source.livingDeHarshPercent = 28;
 
     QString error;
     QString name;
@@ -71,6 +76,12 @@ int main(int argc, char** argv) {
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
+    require(restored.livingEnhancementEnabled == source.livingEnhancementEnabled
+            && restored.livingWarmthPercent == source.livingWarmthPercent
+            && restored.livingTransientPunchPercent == source.livingTransientPunchPercent
+            && restored.livingStereoWidthPercent == source.livingStereoWidthPercent
+            && restored.livingDeHarshPercent == source.livingDeHarshPercent,
+            "Living Audio Enhancement controls should round trip in preset v1");
 
     ventu::Parameters proceduralSource = source;
     proceduralSource.timbre = ventu::Timbre::Procedural;
