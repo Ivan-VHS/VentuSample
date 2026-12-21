@@ -344,6 +344,8 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
     target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
+    set_tests_properties(ventusample-procedural-instrument PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
