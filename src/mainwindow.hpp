@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "arrangement_store.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -14,7 +15,9 @@
 #include <thread>
 #include <vector>
 
+class QAction;
 class QCloseEvent;
+class QTimer;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -38,12 +41,20 @@ protected:
     void closeEvent(QCloseEvent* event) override;
 
 private:
+    struct ViewSnapshot {
+        int tabIndex{};
+        QString themeId;
+        ventu::ui_motion::Preferences motion;
+    };
+
     void buildUi();
     void loadSettings();
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
-    void showPlugins(const QString& selected = {});
+    void saveViewSnapshot();
+    void restoreViewSnapshot();
+    void applyMotionPreferences();
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -56,6 +67,9 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
+    void saveArrangementTimebase();
+    void loadArrangementTimebase();
+    void resetArrangementTimebase();
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
@@ -117,14 +131,17 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
+    QAction* restoreViewAction_{};
+    std::optional<ViewSnapshot> viewSnapshot_;
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{10};
+    int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_{};
+    ventu::PluginManager pluginManager_;
     std::thread worker_;
+    std::optional<ventu::music::MusicalTimeline> arrangementTimebase_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
     bool presetShowsA_{true};

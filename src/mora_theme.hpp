@@ -3,7 +3,6 @@
 namespace mora::ui {
 
 enum class Theme {
-    Amber,
     Light,
     Dark,
     Imperial,
@@ -33,29 +32,12 @@ struct Palette {
     const char* onSecondaryAccent;
 };
 
-inline constexpr int nativeBackdropAttribute = 38;
-inline constexpr int nativeBackdropMainWindow = 2;
-inline constexpr int spacingBasePx = 4;
-inline constexpr int minimumTargetPx = 44;
-inline constexpr int focusRingWidthPx = 2;
-inline constexpr int feedbackMotionMinMs = 80;
-inline constexpr int feedbackMotionMaxMs = 140;
-inline constexpr int panelMotionMaxMs = 240;
-inline constexpr int contextMotionMaxMs = 380;
-inline constexpr int ecoMotionMaxMs = 80;
-
-inline constexpr int spacingAt(int index) noexcept {
-    constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
-    return scale[index < 0 ? 0 : (index > 6 ? 6 : index)];
-}
-
 inline Palette palette(Theme theme) noexcept {
-    switch (theme) {
-    case Theme::Light:
+    if (theme == Theme::Light) {
         return {
-            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
-            "#C7D5E1", "#2C6BA5", "#4789C2", "#FFFFFF",
-            "#B83F54", "#FFFFFF", "#D9E9F7", "#087B9B",
+            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
+            "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
+            "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
             "#B84E83", "#FFFFFF"
         };
     case Theme::Dark:
@@ -119,9 +101,15 @@ inline Palette palette(Theme theme) noexcept {
             "#526347", "#FFF3E2"
         };
     }
+    return {
+        "#0B1018", "#141D29", "#F3F6FA", "#CED7E2", "#91A0B0",
+        "#354454", "#A78BFA", "#C1AEFF", "#1D1730",
+        "#FF8EAC", "#330A1A", "#242039", "#6CD9C2",
+        "#65C8BE", "#0C2528"
+    };
 }
 
-/* Preserve the previously shipped bool API used by existing tests/callers. */
+/* Preserve the existing boolean API while fixing the duplicate overload. */
 inline Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
