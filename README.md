@@ -7,14 +7,9 @@
 
 ## Create and shape audio
 
-- **Generate from a seed.** Recreate supported renders from the same seed, parameters and one of 14 documented procedural style profiles.
-- **Build a groove.** Generate loops, melody, drums, bass and one-shot kits with shared timing and controlled variation.
-- **Set the pocket.** The documented CRATE workflow supports 60–190 BPM, swing from 50–68% and a configurable snare offset within its bounded range.
-- **Chop source material.** Import bounded mono/stereo PCM16 WAV, place four slices and resample in semitone steps up to ±12.
-- **Process offline.** Build deterministic DSP routes with bounded wet/feedback, RMS control, filtering, saturation, linked stereo compression and sample-peak protection.
-- **Measure the result.** Inspect peak, RMS, crest factor and supported integrated-LUFS measurements. Integrated LUFS is reported only for outputs at least 400 ms long.
-- **Export portable packs.** Print PCM16 WAV files with versioned ventusample.pack manifests and associated metadata.
-- **Use the CRATE workflow.** Move through crate inspection, chopping, pocket design, drums, loops, arrangement, texture, routing, mix and export.
+The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
+
+## Desktop application
 
 The WAV input contract is bounded: mono or stereo PCM16, 8–192 kHz, up to 128 MiB and 20 million frames. See the [feature matrix](docs/FEATURES.md) for the current supported surface.
 
