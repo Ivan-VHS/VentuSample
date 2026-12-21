@@ -26,13 +26,14 @@ When documents disagree, preserve product semantics, safety/privacy boundaries a
 ## 3. Shared visual foundation
 
 - **Palette:** use the repository's canonical semantic token source. UTKA technical shells use IVHS Triad 22 black/white/yellow; explicitly owned identities such as Kaskad and KUNGEN retain their own brand accents.
+- **VentuSample product variant:** the Qt workstation uses the product-owned Lobster Noir palette (`#200C0C`, `#E95D5B`, `#0A0809`, `#560E11`, `#443D3E`) with white foreground text. It keeps the same interaction, spacing, focus, contrast and motion contracts; only the product chrome and component surfaces change. Waveforms, spectra, meters and measured audio content keep their meaningful data colors.
 - **Typography:** follow UTS-30 where adopted. Inter for interface; IBM Plex Sans for technical hierarchy; JetBrains Mono / IBM Plex Mono for code, IDs and measurements; Literata/PT Serif for sustained research reading. Decorative faces are restricted to short identity artwork.
 - **Geometry:** 4 px base scale; preferred steps 4, 8, 12, 16, 24, 32 and 48 px; 8 px is the common layout rhythm.
 - **Targets:** 40–44 logical px for frequent desktop actions; 44 px minimum where practical for touch and 48 dp for touch-first surfaces.
 - **Surfaces:** stable opaque panels for code, logs, measurements, formulas, waveforms, evidence and tables. Translucency is optional shell chrome only, with an opaque fallback.
 - **Composition:** one primary task surface, one contextual inspector and secondary navigation/tools that can collapse.
 
-Semantic roles are named: `page`, `surface`, `raised`, `text`, `secondary`, `muted`, `border`, `brand`, `onBrand`, `focus`, `selection`, `success`, `warning`, `error` and `info`. Status always has text/icon/shape alongside colour; yellow is a focused action signal, not long-form body text; text on yellow is dark ink.
+Semantic roles are named: `page`, `surface`, `raised`, `text`, `secondary`, `muted`, `border`, `brand`, `onBrand`, `focus`, `selection`, `success`, `warning`, `error` and `info`. Status always has text/icon/shape alongside colour; the default Triad theme uses yellow as a focused action signal, not long-form body text; text on yellow is dark ink. Lobster Noir uses coral as its focus/action signal with dark ink on coral.
 
 ## 4. Shared interaction grammar
 
