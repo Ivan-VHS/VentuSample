@@ -219,6 +219,14 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+#ifdef VENTU_HAS_MULTIMEDIA
+    fileMenu->addAction("Открыть аудиоплеер…", this, [this] {
+        if (tabs_ && audioPlayer_) {
+            tabs_->setCurrentWidget(audioPlayer_);
+            audioPlayer_->openFiles();
+        }
+    });
+#endif
 
     auto* editMenu = menuBar()->addMenu("Изменить");
     auto* cutAction = editMenu->addAction("Вырезать");
@@ -283,6 +291,11 @@ void MainWindow::buildUi() {
 
     auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+#ifdef VENTU_HAS_MULTIMEDIA
+    processMenu->addAction("Открыть Playback Deck", this, [this] {
+        if (tabs_ && audioPlayer_) tabs_->setCurrentWidget(audioPlayer_);
+    });
+#endif
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
     analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
@@ -655,6 +668,11 @@ void MainWindow::buildUi() {
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
 
+#ifdef VENTU_HAS_MULTIMEDIA
+    audioPlayer_ = new ventu::AudioPlayerWidget();
+    tabs->addTab(audioPlayer_, "Плеер");
+#endif
+
     auto* outputTab = new QWidget();
     auto* outputLayout = new QVBoxLayout(outputTab);
     summaryLabel_ = new QLabel("Здесь появятся созданные WAV-файлы и параметры последней сессии.");
@@ -670,9 +688,22 @@ void MainWindow::buildUi() {
     log_->setPlaceholderText("Журнал генерации и диагностики…");
     outputLayout->addWidget(log_, 1);
     tabs->addTab(outputTab, "Результаты и журнал");
-    connect(filesList_, &QListWidget::itemDoubleClicked, this, [](QListWidgetItem* item) {
+    connect(filesList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         const QString path = item->data(Qt::UserRole).toString();
-        if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+        if (path.isEmpty()) return;
+#ifdef VENTU_HAS_MULTIMEDIA
+        if (audioPlayer_) {
+            audioPlayer_->enqueueFiles({path}, true);
+            const QString canonical = QFileInfo(path).canonicalFilePath();
+            const QString absolute = canonical.isEmpty()
+                ? QFileInfo(path).absoluteFilePath() : canonical;
+            if (audioPlayer_->queuedFiles().contains(absolute)) {
+                if (tabs_) tabs_->setCurrentWidget(audioPlayer_);
+                return;
+            }
+        }
+#endif
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
 
     auto* about = new QWidget();
@@ -693,6 +724,7 @@ void MainWindow::buildUi() {
     aboutLayout->addStretch();
     tabs->addTab(about, "О приложении");
 
+    tabs_ = tabs;
     root->addWidget(tabs, 1);
     setCentralWidget(central);
 
@@ -1422,6 +1454,11 @@ void MainWindow::applyTheme() {
 
     applyMaterialPalette(this,
         materialPaletteForTheme(selectedTheme));
+#ifdef VENTU_HAS_MULTIMEDIA
+    if (audioPlayer_) {
+        audioPlayer_->setVisualTheme(QColor(surface), QColor(accent), QColor(muted));
+    }
+#endif
 }
 
 void MainWindow::adjustInterfaceFont(int delta) {
