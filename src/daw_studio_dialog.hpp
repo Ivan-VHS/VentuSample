@@ -26,6 +26,7 @@ public:
     explicit DawTimelineWidget(QWidget* parent = nullptr);
     void setProject(daw::Project* project);
     void setSelection(int trackIndex, int clipKind, int clipIndex);
+    QSize sizeHint() const override;
 
 signals:
     void selectionChanged(int trackIndex, int clipKind, int clipIndex);
@@ -34,7 +35,6 @@ signals:
     void clipActivated(int trackIndex, int clipKind, int clipIndex);
 
 protected:
-    QSize sizeHint() const override;
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
