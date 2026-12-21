@@ -10,6 +10,7 @@
 #include <vector>
 
 class QCheckBox;
+class QCloseEvent;
 class QMouseEvent;
 class QPaintEvent;
 class QComboBox;
@@ -36,6 +37,7 @@ signals:
     void clipActivated(int trackIndex, int clipKind, int clipIndex);
 
 protected:
+    void closeEvent(QCloseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseMoveEvent(QMouseEvent* event) override;
