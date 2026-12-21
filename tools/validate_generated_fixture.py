@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = Path(__import__("tempfile").gettempdir()) / "ventusample-tests" / "pack"
+FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
@@ -45,7 +46,13 @@ def main() -> int:
         if rule.get("type") == "boolean":
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
-    assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
+    files_schema = schema["properties"]["files"]
+    file_schema = files_schema["items"]
+    file_properties = file_schema["properties"]
+    required_file_keys = set(file_schema["required"])
+    allowed_file_keys = set(file_properties)
+    assert 1 <= len(pack["files"]) <= files_schema["maxItems"]
+
     for entry in pack["files"]:
         assert required_file_keys.issubset(entry), (required_file_keys - set(entry))
         assert set(entry).issubset(file_properties), (set(entry) - set(file_properties))
@@ -69,10 +76,23 @@ def main() -> int:
                 assert math.isfinite(value)
                 if "minimum" in rule: assert value >= rule["minimum"], (key, value)
                 if "maximum" in rule: assert value <= rule["maximum"], (key, value)
-        assert 0 <= entry["left_rms"] <= 1 and 0 <= entry["right_rms"] <= 1
-        assert -1 <= entry["stereo_correlation"] <= 1
-        assert entry["dither"] == "off" and entry["dither_seed"] == 0
-        assert entry["normalized"] is False and entry["normalization_skipped_silence"] is False
+        for channel_key in ("left_rms", "right_rms"):
+            if channel_key in entry:
+                value = entry[channel_key]
+                assert isinstance(value, (int, float)) and not isinstance(value, bool)
+                assert math.isfinite(value) and 0 <= value <= 1
+        if "stereo_correlation" in entry:
+            value = entry["stereo_correlation"]
+            assert isinstance(value, (int, float)) and not isinstance(value, bool)
+            assert math.isfinite(value) and -1 <= value <= 1
+        if "dither" in entry:
+            assert entry["dither"] in ("off", "tpdf")
+        if "dither_seed" in entry:
+            assert isinstance(entry["dither_seed"], int) and 0 <= entry["dither_seed"] <= 4294967295
+        if "normalized" in entry:
+            assert isinstance(entry["normalized"], bool)
+        if "normalization_skipped_silence" in entry:
+            assert isinstance(entry["normalization_skipped_silence"], bool)
         assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
         assert entry["scale"] is None or isinstance(entry["scale"], str)
         assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")

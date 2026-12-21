@@ -53,6 +53,7 @@
         "timbre",
         "source_mix_percent",
         "source_pitch_semitones",
+        "source_chop_steps",
         "musical_key",
         "mode_family"
       ],
@@ -226,6 +227,11 @@
           "type": "integer",
           "minimum": -12,
           "maximum": 12
+        },
+        "source_chop_steps": {
+          "type": "integer",
+          "enum": [4, 8, 16, 32],
+          "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
           "type": "string",
@@ -553,6 +559,224 @@
         "fixed-blocks",
         "scheduled-onsets"
       ]
+    },
+    "living_enhancement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "enabled",
+        "warmth_percent",
+        "transient_punch_percent",
+        "stereo_width_percent",
+        "de_harsh_percent",
+        "oversampling",
+        "lookahead_ms",
+        "release_ms",
+        "output_ceiling",
+        "noise_amount",
+        "seed_domain",
+        "seed_algorithm"
+      ],
+      "properties": {
+        "algorithm": {
+          "const": "living-audio-enhancer-4x-v1"
+        },
+        "enabled": {
+          "const": true
+        },
+        "warmth_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "transient_punch_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "stereo_width_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "de_harsh_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "oversampling": {
+          "type": "integer",
+          "enum": [
+            2,
+            4
+          ]
+        },
+        "lookahead_ms": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "release_ms": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "output_ceiling": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 0.999
+        },
+        "noise_amount": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.001
+        },
+        "seed_domain": {
+          "const": "AudioEnhancement"
+        },
+        "seed_algorithm": {
+          "const": "vhs-domain-mix32-mt19937-v1"
+        }
+      }
+    },
+    "procedural_instrument": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "family",
+        "recipe_file",
+        "partials",
+        "inharmonicity",
+        "spectral_tilt",
+        "attack_ms",
+        "decay_ms",
+        "sustain",
+        "release_ms",
+        "transient",
+        "noise",
+        "body",
+        "breath",
+        "vibrato_cents",
+        "vibrato_hz",
+        "drift_cents",
+        "detune_cents",
+        "stereo_spread"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "family": {
+          "enum": [
+            "keyboard",
+            "bell",
+            "pluck",
+            "bowed",
+            "brass",
+            "voice",
+            "organ",
+            "mallet",
+            "bass",
+            "hybrid"
+          ]
+        },
+        "recipe_file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "partials": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 24
+        },
+        "inharmonicity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.03
+        },
+        "spectral_tilt": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 2.2
+        },
+        "attack_ms": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 300
+        },
+        "decay_ms": {
+          "type": "number",
+          "minimum": 20,
+          "maximum": 8000
+        },
+        "sustain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "release_ms": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 8000
+        },
+        "transient": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.9
+        },
+        "noise": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.3
+        },
+        "body": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "breath": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.3
+        },
+        "vibrato_cents": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 40
+        },
+        "vibrato_hz": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 12
+        },
+        "drift_cents": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 18
+        },
+        "detune_cents": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "stereo_spread": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
     }
   }
 }
