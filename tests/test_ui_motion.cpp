@@ -32,5 +32,10 @@ int main(int argc, char** argv) {
     expressiveFold.ecoVisuals = false;
     assert(ventu::ui_motion::boundedDuration(expressiveFold, 180) == 243);
 
+    auto standard = normal;
+    standard.expressiveMotion = false;
+    assert(ventu::ui_motion::boundedDuration(standard, 500) == 380);
+    assert(ventu::ui_motion::boundedDuration(standard, 24) == 24);
+
     return 0;
 }
