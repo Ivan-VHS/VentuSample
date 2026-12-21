@@ -13,6 +13,7 @@ class QDropEvent;
 class QComboBox;
 class QLabel;
 class QMediaDevices;
+class QPaintEvent;
 class QMediaPlayer;
 class QPushButton;
 class QSlider;
