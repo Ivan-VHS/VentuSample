@@ -516,3 +516,16 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_wav_probe_tests PRIVATE ventusample_wav_probe)
     add_test(NAME ventusample-wav-probe-contracts COMMAND ventusample_wav_probe_tests)
 endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_framework_scale3_tests tests/test_framework_scale3.cpp)
+    target_include_directories(ventusample_framework_scale3_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src)
+    if(MSVC)
+        target_compile_options(ventusample_framework_scale3_tests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(ventusample_framework_scale3_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+    add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
+endif()
