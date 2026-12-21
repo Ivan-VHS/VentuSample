@@ -563,7 +563,8 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
-    if (p.timbre == Timbre::Procedural) {
+    const bool melodicTarget = p.target == Target::FullLoop || p.target == Target::Melody;
+    if (p.timbre == Timbre::Procedural && melodicTarget) {
         if (p.proceduralInstrumentPath.empty())
             return "Для тембра Procedural выберите файл рецепта .vti.";
         ProceduralInstrument instrument;
@@ -674,7 +675,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     std::mt19937 jitterRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Jitter));
     std::mt19937 instrumentRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument));
     std::optional<ProceduralInstrument> proceduralInstrument;
-    if (p.timbre == Timbre::Procedural) {
+    const bool rendersMelody = p.target == Target::FullLoop || p.target == Target::Melody;
+    if (p.timbre == Timbre::Procedural && rendersMelody) {
         ProceduralInstrument loaded;
         std::string instrumentError;
         if (!loadProceduralInstrument(p.proceduralInstrumentPath, loaded, instrumentError)) return {};
