@@ -115,7 +115,8 @@
             "Pluck",
             "Organ",
             "Brass",
-            "Strings"
+            "Strings",
+            "Procedural"
           ]
         },
         "bpm": {
@@ -201,6 +202,11 @@
           "minimum": -12,
           "maximum": 12
         },
+        "source_chop_steps": {
+          "type": "integer",
+          "enum": [4, 8, 16, 32],
+          "description": "Optional MPC chop grid; absent fields migrate to the legacy four-cut mode."
+        },
         "bus_compression_ratio": {
           "type": "number",
           "minimum": 1,
@@ -271,6 +277,10 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        },
+        "procedural_instrument_path": {
+          "type": "string",
+          "maxLength": 4096
         }
       },
       "allOf": [

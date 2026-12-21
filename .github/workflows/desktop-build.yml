@@ -34,7 +34,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
       - name: Install Qt 6 Widgets and Multimedia

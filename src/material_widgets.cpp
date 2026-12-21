@@ -79,7 +79,8 @@ void drawTexture(QPainter& painter, const QRectF& bounds, bool brushed) {
     QPainterPath clip;
     clip.addRoundedRect(bounds, 9.0, 9.0);
     painter.setClipPath(clip);
-    painter.setOpacity(brushed ? 0.70 : 0.66);
+    // Keep texture tactile but quiet: polished surfaces should not compete with the signal.
+    painter.setOpacity(brushed ? 0.42 : 0.30);
     painter.drawTiledPixmap(bounds, brushed ? brushedTexture() : powderTexture());
     painter.restore();
 }
@@ -250,6 +251,20 @@ void MaterialGroupBox::paintEvent(QPaintEvent*) {
                                       palette_.panel.darker(118)));
     painter.drawRoundedRect(face, 9.5, 9.5);
     drawTexture(painter, face, true);
+
+    // A restrained inner glazing rim adds a second tactile plane without
+    // turning the panel into a translucent overlay or obscuring its controls.
+    const QRectF glassRim = face.adjusted(4.0, 4.0, -4.0, -4.0);
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(translucent(palette_.text, 26), 0.65));
+    painter.drawRoundedRect(glassRim, 7.0, 7.0);
+    painter.setPen(QPen(translucent(palette_.accent, 62), 0.9));
+    painter.drawLine(QPointF(glassRim.left() + 12.0, glassRim.top() + 0.8),
+                     QPointF(glassRim.left() + std::min(112.0, glassRim.width() * 0.28),
+                             glassRim.top() + 0.8));
+    painter.setPen(QPen(translucent(palette_.page, 135), 0.8));
+    painter.drawLine(QPointF(glassRim.left() + 12.0, glassRim.bottom() - 0.8),
+                     QPointF(glassRim.right() - 12.0, glassRim.bottom() - 0.8));
 
     painter.setPen(QPen(translucent(palette_.text, 58), 0.8));
     painter.drawLine(face.left() + 14.0, face.top() + 1.0,
@@ -523,7 +538,12 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         painter.drawRoundedRect(activeRail, 3.0, 3.0);
 
         const QRectF handle(centerX - 14.0, handleY - 13.0, 28.0, 26.0);
-        drawRaisedCap(painter, handle, QColor("#A79A96"), false, 6.0);
+        drawRaisedCap(painter, handle, QColor("#A79A96"), pressed, 6.0);
+        if (hasFocus()) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(palette_.focus, 1.4, Qt::DashLine));
+            painter.drawRoundedRect(handle.adjusted(-2.5, -2.5, 2.5, 2.5), 7.0, 7.0);
+        }
     }
 }
 

@@ -1,12 +1,29 @@
 #include "audio_player_dialog.hpp"
 
+#include "native_dsp/ventu_audio.h"
+
 #include <QAbstractItemView>
+#include <QAudioDevice>
 #include <QAudioOutput>
+#include <QComboBox>
+#include <QMediaDevices>
+#include <QMediaMetaData>
+#include <QPainter>
+#include <QPointer>
+#include <QRunnable>
+#include <QThreadPool>
+#include <QVariant>
 #include <QDir>
 #include <QDirIterator>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QFile>
 #include <QFileDialog>
+#include <QRegularExpression>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <QTextStream>
+#include <QStringConverter>
 #include <QFileInfo>
 #include <QFont>
 #include <QFrame>
@@ -16,6 +33,7 @@
 #include <QListWidget>
 #include <QListWidgetItem>
 #include <QMimeData>
+#include <QMouseEvent>
 #include <QPushButton>
 #include <QRandomGenerator>
 #include <QSignalBlocker>
@@ -23,12 +41,20 @@
 #include <QStyle>
 #include <QShortcut>
 #include <QVBoxLayout>
+#include <QMetaObject>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
+#include <utility>
 
 namespace ventu {
 namespace {
+
+constexpr int kMaximumQueueSize = 512;
+constexpr int kMaximumDirectoryEntries = 10000;
+constexpr int kMaximumWaveformColumns = 1800;
+constexpr qint64 kMaximumPlaylistBytes = 1024 * 1024;
 
 const QStringList& audioNameFilters() {
     static const QStringList filters{
@@ -65,19 +91,130 @@ QFrame* makeCard(QWidget* parent) {
 
 } // namespace
 
+AudioWaveformView::AudioWaveformView(QWidget* parent) : QWidget(parent) {
+    setMinimumHeight(100);
+    setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+    setAccessibleName(QStringLiteral("Waveform preview"));
+    setAccessibleDescription(
+        QStringLiteral("PCM16 WAV min/max envelope. Click or drag to seek; source audio is not changed."));
+    setMouseTracking(true);
+}
+
+void AudioWaveformView::setEnvelope(std::vector<float> minimum,
+                                    std::vector<float> maximum) {
+    if (minimum.size() != maximum.size()) {
+        clearEnvelope();
+        return;
+    }
+    minimum_ = std::move(minimum);
+    maximum_ = std::move(maximum);
+    update();
+}
+
+void AudioWaveformView::clearEnvelope() {
+    minimum_.clear();
+    maximum_.clear();
+    update();
+}
+
+void AudioWaveformView::setPlayhead(double fraction) {
+    if (!std::isfinite(fraction)) fraction = 0.0;
+    playhead_ = std::clamp(fraction, 0.0, 1.0);
+    update();
+}
+
+void AudioWaveformView::mousePressEvent(QMouseEvent* event) {
+    if (event->button() == Qt::LeftButton && width() > 24) {
+        const double fraction = std::clamp(
+            (event->position().x() - 12.0) / static_cast<double>(width() - 24),
+            0.0, 1.0);
+        emit seekRequested(fraction);
+        event->accept();
+        return;
+    }
+    QWidget::mousePressEvent(event);
+}
+
+void AudioWaveformView::mouseMoveEvent(QMouseEvent* event) {
+    if ((event->buttons() & Qt::LeftButton) != 0 && width() > 24) {
+        const double fraction = std::clamp(
+            (event->position().x() - 12.0) / static_cast<double>(width() - 24),
+            0.0, 1.0);
+        emit seekRequested(fraction);
+        event->accept();
+        return;
+    }
+    QWidget::mouseMoveEvent(event);
+}
+
+void AudioWaveformView::paintEvent(QPaintEvent* event) {
+    Q_UNUSED(event);
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.fillRect(rect(), QColor("#171113"));
+    const QRectF area = QRectF(rect()).adjusted(12.0, 10.0, -12.0, -10.0);
+
+    painter.setPen(QPen(QColor("#514044"), 1.0, Qt::DotLine));
+    for (int line = 1; line < 4; ++line) {
+        const qreal y = area.top() + area.height() * line / 4.0;
+        painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
+    }
+    painter.setPen(QPen(QColor("#765D61"), 1.0));
+    painter.drawLine(QPointF(area.left(), area.center().y()),
+                     QPointF(area.right(), area.center().y()));
+
+    if (minimum_.empty() || minimum_.size() != maximum_.size()) {
+        painter.setPen(QColor("#AA9DA0"));
+        painter.drawText(area, Qt::AlignCenter,
+                         QStringLiteral("WAVEFORM PREVIEW  /  PCM16 WAV"));
+    } else {
+        painter.setPen(QPen(QColor("#E36B6C"), 1.0, Qt::SolidLine, Qt::RoundCap));
+        const qreal center = area.center().y();
+        const qreal amplitude = area.height() * 0.46;
+        const qreal step = area.width() /
+            static_cast<qreal>(std::max<std::size_t>(1u, minimum_.size()));
+        for (std::size_t index = 0u; index < minimum_.size(); ++index) {
+            const qreal x = area.left() + (static_cast<qreal>(index) + 0.5) * step;
+            const qreal upper = center - static_cast<qreal>(maximum_[index]) * amplitude;
+            const qreal lower = center - static_cast<qreal>(minimum_[index]) * amplitude;
+            painter.drawLine(QPointF(x, upper), QPointF(x, lower));
+        }
+    }
+
+    const qreal playheadX = area.left() + area.width() * playhead_;
+    painter.setPen(QPen(QColor("#FFF4F3"), 1.5));
+    painter.drawLine(QPointF(playheadX, area.top()),
+                     QPointF(playheadX, area.bottom()));
+}
+
 AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
     : QDialog(parent),
       player_(new QMediaPlayer(this)),
-      output_(new QAudioOutput(this)) {
+      output_(new QAudioOutput(this)),
+      mediaDevices_(new QMediaDevices(this)) {
     player_->setAudioOutput(output_);
     output_->setVolume(0.75f);
+    waveformPool_ = new QThreadPool(this);
+    waveformPool_->setMaxThreadCount(1);
+    waveformPool_->setExpiryTimeout(0);
     setAcceptDrops(true);
     buildUi();
+    refreshAudioDevices();
 
+    connect(mediaDevices_, &QMediaDevices::audioOutputsChanged,
+            this, &AudioPlayerDialog::refreshAudioDevices);
     connect(player_, &QMediaPlayer::positionChanged,
             this, &AudioPlayerDialog::updatePosition);
     connect(player_, &QMediaPlayer::durationChanged,
             this, &AudioPlayerDialog::updateDuration);
+    connect(player_, &QMediaPlayer::metaDataChanged,
+            this, &AudioPlayerDialog::updateMetadata);
+    connect(waveform_, &AudioWaveformView::seekRequested, this, [this](double fraction) {
+        if (durationMs_ <= 0) return;
+        const qint64 position = static_cast<qint64>(
+            static_cast<double>(durationMs_) * fraction);
+        player_->setPosition(position);
+    });
     connect(player_, &QMediaPlayer::playbackStateChanged,
             this, &AudioPlayerDialog::updatePlaybackState);
     connect(player_, &QMediaPlayer::mediaStatusChanged, this,
@@ -85,6 +222,7 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
                 if (status == QMediaPlayer::EndOfMedia) {
                     handleTrackEnd();
                 } else if (status == QMediaPlayer::LoadedMedia) {
+                    updateMetadata();
                     setStatus(QStringLiteral("Готово к воспроизведению"));
                 } else if (status == QMediaPlayer::BufferingMedia) {
                     setStatus(QStringLiteral("Буферизация…"));
@@ -126,6 +264,14 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
         player_->setPlaybackRate(rate);
         rateValue_->setText(QStringLiteral("%1×").arg(rate, 0, 'f', 2));
     });
+    connect(outputDeviceBox_, qOverload<int>(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+                if (index < 0) return;
+                const QAudioDevice device =
+                    outputDeviceBox_->itemData(index).value<QAudioDevice>();
+                output_->setDevice(device);
+                setStatus(QStringLiteral("Аудиовыход: ") + outputDeviceBox_->currentText());
+            });
 
     auto* openShortcut = new QShortcut(QKeySequence::Open, this);
     connect(openShortcut, &QShortcut::activated,
@@ -148,13 +294,18 @@ AudioPlayerDialog::AudioPlayerDialog(QWidget* parent)
 }
 
 AudioPlayerDialog::~AudioPlayerDialog() {
+    ++waveformRequest_;
+    if (waveformPool_) {
+        waveformPool_->clear();
+        waveformPool_->waitForDone();
+    }
     player_->stop();
 }
 
 void AudioPlayerDialog::buildUi() {
     setWindowTitle(QStringLiteral("VentuSample — Audio Player"));
-    setMinimumSize(820, 560);
-    resize(1080, 700);
+    setMinimumSize(900, 640);
+    resize(1180, 780);
 
     setStyleSheet(QStringLiteral(R"(
         QDialog {
@@ -292,6 +443,10 @@ void AudioPlayerDialog::buildUi() {
     trackRow->addWidget(statusLabel_, 0);
     transportLayout->addLayout(trackRow);
 
+    waveform_ = new AudioWaveformView(transport);
+    waveform_->setObjectName(QStringLiteral("audioWaveform"));
+    transportLayout->addWidget(waveform_);
+
     auto* seekRow = new QHBoxLayout();
     timeLabel_ = new QLabel(QStringLiteral("00:00"));
     durationLabel_ = new QLabel(QStringLiteral("00:00"));
@@ -345,6 +500,7 @@ void AudioPlayerDialog::buildUi() {
     queueLayout->addLayout(queueHeader);
 
     playlist_ = new QListWidget(queueCard);
+    playlist_->setObjectName(QStringLiteral("audioPlayerQueue"));
     playlist_->setSelectionMode(QAbstractItemView::SingleSelection);
     playlist_->setUniformItemSizes(true);
     playlist_->setAccessibleName(QStringLiteral("Очередь воспроизведения"));
@@ -354,10 +510,14 @@ void AudioPlayerDialog::buildUi() {
     auto* queueActions = new QHBoxLayout();
     auto* addButton = makeButton(QStringLiteral("＋ Добавить файлы"), QStringLiteral("queueAction"), queueCard);
     auto* folderButton = makeButton(QStringLiteral("＋ Папка"), QStringLiteral("queueAction"), queueCard);
+    auto* openPlaylistButton = makeButton(QStringLiteral("M3U ↓"), QStringLiteral("queueAction"), queueCard);
+    auto* savePlaylistButton = makeButton(QStringLiteral("M3U ↑"), QStringLiteral("queueAction"), queueCard);
     auto* removeButton = makeButton(QStringLiteral("Удалить"), QStringLiteral("queueAction"), queueCard);
     auto* clearButton = makeButton(QStringLiteral("Очистить"), QStringLiteral("queueAction"), queueCard);
     queueActions->addWidget(addButton);
     queueActions->addWidget(folderButton);
+    queueActions->addWidget(openPlaylistButton);
+    queueActions->addWidget(savePlaylistButton);
     queueActions->addStretch();
     queueActions->addWidget(removeButton);
     queueActions->addWidget(clearButton);
@@ -402,6 +562,15 @@ void AudioPlayerDialog::buildUi() {
     rateSlider_->setAccessibleName(QStringLiteral("Скорость воспроизведения"));
     settingsLayout->addWidget(rateSlider_);
 
+    auto* outputTitle = new QLabel(QStringLiteral("Аудиовыход"));
+    outputTitle->setObjectName(QStringLiteral("mutedText"));
+    settingsLayout->addWidget(outputTitle);
+    outputDeviceBox_ = new QComboBox(settingsCard);
+    outputDeviceBox_->setObjectName(QStringLiteral("audioOutputDevice"));
+    outputDeviceBox_->setAccessibleName(QStringLiteral("Системный аудиовыход"));
+    outputDeviceBox_->setMinimumHeight(36);
+    settingsLayout->addWidget(outputDeviceBox_);
+
     settingsLayout->addSpacing(8);
     auto* tip = new QLabel(QStringLiteral(
         "Пробел — пауза / воспроизведение\n"
@@ -427,7 +596,11 @@ void AudioPlayerDialog::buildUi() {
 
     connect(previousButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::playPrevious);
-    connect(stopButton, &QPushButton::clicked, player_, &QMediaPlayer::stop);
+    connect(stopButton, &QPushButton::clicked, this, [this] {
+        player_->stop();
+        player_->setPosition(0);
+        updatePosition(0);
+    });
     connect(nextButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::playNext);
     connect(repeatButton_, &QPushButton::clicked, this, [this] {
@@ -444,6 +617,9 @@ void AudioPlayerDialog::buildUi() {
     });
     connect(shuffleButton_, &QPushButton::clicked, this, [this] {
         shuffleEnabled_ = !shuffleEnabled_;
+        shufflePlayed_.clear();
+        if (shuffleEnabled_ && currentIndex_ >= 0)
+            shufflePlayed_.insert(currentIndex_);
         shuffleButton_->setText(shuffleEnabled_
             ? QStringLiteral("SHUFFLE · ON")
             : QStringLiteral("SHUFFLE · OFF"));
@@ -465,6 +641,10 @@ void AudioPlayerDialog::buildUi() {
             this, &AudioPlayerDialog::openAudioFiles);
     connect(folderButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::addAudioFolder);
+    connect(openPlaylistButton, &QPushButton::clicked,
+            this, &AudioPlayerDialog::openPlaylist);
+    connect(savePlaylistButton, &QPushButton::clicked,
+            this, &AudioPlayerDialog::savePlaylist);
     connect(removeButton, &QPushButton::clicked,
             this, &AudioPlayerDialog::removeSelectedTrack);
     connect(clearButton, &QPushButton::clicked,
@@ -473,29 +653,63 @@ void AudioPlayerDialog::buildUi() {
 
 void AudioPlayerDialog::openAudioFiles() {
     const QStringList files = QFileDialog::getOpenFileNames(
-        this, QStringLiteral("Добавить аудиофайлы"), QString(),
+        this, QStringLiteral("Добавить аудиофайлы"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
         audioDialogFilter());
     addFiles(files);
 }
 
 void AudioPlayerDialog::addAudioFolder() {
     const QString directory = QFileDialog::getExistingDirectory(
-        this, QStringLiteral("Добавить папку с аудио"));
+        this, QStringLiteral("Добавить папку с аудио"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation));
     if (directory.isEmpty()) return;
 
     QStringList files;
-    QDirIterator iterator(directory, audioNameFilters(),
-                          QDir::Files, QDirIterator::Subdirectories);
-    while (iterator.hasNext()) files.append(iterator.next());
-    addFiles(files);
+    const int remainingSlots = kMaximumQueueSize - tracks_.size();
+    QDirIterator iterator(directory, QDir::Files | QDir::Readable,
+                          QDirIterator::Subdirectories);
+    int scannedEntries = 0;
+    while (iterator.hasNext() && files.size() < remainingSlots &&
+           scannedEntries < kMaximumDirectoryEntries) {
+        const QString path = iterator.next();
+        ++scannedEntries;
+        if (isSupportedAudioFile(path)) files.push_back(path);
+    }
+    std::sort(files.begin(), files.end(), [](const QString& left, const QString& right) {
+        return QString::compare(left, right, Qt::CaseInsensitive) < 0;
+    });
+    const int added = addFiles(files);
+    if (scannedEntries >= kMaximumDirectoryEntries && iterator.hasNext()) {
+        setStatus(QStringLiteral("Сканирование ограничено: проверено %1 записей")
+            .arg(kMaximumDirectoryEntries));
+    } else if (added == 0) {
+        setStatus(QStringLiteral("Поддерживаемые новые файлы не найдены"));
+    }
 }
 
+void AudioPlayerDialog::openAndPlayFile(const QString& path) {
+    if (path.trimmed().isEmpty()) return;
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        setStatus(QStringLiteral("Файл для прослушивания не найден"));
+        return;
+    }
+    const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
+    addFiles({info.absoluteFilePath()});
+    const int index = tracks_.indexOf(url);
+    if (index >= 0) playAt(index, true);
+}
 void AudioPlayerDialog::addFiles(const QStringList& paths) {
     int added = 0;
-    for (const QString& path : paths) {
-        const QFileInfo info(path);
-        if (!info.exists() || !info.isFile()) continue;
-        const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
+    for (const QString& candidate : paths) {
+        if (tracks_.size() >= kMaximumQueueSize) break;
+        const QFileInfo info(candidate);
+        if (!info.exists() || !info.isFile() || !isSupportedAudioFile(candidate)) continue;
+
+        QString absolutePath = info.canonicalFilePath();
+        if (absolutePath.isEmpty()) absolutePath = info.absoluteFilePath();
+        const QUrl url = QUrl::fromLocalFile(absolutePath);
         const bool duplicate = std::any_of(
             tracks_.cbegin(), tracks_.cend(),
             [&url](const QUrl& existing) { return existing == url; });
@@ -504,26 +718,189 @@ void AudioPlayerDialog::addFiles(const QStringList& paths) {
         tracks_.append(url);
         auto* item = new QListWidgetItem(info.fileName(), playlist_);
         item->setData(Qt::UserRole, url);
-        item->setToolTip(info.absoluteFilePath());
+        item->setToolTip(absolutePath);
         ++added;
     }
 
     updateQueueCount();
-    if (currentIndex_ < 0 && !tracks_.isEmpty()) {
+    if (currentIndex_ < 0 && !tracks_.isEmpty() && playlist_->currentRow() < 0) {
         playlist_->setCurrentRow(0);
         updateTrackDisplay();
-        setStatus(QStringLiteral("Очередь готова · выбери дорожку для старта"));
-    } else if (added > 0) {
-        setStatus(QStringLiteral("Добавлено дорожек: %1").arg(added));
-    } else if (!paths.isEmpty()) {
-        setStatus(QStringLiteral("Подходящие новые файлы не найдены"));
     }
+    if (added > 0) {
+        setStatus(QStringLiteral("Добавлено дорожек: %1 · в очереди %2 из %3")
+            .arg(added).arg(tracks_.size()).arg(kMaximumQueueSize));
+    } else if (!paths.isEmpty()) {
+        setStatus(tracks_.size() >= kMaximumQueueSize
+            ? QStringLiteral("Очередь заполнена · максимум 512 дорожек")
+            : QStringLiteral("Подходящие новые файлы не найдены"));
+    }
+    return added;
+}
+
+QStringList AudioPlayerDialog::queuedFiles() const {
+    QStringList files;
+    files.reserve(tracks_.size());
+    for (const QUrl& track : tracks_) files.push_back(track.toLocalFile());
+    return files;
+}
+
+bool AudioPlayerDialog::savePlaylistToFile(const QString& path, QString* error) const {
+    if (path.trimmed().isEmpty()) {
+        if (error) *error = QStringLiteral("Выберите путь для файла плейлиста.");
+        return false;
+    }
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+
+    QTextStream stream(&file);
+    stream.setEncoding(QStringConverter::Utf8);
+    stream << "#EXTM3U\n";
+    const QDir baseDirectory = QFileInfo(path).absoluteDir();
+    for (const QUrl& track : tracks_) {
+        const QFileInfo info(track.toLocalFile());
+        if (!info.exists() || !info.isFile()) continue;
+        stream << "#EXTINF:-1," << info.completeBaseName() << "\n";
+        stream << baseDirectory.relativeFilePath(info.absoluteFilePath()) << "\n";
+    }
+    stream.flush();
+    if (stream.status() != QTextStream::Ok) {
+        file.cancelWriting();
+        if (error) *error = QStringLiteral("Не удалось записать текст плейлиста.");
+        return false;
+    }
+    if (!file.commit()) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    return true;
+}
+
+bool AudioPlayerDialog::loadPlaylistFromFile(const QString& path, QString* error) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        if (error) *error = file.errorString();
+        return false;
+    }
+    if (file.size() > kMaximumPlaylistBytes) {
+        if (error) *error = QStringLiteral("Размер плейлиста превышает 1 МиБ.");
+        return false;
+    }
+
+    const QString contents = QString::fromUtf8(file.readAll());
+    const QStringList lines = contents.split(
+        QRegularExpression(QStringLiteral("[\\r\\n]+")), Qt::SkipEmptyParts);
+    if (lines.size() > kMaximumQueueSize * 2 + 1) {
+        if (error) *error = QStringLiteral("В плейлисте слишком много записей.");
+        return false;
+    }
+
+    const QDir baseDirectory = QFileInfo(path).absoluteDir();
+    QStringList files;
+    files.reserve(std::min<qsizetype>(lines.size(), kMaximumQueueSize));
+    for (const QString& rawLine : lines) {
+        const QString line = rawLine.trimmed();
+        if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
+        if (line.size() > 4096 || line.contains(QStringLiteral("://")) ||
+            line.startsWith(QStringLiteral("//")) ||
+            line.startsWith(QStringLiteral("\\\\"))) {
+            if (error) *error = QStringLiteral("Разрешены только локальные пути в плейлисте.");
+            return false;
+        }
+        const QString resolved = QFileInfo(line).isAbsolute()
+            ? line : baseDirectory.filePath(line);
+        const QFileInfo info(resolved);
+        if (info.exists() && info.isFile() && isSupportedAudioFile(resolved)) {
+            files.push_back(info.absoluteFilePath());
+            if (files.size() >= kMaximumQueueSize) break;
+        }
+    }
+    if (files.isEmpty()) {
+        if (error) *error = QStringLiteral("В плейлисте нет поддерживаемых локальных аудиофайлов.");
+        return false;
+    }
+
+    clearQueue();
+    addFiles(files);
+    setStatus(QStringLiteral("Плейлист загружен · %1 дорожек").arg(tracks_.size()));
+    return true;
+}
+
+void AudioPlayerDialog::openPlaylist() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Открыть плейлист"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
+        QStringLiteral("M3U playlists (*.m3u *.m3u8)"));
+    if (path.isEmpty()) return;
+    QString error;
+    if (!loadPlaylistFromFile(path, &error))
+        QMessageBox::warning(this, QStringLiteral("Плейлист не загружен"), error);
+}
+
+void AudioPlayerDialog::savePlaylist() {
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить плейлист"),
+        QStandardPaths::writableLocation(QStandardPaths::MusicLocation) +
+            QStringLiteral("/VentuSample.m3u"),
+        QStringLiteral("M3U playlist (*.m3u)"));
+    if (path.isEmpty()) return;
+    QString error;
+    if (!savePlaylistToFile(path, &error))
+        QMessageBox::warning(this, QStringLiteral("Плейлист не сохранён"), error);
+    else
+        setStatus(QStringLiteral("Плейлист сохранён: ") + QFileInfo(path).fileName());
+}
+
+void AudioPlayerDialog::updateMetadata() {
+    if (currentIndex_ < 0 || currentIndex_ >= tracks_.size()) return;
+
+    const QMediaMetaData metadata = player_->metaData();
+    const auto textValue = [&metadata](QMediaMetaData::Key key) {
+        const QVariant value = metadata.value(key);
+        const QString direct = value.toString().trimmed();
+        if (!direct.isEmpty()) return direct;
+        return value.toStringList().join(QStringLiteral(", ")).trimmed();
+    };
+    const QString path = tracks_.at(currentIndex_).toLocalFile();
+    const QString title = textValue(QMediaMetaData::Title);
+    const QString artist = textValue(QMediaMetaData::ContributingArtist);
+    const QString album = textValue(QMediaMetaData::AlbumTitle);
+    const QFileInfo info(path);
+
+    if (!title.isEmpty()) trackTitle_->setText(title);
+    QStringList details;
+    if (!artist.isEmpty()) details.push_back(artist);
+    if (!album.isEmpty()) details.push_back(album);
+    details.push_back(info.suffix().toUpper());
+    trackSubtitle_->setText(details.join(QStringLiteral("  ·  ")));
+}
+
+void AudioPlayerDialog::refreshAudioDevices() {
+    const QByteArray previousId = output_->device().id();
+    int restoredIndex = 0;
+    outputDeviceBox_->blockSignals(true);
+    outputDeviceBox_->clear();
+    outputDeviceBox_->addItem(QStringLiteral("Системный выход по умолчанию"),
+                              QVariant::fromValue(QAudioDevice{}));
+    const QList<QAudioDevice> devices = QMediaDevices::audioOutputs();
+    for (const QAudioDevice& device : devices) {
+        outputDeviceBox_->addItem(device.description(), QVariant::fromValue(device));
+        if (!previousId.isEmpty() && device.id() == previousId)
+            restoredIndex = outputDeviceBox_->count() - 1;
+    }
+    outputDeviceBox_->setCurrentIndex(restoredIndex);
+    outputDeviceBox_->blockSignals(false);
+    output_->setDevice(outputDeviceBox_->itemData(restoredIndex).value<QAudioDevice>());
 }
 
 void AudioPlayerDialog::playAt(int index, bool startPlayback) {
     if (index < 0 || index >= tracks_.size()) return;
 
     currentIndex_ = index;
+    if (shuffleEnabled_) shufflePlayed_.insert(index);
     playlist_->setCurrentRow(index);
     const QFileInfo info(tracks_.at(index).toLocalFile());
     trackTitle_->setText(info.completeBaseName().isEmpty()
@@ -535,6 +912,7 @@ void AudioPlayerDialog::playAt(int index, bool startPlayback) {
     timeLabel_->setText(QStringLiteral("00:00"));
     durationLabel_->setText(QStringLiteral("00:00"));
     player_->setSource(tracks_.at(index));
+    loadWaveform(info.absoluteFilePath());
     setStatus(QStringLiteral("Загрузка дорожки…"));
     if (startPlayback) player_->play();
 }
@@ -570,9 +948,23 @@ void AudioPlayerDialog::playNext() {
     if (tracks_.isEmpty()) return;
     int index = currentIndex_ + 1;
     if (shuffleEnabled_ && tracks_.size() > 1) {
-        do {
-            index = QRandomGenerator::global()->bounded(tracks_.size());
-        } while (index == currentIndex_);
+        QList<int> candidates;
+        for (int candidate = 0; candidate < tracks_.size(); ++candidate) {
+            if (candidate != currentIndex_ && !shufflePlayed_.contains(candidate))
+                candidates.push_back(candidate);
+        }
+        if (candidates.isEmpty()) {
+            // Manual Next begins a new shuffle cycle; natural end handling
+            // decides whether the current cycle should repeat.
+            shufflePlayed_.clear();
+            if (currentIndex_ >= 0) shufflePlayed_.insert(currentIndex_);
+            for (int candidate = 0; candidate < tracks_.size(); ++candidate) {
+                if (candidate != currentIndex_) candidates.push_back(candidate);
+            }
+        }
+        if (!candidates.isEmpty()) {
+            index = candidates.at(QRandomGenerator::global()->bounded(candidates.size()));
+        }
     } else if (index >= tracks_.size()) {
         index = 0;
     }
@@ -585,15 +977,29 @@ void AudioPlayerDialog::handleTrackEnd() {
         player_->play();
         return;
     }
-    if (currentIndex_ + 1 < tracks_.size()) {
-        playNext();
-        return;
-    }
-    if (repeatMode_ == 1 && !tracks_.isEmpty()) {
-        playAt(0, true);
-        return;
+    if (shuffleEnabled_) {
+        if (shufflePlayed_.size() < tracks_.size()) {
+            playNext();
+            return;
+        }
+        if (repeatMode_ == 1 && !tracks_.isEmpty()) {
+            shufflePlayed_.clear();
+            playNext();
+            return;
+        }
+    } else {
+        if (currentIndex_ + 1 < tracks_.size()) {
+            playNext();
+            return;
+        }
+        if (repeatMode_ == 1 && !tracks_.isEmpty()) {
+            playAt(0, true);
+            return;
+        }
     }
     player_->stop();
+    player_->setPosition(0);
+    updatePosition(0);
     setStatus(QStringLiteral("Очередь завершена"));
 }
 
@@ -606,14 +1012,22 @@ void AudioPlayerDialog::removeSelectedTrack() {
         player_->stop();
         player_->setSource(QUrl());
         currentIndex_ = -1;
+        ++waveformRequest_;
+        waveformPool_->clear();
+        waveform_->clearEnvelope();
     }
+    QSet<int> shiftedShuffleHistory;
+    for (int playedIndex : shufflePlayed_) {
+        if (playedIndex == row) continue;
+        shiftedShuffleHistory.insert(playedIndex > row ? playedIndex - 1 : playedIndex);
+    }
+    shufflePlayed_ = std::move(shiftedShuffleHistory);
     tracks_.removeAt(row);
     delete playlist_->takeItem(row);
 
     if (row < currentIndex_) --currentIndex_;
     if (removedCurrent && !tracks_.isEmpty()) {
-        currentIndex_ = static_cast<int>(std::min<qsizetype>(row, tracks_.size() - 1));
-        playlist_->setCurrentRow(currentIndex_);
+        playlist_->setCurrentRow(std::min(row, static_cast<int>(tracks_.size() - 1)));
     }
     updateQueueCount();
     updateTrackDisplay();
@@ -623,8 +1037,13 @@ void AudioPlayerDialog::removeSelectedTrack() {
 void AudioPlayerDialog::clearQueue() {
     player_->stop();
     player_->setSource(QUrl());
+    ++waveformRequest_;
+    waveformPool_->clear();
+    waveform_->clearEnvelope();
+    waveform_->setPlayhead(0.0);
     tracks_.clear();
     playlist_->clear();
+    shufflePlayed_.clear();
     currentIndex_ = -1;
     durationMs_ = 0;
     seekSlider_->setRange(0, 0);
@@ -644,6 +1063,10 @@ void AudioPlayerDialog::updatePosition(qint64 position) {
         seekSlider_->setValue(static_cast<int>(bounded));
     }
     timeLabel_->setText(formatTime(position));
+    if (durationMs_ > 0) {
+        waveform_->setPlayhead(std::clamp(
+            static_cast<double>(position) / static_cast<double>(durationMs_), 0.0, 1.0));
+    }
 }
 
 void AudioPlayerDialog::updateDuration(qint64 duration) {
@@ -653,6 +1076,54 @@ void AudioPlayerDialog::updateDuration(qint64 duration) {
             durationMs_, std::numeric_limits<int>::max())));
     seekSlider_->setEnabled(durationMs_ > 0);
     durationLabel_->setText(formatTime(durationMs_));
+    updatePosition(player_->position());
+}
+
+void AudioPlayerDialog::loadWaveform(const QString& path) {
+    ++waveformRequest_;
+    waveformPool_->clear();
+    waveform_->clearEnvelope();
+    waveform_->setPlayhead(0.0);
+
+    const QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix != QStringLiteral("wav") && suffix != QStringLiteral("wave")) return;
+
+    const std::uint64_t request = waveformRequest_;
+    const QPointer<AudioPlayerDialog> guard(this);
+    waveformPool_->start(QRunnable::create([guard, path, request] {
+        ventu_audio_buffer audio{};
+        const QByteArray nativePath = QFile::encodeName(path);
+        std::vector<float> minimum;
+        std::vector<float> maximum;
+
+        if (ventu_audio_load_wav(nativePath.constData(), &audio) == 0) {
+            const std::size_t columns = std::min<std::size_t>(
+                static_cast<std::size_t>(kMaximumWaveformColumns), audio.frames);
+            if (columns > 0u) {
+                minimum.resize(columns);
+                maximum.resize(columns);
+                if (ventu_audio_build_waveform(&audio, columns,
+                                               minimum.data(), maximum.data()) != 0) {
+                    minimum.clear();
+                    maximum.clear();
+                }
+            }
+        }
+        ventu_audio_free(&audio);
+
+        if (!guard) return;
+        QMetaObject::invokeMethod(guard.data(), [guard, request,
+                                                  minimum = std::move(minimum),
+                                                  maximum = std::move(maximum)]() mutable {
+            if (!guard || request != guard->waveformRequest_) return;
+            if (minimum.empty() || minimum.size() != maximum.size()) {
+                guard->setStatus(QStringLiteral(
+                    "Waveform недоступен: WAV не соответствует PCM16-границам"));
+                return;
+            }
+            guard->waveform_->setEnvelope(std::move(minimum), std::move(maximum));
+        }, Qt::QueuedConnection);
+    }));
 }
 
 void AudioPlayerDialog::updatePlaybackState(QMediaPlayer::PlaybackState state) {
