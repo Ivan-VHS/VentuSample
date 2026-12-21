@@ -2,6 +2,7 @@
 #include "procedural_instrument.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -46,6 +47,29 @@ void writeText(const std::filesystem::path& path, const std::string& text) {
     require(static_cast<bool>(file), "temporary VTI file should open");
     file.write(text.data(), static_cast<std::streamsize>(text.size()));
     require(static_cast<bool>(file), "temporary VTI recipe should be written");
+}
+
+void testBundledRecipesLoad() {
+    const std::array<const char*, 8> recipes{
+        "felt-piano-reference.vti",
+        "velvet-rhodes-reference.vti",
+        "glass-celesta-reference.vti",
+        "ember-pluck-reference.vti",
+        "bowed-halo-reference.vti",
+        "brass-bloom-reference.vti",
+        "air-choir-reference.vti",
+        "warm-organ-reference.vti"
+    };
+
+    for (const char* recipe : recipes) {
+        ventu::ProceduralInstrument instrument;
+        std::string message;
+        const auto path = std::filesystem::path("examples")
+            / "procedural-instruments" / recipe;
+        require(ventu::loadProceduralInstrument(path, instrument, message),
+                "every bundled procedural instrument recipe should satisfy the VTI contract");
+        require(message.empty(), "bundled recipe should not produce a diagnostic");
+    }
 }
 
 void testValidRecipeLoads() {
@@ -193,6 +217,7 @@ void testRendererUsesProceduralInstrument() {
 
 int main() {
     testValidRecipeLoads();
+    testBundledRecipesLoad();
     testMalformedRecipesFailClosed();
     testVoiceIsSeededAndFinite();
     testRendererUsesProceduralInstrument();
