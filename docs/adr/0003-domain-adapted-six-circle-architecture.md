@@ -1,6 +1,6 @@
 # ADR-0003: Domain-adapted six-circle architecture
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-05
 - **Scope:** VentuSample architecture, dependency ownership, implementation and verification
 - **Source:** supplied *VENTU: Architectural Manifesto & Implementation Blueprint*, adapted to the repository's existing product and language contracts
@@ -31,7 +31,7 @@ Adopt the six circles as a **conceptual ownership and dependency model**, transl
 | **2 — Covenant Configuration** | Typed render parameters, validation, presets, deterministic seed/version inputs and creative-session state | `src/genre_contract.*`, `src/generator.hpp`, `src/creative_session.*`, `src/preset_store.*`, versioned schemas | Configuration is validated before entering processing. A creative-session snapshot is not a process, kernel, open-file or device-state checkpoint |
 | **3 — Pulse DSP** | Seeded generation, event planning, offline buffer routing, effect processing and mastering | `src/generator.*`, `src/stochastic_router.*`, `src/audio_suite.*`, `src/quantum_audio.*`, `src/mastering.*` | Processing remains offline and bounded. Built-in processors are not VST/AU hosting, a real-time callback engine or a physical audio-device backend |
 | **4 — Iron Probe** | Signal evidence, diagnostics, quality checks and operational measurements | `src/audio_evidence.*`, `src/audio_diagnostics.*`, `src/audio_telemetry.*`, project-quality checks and native evidence tests | Observation and reporting must not silently alter rendered samples, render parameters or processing order. Metrics state their method, units and limits |
-| **5 — Flow Weave** | User-facing controls and workflow orchestration over published core contracts | Optional `VentuSample` Qt 6 Widgets target; `src/mainwindow.*` and focused dialogs | UI code consumes core behavior; it does not own DSP semantics, file-format truth or hidden hardware/network side effects. Qt must not enter portable DSP targets |
+| **5 — Flow Weave** | User-facing controls and workflow orchestration over published core contracts | Optional `VentuSample` Qt 6 Widgets target; `src/mainwindow.*`, focused dialogs and the local Playback Deck | UI code consumes core behavior; it does not own DSP semantics or file-format truth. Qt Multimedia remains desktop-only and must not enter portable DSP targets |
 
 This mapping describes responsibility and intended dependency direction, not a claim that every responsibility is already isolated into a separate target. In particular, `ventusample_core` remains an aggregate compatibility target and the broader core decomposition is incremental. Any further split must identify the shared contract first and retain independently testable behavior.
 
@@ -73,7 +73,7 @@ This decision does not authorize or imply implementation of:
 - an operating-system kernel, secure boot, interrupt controller, custom allocator or hardware-abstraction layer;
 - TCP/IP sockets, TLS service, cloud transport, network telemetry or background synchronization;
 - AES data-at-rest services or boot/module signing as product features;
-- real-time audio, device drivers, physical I/O, DAW hosting, VST/AU hosting or live capture;
+- an in-process real-time DSP callback, device drivers, hardware-level physical I/O, DAW transport, VST/AU hosting or live capture; local file playback is separately scoped in ADR-0005;
 - a C17-only migration, a replacement Makefile, a speculative directory restructuring or an unimplemented SAMBU toolchain.
 
 Any future expansion of product scope requires its own requirements, security review, architecture decision, implementation evidence and updated project contract.
@@ -84,4 +84,4 @@ The useful discipline of the supplied manifesto is preserved without changing Ve
 
 ## Adoption and supersession
 
-This ADR is **Proposed** until reviewed and merged. Upon acceptance, it complements ADR-0001 and ADR-0002; it does not supersede their core/Qt or deterministic-render decisions. A later change that alters language, product scope, file formats, runtime behavior or dependency ownership must record explicit compatibility and migration gates here or in a superseding ADR.
+This ADR was accepted when PR #312 merged into `main` at commit `fc862e39947519e98f6b2f0004860be5d2a7cd66` on 2026-12-05. It complements ADR-0001 and ADR-0002; it does not supersede their core/Qt or deterministic-render decisions. A later change that alters language, product scope, file formats, runtime behavior or dependency ownership must record explicit compatibility and migration gates here or in a superseding ADR.

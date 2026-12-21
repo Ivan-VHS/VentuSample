@@ -1,6 +1,9 @@
 #include "generator.hpp"
+#include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "living_audio_enhancer.hpp"
+#include "procedural_instrument.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 #include "genre_contract.hpp"
@@ -9,11 +12,12 @@
 #include <array>
 #include <cmath>
 #include <cctype>
+#include <cstring>
 #include <fstream>
 #include <iomanip>
-#include <cctype>
 #include <limits>
 #include <random>
+#include <optional>
 #include <sstream>
 #include <system_error>
 
@@ -189,16 +193,49 @@ void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& pi
     }
 }
 
+double releaseFade(std::size_t frame, std::size_t length,
+                  std::size_t fadeSamples) noexcept {
+    if (length <= 1u || fadeSamples == 0u) return 1.0;
+    fadeSamples = std::min(fadeSamples, length);
+    const std::size_t fadeStart = length - fadeSamples;
+    if (frame < fadeStart) return 1.0;
+    if (fadeSamples <= 1u) return 0.0;
+    const double position = static_cast<double>(length - 1u - frame) /
+                            static_cast<double>(fadeSamples - 1u);
+    const double x = std::clamp(position, 0.0, 1.0);
+    return x * x * (3.0 - 2.0 * x);
+}
+
+double safeSinePartial(double phase, double fundamentalHz, double ratio,
+                       double sampleRate, double amplitude) noexcept {
+    return fundamentalHz * ratio >= sampleRate * 0.48
+        ? 0.0 : amplitude * std::sin(phase * ratio);
+}
+
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
-             double amp, Timbre timbre, double pan, double width, double grit, std::mt19937& noiseRng) {
+             double amp, Timbre timbre, double pan, double width, double grit,
+             std::mt19937& noiseRng, const LivingInstrumentPatch* sharedPatch = nullptr) {
+    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
+
     const int rate = audio.sampleRate;
-    const auto length = static_cast<std::size_t>(std::max(0.02, seconds) * rate);
+    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0) return;
+
+    const auto requestedLength = static_cast<std::size_t>(
+        std::max(0.02, seconds) * static_cast<double>(rate));
+    const auto length = std::min(requestedLength, audio.frames() - start);
+    const auto releaseSamples = std::min(length, static_cast<std::size_t>(rate / 250));
+    PolyBlepOscillator coloredOscillator(static_cast<double>(rate));
     const double attack = 0.008;
-    for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
+
+    for (std::size_t i = 0; i < length; ++i) {
         const double t = static_cast<double>(i) / rate;
-        const double env = std::min(1.0, t / attack) * std::exp(-t / std::max(0.04, seconds * 0.62));
+        const double env = std::min(1.0, t / attack) *
+                           std::exp(-t / std::max(0.04, seconds * 0.62));
         const double phase = 2.0 * kPi * frequency * t;
-        double wave = std::sin(phase);
+        const double fundamental = std::sin(phase);
+        double wave = fundamental;
         switch (timbre) {
         case Timbre::Keys:    wave = 0.72 * std::sin(phase) + 0.20 * std::sin(phase * 2.01) + 0.08 * std::sin(phase * 3.98); break;
         case Timbre::Bell:    wave = 0.58 * std::sin(phase) + 0.28 * std::sin(phase * 2.76) + 0.14 * std::sin(phase * 5.41); break;
@@ -206,59 +243,87 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         case Timbre::Organ:   wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
         case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
         case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
+        case Timbre::Procedural: wave = 0.0; break; // Recipe voices bypass the legacy oscillator.
         }
-        const double noise = grit > 0.0 ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
-        addStereo(audio, start + i, (wave + noise) * env * amp, pan, width);
+        const double noise = grit > 0.0
+            ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
+        addStereo(audio, start + i,
+                  (wave + noise) * env * releaseFade(i, length, releaseSamples) * amp,
+                  pan, width);
     }
 }
 
 void addBass(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
              double amp, double pan, double width, double glideSemitones = 0.0) {
     const int rate = audio.sampleRate;
-    const auto length = static_cast<std::size_t>(std::max(0.035, seconds) * rate);
+    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0) return;
+    const auto requestedLength = static_cast<std::size_t>(
+        std::max(0.035, seconds) * static_cast<double>(rate));
+    const auto length = std::min(requestedLength, audio.frames() - start);
+    const auto releaseSamples = std::min(length, static_cast<std::size_t>(rate / 250));
     double phase = 0.0;
-    for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
+    for (std::size_t i = 0; i < length; ++i) {
         const double t = static_cast<double>(i) / rate;
         const double slide = glideSemitones * (1.0 - std::exp(-t * 12.0));
         const double hz = frequency * std::pow(2.0, slide / 12.0);
         phase += 2.0 * kPi * hz / rate;
         const double fundamental = std::sin(phase);
-        const double harmonic = 0.22 * std::sin(phase * 2.0) + 0.10 * std::sin(phase * 3.0);
+        const double harmonic = safeSinePartial(phase, hz, 2.0, rate, 0.22)
+                              + safeSinePartial(phase, hz, 3.0, rate, 0.10);
         const double env = std::min(1.0, t / 0.006) * std::exp(-t * 3.3);
-        addStereo(audio, start + i, std::tanh((fundamental + harmonic) * 1.25) * env * amp, pan, width);
+        addStereo(audio, start + i,
+                  std::tanh((fundamental + harmonic) * 1.25) * env *
+                      releaseFade(i, length, releaseSamples) * amp,
+                  pan, width);
     }
 }
 
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
-    if (source.samples.empty() || source.frames() < 4u || (source.channels != 1 && source.channels != 2)) return;
-    const std::size_t sliceFrames = source.frames() / 4u;
+    if (source.samples.empty() || source.frames() < 4u
+        || (source.channels != 1 && source.channels != 2)) return;
+    const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
+    if (sliceCount < 4u || source.frames() < sliceCount) return;
+    const std::size_t sliceFrames = source.frames() / sliceCount;
     if (sliceFrames == 0u) return;
+
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
+    constexpr std::array<std::size_t, 4> goldenEraOrder{0u, 2u, 1u, 3u};
+
+    // Four is the legacy quarter-note chop grid. Higher settings divide the
+    // source into eighth-, sixteenth- or thirty-second-note cuts per bar.
     for (int bar = 0; bar < p.bars; ++bar) {
-        for (int beat = 0; beat < 4; ++beat) {
-            const int rotation = (variation * 3 + bar * 2) % 4;
-            constexpr std::array<std::size_t, 4> crateOrder{0u, 2u, 1u, 3u};
+        const std::size_t rotation = static_cast<std::size_t>(
+            (variation * 3 + bar * 2) % p.sourceChopSteps);
+        for (std::size_t step = 0u; step < sliceCount; ++step) {
             const std::size_t sliceIndex = p.style == Style::BillionaireGoldenEra
-                ? crateOrder[static_cast<std::size_t>(beat)]
-                : static_cast<std::size_t>((beat + rotation) % 4);
+                    && sliceCount == 4u
+                ? goldenEraOrder[step]
+                : (step + rotation) % sliceCount;
             const std::size_t sourceStart = sliceIndex * sliceFrames;
-            const auto outputStart = static_cast<std::size_t>(
-                (static_cast<double>(bar * 4 + beat) * beatFrames));
-            const auto maxOutputFrames = static_cast<std::size_t>(std::max(1.0, beatFrames));
+            const std::size_t sourceLength = sliceIndex + 1u == sliceCount
+                ? source.frames() - sourceStart : sliceFrames;
+            const double beatPosition = static_cast<double>(bar * 4)
+                + static_cast<double>(step) * 4.0 / static_cast<double>(sliceCount);
+            const auto outputStart = static_cast<std::size_t>(std::llround(beatPosition * beatFrames));
+            const auto maxOutputFrames = static_cast<std::size_t>(
+                std::max(1.0, std::round(beatFrames * 4.0 / static_cast<double>(sliceCount))));
             const auto availableOutputFrames = static_cast<std::size_t>(
-                std::ceil(static_cast<double>(sliceFrames) / std::max(0.01, rateRatio)));
+                std::ceil(static_cast<double>(sourceLength) / std::max(0.01, rateRatio)));
             const std::size_t frames = std::min(maxOutputFrames, availableOutputFrames);
-            const double pan = (beat % 2 == 0 ? -0.12 : 0.12) * width;
-            for (std::size_t frame = 0; frame < frames && outputStart + frame < output.frames(); ++frame) {
+            const double pan = (step % 2u == 0u ? -0.12 : 0.12) * width;
+
+            for (std::size_t frame = 0u;
+                 frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sliceFrames) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sliceFrames - 1u);
+                if (sourceIndex >= sourceLength) break;
+                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
                 const double fraction = sourcePosition - static_cast<double>(sourceIndex);
                 const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
                 const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
@@ -268,8 +333,10 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
                 double left = leftA + (leftB - leftA) * fraction;
                 double right = rightA + (rightB - rightA) * fraction;
-                const double attack = std::min(1.0, static_cast<double>(frame) / (output.sampleRate * 0.004));
-                const double remaining = static_cast<double>(frames - frame) / (output.sampleRate * 0.018);
+                const double attack = std::min(1.0,
+                    static_cast<double>(frame) / (output.sampleRate * 0.004));
+                const double remaining = static_cast<double>(frames - frame)
+                    / (output.sampleRate * 0.018);
                 const double release = std::min(1.0, remaining);
                 const double envelope = std::min(attack, release) * gain;
                 const double mid = (left + right) * 0.5;
@@ -279,13 +346,14 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 const double panL = std::sqrt((1.0 - pan) * 0.5);
                 const double panR = std::sqrt((1.0 + pan) * 0.5);
                 const auto destination = (outputStart + frame) * 2u;
-                output.samples[destination] += static_cast<float>(left * envelope * panL * 1.41421356237);
-                output.samples[destination + 1u] += static_cast<float>(right * envelope * panR * 1.41421356237);
+                output.samples[destination] += static_cast<float>(
+                    left * envelope * panL * 1.41421356237);
+                output.samples[destination + 1u] += static_cast<float>(
+                    right * envelope * panR * 1.41421356237);
             }
         }
     }
 }
-
 std::filesystem::path pathFromUtf8(const std::string& value) {
     const auto* first = reinterpret_cast<const char8_t*>(value.data());
     return std::filesystem::path(std::u8string(first, first + value.size()));
@@ -464,7 +532,12 @@ void appendSeedStreams(std::ostream& output, const Parameters& p, int variation)
            << ", \"noise\": " << deriveSeed(masterSeed, variation, SeedDomain::Noise)
            << ", \"modulation\": " << deriveSeed(masterSeed, variation, SeedDomain::Modulation)
            << ", \"jitter\": " << deriveSeed(masterSeed, variation, SeedDomain::Jitter)
-           << "}";
+           << ", \"instrument\": " << deriveSeed(masterSeed, variation, SeedDomain::Instrument);
+    if (p.livingEnhancementEnabled) {
+        output << ", \"audio_enhancement\": "
+               << deriveSeed(masterSeed, variation, SeedDomain::AudioEnhancement);
+    }
+    output << "}";
 }
 
 } // namespace
@@ -526,6 +599,7 @@ std::string toString(Timbre value) {
     case Timbre::Organ: return "Organ";
     case Timbre::Brass: return "Brass";
     case Timbre::Strings: return "Strings";
+    case Timbre::Procedural: return "Procedural";
     }
     return "Keys";
 }
@@ -541,6 +615,11 @@ std::string validate(const Parameters& p) {
     if (p.densityPercent < 0 || p.densityPercent > 100 || p.gritPercent < 0 || p.gritPercent > 100 ||
         p.saturationPercent < 0 || p.saturationPercent > 100 || p.stereoPercent < 0 || p.stereoPercent > 100)
         return "Проценты плотности, зерна, сатурации и ширины должны находиться в диапазоне 0–100.";
+    if (p.livingWarmthPercent < 0 || p.livingWarmthPercent > 100 ||
+        p.livingTransientPunchPercent < 0 || p.livingTransientPunchPercent > 100 ||
+        p.livingStereoWidthPercent < 0 || p.livingStereoWidthPercent > 100 ||
+        p.livingDeHarshPercent < 0 || p.livingDeHarshPercent > 100)
+        return "Параметры Living Audio Enhancement должны находиться в диапазоне 0–100%.";
     if (p.highPassHz < 20 || p.highPassHz > 300 || p.lowPassHz < 2000 || p.lowPassHz > 20000 || p.lowPassHz <= p.highPassHz || p.lowPassHz > static_cast<int>(p.sampleRate * 0.49))
         return "Проверьте фильтры: HP 20–300 Гц, LP 2–20 кГц и ниже частоты Найквиста.";
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
@@ -548,6 +627,9 @@ std::string validate(const Parameters& p) {
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
+    if (p.sourceChopSteps != 4 && p.sourceChopSteps != 8
+        && p.sourceChopSteps != 16 && p.sourceChopSteps != 32)
+        return "Сетка исходной нарезки должна быть 4, 8, 16 или 32 среза на такт.";
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
@@ -560,6 +642,18 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
+    if (p.timbre == Timbre::Procedural && p.target == Target::OneShotKit)
+        return "Процедурный тембр доступен для Full Loop и Melody; one-shot kit использует собственные ударные генераторы.";
+    const bool melodicTarget = p.target == Target::FullLoop || p.target == Target::Melody;
+    if (p.timbre == Timbre::Procedural && melodicTarget) {
+        if (p.proceduralInstrumentPath.empty())
+            return "Для тембра Procedural выберите файл рецепта .vti.";
+        ProceduralInstrument instrument;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      instrument, instrumentError))
+            return "Некорректный процедурный инструмент: " + instrumentError;
+    }
     return {};
 }
 
@@ -573,7 +667,11 @@ AudioBuffer loadWave(const std::filesystem::path& path, std::string& error) {
         return {};
     }
     std::ifstream file(path, std::ios::binary);
-    if (!file) { error = "Не удалось открыть исходный WAV: " + path.string(); return {}; }
+    if (!file) {
+        error = "Не удалось открыть исходный WAV: " + path.string();
+        return {};
+    }
+
     std::array<unsigned char, 12> riff{};
     file.read(reinterpret_cast<char*>(riff.data()), static_cast<std::streamsize>(riff.size()));
     if (!file || std::string(reinterpret_cast<const char*>(riff.data()), 4) != "RIFF" ||
@@ -581,56 +679,103 @@ AudioBuffer loadWave(const std::filesystem::path& path, std::string& error) {
         error = "Исходный файл не является RIFF/WAVE.";
         return {};
     }
-    const auto riffPayloadBytes = static_cast<std::uint64_t>(readU32(riff.data() + 4));
+    const std::uint64_t riffPayloadBytes = readU32(riff.data() + 4);
     if (riffPayloadBytes < 36u || riffPayloadBytes > fileBytes - 8u) {
         error = "Некорректный RIFF-размер исходного WAV.";
         return {};
     }
-    unsigned format = 0, channels = 0, sampleRate = 0, bits = 0, blockAlign = 0;
+    const std::uint64_t riffEnd = 8u + riffPayloadBytes;
+
+    unsigned format = 0u, channels = 0u, sampleRate = 0u;
+    unsigned byteRate = 0u, bits = 0u, blockAlign = 0u;
     std::vector<unsigned char> pcm;
-    while (file && static_cast<std::uint64_t>(file.tellg()) + 8u <= fileBytes) {
-        std::array<unsigned char, 8> chunk{};
-        file.read(reinterpret_cast<char*>(chunk.data()), static_cast<std::streamsize>(chunk.size()));
-        if (!file) break;
-        const std::uint32_t chunkSize = readU32(chunk.data() + 4);
-        const auto payloadPosition = static_cast<std::uint64_t>(file.tellg());
-        if (chunkSize > fileBytes || payloadPosition + chunkSize > fileBytes) {
-            error = "Повреждённая структура WAV: размер блока выходит за границы файла.";
+    bool sawFormat = false, sawData = false;
+
+    while (true) {
+        const auto position = file.tellg();
+        if (position == std::streampos(-1)) {
+            error = "Не удалось определить позицию WAV-блока.";
             return {};
         }
+        const auto chunkPosition = static_cast<std::uint64_t>(
+            static_cast<std::streamoff>(position));
+        if (chunkPosition == riffEnd) break;
+        if (chunkPosition > riffEnd || riffEnd - chunkPosition < 8u) {
+            error = "Заголовок WAV-блока выходит за границы RIFF-контейнера.";
+            return {};
+        }
+
+        std::array<unsigned char, 8> chunk{};
+        file.read(reinterpret_cast<char*>(chunk.data()), static_cast<std::streamsize>(chunk.size()));
+        if (!file) {
+            error = "Не удалось прочитать заголовок WAV-блока.";
+            return {};
+        }
+        const std::uint32_t chunkSize = readU32(chunk.data() + 4);
+        const auto payloadPosition = static_cast<std::uint64_t>(
+            static_cast<std::streamoff>(file.tellg()));
+        const std::uint64_t paddedSize =
+            static_cast<std::uint64_t>(chunkSize) + (chunkSize & 1u);
+        if (payloadPosition > riffEnd || paddedSize > riffEnd - payloadPosition) {
+            error = "Размер WAV-блока выходит за объявленные границы RIFF.";
+            return {};
+        }
+
         const std::string chunkId(reinterpret_cast<const char*>(chunk.data()), 4);
         if (chunkId == "fmt ") {
-            if (chunkSize < 16u || chunkSize > 4096u) {
-                error = "Некорректный или неподдерживаемый fmt-блок WAV.";
+            if (sawFormat || chunkSize < 16u || chunkSize > 4096u) {
+                error = "Некорректный или повторный fmt-блок WAV.";
                 return {};
             }
-            std::vector<unsigned char> fmt(chunkSize);
+            std::array<unsigned char, 16> fmt{};
             file.read(reinterpret_cast<char*>(fmt.data()), static_cast<std::streamsize>(fmt.size()));
-            if (!file) { error = "Не удалось прочитать fmt-блок WAV."; return {}; }
+            if (!file) {
+                error = "Не удалось прочитать fmt-блок WAV.";
+                return {};
+            }
             format = readU16(fmt.data());
-            channels = readU16(fmt.data() + 2);
-            sampleRate = readU32(fmt.data() + 4);
-            blockAlign = readU16(fmt.data() + 12);
-            bits = readU16(fmt.data() + 14);
+            channels = readU16(fmt.data() + 2u);
+            sampleRate = readU32(fmt.data() + 4u);
+            byteRate = readU32(fmt.data() + 8u);
+            blockAlign = readU16(fmt.data() + 12u);
+            bits = readU16(fmt.data() + 14u);
+            sawFormat = true;
         } else if (chunkId == "data") {
-            if (!pcm.empty() || chunkSize == 0u) {
+            if (sawData || chunkSize == 0u) {
                 error = "WAV должен содержать один непустой data-блок.";
                 return {};
             }
             pcm.resize(chunkSize);
             file.read(reinterpret_cast<char*>(pcm.data()), static_cast<std::streamsize>(pcm.size()));
-            if (!file) { error = "Не удалось прочитать PCM-данные исходного WAV."; return {}; }
+            if (!file) {
+                error = "Не удалось прочитать PCM-данные исходного WAV.";
+                return {};
+            }
+            sawData = true;
         }
-        const auto next = static_cast<std::uint64_t>(file.tellg()) + (chunkSize & 1u);
-        if (next > fileBytes) break;
-        file.seekg(static_cast<std::streamoff>(next), std::ios::beg);
+
+        const std::uint64_t nextPosition = payloadPosition + paddedSize;
+        file.clear();
+        file.seekg(static_cast<std::streamoff>(nextPosition), std::ios::beg);
+        if (!file) {
+            error = "Не удалось перейти к следующему WAV-блоку.";
+            return {};
+        }
     }
-    if (format != 1u || bits != 16u || (channels != 1u && channels != 2u) ||
-        sampleRate < 8000u || sampleRate > 192000u || blockAlign != channels * 2u ||
-        pcm.empty() || pcm.size() % blockAlign != 0u) {
-        error = "Поддерживается только корректный PCM16 WAV: mono/stereo, 8–192 кГц.";
+
+    const bool pcm16 = format == 1u && bits == 16u;
+    const bool pcm24 = format == 1u && bits == 24u;
+    const bool float32 = format == 3u && bits == 32u;
+    const unsigned bytesPerSample = bits / 8u;
+    if (!sawFormat || !sawData || (!pcm16 && !pcm24 && !float32) ||
+        (channels != 1u && channels != 2u) ||
+        sampleRate < 8000u || sampleRate > 192000u || bytesPerSample == 0u ||
+        blockAlign != channels * bytesPerSample ||
+        byteRate != sampleRate * blockAlign || pcm.size() % blockAlign != 0u) {
+        error = "Поддерживаются PCM16/PCM24 и IEEE Float32 WAV: mono/stereo, 8–192 кГц.";
         return {};
     }
+
     const std::size_t frames = pcm.size() / blockAlign;
     if (frames < 4u || frames > kMaxSourceFrames) {
         error = "Длительность исходного WAV должна составлять от 4 кадров до 20 млн кадров.";
@@ -639,10 +784,35 @@ AudioBuffer loadWave(const std::filesystem::path& path, std::string& error) {
     audio.sampleRate = static_cast<int>(sampleRate);
     audio.channels = static_cast<int>(channels);
     audio.samples.resize(frames * channels);
-    for (std::size_t i = 0; i < audio.samples.size(); ++i) {
-        const auto raw = readU16(pcm.data() + i * 2u);
-        const std::int32_t signedSample = raw >= 0x8000u ? static_cast<std::int32_t>(raw) - 0x10000 : static_cast<std::int32_t>(raw);
-        audio.samples[i] = static_cast<float>(static_cast<double>(signedSample) / 32768.0);
+
+    for (std::size_t i = 0u; i < audio.samples.size(); ++i) {
+        double value = 0.0;
+        if (pcm16) {
+            const std::uint16_t raw = readU16(pcm.data() + i * 2u);
+            const std::int32_t signedSample = raw >= 0x8000u
+                ? static_cast<std::int32_t>(raw) - 0x10000
+                : static_cast<std::int32_t>(raw);
+            value = static_cast<double>(signedSample) / 32768.0;
+        } else if (pcm24) {
+            const std::size_t offset = i * 3u;
+            const std::uint32_t raw = static_cast<std::uint32_t>(pcm[offset]) |
+                (static_cast<std::uint32_t>(pcm[offset + 1u]) << 8u) |
+                (static_cast<std::uint32_t>(pcm[offset + 2u]) << 16u);
+            const std::int32_t signedSample = (raw & 0x800000u) != 0u
+                ? static_cast<std::int32_t>(raw) - 0x01000000
+                : static_cast<std::int32_t>(raw);
+            value = static_cast<double>(signedSample) / 8388608.0;
+        } else {
+            const std::uint32_t raw = readU32(pcm.data() + i * 4u);
+            float floatSample = 0.0F;
+            std::memcpy(&floatSample, &raw, sizeof(floatSample));
+            if (!std::isfinite(floatSample)) {
+                error = "IEEE Float WAV содержит NaN или бесконечность.";
+                return {};
+            }
+            value = static_cast<double>(floatSample);
+        }
+        audio.samples[i] = static_cast<float>(value);
     }
     return audio;
 }
@@ -661,9 +831,33 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     std::mt19937 noiseRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Noise));
     std::mt19937 modulationRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Modulation));
     std::mt19937 jitterRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Jitter));
+    std::mt19937 instrumentRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument));
+    std::optional<ProceduralInstrument> proceduralInstrument;
+    const bool rendersMelody = p.target == Target::FullLoop || p.target == Target::Melody;
+    if (p.timbre == Timbre::Procedural && rendersMelody) {
+        ProceduralInstrument loaded;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      loaded, instrumentError))
+            return {};
+        proceduralInstrument = std::move(loaded);
+    }
+    const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
+                                double pan, double stereoWidth, double voiceGrit) {
+        if (proceduralInstrument) {
+            addProceduralTone(audio, start, hz, seconds, amp, pan, stereoWidth,
+                              *proceduralInstrument, instrumentRng);
+        } else {
+            addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth,
+                    voiceGrit, noiseRng);
+        }
+    };
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
+    const auto instrumentPatch = makeLivingPatch(p.timbre,
+        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
+        grit, width);
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
@@ -750,8 +944,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     audio.midiNotes.push_back({barStart,
                         static_cast<std::size_t>(std::max(1.0, padLength * p.sampleRate)),
                         midi, 68, 1u, MidiPart::Melody});
-                    addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
-                            p.timbre, (i - 1) * 0.34, width, grit, noiseRng);
+                    renderTone(barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
+                               (i - 1) * 0.34, width, grit);
                 }
                 const int notesPerBar = density < 0.3 ? 2 : (density < 0.7 ? 4 : 6);
                 for (int n = 0; n < notesPerBar; ++n) {
@@ -762,8 +956,10 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     if (p.microHumanize) noteOnset += uniform(jitterRng, -0.001, 0.001) * p.sampleRate;
                     const auto noteAt = static_cast<std::size_t>(std::max(0.0, noteOnset));
                     audio.eventFrames.push_back(noteAt);
-                    addTone(audio, noteAt, midiHz(rootMidi + degree + octave), (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
-                            uniform(envelopeRng, 0.12, 0.27), p.timbre, uniform(modulationRng, -0.66, 0.66), width, grit, noiseRng);
+                    renderTone(noteAt, midiHz(rootMidi + degree + octave),
+                               (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
+                               uniform(envelopeRng, 0.12, 0.27),
+                               uniform(modulationRng, -0.66, 0.66), width, grit);
                 }
             }
             if (bassOn) {
@@ -982,39 +1178,83 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "Target peak must be finite and between -36 and 0 dBFS.";
         return false;
     }
-    const std::uint64_t dataBytes64 =
-        static_cast<std::uint64_t>(audio.samples.size()) * sizeof(std::int16_t);
-    if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - 36u) {
-        error = "WAV превышает предел RIFF PCM16.";
+
+    unsigned formatCode = 1u;
+    unsigned bitsPerSample = 16u;
+    switch (options.sampleFormat) {
+    case WavSampleFormat::Pcm16: bitsPerSample = 16u; break;
+    case WavSampleFormat::Pcm24: bitsPerSample = 24u; break;
+    case WavSampleFormat::Float32:
+        formatCode = 3u;
+        bitsPerSample = 32u;
+        break;
+    default:
+        error = "Unsupported WAV sample format.";
+        return false;
+    }
+    if (options.sampleFormat == WavSampleFormat::Float32 && options.tpdfDither) {
+        error = "TPDF dither is only available for integer PCM export.";
+        return false;
+    }
+    if (options.normalizeTruePeak && !options.normalizePeak) {
+        error = "True-peak normalization requires normalizePeak to be enabled.";
         return false;
     }
 
-    double peak = 0.0;
+    const std::uint64_t sampleCount = static_cast<std::uint64_t>(audio.samples.size());
+    const std::uint64_t bytesPerSample = bitsPerSample / 8u;
+    if (sampleCount > std::numeric_limits<std::uint64_t>::max() / bytesPerSample) {
+        error = "WAV data size calculation overflowed.";
+        return false;
+    }
+    const std::uint64_t dataBytes64 = sampleCount * bytesPerSample;
+    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
+    const std::uint64_t riffOverhead = 36u + factChunkBytes;
+    if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - riffOverhead) {
+        error = "WAV exceeds the RIFF container size limit.";
+        return false;
+    }
+
+    double samplePeak = 0.0;
     for (const float sample : audio.samples) {
         if (!std::isfinite(sample)) {
-            error = "PCM-аудио содержит не конечное значение.";
+            error = "PCM audio contains a non-finite sample.";
             return false;
         }
-        peak = std::max(peak, std::abs(static_cast<double>(sample)));
+        samplePeak = std::max(samplePeak, std::abs(static_cast<double>(sample)));
     }
+    double normalizationPeak = samplePeak;
+    if (options.normalizeTruePeak && samplePeak > 0.0)
+        normalizationPeak = measure(audio).interSamplePeakEstimate;
+
     double gain = 1.0;
-    const bool normalizationSkipped = options.normalizePeak && peak <= 1.0e-12;
+    const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
     if (options.normalizePeak && !normalizationSkipped) {
-        gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / peak;
+        gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / normalizationPeak;
+        if (!std::isfinite(gain) || gain <= 0.0) {
+            error = "Peak-normalization gain is not finite.";
+            return false;
+        }
     }
 
     std::mt19937 dither(options.ditherSeed);
-    const auto tpdf = [&dither]() {
-        constexpr double scale = 1.0 / 65536.0;
-        const double first = static_cast<double>(dither() & 0xFFFFu) * scale;
-        const double second = static_cast<double>(dither() & 0xFFFFu) * scale;
-        return first - second;
+    const auto tpdf = [&dither, bytesPerSample]() {
+        const std::uint32_t mask = bytesPerSample == 2u ? 0xFFFFu : 0xFFFFFFu;
+        const double scale = 1.0 / (static_cast<double>(mask) + 1.0);
+        const double first = static_cast<double>(dither() & mask);
+        const double second = static_cast<double>(dither() & mask);
+        return (first - second) * scale;
     };
+
+    const auto blockAlign = static_cast<std::uint16_t>(2u * bytesPerSample);
+    const auto byteRate = static_cast<std::uint32_t>(audio.sampleRate) * blockAlign;
+    const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file) {
-        error = "Не удалось открыть файл для записи: " + path.string();
+        error = "Could not open WAV output: " + path.string();
         return false;
     }
+
     const auto write16 = [&file](std::uint16_t value) {
         file.put(static_cast<char>(value & 0xFFu));
         file.put(static_cast<char>((value >> 8u) & 0xFFu));
@@ -1023,29 +1263,74 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         for (unsigned shift = 0u; shift < 32u; shift += 8u)
             file.put(static_cast<char>((value >> shift) & 0xFFu));
     };
-    const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
+
     file.write("RIFF", 4);
-    write32(36u + dataBytes);
+    write32(36u + factChunkBytes + dataBytes);
     file.write("WAVEfmt ", 8);
     write32(16u);
-    write16(1u);
+    write16(static_cast<std::uint16_t>(formatCode));
     write16(2u);
     write32(static_cast<std::uint32_t>(audio.sampleRate));
-    write32(static_cast<std::uint32_t>(audio.sampleRate * 4));
-    write16(4u);
-    write16(16u);
+    write32(byteRate);
+    write16(blockAlign);
+    write16(static_cast<std::uint16_t>(bitsPerSample));
+    if (formatCode == 3u) {
+        file.write("fact", 4);
+        write32(4u);
+        write32(static_cast<std::uint32_t>(audio.frames()));
+    }
     file.write("data", 4);
     write32(dataBytes);
+
     for (const float sample : audio.samples) {
-        const double clean = std::clamp(static_cast<double>(sample) * gain, -1.0, 1.0);
-        const double value = clean * 32767.0 + (options.tpdfDither ? tpdf() : 0.0);
-        const auto quantized = static_cast<std::int32_t>(
-            std::clamp(std::lrint(value), -32768l, 32767l));
-        write16(static_cast<std::uint16_t>(static_cast<std::int16_t>(quantized)));
+        const double gained = static_cast<double>(sample) * gain;
+        if (!std::isfinite(gained)) {
+            error = "WAV output contains a non-finite value after gain.";
+            file.close();
+            std::error_code cleanupError;
+            std::filesystem::remove(path, cleanupError);
+            return false;
+        }
+        if (options.sampleFormat == WavSampleFormat::Float32) {
+            if (std::abs(gained) > static_cast<double>(std::numeric_limits<float>::max())) {
+                error = "Float32 WAV sample exceeds the representable range.";
+                file.close();
+                std::error_code cleanupError;
+                std::filesystem::remove(path, cleanupError);
+                return false;
+            }
+            const float output = static_cast<float>(gained);
+            std::uint32_t raw = 0u;
+            std::memcpy(&raw, &output, sizeof(raw));
+            write32(raw);
+            continue;
+        }
+
+        const double clipped = std::clamp(gained, -1.0, 1.0);
+        if (options.sampleFormat == WavSampleFormat::Pcm16) {
+            const double scaled = clipped * 32767.0 + (options.tpdfDither ? tpdf() : 0.0);
+            const auto quantized = static_cast<std::int32_t>(
+                std::clamp(std::lrint(scaled), -32768l, 32767l));
+            write16(static_cast<std::uint16_t>(static_cast<std::int16_t>(quantized)));
+        } else {
+            const double scaled = clipped * 8388608.0 + (options.tpdfDither ? tpdf() : 0.0);
+            const auto quantized = static_cast<std::int32_t>(
+                std::clamp(std::llround(scaled), -8388608ll, 8388607ll));
+            const auto raw = static_cast<std::uint32_t>(quantized) & 0x00FFFFFFu;
+            file.put(static_cast<char>(raw & 0xFFu));
+            file.put(static_cast<char>((raw >> 8u) & 0xFFu));
+            file.put(static_cast<char>((raw >> 16u) & 0xFFu));
+        }
     }
+
     file.flush();
     if (!file.good()) {
-        error = "Ошибка записи WAV: " + path.string();
+        error = "WAV write failed: " + path.string();
+        return false;
+    }
+    file.close();
+    if (file.fail()) {
+        error = "WAV finalization failed: " + path.string();
         return false;
     }
     if (metadata != nullptr) {
@@ -1056,7 +1341,6 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
     }
     return true;
 }
-
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error) {
     error.clear();
@@ -1083,7 +1367,8 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
 
     for (const auto& note : audio.midiNotes) {
         if (note.frame >= audio.frames() || note.durationFrames == 0u ||
-            note.note > 127u || note.velocity == 0u || note.velocity > 127u ||
+            note.note < 0 || note.note > 127 ||
+            note.velocity < 1 || note.velocity > 127 ||
             note.channel > 15u) {
             error = "MIDI-событие содержит недопустимую ноту, канал или длительность.";
             return false;
@@ -1098,9 +1383,13 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          note.note, note.velocity, 1u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(note.velocity),
+                          static_cast<std::uint8_t>(1u)});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          note.note, 0u, 0u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(0u),
+                          static_cast<std::uint8_t>(0u)});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;
@@ -1190,19 +1479,57 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(const Parameters& p, const std::filesystem::path& outputDirectory) {
+BatchResult generatePack(
+    const Parameters& p,
+    const std::filesystem::path& outputDirectory,
+    const std::atomic_bool* cancelRequested,
+    ProgressCallback progress
+) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
+    const std::size_t filesPerVariation =
+        p.target == Target::OneShotKit ? 8u : 1u;
+    result.totalFiles = static_cast<std::size_t>(p.variations) * filesPerVariation;
+    const auto cancellationRequested = [&]() noexcept {
+        return cancelRequested != nullptr &&
+               cancelRequested->load(std::memory_order_relaxed);
+    };
+    const auto discardCancelledPack = [&]() {
+        std::error_code cleanupError;
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+        result.cancelled = true;
+        result.error.clear();
+    };
+    const auto reportCompletedFile = [&]() {
+        ++result.completedFiles;
+        if (progress) {
+            try {
+                progress(result.completedFiles, result.totalFiles);
+            } catch (...) {
+                // A UI observer must not abort an otherwise valid offline render.
+            }
+        }
+    };
     std::error_code ec;
     std::filesystem::create_directories(outputDirectory, ec);
     if (ec) { result.error = "Не удалось создать папку экспорта: " + ec.message(); return result; }
-    AudioBuffer sourceSample;
-    const AudioBuffer* sourcePtr = nullptr;
-    if (!p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
+    AudioBuffer loadedSourceSample;
+    const AudioBuffer* sourcePtr = suppliedSource;
+    if (sourcePtr == nullptr && !p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
         std::string sourceError;
-        sourceSample = loadWave(pathFromUtf8(p.sourceSamplePath), sourceError);
-        if (sourceSample.samples.empty()) { result.error = sourceError; return result; }
-        sourcePtr = &sourceSample;
+        loadedSourceSample = loadWave(pathFromUtf8(p.sourceSamplePath), sourceError);
+        if (loadedSourceSample.samples.empty()) { result.error = sourceError; return result; }
+        sourcePtr = &loadedSourceSample;
     }
     const std::array<const char*, 8> kitNames{"kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"};
     const std::array<const char*, 12> noteNames{"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"};
@@ -1244,8 +1571,9 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
     }
-    MasteringOptions mastering{};
-    mastering.enabled = p.masteringEnabled;
+    MasteringOptions mastering = suppliedMastering != nullptr
+        ? *suppliedMastering : MasteringOptions{};
+    if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1276,6 +1604,24 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
 
+        if (p.livingEnhancementEnabled) {
+            LivingAudioOptions enhancement{};
+            enhancement.enabled = true;
+            enhancement.warmth = static_cast<float>(p.livingWarmthPercent) / 100.0F;
+            enhancement.transientPunch = static_cast<float>(p.livingTransientPunchPercent) / 100.0F;
+            enhancement.stereoWidth = static_cast<float>(p.livingStereoWidthPercent) / 100.0F;
+            enhancement.deHarsh = static_cast<float>(p.livingDeHarshPercent) / 100.0F;
+            enhancement.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
+                                          SeedDomain::AudioEnhancement);
+            const auto enhancementReport = enhanceAudio(audio, enhancement, 2.0, 80.0, 4u);
+            if (!enhancementReport.valid) {
+                error = enhancementReport.message.empty()
+                    ? "Living Audio Enhancement rejected the rendered audio."
+                    : enhancementReport.message;
+                return false;
+            }
+        }
+
         masteringReport = masterAudio(audio, mastering);
         if (!masteringReport.valid) {
             error = masteringReport.message.empty()
@@ -1298,8 +1644,48 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
         return true;
     };
 
+    std::optional<ProceduralInstrument> proceduralMetadata;
+    if (p.timbre == Timbre::Procedural &&
+        (p.target == Target::FullLoop || p.target == Target::Melody)) {
+        ProceduralInstrument instrument;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      instrument, instrumentError)) {
+            result.error = "Procedural instrument changed or became unreadable before export: "
+                + instrumentError;
+            return result;
+        }
+        proceduralMetadata = std::move(instrument);
+    }
+
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    if (proceduralMetadata) {
+        std::ostringstream profile;
+        profile << std::setprecision(17)
+                << "{\"id\":\"" << jsonEscape(proceduralMetadata->id)
+                << "\",\"name\":\"" << jsonEscape(proceduralMetadata->name)
+                << "\",\"family\":\"" << jsonEscape(proceduralMetadata->family)
+                << "\",\"recipe_file\":\""
+                << jsonEscape(pathFromUtf8(p.proceduralInstrumentPath).filename().string())
+                << "\",\"partials\":" << proceduralMetadata->partials
+                << ",\"inharmonicity\":" << proceduralMetadata->inharmonicity
+                << ",\"spectral_tilt\":" << proceduralMetadata->spectralTilt
+                << ",\"attack_ms\":" << proceduralMetadata->attackMs
+                << ",\"decay_ms\":" << proceduralMetadata->decayMs
+                << ",\"sustain\":" << proceduralMetadata->sustain
+                << ",\"release_ms\":" << proceduralMetadata->releaseMs
+                << ",\"transient\":" << proceduralMetadata->transient
+                << ",\"noise\":" << proceduralMetadata->noise
+                << ",\"body\":" << proceduralMetadata->body
+                << ",\"breath\":" << proceduralMetadata->breath
+                << ",\"vibrato_cents\":" << proceduralMetadata->vibratoCents
+                << ",\"vibrato_hz\":" << proceduralMetadata->vibratoHz
+                << ",\"drift_cents\":" << proceduralMetadata->driftCents
+                << ",\"detune_cents\":" << proceduralMetadata->detuneCents
+                << ",\"stereo_spread\":" << proceduralMetadata->stereoSpread << "}";
+        manifest << "  \"procedural_instrument\": " << profile.str() << ",\n";
+    }
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
@@ -1320,6 +1706,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                  << ", \"release_ms\": " << mastering.releaseMs
                  << ", \"oversampling\": " << mastering.oversampling << "},\n";
     }
+    if (p.livingEnhancementEnabled) {
+        manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
+                 << ", \"warmth_percent\": " << p.livingWarmthPercent
+                 << ", \"transient_punch_percent\": " << p.livingTransientPunchPercent
+                 << ", \"stereo_width_percent\": " << p.livingStereoWidthPercent
+                 << ", \"de_harsh_percent\": " << p.livingDeHarshPercent
+                 << ", \"oversampling\": 4, \"lookahead_ms\": 2.0, \"release_ms\": 80.0"
+                 << ", \"output_ceiling\": 0.98, \"noise_amount\": 0.00004"
+                 << ", \"seed_domain\": \"AudioEnhancement\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\"},\n";
+    }
+    manifest << "  \"instrument_engine\": {\"algorithm\": \"ventu-living-instrument-forge-v1\""
+             << ", \"models\": [\"plucked-string\", \"bowed-string\", \"reed\", \"breath\", \"brass\", \"modal-metal\"]"
+             << ", \"seed_domain\": \"Instrument\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\""
+             << ", \"patch_policy\": \"per-variation-with-per-note-articulation\"},\n";
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
@@ -1332,13 +1732,21 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
-             << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones
+             << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
     bool first = true;
     for (int variation = 0; variation < p.variations; ++variation) {
+        if (cancellationRequested()) {
+            discardCancelledPack();
+            return result;
+        }
         if (p.target == Target::OneShotKit) {
             for (const auto* hit : kitNames) {
+                if (cancellationRequested()) {
+                    discardCancelledPack();
+                    return result;
+                }
                 auto audio = render(p, variation, hit);
                 const bool pitchedHit = std::string(hit) == "bass" || std::string(hit) == "pluck";
                 const std::string hitKeyTag = pitchedHit ? "_" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) : "";
@@ -1390,6 +1798,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 }
                 manifest << "], \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
                          << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") << "}";
+                reportCompletedFile();
             }
         } else {
             auto audio = render(p, variation, {}, sourcePtr);
@@ -1451,7 +1860,12 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             manifest << "], \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
                      << ", \"scale\": " << (tonalTarget ? "\"" + jsonEscape(toString(p.scale)) + "\"" : "null")
                      << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") << "}";
+            reportCompletedFile();
         }
+    }
+    if (cancellationRequested()) {
+        discardCancelledPack();
+        return result;
     }
     manifest << "\n  ]\n}\n";
     std::ofstream json(manifestPath, std::ios::binary | std::ios::trunc);
@@ -1460,6 +1874,26 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
     return result;
+}
+
+
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory) {
+    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr);
+}
+
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory,
+                         const AudioBuffer* sourceSample,
+                         const MasteringOptions& masteringOptions) {
+    if (sourceSample != nullptr &&
+        (sourceSample->channels != 2 || sourceSample->sampleRate <= 0 ||
+         sourceSample->samples.empty() || sourceSample->samples.size() % 2u != 0u)) {
+        BatchResult invalid;
+        invalid.error = "Source sample must be a non-empty, valid stereo audio buffer.";
+        return invalid;
+    }
+    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions);
 }
 
 } // namespace ventu

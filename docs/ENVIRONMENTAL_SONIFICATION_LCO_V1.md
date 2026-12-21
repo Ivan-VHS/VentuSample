@@ -41,6 +41,10 @@ The exported pack manifest records input dataset hash, source references, mappin
 
 The MORA/LCO board may offer an explicit **Listen to selected trend** action. It always provides a chart/table alternative and states whether audio represents measured data, a derived estimate or a forecast. Sonification is explanatory media, never the system of record.
 
+## Archive evidence binding
+
+The renderer's existing pack.v2 manifest remains the canonical render/asset package. The companion [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) links to that manifest by schema ID and SHA-256 and adds archive-oriented rights, lineage and replay verification metadata. It does not create a second renderer manifest or change the current DSP output contract.
+
 ## Verification plan
 
 - Deterministic rendering from identical dataset, profile and seed.
@@ -51,3 +55,11 @@ The MORA/LCO board may offer an explicit **Listen to selected trend** action. It
 - Listening tests for interpretability, supported by objective chart comparisons.
 
 The adapter is proposed only. Existing audio generation, DSP and mastering behavior remain unchanged until a reviewed implementation and its tests are merged.
+
+## Crystalline Pact audio annotations
+
+The concept register and scientific status are maintained in [Kaskad — Crystalline Pact Alpha-Genesis v1](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/CRYSTALLINE_PACT_ALPHA_GENESIS_V1.md).
+
+VentuSample may render optional offline sound summaries of SASV and CP laboratory time-series: temperature/pressure history, conductivity, spectral intensity, thermal gradients, sensor disagreement and biological assay series. Each rendering must identify whether it represents a measured signal, derived metric, experimental feature or speculative concept tag.
+
+The words `TRUE_ICE`, `FLORAL_RESONANCE` and `THERMATION` may be used as editorial labels only when the corresponding dataset's epistemic status is explicit. A sound cannot prove a phase, quantum effect, stored memory or biological preservation outcome. No automatic alarm, live sensor polling, microphone capture or body-monitoring route is added.
