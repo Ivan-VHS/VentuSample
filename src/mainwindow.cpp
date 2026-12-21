@@ -2165,22 +2165,39 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
             background: transparent; border: 0;
         }
-        /* NeonPulse pack browser: sharp, tactile leaves and clear selected state. */
-        QListWidget::item {
-            padding: 9px 10px; margin: 3px;
-            border: 1px solid %4; border-radius: 5px;
+        QListWidget::item { padding: 7px; }
+        QListWidget::item:selected { background: %8; color: %2; }
+
+        QDialog { background: %1; color: %2; }
+        QFrame { border-color: %4; }
+        QSplitter::handle { background: %4; }
+        QSplitter::handle:hover { background: %6; }
+        QTabBar::tab:!selected { margin-top: 3px; }
+        QTableView, QTableWidget {
+            background: %3; alternate-background-color: %1;
+            color: %2; gridline-color: %4;
+            border: 1px solid %4; border-radius: 8px;
+            selection-background-color: %8; selection-color: %2;
         }
-        QListWidget::item:hover { background: %3; border-color: %6; }
-        QListWidget::item:selected {
-            background: %8; color: %2;
-            border-color: %6; border-left: 3px solid %6;
+        QHeaderView::section {
+            background: %3; color: %5; border: 0;
+            border-right: 1px solid %4; border-bottom: 1px solid %4;
+            padding: 9px 11px; font-weight: 700;
         }
-        QToolBox::tab {
-            padding: 10px 13px; margin: 2px;
-            border: 1px solid %4; border-radius: 5px;
-            background: %3; color: %5; font-weight: 700;
+        QScrollBar:horizontal {
+            background: %1; height: 12px; margin: 2px;
+            border: 1px solid %4; border-radius: 6px;
         }
-        QToolBox::tab:selected { border-color: %6; color: %2; }
+        QScrollBar::handle:horizontal {
+            background: %4; min-width: 30px; border-radius: 5px;
+        }
+        QScrollBar::handle:horizontal:hover { background: %6; }
+        QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width: 0; }
+        QToolTip {
+            background: %3; color: %2; border: 1px solid %4;
+            padding: 7px 9px; border-radius: 5px;
+        }
+
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
