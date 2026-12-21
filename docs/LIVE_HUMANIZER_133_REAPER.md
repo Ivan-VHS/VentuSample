@@ -12,7 +12,7 @@ Reaper is orchestration and metadata validation here. It does not execute DSP in
 
 ## Source fidelity
 
-All 133 names, ordering, descriptions, category assignment and five numeric defaults are copied from the attached registry. The source gives values but does not name the five controls. The API and UI therefore retain the neutral labels `P1`–`P5`; the adapter uses an explicit generic projection (depth, motion, tone, family-dependent space/mix, signed bias). These labels and this projection are VentuSample implementation choices, not terminology inferred from the source. The source defaults are preserved exactly; in particular, `P5 = -0.5` for all entries.
+All 133 names, ordering, descriptions, category assignment and five numeric defaults are copied from the attached registry. The source gives values but does not name the five controls or specify a valid range for P5. The API therefore retains the neutral labels `P1`–`P5`; the adapter accepts P1–P4 in 0..100 and P5 in -1..1 as an explicit implementation boundary, then uses a generic projection (depth, motion, tone, family-dependent space/mix, signed bias). These bounds for P5, labels and projection are VentuSample implementation choices, not terminology inferred from the source. The source defaults are preserved exactly; in particular, `P5 = -0.5` for all entries.
 
 ## DSP maturity and limits
 
