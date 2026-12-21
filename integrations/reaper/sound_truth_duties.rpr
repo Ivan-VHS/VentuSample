@@ -146,9 +146,7 @@ craft sound_profile_valid(profile) {
     }
     make effective_frames := profile[3]
     when profile[2] != 0 {
-        change effective_frames := (
-            profile[3] * profile[2] + profile[1] // 2
-        ) // profile[1]
+        change effective_frames := profile[3] * profile[2] / profile[1]
     }
     when effective_frames < 1 or effective_frames > 4800000 {
         yield false

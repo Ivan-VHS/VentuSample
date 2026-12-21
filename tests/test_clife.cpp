@@ -1,3 +1,7 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
 #include "clife.hpp"
 
 #include <cstdint>
@@ -31,6 +35,7 @@ int main() {
             "snapshot restore must enforce project identity");
 
     auto damaged = snapshot;
+    require(!damaged.payload.empty(), "snapshot payload is non-empty");
     damaged.payload[0] ^= 0xffu;
     require(!verify_snapshot(damaged), "modified snapshot must fail integrity verification");
 
