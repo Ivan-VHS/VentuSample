@@ -23,8 +23,8 @@ namespace ventu::ui_motion {
 
 DraperyBanner::DraperyBanner(QWidget* parent)
     : QWidget(parent), timer_(new QTimer(this)) {
-    setObjectName(QStringLiteral("moraDraperyBanner"));
-    setAccessibleName(QStringLiteral("Mora amber drapery accent"));
+    setObjectName(QStringLiteral("ventuLobsterBanner"));
+    setAccessibleName(QStringLiteral("VentuSample coral and bordeaux brand accent"));
     setMinimumHeight(52);
     setMaximumHeight(52);
     setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -74,11 +74,11 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
     if (width <= 0.0 || height <= 0.0) return;
 
     QLinearGradient cloth(0.0, 0.0, 0.0, height);
-    cloth.setColorAt(0.0, QColor(QStringLiteral("#E9C58C")));
-    cloth.setColorAt(0.18, QColor(QStringLiteral("#B7773F")));
-    cloth.setColorAt(0.52, QColor(QStringLiteral("#6A3C25")));
-    cloth.setColorAt(0.82, QColor(QStringLiteral("#C28A50")));
-    cloth.setColorAt(1.0, QColor(QStringLiteral("#4B281B")));
+    cloth.setColorAt(0.0, QColor(QStringLiteral("#200C0C")));
+    cloth.setColorAt(0.18, QColor(QStringLiteral("#560E11")));
+    cloth.setColorAt(0.52, QColor(QStringLiteral("#200C0C")));
+    cloth.setColorAt(0.82, QColor(QStringLiteral("#E95D5B")));
+    cloth.setColorAt(1.0, QColor(QStringLiteral("#0A0809")));
     painter.fillRect(rect(), cloth);
 
     const int foldCount = std::clamp(static_cast<int>(width / 68.0), 8, 30);
@@ -97,7 +97,7 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
         valley.cubicTo(baseX + offset * 0.7, height * 0.28,
                        baseX - offset * 0.55, height * 0.72,
                        baseX + offset, height + 2.0);
-        painter.setPen(QPen(QColor(56, 27, 16, 105),
+        painter.setPen(QPen(QColor(10, 8, 9, 115),
                             std::max(3.0, spacing * 0.16),
                             Qt::SolidLine, Qt::RoundCap));
         painter.drawPath(valley);
@@ -108,7 +108,7 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
         ridge.cubicTo(ridgeX + offset * 0.48, height * 0.3,
                       ridgeX - offset * 0.32, height * 0.72,
                       ridgeX + offset * 0.65, height + 2.0);
-        painter.setPen(QPen(QColor(255, 221, 161, 115),
+        painter.setPen(QPen(QColor(233, 93, 91, 115),
                             std::max(1.0, spacing * 0.035),
                             Qt::SolidLine, Qt::RoundCap));
         painter.drawPath(ridge);
@@ -118,13 +118,13 @@ void DraperyBanner::paintEvent(QPaintEvent* event) {
         softLight.cubicTo(ridgeX + spacing * 0.08, height * 0.35,
                           ridgeX + spacing * 0.08, height * 0.68,
                           ridgeX + spacing * 0.08, height + 2.0);
-        painter.setPen(QPen(QColor(255, 239, 204, 35), 1.0));
+        painter.setPen(QPen(QColor(233, 93, 91, 35), 1.0));
         painter.drawPath(softLight);
     }
 
-    painter.fillRect(QRect(0, 0, width, 2), QColor(255, 231, 190, 130));
+    painter.fillRect(QRect(0, 0, width, 2), QColor(233, 93, 91, 130));
     painter.fillRect(QRect(0, static_cast<int>(height) - 3, width, 3),
-                     QColor(54, 28, 18, 190));
+                     QColor(10, 8, 9, 190));
 }
 
 int boundedDuration(const Preferences& preferences, int requestedMs) {

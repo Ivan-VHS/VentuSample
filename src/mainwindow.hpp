@@ -16,6 +16,7 @@
 
 class QAction;
 class QCloseEvent;
+class QTimer;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -65,6 +66,7 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
+    void showPlugins(const QString& selected = {});
     void startGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
@@ -131,9 +133,10 @@ private:
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
-    int interfaceFontSize_{20};
+    int interfaceFontSize_{12};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
+    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
