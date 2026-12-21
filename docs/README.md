@@ -1,12 +1,19 @@
 # VentuSample documentation
 
+## Controlled architecture
+
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — deterministic session and offline-rendering convergence.
+
 ## Executable implementation
 
-- [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
-
-
+## Start here
 
 ## 🧸 Kids’ Corner
+
+## CRATE Studio integration map
+
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — source, groove, chopping, offline DSP, plugin and pack capabilities with precise maturity.
+- [Machine-readable capability map](../ecosystem/legacy-work-adoption.v1.json) — internal source provenance, canonical owner and recovery status.
 
 ## Research-data presentation
 
@@ -15,29 +22,36 @@
 - [Crystalline Pact audio annotations](ENVIRONMENTAL_SONIFICATION_LCO_V1.md#crystalline-pact-audio-annotations) — offline sonification of explicitly sourced SASV and laboratory series; central ontology: [Kaskad CP v1](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/CRYSTALLINE_PACT_ALPHA_GENESIS_V1.md).
 
 - [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
+- [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) — sidecar to the canonical pack.v2 manifest for rights, lineage, integrity and replay verification.
+- [LCO scientific continuity NEXT-10](engineering/next10/lco-scientific-continuity-v1.md) — ten evidence-gated repository-specific stages, dependencies, risks and Known/Inferred/Unknown status.
+
+## Local signal integration
+
+- [CHRONO-SYNAPSE audio boundary v1](CHRONO_SYNAPSE_AUDIO_BOUNDARY_V1.md) — prepared graph sonification boundary, real-time callback constraints and the DAK haptics ownership split.
 
 ## Project quality and identity
 
-- [Project quality and identity v1](PROJECT_QUALITY_V1.md) — typed native contract for specialization, respectful interaction, formula rigor, canonical naming, evidence-backed claims and measured recognition.
-- [Physical material system v2](uiux/PHYSICAL_MATERIAL_SYSTEM_V2.md) — native CrateGraph/Lobster Noir chassis, brushed panels, raised controls, recessed faders and glass readouts.
+## Verification and governance
 
-## Engineering governance
+- [Deterministic seed streams](DETERMINISTIC_SEED_STREAMS_V1.md) — reproducible random domains and per-file seed metadata.
+- [Engineering baseline](ENGINEERING_BASELINE.md) — CMake/CTest and release evidence.
+- [Engineering governance](ENGINEERING_GOVERNANCE_V1.md) — source of truth, file hygiene and ownership.
+- [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
+- [Architecture Decision Records](adr/README.md) — accepted offline-core, DSP and desktop boundaries.
+- [Contribution guide](../CONTRIBUTING.md) · [Security policy](../SECURITY.md).
 
-- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
-- [Architecture Decision Records](adr/README.md) — engine, DSP, desktop and domain-adapted six-circle decisions.
-- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — accepted six-layer ownership, dependency rules, non-goals and verification gates.
-- [ADR-0004 — User-authorized intent–pact architecture](adr/0004-user-authorized-intent-pact-architecture.md) — proposed intent interpretation, inspectable plans, user authorization and local-first execution boundaries.
-- [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
-- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
+## Browse by topic
 
-## Implementation maturity
+- [Audio pipeline and DSP](clusters/audio-dsp.md)
+- [Studio, presets and plugin workflows](clusters/studio-workflows.md)
+- [Architecture and runtime contracts](clusters/architecture-runtime.md)
+- [UI and visual system](clusters/ui-visual.md)
+- [Quality and engineering evidence](clusters/quality-engineering.md)
+- [Integration, governance and planning](clusters/integration-governance.md)
 
-**How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
-
-**Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
+## Documentation rule
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
-
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
@@ -53,18 +67,20 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
+- [Automatic Sound Completion v1](AUTO_SOUND_COMPLETION_V1.md) — signal-gap analysis, curated DSP auto-selection, transactional processing and offline Qt WAV workflow.
+- [Автодополнение звука v1](AUTO_SOUND_COMPLETION_V1_RU.md) — описание автоматического подбора цепочки эффектов, измерений и ограничений.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
-- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md)
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — eight adapted capability stages and source maturity. — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
+- [Creative Reference and Sound Pack Foundry v1](CREATIVE_REFERENCE_SOUNDPACKS_V1.md) — reference-informed music generation and complete Game / OS / Application packages.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
-- [Cinematic arrangement and musical timebase v1](CINEMATIC_ARRANGEMENT_V1.md) — source-informed long-form structure, variable tempo/meter and bounded musical-to-audio coordinates.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
 - [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md) — twenty named audio duties mapped to bounded C11 offline DSP APIs and a Reaper control contract.
 - [NTSR / КНФ-20 scientific corpus review](https://github.com/Ivan-VHS/DAK/blob/main/docs/SCIENTIFIC_CORPUS_REVISION_STANDARD_V1.md) — provenance, terminology, measurement limits, reproducibility and controlled compaction for DSP, loudness, stochastic routing and genre-scoring claims (dependency: DAK #282).
 - [Rhythmic Pattern Exploration v1](RHYTHMIC_PATTERN_EXPLORATION_V1.md) — proposed offline audio profile for repetition, grouping, pulse and duration.
 - [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
 - [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded .vas language compiled into transactional offline DSP chains.
-- [VAS language evolution v1](VAS_LANGUAGE_EVOLUTION_V1.md) — domain-safe roadmap for named DSP steps, typed controls, diagnostics and transaction-aware offline composition.
 - [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.
 - [GENREFLOW MIDI interoperability v1](GENREFLOW_INTEROP_V1.md) — compiler-produced SMF format-1 golden source and bounded offline import test.
 - [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
@@ -76,7 +92,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
 - [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
-## Browse by topic
+- [Browse by topic
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
@@ -92,8 +108,9 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
 
-
 ## Documentation quality
 
 - [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
 - [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
+
+- [Ported signal-analysis contracts v1](PORTED_SIGNAL_ANALYSIS_V1.md) — read-only C11 signal analysis and numeric genre-profile comparison moved to the exclusive audio owner.
