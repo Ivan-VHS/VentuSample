@@ -15,6 +15,7 @@ class QPaintEvent;
 class QComboBox;
 class QDoubleSpinBox;
 class QLabel;
+class QListWidget;
 class QPushButton;
 class QScrollArea;
 
@@ -76,6 +77,8 @@ private:
     void addMidiClip();
     void editSelectedMidiClip();
     void addEffect();
+    void editSelectedEffect();
+    void removeSelectedEffect();
     void addAutomationPoint();
     void removeSelection();
     void saveProject();
@@ -93,6 +96,9 @@ private:
     QScrollArea* timelineScroll_{};
     QLabel* selectedItemLabel_{};
     QLabel* statusLabel_{};
+    QListWidget* insertsList_{};
+    QPushButton* editFxButton_{};
+    QPushButton* removeFxButton_{};
     QDoubleSpinBox* tempoBox_{};
     QComboBox* sampleRateBox_{};
     QDoubleSpinBox* gainBox_{};
