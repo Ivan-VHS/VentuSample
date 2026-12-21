@@ -8,7 +8,6 @@
 #include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
 #include "creative_pack_dialog.hpp"
-#include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "audio_workstation_dialog.hpp"
 #ifdef VENTU_HAS_DAW_STUDIO
@@ -507,9 +506,9 @@ void MainWindow::buildUi() {
         CreativePackDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
-        StochasticDialog dialog(this);
-        dialog.exec();
+    extensionsMenu->addAction("Stochastic Router · финальная стадия", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
     extensionsMenu->addAction("Единая стойка плагинов · 332 процессора", this, [this] {
         if (tabs_ && workstationTabIndex_ >= 0)
@@ -738,7 +737,7 @@ void MainWindow::buildUi() {
     auto* quickActions = new QHBoxLayout();
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
     auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
-    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
+    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
     auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
         button->setMinimumHeight(38);
@@ -1019,7 +1018,10 @@ void MainWindow::buildUi() {
 
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
     connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
-    connect(pluginsButton, &QPushButton::clicked, this, [this] { showPlugins(); });
+    connect(pluginsButton, &QPushButton::clicked, this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
+    });
     connect(motionButton, &QPushButton::clicked, this, &MainWindow::showMotionSettings);
     connect(browseButton, &QPushButton::clicked, this, [this] {
         const QString initial = outputPath_->text().isEmpty()
