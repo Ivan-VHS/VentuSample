@@ -147,7 +147,7 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QWidget(parent
     stages->addWidget(mastering_);
     stages->addStretch(1);
     centre->addLayout(stages);
-    auto* stageNote = new QLabel("Офлайн · исходный файл не перезаписывается · цепочка применяется атомарно.");
+    auto* stageNote = new QLabel("ОФЛАЙН · ИСХОДНИК НЕ МЕНЯЕТСЯ");
     stageNote->setObjectName("dialogNote");
     stageNote->setWordWrap(false);
     centre->addWidget(stageNote);
