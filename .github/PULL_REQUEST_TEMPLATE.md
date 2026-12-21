@@ -1,28 +1,48 @@
-## What changes?
+## VentuSample audio-change packet
 
-Describe the user problem and the behavior changed.
+**Branch family:** `audio/<generator|dsp|render|meter>/<change>` / `pack/<schema>` / `plugin/<catalogue-or-lifecycle>` / `desktop/<surface>`
 
-## Implementation
+**Change class:** recipe/generator / DSP node / graph / plugin-preset / measurement / desktop UX / pack-export / Reaper bridge  
+**Render mode:** offline only / prepared future interface (not real-time)  
+**Determinism:** exact / tolerance-bounded / intentionally stochastic with recorded seed
 
-- [ ] The change is focused and follows existing project boundaries.
-- [ ] Public interfaces and output formats remain compatible, or the breaking change is documented.
-- [ ] Unsupported platform behavior is explicit.
+### 1. Audible or workflow outcome
+What can a user create, process, inspect or export after this change?
 
-## Verification
+### 2. Signal path
+- Input assets and rights/provenance:
+- Recipe and seed derivation:
+- Graph/node order and parameter defaults:
+- Buffer/channel/sample-rate/sample-format contract:
+- Resampling, clipping, quantization and dither behavior:
+- Output pack/manifest/schema version:
 
-- [ ] Relevant unit or regression tests were added or updated.
-- [ ] CMake build and CTest pass, where applicable.
-- [ ] README link and four-language parity checks pass.
-- [ ] CI-relevant architecture and contract checks pass.
+### 3. DSP correctness and lifecycle
+- [ ] Buffers, channels, rates, units and finite-value rules are explicit.
+- [ ] State ownership and plugin lifecycle are safe on all supported paths.
+- [ ] Failure paths preserve transactional signal/state guarantees.
+- [ ] Real-time safety is not claimed for offline code.
+- [ ] Reaper hand-off and Pytyliki-native boundaries are versioned.
 
-## Documentation
+### 4. Signal evidence
+| Metric | Algorithm/standard | Rate/channels | Fixture | Tolerance | Result |
+|---|---|---|---|---|---|
+| RMS | | | | | |
+| Peak / true peak | | | | | |
+| LUFS (if applicable) | | | | | |
+| Golden render | | | | | |
 
-- [ ] README.md
-- [ ] README.uk.md
-- [ ] README.ru.md
-- [ ] README.zh-CN.md
-- [ ] docs/, schemas/, or project-contract.json updated where required.
+State alignment, windowing, gating, resampling and any allowed nondeterminism. Artistic descriptors are not measured signal properties.
 
-## Evidence and limitations
+### 5. Reproducibility
+- [ ] Source assets and licence/provenance are pinned.
+- [ ] Seed and sub-seed derivation is recorded.
+- [ ] Algorithm, plugin catalogue and parameter versions are pinned.
+- [ ] Golden fixtures and pack round-trip tests are updated.
+- [ ] No private sample, machine-local path or hidden network dependency is introduced.
 
-List commands run, results, and any remaining limitations. Do not present host-specific benchmark results as universal claims.
+### 6. Product and delivery
+Desktop/accessibility evidence, compatibility/migration, pack digest, release notes, related Reaper PR and merge order:
+
+### 7. Verification status
+Exact CMake/CTest/render commands and CI links. Separate actual measurements from pending work.
