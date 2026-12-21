@@ -2,9 +2,17 @@
 
 VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
+> **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
+
+**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+
+
+![VentuSample — Crate Chop Print](docs/uiux/hero.svg)
+
+**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
+
+
+**Deterministic offline audio generation, sample processing and production workstation.**
 
 ## Ventu DAW v1
 
@@ -30,9 +38,26 @@ DAW imports currently use the existing bounded PCM16 WAV loader and clips in one
 
 The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
 
-- Build loops from melody, drums, bass and phrase-level variation.
-- Import bounded PCM16 WAV sources and split them into four slices.
+The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
+
+## Desktop build and release
+
+[**Windows x64 release workflow**](.github/workflows/release.yml) · [GitHub Releases](https://github.com/Ivan-VHS/VentuSample/releases)
+
+The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` tag and explicit release confirmation. It builds and verifies `VentuSample-windows-x64.zip` with `SHA256SUMS.txt`, then creates a draft GitHub Release for human review and publication. As of 2026-12-09, the published Releases page contains only a source-only preview; no Windows application package has been published. Build locally with the Qt 6 instructions below.
+
+**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
+
+## Production workflow
+
+A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
+
+- Generate melody, drum, bass and phrase-level variations.
+- Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
+- Import bounded PCM16 WAV material and split a source into four slices.
 - Resample slices by semitone with explicit pitch/speed coupling.
+- Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
+- Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
 - Analyze output levels and export PCM16 WAV assets with a manifest.
 - Save generator presets and creative-session data for repeatable production passes.
@@ -53,7 +78,7 @@ The generator turns repeatable configurations into local audio files and version
 
 Integrated LUFS is reported for generator outputs at least 400 ms long. The offline DAW master-print path uses linked true-peak limiting; it does not yet expose a configurable programme-loudness target workflow or claim EBU R128 programme compliance. Procedural profiles are original patterns; a preset is not an artist or recording emulation.
 
-## CRATE production workflow
+## Included starter profiles
 
 The CRATE workflow separates sample creation into focused rooms: Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. Four starter presets are included:
 
@@ -66,7 +91,7 @@ The CRATE workflow separates sample creation into focused rooms: Crate, Chop, Po
 
 Presets contain parameter recipes, not audio files or third-party samples.
 
-## Architecture and processing model
+## Architecture
 
 ~~~text
 Generator:
@@ -86,7 +111,7 @@ The portable C++20 DAW graph stays independent of Qt. The desktop application ow
 - Qt 6 Widgets and Qt 6 Multimedia for the desktop DAW tab.
 - The official Steinberg VST3 SDK only when building the optional native host.
 
-## Build and test the portable core
+## Build the portable core
 
 This configuration does not require Qt:
 
@@ -96,7 +121,7 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-## Build and test the Qt desktop workstation
+## Build the Qt workstation
 
 Install Qt 6 Widgets and Qt 6 Multimedia, then:
 
@@ -122,7 +147,11 @@ cmake --build build-vst3 --parallel 2
 
 Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
 
-## CMake configuration
+~~~sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build-core --parallel
+ctest --test-dir build-core --output-on-failure
+~~~
 
 | Option | Default | Purpose |
 |---|---:|---|
@@ -133,7 +162,11 @@ Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus
 | VENTU_VST3_SDK_ROOT | Empty | Explicit local Steinberg VST3 SDK directory |
 | REAPER_SOURCE_DIR | Empty | Optional explicit local Reaper source checkout for native expression integration |
 
-The optional Reaper integration uses a local source path supplied by the caller. The build does not fetch a peer repository automatically.
+## What the current workflow does not claim
+
+## Folder Command Deck
+
+See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. The deck preserves the current implementation and adapter boundaries.
 
 ## Documentation
 
@@ -141,12 +174,17 @@ The optional Reaper integration uses a local source path supplied by the caller.
 - [VST3 host contract](docs/VST3_PLATFORM_V1.md)
 - [Feature matrix](docs/FEATURES.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
+- [Feature matrix](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
 - [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [Hip-hop preset crate](examples/hip-hop-presets/README.md)
-- [DSP and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Procedural Instrument Engine v1](docs/PROCEDURAL_INSTRUMENT_ENGINE_V1.md)
+- [Preset collection](examples/hip-hop-presets/README.md)
 - [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
+- [Contributing](CONTRIBUTING.md)
 
-## Contributing and license
+VentuSample is distributed under [Apache-2.0](LICENSE).
 
 Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).

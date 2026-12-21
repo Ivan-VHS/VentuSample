@@ -98,7 +98,7 @@ CRATE starter presets are stored in `examples/hip-hop-presets/` and use the exis
 
 The Audio Suite uses an independent AudioSuiteBuffer contract (stereo float, 8–384 kHz, at most 20 million frames) and a versioned 66-effect catalogue. Parameters are normalized to 0..1 and validated before execution. An effect chain is rendered on a working copy and only committed to the caller buffer when every effect succeeds. WAV import accepts PCM16 mono/stereo up to 128 MiB; mono is expanded to dual-mono. Export writes a new stereo PCM16 RIFF/WAVE file. CINEFORGE separately writes stereo PCM24 or IEEE Float32 RIFF/WAVE at 48/96 kHz.
 
-The current implementation is offline and scalar. The DSP kernels are deterministic effect models and do not require a GPU, external library, audio device, or network access. Live audio callbacks, VST3/AU hosting, neural inference and full physical room reconstruction remain out of scope.
+The offline DSP implementation is scalar and deterministic; its kernels do not require an audio device or network access. The optional Qt desktop Playback Deck is a separate local-file playback adapter using Qt Multimedia and a system output. PCM16 WAV waveform preview reuses the bounded C11 WAV reader. Live-input capture, an in-process real-time DSP callback, multitrack DAW transport, VST3/AU hosting, neural inference and full physical room reconstruction remain out of scope.
 
 ## Numeric limits
 
@@ -141,3 +141,8 @@ library and has no dependency on the audio renderer, DSP, plugins, Qt or the
 Reaper bridge. The `ventusample_core` aggregate keeps a public compatibility
 link; the focused budget test links directly to the standalone target. The
 former source-tree header remains a compatibility shim for existing includes.
+
+
+## Offline multitrack project layer
+
+See OFFLINE_MULTITRACK_PROJECTS_V1.md for the project package and data contract. The first integrated CRATE arrangement creates independent Drums, Bass and Melody lanes using the existing seeded renderer; additional mono/stereo audio lanes can be added through the project API. A project stores up to 32 tracks and 64 clips per track, clips at a common sample rate, bounded clip offsets, track gain/pan/mute/solo state, generator parameters and MIDI note events. Offline printing creates source clip WAVs, independent stereo stems, a master WAV and a type-1 MIDI arrangement. Package import treats the manifest as data, validates file bounds and symbolic-link boundaries, and never executes project content. It introduces no cloud or paid generation dependency.

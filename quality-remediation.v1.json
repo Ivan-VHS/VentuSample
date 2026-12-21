@@ -254,7 +254,7 @@
       "target": "Reaper pack-audit compatibility boundary",
       "acceptance": "Resolve mismatches between source code, schemas, APIs, specifications, tests and user-facing documentation.",
       "evidence": [
-        "docs/REAPER_PACK_AUDIT.md",
+        "docs/PACK_AUDIT.md",
         "schemas/ventusample.pack.v1.schema.json"
       ]
     },

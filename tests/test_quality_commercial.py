@@ -1,5 +1,6 @@
 from __future__ import annotations
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from tools.quality_commercial import QualityProfileError, assess_profile, build_commercial_action_plan
