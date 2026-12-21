@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.release.v1.schema.json",
-  "title": "VentuSample Windows release manifest",
+  "title": "VentuSample cross-platform release manifest",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "project", "version", "source", "build", "files"],
@@ -24,7 +24,7 @@
       "additionalProperties": false,
       "required": ["platform", "compiler", "qt_version", "configuration"],
       "properties": {
-        "platform": { "const": "windows-x64" },
+        "platform": { "enum": ["windows-x64", "linux-x86_64", "macos-arm64"] },
         "compiler": { "type": "string", "minLength": 1 },
         "qt_version": { "type": "string", "minLength": 1 },
         "configuration": { "const": "Release" }

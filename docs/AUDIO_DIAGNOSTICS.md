@@ -20,3 +20,6 @@ caller may provide another finite threshold in the interval `(0, 1]`. The
 function rejects unsupported sample rates, channel counts, incomplete frames
 and non-finite samples. A mono buffer does not claim a stereo-correlation
 measurement.
+
+
+For multi-dimensional sample inspection, see [Sample Quality Gate](SAMPLE_QUALITY_GATE.md). It combines these read-only measurements with loudness, transient, stereo fold-down and bounded spectral diagnostics.

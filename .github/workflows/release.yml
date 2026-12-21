@@ -27,6 +27,11 @@ jobs:
     name: Build and verify Windows x64 distribution
     runs-on: windows-2022
     timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     steps:
       - name: Checkout the selected release tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,11 +126,18 @@ jobs:
 
       - name: Create release archive and checksum
         shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          SOURCE_COMMIT: ${{ github.sha }}
         run: |
           Compress-Archive -Path package/* -DestinationPath VentuSample-windows-x64.zip -Force
           $hash = (Get-FileHash VentuSample-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  VentuSample-windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
 
+      - name: Attest Windows release archive
+        uses: actions/attest@v4
+        with:
+          subject-path: VentuSample-windows-x64.zip
       - name: Verify archive checksum
         shell: pwsh
         run: |

@@ -25,8 +25,19 @@ int main() {
     assert(plan.remainingUah == -50);
     assert(!plan.withinBudget);
 
+    const auto previousAllocations = plan.allocations;
+    const int previousPlanned = plan.plannedUah;
+    const int previousRemaining = plan.remainingUah;
     assert(!applyScenario(plan, "unknown"));
+    assert(plan.allocations == previousAllocations);
+    assert(plan.plannedUah == previousPlanned);
+    assert(plan.remainingUah == previousRemaining);
+
     plan.limitUah = -1;
+    const auto invalidLimitAllocations = plan.allocations;
+    assert(!applyScenario(plan, "weekly"));
+    assert(plan.allocations == invalidLimitAllocations);
+
     std::string error;
     assert(!calculate(plan, &error));
     assert(!error.empty());

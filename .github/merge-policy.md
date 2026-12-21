@@ -33,4 +33,4 @@ The registry contains the supplied aliases, including `Merge`, `Force`, `Push`, 
 
 ## Agent identity and permissions
 
-ChatGPT itself has no GitHub login and cannot be a CODEOWNER. Autonomous operation requires a real GitHub App or service account. Grant only the permissions needed for branch/PR work, checks, and repository contents; do not grant administration or bypass permissions by default.
+An assistant does not have a GitHub login and cannot be a CODEOWNER. Autonomous operation requires a real GitHub App or service account. Grant only the permissions needed for branch/PR work, checks, and repository contents; do not grant administration or bypass permissions by default.

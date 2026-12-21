@@ -17,6 +17,12 @@
       "title": "Системные приложения",
       "items": [
         {
+          "name": "Ventu Crate Kit",
+          "path": "mini-apps/index.html",
+          "detail": "Отдельное приложение-контейнер с 6 мини-приложениями VentuSample.",
+          "status": "host"
+        },
+        {
           "name": "Main Window",
           "path": "src/mainwindow.cpp",
           "detail": "Основное окно рабочей станции.",
