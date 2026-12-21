@@ -5,6 +5,59 @@ option(VENTU_BUILD_DESKTOP "Build the native Qt desktop workstation when Qt 6 is
 option(VENTU_BUILD_TESTS "Build deterministic generator tests" ON)
 option(VENTU_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer on GCC/Clang" OFF)
 set(REAPER_SOURCE_DIR "" CACHE PATH "Optional local Reaper source tree for native expression integration")
+option(VENTU_BUILD_CSHARP_MUSIC_ENGINE "Build and bundle the local C# music generation engine when .NET 10 SDK is available" ON)
+
+# The C# engine is an offline companion executable. Core C++/C11 remains buildable
+# on machines without .NET; when available, publish a self-contained app beside
+# the native build so the Qt workstation can launch it without a separate runtime.
+if(VENTU_BUILD_CSHARP_MUSIC_ENGINE)
+    find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
+    if(VENTU_DOTNET_EXECUTABLE)
+        if(WIN32)
+            if(CMAKE_SYSTEM_PROCESSOR MATCHES "ARM64|aarch64")
+                set(_VENTU_DOTNET_RID "win-arm64")
+            else()
+                set(_VENTU_DOTNET_RID "win-x64")
+            endif()
+        elseif(APPLE)
+            if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
+                set(_VENTU_DOTNET_RID "osx-arm64")
+            else()
+                set(_VENTU_DOTNET_RID "osx-x64")
+            endif()
+        else()
+            if(CMAKE_SYSTEM_PROCESSOR MATCHES "arm64|aarch64")
+                set(_VENTU_DOTNET_RID "linux-arm64")
+            else()
+                set(_VENTU_DOTNET_RID "linux-x64")
+            endif()
+        endif()
+        if(CMAKE_BUILD_TYPE)
+            set(_VENTU_DOTNET_CONFIGURATION "${CMAKE_BUILD_TYPE}")
+        else()
+            set(_VENTU_DOTNET_CONFIGURATION "Release")
+        endif()
+        set(VENTU_MUSIC_ENGINE_OUTPUT_DIR "${CMAKE_BINARY_DIR}/music-engine")
+        add_custom_target(ventusample_csharp_music_engine ALL
+            COMMAND "${VENTU_DOTNET_EXECUTABLE}" publish
+                "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.MusicEngine/Ventu.MusicEngine.csproj"
+                --configuration "${_VENTU_DOTNET_CONFIGURATION}"
+                --runtime "${_VENTU_DOTNET_RID}"
+                --self-contained true
+                --output "${VENTU_MUSIC_ENGINE_OUTPUT_DIR}"
+                --ignore-failed-sources
+                -p:PublishSingleFile=true
+                -p:IncludeNativeLibrariesForSelfExtract=true
+                -p:NuGetAudit=false
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            COMMENT "Publishing Ventu C# offline music engine (${_VENTU_DOTNET_RID})"
+            VERBATIM
+        )
+        message(STATUS "Ventu C# music engine enabled: ${_VENTU_DOTNET_RID}")
+    else()
+        message(STATUS "Ventu C# music engine skipped: .NET 10 SDK not found")
+    endif()
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -357,6 +410,10 @@ if(VENTU_BUILD_DESKTOP)
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )
+        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        if(TARGET ventusample_csharp_music_engine)
+            add_dependencies(VentuSample ventusample_csharp_music_engine)
+        endif()
         if(Qt6Multimedia_FOUND)
             target_sources(VentuSample PRIVATE
                 src/daw_audio_device.cpp

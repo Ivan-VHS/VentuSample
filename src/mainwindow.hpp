@@ -71,7 +71,7 @@ private:
     void exportMidi();
     void analyzeWavSource();
     void startGeneration();
-    void startCompositionRework();
+    void startFullSongGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,

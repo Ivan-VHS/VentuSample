@@ -46,8 +46,11 @@
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
-#include <QPainter>
-#include <QPainterPath>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QFile>
+#include <QUuid>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
@@ -348,6 +351,8 @@ void MainWindow::buildUi() {
 
     auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+    processMenu->addAction("Создать полноценную композицию (C# Music Engine)…",
+                           this, &MainWindow::startFullSongGeneration);
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
     analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
@@ -2245,6 +2250,129 @@ void MainWindow::setBusy(bool busy) {
 
 void MainWindow::appendLog(const QString& message) {
     log_->appendPlainText(message);
+}
+
+void MainWindow::startFullSongGeneration() {
+    bool accepted = false;
+    const QString prompt = QInputDialog::getMultiLineText(
+        this, "Ventu Music Engine", "Опиши полноценную композицию:",
+        "Cinematic modern trap, soulful minor-key harmony, heavyweight drums,\n"
+        "deep sub bass, expressive lead motifs, wide atmospheric textures.",
+        &accepted);
+    if (!accepted || prompt.trimmed().isEmpty()) return;
+
+    const QString lyrics = QInputDialog::getMultiLineText(
+        this, "Ventu Music Engine", "Текст вокала (можно оставить пустым):", "", &accepted);
+    if (!accepted) return;
+
+    const int bpm = QInputDialog::getInt(
+        this, "Ventu Music Engine", "Темп / BPM:", 93, 55, 190, 1, &accepted);
+    if (!accepted) return;
+    const int duration = QInputDialog::getInt(
+        this, "Ventu Music Engine", "Длительность в секундах:", 45, 8, 120, 1, &accepted);
+    if (!accepted) return;
+    const QString key = QInputDialog::getText(
+        this, "Ventu Music Engine", "Тональность:", QLineEdit::Normal,
+        "D minor", &accepted);
+    if (!accepted || key.trimmed().isEmpty()) return;
+
+    const QString outputRoot = QFileDialog::getExistingDirectory(
+        this, "Папка для готовой композиции", lastOutputDirectory_);
+    if (outputRoot.isEmpty()) return;
+
+    const QString runId = QUuid::createUuid().toString(QUuid::WithoutBraces).left(12);
+    const QString outputDirectory = QDir(outputRoot).filePath("VentuSong_" + runId);
+    const QString requestDirectory = QStandardPaths::writableLocation(
+        QStandardPaths::AppLocalDataLocation);
+    if (requestDirectory.isEmpty() || !QDir().mkpath(requestDirectory) ||
+        !QDir().mkpath(outputDirectory)) {
+        QMessageBox::warning(this, "Ventu Music Engine",
+                             "Не удалось подготовить папки для генерации.");
+        return;
+    }
+
+    const QString requestPath = QDir(requestDirectory).filePath(
+        "music-request-" + runId + ".json");
+    QJsonObject request{
+        {"Prompt", prompt},
+        {"Lyrics", lyrics},
+        {"Style", "auto"},
+        {"Mood", "auto"},
+        {"Key", key.trimmed()},
+        {"TempoBpm", bpm},
+        {"DurationSeconds", duration},
+        {"SampleRate", 44100},
+        {"Seed", static_cast<int>(qHash(runId) & 0x7fffffff)},
+        {"GenerateVocals", !lyrics.trimmed().isEmpty()},
+        {"ExportStems", true},
+        {"ExportMidi", true},
+        {"ExportPcm24", true},
+        {"OutputDirectory", outputDirectory},
+        {"MasterCeilingDbfs", -1.0}
+    };
+
+    QFile requestFile(requestPath);
+    if (!requestFile.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
+        QMessageBox::warning(this, "Ventu Music Engine",
+                             "Не удалось записать запрос: " + requestFile.errorString());
+        return;
+    }
+    requestFile.write(QJsonDocument(request).toJson(QJsonDocument::Indented));
+    requestFile.close();
+
+#ifdef Q_OS_WIN
+    const QString executableName = "Ventu.MusicEngine.exe";
+#else
+    const QString executableName = "Ventu.MusicEngine";
+#endif
+    QString enginePath;
+    QDir searchDirectory(QCoreApplication::applicationDirPath());
+    for (int level = 0; level < 4 && enginePath.isEmpty(); ++level) {
+        const QString candidate = searchDirectory.filePath(
+            "music-engine/" + executableName);
+        if (QFileInfo::exists(candidate)) enginePath = candidate;
+        if (!searchDirectory.cdUp()) break;
+    }
+    if (enginePath.isEmpty()) {
+        QFile::remove(requestPath);
+        QMessageBox::warning(this, "Ventu Music Engine",
+            "Не найден упакованный C# движок. Пересобери Ventu с установленным .NET 10 SDK "
+            "и параметром VENTU_BUILD_CSHARP_MUSIC_ENGINE=ON.");
+        return;
+    }
+
+    auto* process = new QProcess(this);
+    connect(process, &QProcess::finished, this,
+        [this, process, requestPath, outputDirectory](int exitCode,
+                                                       QProcess::ExitStatus exitStatus) {
+            const QString stdoutText = QString::fromUtf8(process->readAllStandardOutput()).trimmed();
+            const QString stderrText = QString::fromUtf8(process->readAllStandardError()).trimmed();
+            QFile::remove(requestPath);
+            if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+                appendLog("VENTU MUSIC ENGINE · generated full song · " + outputDirectory);
+                if (!stdoutText.isEmpty()) appendLog(stdoutText.left(4000));
+                QMessageBox::information(this, "Композиция создана",
+                    "Готовы мастер, стемы, MIDI и generation manifest:\n" + outputDirectory);
+            } else {
+                appendLog("VENTU MUSIC ENGINE · failed · " + stderrText);
+                QMessageBox::warning(this, "Ошибка генерации",
+                    stderrText.isEmpty() ? "Движок завершился с кодом " +
+                        QString::number(exitCode) : stderrText);
+            }
+            process->deleteLater();
+        });
+    connect(process, &QProcess::errorOccurred, this,
+        [this, process, requestPath](QProcess::ProcessError error) {
+            if (error == QProcess::FailedToStart) {
+                QFile::remove(requestPath);
+                QMessageBox::warning(this, "Ventu Music Engine",
+                                     "Не удалось запустить движок: " + process->errorString());
+                process->deleteLater();
+            }
+        });
+
+    process->start(enginePath, {"--request", requestPath});
+    appendLog("VENTU MUSIC ENGINE · starting · " + enginePath);
 }
 
 void MainWindow::startGeneration() {

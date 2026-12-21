@@ -2,14 +2,14 @@
 
 ## Назначение и статус
 
-Этот документ вводит в репозиторий общий каталог из 20 нейросетевых профилей и локальный нейроконтракт. Это **архитектурный и контрактный фундамент**, а не утверждение о наличии обученной нейронной сети.
+Этот документ вводит в репозиторий общий каталог из 20 нейросетевых профилей и локальный нейроконтракт. Это **архитектурный и контрактный фундамент**, а не утверждение о наличии обученной нейронной сети. В репозитории дополнительно реализован автономный C#-движок процедурной композиции и синтеза полноценной песни; он не является обученной нейросетью.
 
 - Канонический владелец каталога: `Ivan-VHS/DAK`.
 - Локальный снимок: `neural-system-catalog.v1.json` (для автономной/offline-проверки).
 - Контракт репозитория: `neural-system-contract.v1.json`.
 - Схема: `schemas/neural-system-contract.v1.schema.json`.
 - Все 20 профилей доступны в каталоге; профильные назначения ниже имеют статус `planned`.
-- Исполняемая модель, веса, датасет, обучение и инференс сейчас **не реализованы и отключены**.
+- Исполняемая нейросетевая модель, её веса, обучающий датасет, обучение и нейронный инференс **не реализованы и отключены**. Отдельный C# procedural baseline уже умеет строить структуру, гармонию, ритм, инструментальные партии, прототип вокала и экспортировать WAV-стемы/MIDI. Это алгоритмическая композиция и DSP-синтез, а не Suno-класс нейронная генерация.
 
 Названия в каталоге задают семейства систем, контрактов и инженерных направлений. Они не означают, что в каждом репозитории уже созданы 20 отдельных обученных моделей.
 
@@ -19,7 +19,7 @@
 
 **Предметная область:** Offline hip-hop sample-pack generation, bounded audio inspection, DSP metadata and reproducible audio assets.
 
-**Технологическая граница:** Existing C++20/Qt 6 workstation and C11 DSP compatibility boundary; offline deterministic processing only.
+**Технологическая граница:** C++20/Qt 6 workstation, C11 DSP compatibility layer and isolated C# 14/.NET 10 full-song procedural engine; offline deterministic processing only.
 
 ### Запланированные основные профили
 
@@ -62,6 +62,8 @@
 
 - Define future typed audio-feature descriptors and generation metadata without changing the current offline audio contract.
 - Preserve seeded generation, reproducible rendering, source provenance and bounded import validation.
+- Provide a C#/.NET 10 local procedural song-generation baseline that exports a stereo master, stems, MIDI and a generation manifest.
+- Keep learned text-to-music inference disabled until a real, licensed model runtime and weights pass provenance, resource, security and perceptual-quality gates.
 - Keep any future model-assisted classification or recommendation advisory and separate from the deterministic DSP renderer.
 - Export versioned, inspectable metadata for optional Reaper consumption without mutating WAV assets.
 
@@ -70,6 +72,7 @@
 - No real-time audio callback path, DAW/VST/AU hosting or background audio capture is introduced.
 - No imported sample is used for training unless its rights, purpose and retention are explicitly approved.
 - No model output changes generator or DSP semantics without dedicated deterministic audio regression tests.
+- The C# procedural baseline is not a neural model, does not clone a real voice and must not be advertised as equivalent to Suno.
 
 ## Общий нейроконтракт
 

@@ -9,10 +9,11 @@
     "default_branch": "main"
   },
   "implementation": {
-    "language": "C++20",
-    "desktop": "Qt 6 Widgets + Qt Multimedia",
+    "language": "C++20 + C11 + C# 14 (.NET 10)",
+    "desktop": "Qt 6 Widgets",
     "build": "CMake",
-    "renderer": "portable scalar offline DSP plus bounded C++20 multitrack block graph"
+    "renderer": "Portable scalar offline DSP plus C# deterministic arrangement and synthesis",
+    "music_engine": "Local C# full-song composition and PCM16/PCM24 renderer; procedural backend, neural weights not bundled"
   },
   "capabilities": [
     {
@@ -144,46 +145,15 @@
       ]
     },
     {
-      "id": "daw_multitrack_graph",
-      "status": "implemented",
-      "summary": "Bounded C++20 multitrack audio graph with clips, alternate takes, buses, sends, automation, inserts, transport and offline bounce.",
+      "id": "full_song_composition_csharp",
+      "status": "partial",
+      "summary": "Local C# full-song planning and offline synthesis for song sections, harmony, drums, bass, lead and formant vocal prototype; exports master WAV, stems, multitrack MIDI and provenance manifest. Neural weights and learned text-to-music inference are not supplied.",
       "evidence": [
-        "src/daw_engine.hpp",
-        "src/daw_engine.cpp",
-        "src/daw_render.hpp",
-        "src/daw_render.cpp",
-        "tests/test_daw_engine.cpp",
-        "tests/test_daw_render.cpp"
-      ]
-    },
-    {
-      "id": "daw_qt_audio_device_io",
-      "status": "implemented",
-      "summary": "Explicit DAW playback and record input through Qt Multimedia QAudioSink/QAudioSource with preallocated QIODevice block adapters.",
-      "evidence": [
-        "src/daw_audio_device.hpp",
-        "src/daw_audio_device.cpp",
-        "src/daw_studio_widget.cpp"
-      ]
-    },
-    {
-      "id": "daw_desktop_workflow",
-      "status": "implemented",
-      "summary": "Qt DAW tab for tracks, buses, WAV clips, takes/comping, transport, armed-track capture, basic mix controls and offline master print.",
-      "evidence": [
-        "src/daw_studio_widget.hpp",
-        "src/daw_studio_widget.cpp",
-        "src/mainwindow.cpp"
-      ]
-    },
-    {
-      "id": "vst3_audio_effect_host",
-      "status": "implemented",
-      "summary": "Optional official-SDK VST3 audio-effect adapter with module scan/load, mono/stereo Float32 processing and normalized parameter updates; the Steinberg SDK remains an explicit local dependency.",
-      "evidence": [
-        "src/vst3/vst3_host.hpp",
-        "src/vst3/vst3_host.cpp",
-        "docs/VST3_PLATFORM_V1.md"
+        "engines/Ventu.MusicEngine/Engine/MusicGenerationEngine.cs",
+        "engines/Ventu.MusicEngine/Composition/SongComposer.cs",
+        "engines/Ventu.MusicEngine/Audio/TrackRenderer.cs",
+        "engines/Ventu.MusicEngine.Tests/Program.cs",
+        "docs/MUSIC_ENGINE_CSHARP.md"
       ]
     }
   ],
@@ -233,16 +203,18 @@
   "safety_boundaries": [
     "Audio-device playback and recording start only after explicit user action in the foreground DAW transport; no ambient or background capture.",
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
-    "No external native library is loaded implicitly; optional VST3 modules are scanned and loaded only after explicit user action.",
-    "No custom driver, firmware, privileged system-audio or hardware control is performed; Qt Multimedia owns application-level audio-device streams.",
-    "The DAW device path is bounded and preallocated but is not hard-real-time certified; third-party plug-ins execute in-process and must be trusted.",
-    "DAW project persistence, MIDI playback/instrument hosting, automatic plug-in delay compensation, tempo-preserving time-stretch and GPU dispatch are not implemented."
+    "No external native library is loaded implicitly.",
+    "No driver, firmware, system-audio or hardware control is performed.",
+    "Real-time playback, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented.",
+    "The C# full-song engine is local and procedural by default; it does not upload prompts, lyrics or audio. A neural model may not be enabled without a validated model manifest, weights checksum, licence, dataset provenance and explicit resource budgets.",
+    "The formant vocal renderer is a synthetic prototype and must not be represented as a naturalistic or identity-cloned singer."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",
     "Explicit opt-in Pytyliki C ABI measurements after differential tests.",
     "Additional independent style profiles and DSP kernels behind validated parameters.",
     "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract.",
-    "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests."
+    "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests.",
+    "A validated INeuralMusicBackend adapter and licensed ONNX text-to-music/vocoder artifacts; model inference remains disabled until a real runtime adapter, weights and perceptual evaluation corpus are provided."
   ]
 }
