@@ -490,6 +490,18 @@ void AudioPlayerDialog::addAudioFolder() {
     addFiles(files);
 }
 
+void AudioPlayerDialog::openAndPlayFile(const QString& path) {
+    if (path.trimmed().isEmpty()) return;
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        setStatus(QStringLiteral("Файл для прослушивания не найден"));
+        return;
+    }
+    const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
+    addFiles({info.absoluteFilePath()});
+    const int index = tracks_.indexOf(url);
+    if (index >= 0) playAt(index, true);
+}
 void AudioPlayerDialog::addFiles(const QStringList& paths) {
     int added = 0;
     for (const QString& path : paths) {
