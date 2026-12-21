@@ -8,6 +8,8 @@
 #include <vector>
 
 class QAudioOutput;
+class QDragEnterEvent;
+class QDropEvent;
 class QComboBox;
 class QLabel;
 class QMediaDevices;
@@ -98,6 +100,7 @@ private:
     QPushButton* playButton_{};
     QPushButton* previousButton_{};
     QPushButton* nextButton_{};
+    QPushButton* stopButton_{};
     QPushButton* repeatButton_{};
     QPushButton* shuffleButton_{};
     QPushButton* muteButton_{};
