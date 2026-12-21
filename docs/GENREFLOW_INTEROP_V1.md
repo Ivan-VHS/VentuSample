@@ -7,9 +7,7 @@
 
 ## Boundary
 
-GENREFLOW owns genre and composition semantics in Reaper. Its alpha C17
-bootstrap exports SMF format 1. VentuSample owns the downstream MIDI parser
-and offline sound-processing pipeline. This integration compiles a versioned
+Reaper supplies the language runtime for the GENREFLOW source fixture. VentuSample owns the canonical product genre-profile schema, offline MIDI import and sound-processing pipeline. The alpha C17 bootstrap exports SMF format 1. This integration compiles a versioned
 source fixture and validates its output with the existing bounded parser; it
 does not add a MIDI player, sequencer, device host or real-time callback.
 
