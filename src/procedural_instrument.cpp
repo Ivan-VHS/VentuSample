@@ -276,7 +276,7 @@ void addProceduralTone(AudioBuffer& audio, std::size_t startFrame, double freque
     if (noteFrames == 0u)
         return;
 
-    std::array<double, 25> phases{};
+    std::array<double, 28> phases{};
     const double voiceDetune = randomRange(random, -instrument.detuneCents, instrument.detuneCents);
     const double vibratoPhase = randomRange(random, 0.0, 2.0 * kPi);
     const double driftPhase = randomRange(random, 0.0, 2.0 * kPi);
@@ -334,7 +334,7 @@ void addProceduralTone(AudioBuffer& audio, std::size_t startFrame, double freque
             const double modeFrequency = pitch * bodyRatios[mode];
             if (modeFrequency >= sampleRate * 0.49)
                 continue;
-            const std::size_t slot = 22u + mode;
+            const std::size_t slot = 25u + mode;
             phases[slot] += 2.0 * kPi * modeFrequency / sampleRate;
             const double damping = std::exp(-time * (1.3 + static_cast<double>(mode) * 1.1));
             bodyTone += bodyLevels[mode] * damping * std::sin(phases[slot] + 0.13 * static_cast<double>(mode));
