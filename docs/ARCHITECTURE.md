@@ -129,7 +129,7 @@ v2 records `musical_key`, `mode_family` and `scale`; v1 remains supported. Label
 
 Golden Era profile: fixed source-slice order 0–2–1–3; kick/snare-weighted voicing and restrained hats. User BPM, swing and snare offset remain authoritative.
 
-Rendering is offline on a worker thread. No real-time callback or audio-device access is provided.
+Rendering remains offline on a worker thread. The optional Qt desktop Playback Deck separately uses Qt Multimedia for local file playback through a selected system output; this is not an in-process DSP callback, live recording path, DAW transport or hardware-driver interface.
 
 
 ## Independent budget-planning module
