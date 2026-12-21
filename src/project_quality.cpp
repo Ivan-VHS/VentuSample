@@ -1,6 +1,7 @@
 #include "project_quality.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <array>
 #include <cmath>
 #include <cctype>
@@ -192,6 +193,34 @@ bool formulaValid(const FormulaContract& formula) {
         formula.deterministic;
 }
 
+std::set<std::string> meaningfulTerms(const std::string& value) {
+    std::set<std::string> terms;
+    std::string token;
+    for (const unsigned char character : value) {
+        if (std::isalnum(character) != 0) {
+            token.push_back(static_cast<char>(std::tolower(character)));
+        } else {
+            if (token.size() > 2u) terms.insert(token);
+            token.clear();
+        }
+    }
+    if (token.size() > 2u) terms.insert(token);
+    return terms;
+}
+
+bool semanticOverlap(const std::string& left, const std::string& right) {
+    const auto leftTerms = meaningfulTerms(left);
+    const auto rightTerms = meaningfulTerms(right);
+    if (leftTerms.size() < 2u || rightTerms.size() < 2u) return false;
+
+    std::size_t shared = 0u;
+    for (const auto& term : leftTerms) {
+        if (rightTerms.contains(term)) ++shared;
+    }
+    const auto smaller = std::min(leftTerms.size(), rightTerms.size());
+    return shared >= 2u && shared * 2u >= smaller;
+}
+
 } // namespace
 
 std::size_t qualityConceptCount() noexcept { return concepts.size(); }
@@ -299,19 +328,13 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
         }
     }
     std::set<std::string> exclusionIds;
-    for (std::size_t index = 0; index < profile.exclusions.size(); ++index) {
-        const auto& item = profile.exclusions[index];
-        if (!text(item, 160u) || !exclusionIds.insert(item).second)
-            return reject("specialization exclusions must be non-empty and unique");
+    for (const auto& item : profile.exclusions) {
+        if (!text(item, 160u) || !exclusionIds.insert(item).second ||
+            scopeIds.contains(item))
+            return reject("specialization exclusions must be unique and disjoint from scope");
         for (const auto& scopeItem : profile.scope) {
-            if (semanticOverlap(item, scopeItem)) {
-                return reject("specialization exclusions must be semantically disjoint from scope");
-            }
-        }
-        for (std::size_t previous = 0; previous < index; ++previous) {
-            if (semanticOverlap(item, profile.exclusions[previous])) {
-                return reject("specialization exclusions must not restate the same boundary");
-            }
+            if (semanticOverlap(scopeItem, item))
+                return reject("specialization exclusions must be unique and disjoint from scope");
         }
     }
     const bool audienceValid =

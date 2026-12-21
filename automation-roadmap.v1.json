@@ -430,7 +430,7 @@
         "No production rollout is enabled by this roadmap."
       ],
       "acceptance": "A deployment workflow is added only with a documented target, rollback path, permissions, and approval gate.",
-      "not_applicable_reason": "VentuSample is a local desktop DAW and sample workstation with no hosted production service or deployment runtime. Desktop archive releases are distribution artifacts, not service deployment or autoscaling targets."
+      "not_applicable_reason": "VentuSample is a local desktop audio and offline-rendering product; it has no hosted service or production runtime to deploy. Desktop archive distribution is not service deployment."
     },
     {
       "id": "15-consolidate-test-matrix",
