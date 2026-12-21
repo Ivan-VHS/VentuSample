@@ -51,8 +51,8 @@ Ventu Audio Script (.vas) is a bounded source format for describing supported of
 
 VentuSample's desktop presentation follows **MORA**, the shared Ivan-VHS design system. The ecosystem's canonical theme names are **MORA Light** and **MORA Dark**. Theme changes affect the workstation presentation, not the audio signal, render settings or exported media.
 
-## Further reading
+This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
 
-[CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) · [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) · [Plugins](docs/PLUGINS.md) · [Source integration](docs/SOURCE_INTEGRATION.md)
+## Ecosystem mesh
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting changes. VentuSample is distributed under the [Apache-2.0 License](LICENSE).
+This repository participates in the reciprocal [Ivan-VHS eight-repository mesh](docs/IVAN_VHS_EIGHT_REPOSITORY_MESH_V1.md). The local peer profile defines its exports, imports and boundaries; runtime integration is claimed only after pair-level verification.
