@@ -8,7 +8,8 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "sound_completion_dialog.hpp"
+#include "arrangement_store.hpp"
+#include "musical_time.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -60,6 +61,7 @@
 #include <QMenuBar>
 #include <QTimer>
 #include <algorithm>
+#include <utility>
 
 namespace {
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
@@ -231,72 +233,16 @@ void MainWindow::buildUi() {
         dialog.exec();
     });
 
-    auto* editMenu = menuBar()->addMenu("Изменить");
-    auto* cutAction = editMenu->addAction("Вырезать");
-    cutAction->setShortcut(QKeySequence::Cut);
-    connect(cutAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->cut();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->cut();
-    });
-    auto* copyAction = editMenu->addAction("Копировать");
-    copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->copy();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->copy();
-    });
-    auto* pasteAction = editMenu->addAction("Вставить");
-    pasteAction->setShortcut(QKeySequence::Paste);
-    connect(pasteAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->paste();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->paste();
-    });
-    auto* selectAllAction = editMenu->addAction("Выделить всё");
-    selectAllAction->setShortcut(QKeySequence::SelectAll);
-    connect(selectAllAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
-    });
+    auto* arrangementMenu = menuBar()->addMenu("Композиция");
+    arrangementMenu->addAction("Загрузить музыкальную карту…", this,
+                               &MainWindow::loadArrangementTimebase);
+    arrangementMenu->addAction("Сохранить музыкальную карту…", this,
+                               &MainWindow::saveArrangementTimebase);
+    arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
+                               &MainWindow::resetArrangementTimebase);
 
-    auto* viewMenu = menuBar()->addMenu("Вид и навигация");
-    viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
-    viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
-    viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
-    viewMenu->addSeparator();
-    viewMenu->addAction("Показать / скрыть список файлов", this, [this] {
-        if (filesList_) filesList_->setVisible(!filesList_->isVisible());
-    });
-    viewMenu->addAction("Показать / скрыть журнал", this, [this] {
-        if (log_) log_->setVisible(!log_->isVisible());
-    });
-
-    auto* structureMenu = menuBar()->addMenu("Структура и объекты");
-    connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
-        structureMenu->clear();
-        if (!tabs_ || tabs_->count() == 0) {
-            auto* unavailable = structureMenu->addAction("Разделы ещё не загружены");
-            unavailable->setEnabled(false);
-            return;
-        }
-        for (int index = 0; index < tabs_->count(); ++index) {
-            const QString label = tabs_->tabText(index);
-            auto* action = structureMenu->addAction(label);
-            action->setCheckable(true);
-            action->setChecked(index == tabs_->currentIndex());
-            connect(action, &QAction::triggered, this, [this, index] {
-                if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
-            });
-        }
-    });
-
-    auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
-    processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
-
-    auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Открыть DSP Lab…", this, [this] {
+    auto* pluginsMenu = menuBar()->addMenu("Плагины");
+    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
         ventu::showQuantumAudioLab(this);
     });
     pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
@@ -745,6 +691,88 @@ void MainWindow::buildUi() {
             if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
         });
     }
+}
+
+void MainWindow::saveArrangementTimebase() {
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json)")
+    );
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".ventu.json"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".ventu.json");
+    }
+
+    if (!arrangementTimebase_) {
+        const auto current = parameters();
+        ventu::music::MusicalTimeline timeline;
+        timeline.sampleRate = current.sampleRate;
+        timeline.fallbackTempo = static_cast<double>(current.bpm);
+        timeline.fallbackNumerator = 4u;
+        timeline.fallbackDenominator = 4u;
+        timeline.tempoMap.push_back({0u, timeline.fallbackTempo});
+        timeline.meterMap.push_back({0u, 4u, 4u});
+        arrangementTimebase_ = std::move(timeline);
+    }
+
+    QString error;
+    if (!ventu::arrangement::saveToFile(path, *arrangementTimebase_, error)) {
+        QMessageBox::critical(
+            this, QStringLiteral("Не удалось сохранить музыкальную карту"), error
+        );
+        return;
+    }
+
+    statusLabel_->setText(QStringLiteral("Музыкальная карта сохранена локально."));
+    appendLog(QStringLiteral("ARRANGEMENT  saved %1 · %2 tempo points · %3 meter points · %4 sections")
+        .arg(path)
+        .arg(arrangementTimebase_->tempoMap.size())
+        .arg(arrangementTimebase_->meterMap.size())
+        .arg(arrangementTimebase_->sections.size()));
+}
+
+void MainWindow::loadArrangementTimebase() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Загрузить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json);;JSON (*.json)")
+    );
+    if (path.isEmpty()) return;
+
+    ventu::music::MusicalTimeline candidate;
+    QString error;
+    if (!ventu::arrangement::loadFromFile(path, candidate, error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Музыкальная карта отклонена"), error
+        );
+        return;
+    }
+
+    arrangementTimebase_ = std::move(candidate);
+    const auto& timeline = *arrangementTimebase_;
+    const QString summary = QStringLiteral(
+        "Timebase loaded · %1 Hz · %2 BPM base · %3 tempo points · %4 meter points · %5 sections"
+    ).arg(timeline.sampleRate)
+     .arg(timeline.fallbackTempo, 0, 'f', 2)
+     .arg(timeline.tempoMap.size())
+     .arg(timeline.meterMap.size())
+     .arg(timeline.sections.size());
+    statusLabel_->setText(summary);
+    appendLog(QStringLiteral("ARRANGEMENT  %1 · %2").arg(path, summary));
+    QMessageBox::information(
+        this, QStringLiteral("Музыкальная карта загружена"),
+        summary + QStringLiteral(
+            "\n\nКарта сохранена в рабочем контексте. Текущий генератор по-прежнему "
+            "использует одиночный BPM; многотемповая транспортная синхронизация ещё не подключена."
+        )
+    );
+}
+
+void MainWindow::resetArrangementTimebase() {
+    arrangementTimebase_.reset();
+    statusLabel_->setText(QStringLiteral(
+        "Музыкальная карта сброшена · следующий Save создаст карту из текущих параметров"
+    ));
+    appendLog(QStringLiteral("ARRANGEMENT  reset to current single-tempo generator settings"));
 }
 
 void MainWindow::exportMidi() {
