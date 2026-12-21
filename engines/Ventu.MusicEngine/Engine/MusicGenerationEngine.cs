@@ -33,8 +33,12 @@ public sealed class MusicGenerationEngine
         };
 
         var masterPath = Path.Combine(outputDirectory, "master.wav");
-        WaveWriter.WritePcm24(masterPath, rendered.MasterInterleaved, 2,
-            request.SampleRate, request.Seed);
+        if (request.ExportPcm24)
+            WaveWriter.WritePcm24(masterPath, rendered.MasterInterleaved, 2,
+                request.SampleRate, request.Seed);
+        else
+            WaveWriter.WritePcm16(masterPath, rendered.MasterInterleaved, 2,
+                request.SampleRate, request.Seed);
 
         var stemPaths = new List<string>();
         if (request.ExportStems)
@@ -43,8 +47,12 @@ public sealed class MusicGenerationEngine
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var path = Path.Combine(outputDirectory, $"{name}.wav");
-                WaveWriter.WritePcm24(path, samples, 1, request.SampleRate,
-                    unchecked(request.Seed + name.Length * 997));
+                if (request.ExportPcm24)
+                    WaveWriter.WritePcm24(path, samples, 1, request.SampleRate,
+                        unchecked(request.Seed + name.Length * 997));
+                else
+                    WaveWriter.WritePcm16(path, samples, 1, request.SampleRate,
+                        unchecked(request.Seed + name.Length * 997));
                 stemPaths.Add(path);
             }
         }
@@ -94,7 +102,7 @@ public sealed class MusicGenerationEngine
                 frames = rendered.Frames,
                 duration_seconds = rendered.DurationSeconds,
                 sample_peak = rendered.Peak,
-                master_format = "PCM24",
+                master_format = request.ExportPcm24 ? "PCM24" : "PCM16",
                 stems = stemPaths.Select(Path.GetFileName).ToArray(),
                 midi = Path.GetFileName(midiPath)
             },
