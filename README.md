@@ -30,6 +30,7 @@ The Windows x64 package is built by `.github/workflows/release.yml` from an exac
 A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
 
 - Generate melody, drum, bass and phrase-level variations.
+- Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
 - Import bounded PCM16 WAV material and split a source into four slices.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Apply offline filters, saturation, compression and seeded effects routing.
@@ -140,6 +141,7 @@ The optional Reaper integration uses a caller-supplied local source tree. The bu
 
 - [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
 - [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
+- [Composition Rework Engine v1](docs/COMPOSITION_REWORK_ENGINE_V1.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
