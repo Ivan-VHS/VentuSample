@@ -42,11 +42,11 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
 
     auto* root = new QVBoxLayout(this);
     auto* title = new QLabel("CINEFORGE  /  HOLLYWOOD STEM ENGINE", this);
-    title->setStyleSheet("font-family:Georgia;font-size:20px;font-weight:800;color:#0039A6;");
+    title->setObjectName("dialogHeading");
     auto* subtitle = new QLabel(
         "OFFLINE SCENE PACK GENERATOR  ·  DETERMINISTIC SEED  ·  DRY / WET / STEM EXPORT", this);
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet("font-size:10px;font-weight:700;color:#0B1F3A;");
+    subtitle->setObjectName("dialogSubtitle");
     root->addWidget(title);
     root->addWidget(subtitle);
 
@@ -87,7 +87,7 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
         "Также сохраняются preview и cineforge_manifest.json. "
         "Scene prompt — metadata для текущего процедурного движка, не neural text-to-audio.", this);
     note->setWordWrap(true);
-    note->setStyleSheet("padding:10px;border:1px solid #0039A6;border-radius:3px;");
+    note->setObjectName("dialogNote");
     root->addWidget(note);
 
     status_ = new QLabel("Готово. Существующие папки паков не перезаписываются.", this);
@@ -96,7 +96,7 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
 
     auto* actions = new QHBoxLayout();
     generateButton_ = new QPushButton("GENERATE CINEFORGE PACK");
-    generateButton_->setStyleSheet("background:#B51A10;color:white;font-weight:800;padding:11px;");
+    generateButton_->setObjectName("primaryButton");
     auto* close = new QPushButton("Закрыть");
     actions->addStretch();
     actions->addWidget(generateButton_);
