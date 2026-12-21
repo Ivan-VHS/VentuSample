@@ -88,6 +88,23 @@ ValidationReport validateProject(const Project& project) {
                     report.errors.emplace_back("take source range exceeds its audio asset");
                 if (take.lengthFrames < clip.lengthFrames) report.errors.emplace_back("takes must cover the full clip duration");
             }
+
+            if (clip.compRegions.size() > kMaxCompRegions)
+                report.errors.emplace_back("clip exceeds the 4096 comp-region limit");
+            std::size_t previousCompEnd = 0u;
+            bool firstCompRegion = true;
+            for (const auto& region : clip.compRegions) {
+                if (region.startFrame >= region.endFrame)
+                    report.errors.emplace_back("comp regions must have a non-empty [start, end) range");
+                if (region.endFrame > clip.lengthFrames)
+                    report.errors.emplace_back("comp region exceeds the clip frame range");
+                if (region.takeIndex >= clip.takes.size())
+                    report.errors.emplace_back("comp region references a missing take");
+                if (!firstCompRegion && region.startFrame < previousCompEnd)
+                    report.errors.emplace_back("comp regions must be sorted and non-overlapping");
+                previousCompEnd = region.endFrame;
+                firstCompRegion = false;
+            }
         }
 
         std::size_t pointCount = 0u;
@@ -188,6 +205,106 @@ bool selectTake(Project& project, TrackId trackId, const std::string& clipId, st
     }
     setError(error, "track was not found"); return false;
 }
+bool setCompRegion(Project& project, TrackId trackId, const std::string& clipId,
+                    std::size_t startFrame, std::size_t endFrame,
+                    std::size_t takeIndex, std::string* error) {
+    for (auto& track : project.tracks) {
+        if (track.id != trackId) continue;
+        if (track.kind != TrackKind::Audio) {
+            setError(error, "comp regions can only be edited on audio tracks");
+            return false;
+        }
+        for (auto& clip : track.clips) {
+            if (clip.id != clipId) continue;
+            if (clip.compRegions.size() > kMaxCompRegions) {
+                setError(error, "clip comp-region state exceeds the 4096-region limit");
+                return false;
+            }
+            std::size_t previousEnd = 0u;
+            bool firstRegion = true;
+            for (const auto& existing : clip.compRegions) {
+                if (existing.startFrame >= existing.endFrame ||
+                    existing.endFrame > clip.lengthFrames ||
+                    existing.takeIndex >= clip.takes.size() ||
+                    (!firstRegion && existing.startFrame < previousEnd)) {
+                    setError(error, "existing comp-region state is invalid; repair or clear it before editing");
+                    return false;
+                }
+                previousEnd = existing.endFrame;
+                firstRegion = false;
+            }
+            if (startFrame >= endFrame || endFrame > clip.lengthFrames) {
+                setError(error, "comp region must be a non-empty clip-relative [start, end) range");
+                return false;
+            }
+            if (takeIndex >= clip.takes.size()) {
+                setError(error, "comp region take index is out of range");
+                return false;
+            }
+
+            std::vector<CompRegion> candidate;
+            candidate.reserve(clip.compRegions.size() + 1u);
+            for (const auto& existing : clip.compRegions) {
+                if (existing.endFrame <= startFrame || existing.startFrame >= endFrame) {
+                    candidate.push_back(existing);
+                    continue;
+                }
+                if (existing.startFrame < startFrame)
+                    candidate.push_back({existing.startFrame, startFrame, existing.takeIndex});
+                if (existing.endFrame > endFrame)
+                    candidate.push_back({endFrame, existing.endFrame, existing.takeIndex});
+            }
+            candidate.push_back({startFrame, endFrame, takeIndex});
+            std::sort(candidate.begin(), candidate.end(),
+                      [](const CompRegion& left, const CompRegion& right) {
+                          return left.startFrame < right.startFrame;
+                      });
+
+            std::vector<CompRegion> compact;
+            compact.reserve(candidate.size());
+            for (const auto& region : candidate) {
+                if (!compact.empty() &&
+                    compact.back().endFrame == region.startFrame &&
+                    compact.back().takeIndex == region.takeIndex) {
+                    compact.back().endFrame = region.endFrame;
+                } else {
+                    compact.push_back(region);
+                }
+            }
+            if (compact.size() > kMaxCompRegions) {
+                setError(error, "comp edit would exceed the 4096-region limit");
+                return false;
+            }
+            clip.compRegions.swap(compact);
+            return true;
+        }
+        setError(error, "clip was not found on the selected track");
+        return false;
+    }
+    setError(error, "track was not found");
+    return false;
+}
+
+bool clearCompRegions(Project& project, TrackId trackId, const std::string& clipId,
+                      std::string* error) {
+    for (auto& track : project.tracks) {
+        if (track.id != trackId) continue;
+        if (track.kind != TrackKind::Audio) {
+            setError(error, "comp regions can only be cleared on audio tracks");
+            return false;
+        }
+        for (auto& clip : track.clips) {
+            if (clip.id != clipId) continue;
+            clip.compRegions.clear();
+            return true;
+        }
+        setError(error, "clip was not found on the selected track");
+        return false;
+    }
+    setError(error, "track was not found");
+    return false;
+}
+
 
 bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, std::string* error) {
     stop(); prepared_.store(false, std::memory_order_release);
@@ -220,7 +337,17 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
         track.outputBusIndex=source.outputBusId==0u?kNoTrack:indexById.at(source.outputBusId);
         track.left.assign(maxBlockFrames,0.0f);track.right.assign(maxBlockFrames,0.0f);
         track.clips.reserve(source.clips.size());
-        for(const auto& clip:source.clips){const auto& take=clip.takes[clip.activeTake];track.clips.push_back({clip.positionFrames,clip.lengthFrames,{take.source,take.sourceOffsetFrames,take.lengthFrames}});}
+        for (const auto& clip : source.clips) {
+            RuntimeClip runtimeClip;
+            runtimeClip.positionFrames = clip.positionFrames;
+            runtimeClip.lengthFrames = clip.lengthFrames;
+            runtimeClip.activeTake = clip.activeTake;
+            runtimeClip.takes.reserve(clip.takes.size());
+            for (const auto& take : clip.takes)
+                runtimeClip.takes.push_back({take.source, take.sourceOffsetFrames, take.lengthFrames});
+            runtimeClip.compRegions = clip.compRegions;
+            track.clips.push_back(std::move(runtimeClip));
+        }
         track.sends.reserve(source.sends.size());
         for(const auto& send:source.sends)track.sends.push_back({indexById.at(send.targetBusId),dbToGain(send.gainDb),send.preFader});
         track.automation.reserve(source.automation.size());
@@ -376,16 +503,39 @@ bool AudioEngine::renderBlock(float* output,std::size_t frames)noexcept{
     const auto end=start+static_cast<std::uint64_t>(frames);const float master=masterGain_.load(std::memory_order_acquire);
     for(auto& track:tracks_){
         std::fill_n(track.left.data(),frames,0.0f);std::fill_n(track.right.data(),frames,0.0f);
-        for(const auto& clip:track.clips){
-            const auto clipEnd=clip.positionFrames+static_cast<std::uint64_t>(clip.lengthFrames);
-            const auto from=std::max(start,clip.positionFrames),to=std::min(end,clipEnd);
-            if(from>=to||!clip.activeTake.source)continue;
-            const auto& source=*clip.activeTake.source;
-            for(auto frame=from;frame<to;++frame){
-                const auto dst=static_cast<std::size_t>(frame-start);
-                const auto srcFrame=clip.activeTake.sourceOffsetFrames+static_cast<std::size_t>(frame-clip.positionFrames);
-                const auto offset=srcFrame*source.channels;const float left=source.samples[offset];
-                const float right=source.channels==1u?left:source.samples[offset+1u];track.left[dst]+=left;track.right[dst]+=right;
+        for (const auto& clip : track.clips) {
+            const auto clipEnd = clip.positionFrames + static_cast<std::uint64_t>(clip.lengthFrames);
+            const auto from = std::max(start, clip.positionFrames);
+            const auto to = std::min(end, clipEnd);
+            if (from >= to || clip.takes.empty()) continue;
+
+            const auto relativeFrom = static_cast<std::size_t>(from - clip.positionFrames);
+            auto region = std::lower_bound(
+                clip.compRegions.begin(), clip.compRegions.end(), relativeFrom,
+                [](const CompRegion& value, std::size_t frame) {
+                    return value.endFrame <= frame;
+                });
+            for (auto frame = from; frame < to; ++frame) {
+                const auto relativeFrame = static_cast<std::size_t>(frame - clip.positionFrames);
+                while (region != clip.compRegions.end() && region->endFrame <= relativeFrame)
+                    ++region;
+
+                std::size_t takeIndex = clip.activeTake;
+                if (region != clip.compRegions.end() &&
+                    region->startFrame <= relativeFrame && relativeFrame < region->endFrame)
+                    takeIndex = region->takeIndex;
+                if (takeIndex >= clip.takes.size()) continue;
+
+                const auto& take = clip.takes[takeIndex];
+                if (!take.source) continue;
+                const auto& source = *take.source;
+                const auto sourceFrame = take.sourceOffsetFrames + relativeFrame;
+                const auto sourceOffset = sourceFrame * source.channels;
+                const float left = source.samples[sourceOffset];
+                const float right = source.channels == 1u ? left : source.samples[sourceOffset + 1u];
+                const auto destination = static_cast<std::size_t>(frame - start);
+                track.left[destination] += left;
+                track.right[destination] += right;
             }
         }
     }
