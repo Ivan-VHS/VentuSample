@@ -11,6 +11,7 @@
 #include <QDirIterator>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QDragEnterEvent>
 #include <QDropEvent>
 #include <QFile>
@@ -172,6 +173,7 @@ AudioPlayerWidget::AudioPlayerWidget(QWidget* parent) : QWidget(parent) {
     waveformPool_->setExpiryTimeout(0);
 
     buildUi();
+    audioOutput_->setVolume(static_cast<float>(volumeSlider_->value()) / 100.0f);
     refreshAudioDevices();
 
     connect(mediaDevices_, &QMediaDevices::audioOutputsChanged,
@@ -788,8 +790,8 @@ void AudioPlayerWidget::updateMetadata() {
 }
 
 void AudioPlayerWidget::refreshAudioDevices() {
-    const int previousIndex = outputDeviceBox_->currentIndex();
-    Q_UNUSED(previousIndex);
+    const QByteArray previousDeviceId = audioOutput_->device().id();
+    int restoredIndex = 0;
     outputDeviceBox_->blockSignals(true);
     outputDeviceBox_->clear();
     outputDeviceBox_->addItem(QStringLiteral("System default"),
@@ -797,10 +799,12 @@ void AudioPlayerWidget::refreshAudioDevices() {
     const QList<QAudioDevice> outputs = QMediaDevices::audioOutputs();
     for (const QAudioDevice& device : outputs) {
         outputDeviceBox_->addItem(device.description(), QVariant::fromValue(device));
+        if (!previousDeviceId.isEmpty() && device.id() == previousDeviceId)
+            restoredIndex = outputDeviceBox_->count() - 1;
     }
-    outputDeviceBox_->setCurrentIndex(0);
+    outputDeviceBox_->setCurrentIndex(restoredIndex);
     outputDeviceBox_->blockSignals(false);
-    audioOutput_->setDevice(QAudioDevice{});
+    audioOutput_->setDevice(outputDeviceBox_->itemData(restoredIndex).value<QAudioDevice>());
 }
 
 void AudioPlayerWidget::loadWaveform(const QString& path) {
