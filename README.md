@@ -1,166 +1,94 @@
 # VentuSample
 
-> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
+**Design a sound. Fix the inputs. Render it offline. Reproduce the result.**
 
-**Главный центр приложения:** [Control Center](control-center/) · [Карта системы](CONTROL_CENTER.md).
+VentuSample is a deterministic sample-generation and offline audio-processing workstation. A seed, profile and parameter set drive a native C11 DSP layer and C++20 audio core; the engine produces bounded PCM16 WAV assets and versioned pack manifests. An optional Qt 6 desktop interface configures the workflow without turning the engine into a real-time audio host.
 
+[Build and try](#build-and-verify) · [Feature matrix](docs/FEATURES.md) · [Architecture](docs/ARCHITECTURE.md) · [Creative Session](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md) · [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) · [Preset crate](examples/hip-hop-presets/README.md) · [Documentation index](docs/README.md)
 
-![VentuSample unified UI/UX hero](docs/uiux/hero.svg)
+## What it does
 
-**Unified UI/UX 2026:** shared components, accessibility and motion contract; [50-pattern product UX specification](docs/UTKA_UNIFIED_UI_UX_2026.md) (design inventory, not an implementation-status claim).
+- **Generate repeatable material.** Seeded parameters and built-in procedural profiles make supported renders reproducible.
+- **Shape source audio.** Import bounded mono/stereo PCM16 WAV, define slices and resample by semitone.
+- **Build grooves.** Combine loops, melody, drums and bass with shared timing, swing and controlled variation.
+- **Process offline.** Route audio through bounded DSP graphs with explicit wet/feedback limits, RMS control and sample-peak protection.
+- **Export portable assets.** Write PCM16 WAV files with versioned manifests, metrics and source metadata.
+- **Describe a creative session.** The Creative Session v1 model records seed, preset, timing, source hashes/licence identifiers and ordered operations. Automatic capture and UI persistence remain separate implementation work.
+- **Use the desktop optionally.** The Qt 6 Widgets application is optional; the portable core can be built without Qt.
 
+## Formats and execution boundary
 
-**Deterministic offline audio generation, sample processing and production workstation.**
+| Surface | Contract | Boundary |
+|---|---|---|
+| Presets | `ventusample.preset.v1` | Schema-validated settings |
+| Pack exchange | `ventusample.pack.v1` / `v2` | JSON manifest and WAV assets |
+| Rendered audio | RIFF PCM16 stereo WAV | Bounded local file output with peak/RMS metadata |
+| Audio scripting | Ventu Audio Script v1 (`.vas`) | Declarative offline DSP-chain plans, not a general-purpose runtime |
+| Plugin layer | Native offline DSP graph | No real-time VST/AU hosting |
 
-VentuSample creates repeatable loops, chops, beats and production assets from explicit seeds, style profiles and bounded parameters. The portable engine combines C11 DSP components with a C++20 core. When Qt 6 is available, the repository also builds a native desktop workstation.
+VentuSample is not a DAW, real-time audio engine, VST/AU host, cloud renderer or hardware audio driver. It does not capture background audio, implicitly control devices or send background network telemetry.
 
-[![CI](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/ci.yml)
-[![Quality and repeatability](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/quality-repeatability-native.yml)
-[![CodeQL](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Ivan-VHS/VentuSample/actions/workflows/codeql.yml)
+## Build and verify
 
-## Desktop application
+**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
 
-[**VentuSample desktop releases and downloads**](https://github.com/Ivan-VHS/VentuSample/releases)
+Build the desktop when Qt 6 is available:
 
-The Windows x64 package is built by `.github/workflows/release.yml` from an exact `vX.Y.Z` tag after explicit release confirmation. The workflow creates a draft release containing VentuSample-windows-x64.zip and SHA256SUMS.txt; review and publish that draft before treating it as a public download. Build locally with the Qt 6 instructions below.
-
-
-## Production workflow
-
-A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
-
-- Generate melody, drum, bass and phrase-level variations.
-- Import bounded PCM16 WAV material and split a source into four slices.
-- Resample slices by semitone with explicit pitch/speed coupling.
-- Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze peak, RMS, crest and gated integrated loudness.
-- Export PCM16 WAV assets and a pack manifest.
-- Persist versioned creative-session and preset data.
-
-The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
-
-## Musical timebase and composition structure
-
-Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
-
-This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
-
-## Audio and file contracts
-
-| Area | Current contract |
-|---|---|
-| Input WAV | PCM16, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
-| Chopping | Four slices; semitone resampling from -12 to +12 |
-| Variation | Explicit or derived seeds; phrase turns every four bars |
-| Timing | Shared swing, snare offset and bounded micro-humanization |
-| Processing | Offline filters, saturation and linked-stereo bus compression |
-| Export | PCM16 WAV plus pack manifest v2 |
-| Analysis | Peak, RMS, crest and gated integrated LUFS |
-| Presets | Versioned ventusample.preset.v1 JSON contract |
-
-Integrated LUFS is reported for files at least 400 ms long. The mastering pass does not impose a loudness target or claim EBU R128 programme compliance. Procedural profiles are original parameter patterns, not artist or recording emulations.
-
-## Included starter profiles
-
-| Preset | Starting profile |
-|---|---|
-| east-coast-pocket-93.json | 93 BPM, 58% swing |
-| boom-bap-crate-88.json | 88 BPM, 62% swing |
-| g-unit-knock-93.json | 93 BPM, 56% swing |
-| golden-era-chop-90.json | 90 BPM, 60% swing |
-
-Presets contain parameter recipes. They do not include audio files or third-party samples.
-
-## Architecture
-
-~~~text
-seed + profile + bounded parameters
-                 |
-                 v
-        generator and session model
-                 |
-                 v
-       C11 DSP primitives + C++20 core
-                 |
-           offline rendering
-                 |
-          +------+------+
-          v             v
-       analysis    effects routing
-          +------+------+
-                 v
-          PCM16 WAV + manifest
-~~~
-
-## Current application boundary
-
-The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics.
-
-The current audio contract is offline rendering. This README does not claim a real-time DAW engine, live recording path, VST/AU host, cloud service or hardware audio driver. A future multitrack or real-time workflow must be documented only after transport, track processing, device lifecycle and verification exist in the repository.
-
-## Requirements
-
-- CMake 3.21 or newer.
-- C11 and C++20 compilers.
-- Git.
-- Qt 6 Widgets for the optional desktop target.
-
-## Build the portable core
-
-This configuration does not require Qt:
-
-~~~sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
-~~~
-
-## Build the Qt workstation
-
-~~~sh
+```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-~~~
+```
 
-If Qt 6 Widgets is unavailable, CMake can still configure the portable core, but it will not produce the desktop executable.
+Build the portable core without Qt:
 
-## CMake options
+```sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build-core --parallel
+ctest --test-dir build-core --output-on-failure
+```
 
-| Option | Default | Purpose |
-|---|---:|---|
-| VENTU_BUILD_DESKTOP | ON | Build the Qt workstation when Qt 6 is available |
-| VENTU_BUILD_TESTS | ON | Configure generator and contract tests |
-| VENTU_ENABLE_SANITIZERS | OFF | Enable ASan and UBSan with GCC/Clang |
-| REAPER_SOURCE_DIR | Empty | Explicit local Reaper checkout for optional expression integration |
+The desktop target is generated only when Qt 6 Widgets is found. The core-only build is the portable baseline. Follow [CONTRIBUTING.md](CONTRIBUTING.md) for the canonical development workflow.
 
-The optional Reaper integration uses a caller-supplied local source tree. The build does not fetch peer repositories automatically.
+## VentuSample Studio UI
 
-## Documentation
+The image is a captured view of the VentuSample Studio interface. The workflow visual is a supporting diagram; it does not imply real-time playback or external plugin hosting.
 
-- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
-- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
-- [Architecture and audio contract](docs/ARCHITECTURE.md)
-- [Feature matrix](docs/FEATURES.md)
-- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Preset collection](examples/hip-hop-presets/README.md)
-- [Documentation index](docs/README.md)
-- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
-- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
-- [Contributing](CONTRIBUTING.md)
+![VentuSample Studio UI screenshot](assets/screenshots/ventusample-studio.png)
 
-VentuSample is distributed under [Apache-2.0](LICENSE).
+![VentuSample offline production workflow](assets/readme/workflow.svg)
 
-## Shared visual system
+## Architecture and evidence
 
-This repository follows the [IVHS Triad 22 color system](design-system/IVHS_COLOR_SYSTEM_V1.md). Validate the canonical 22-color token contract with `python design-system/validate_palette.py`.
+The processing path is explicit:
 
-The Qt workstation uses its product-owned [Lobster Noir theme](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md): coffee-black surfaces, coral actions, bordeaux selection states and graphite borders. Audio measurements and rendered signal data retain their domain-specific colors.
+```text
+Seed + profile + parameters
+          |
+          v
+Deterministic generator
+          |
+          v
+Offline C11 DSP layer
+          |
+          v
+C++20 audio core
+          |
+          +------> PCM16 WAV assets
+          |
+          +------> Versioned pack manifest
+```
 
+The optional Qt interface configures inputs and presents results; it does not own the render semantics. The [architecture](docs/ARCHITECTURE.md), [feature matrix](docs/FEATURES.md), [ADRs](docs/adr/README.md) and [mathematical traceability index](math/README.md) define ownership, formats and numeric evidence.
 
-## New contributor resources
+## Explore the engine
 
-- [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
-- [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
+- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md) — bounded production workflow.
+- [Hip-hop preset crate](examples/hip-hop-presets/README.md) — deterministic starting points for sample generation.
+- [MIDI and resampling](docs/MIDI_AND_RESAMPLING.md) — timing and pitch treatment.
+- [Plugins](docs/PLUGINS.md) — offline DSP extension boundary.
+- [Quantum Audio Engine](docs/QUANTUM_AUDIO_ENGINE.md) — research and implementation status.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing the engine, DSP graph or pack formats. VentuSample is distributed under the [Apache-2.0 License](LICENSE).
+
+**Deterministic inputs. Bounded processing. Explicit formats. Offline rendering.**
