@@ -7,7 +7,10 @@
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
 | Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
-| Chop | 4 slices, semitone resampling ±12; speed changes with pitch |
+| Chop | Legacy generator: 4 slices. CRATE Sample Workbench: up to 64 transient/grid/micro/asymmetric slices, bounded low-amplitude boundary alignment and deterministic sequence rendering |
+| MPC sample workbench | Per-lane sixteenth-step offset helper; Sample lane swing 54–58%; semitone resampling ±12; cut-on-next; attack/release shaping; rhythmic gate, parallel half-speed layer and tape-stop |
+| Sample intelligence | Peak/RMS/crest, opening 150 ms RMS, approximate 20–110 Hz and 200–450 Hz bands, stereo correlation and source advisories; diagnostics only, not auto BPM/key/licence detection |
+| Low-end / headroom guard | Optional sample-bus high-pass, phase-aligned low-frequency mono fold and non-expanding sample-peak ceiling (default −6 dBFS); true-peak mastering remains separate |
 | Variation | fixed/derived seeds, phrase turns every 4 bars |
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
@@ -30,7 +33,7 @@ Profiles are original procedural patterns, not artist or recording emulations.
 - Production checks cover source bounds, chop placement, groove, drum balance, loop roles, texture, mix, WAV print and replay.
 - This is a hip-hop workflow layer, not a real-time DAW, live recorder or VST/AU host.
 
-Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) · [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) · [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) · [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 
 ## Stochastic Router
 
@@ -39,6 +42,14 @@ Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE
 - Deterministic routing by seed and variation; manifest v2 route summaries.
 - Wet ≤65%, feedback ≤72%, 5–20 ms fades, bounded RMS compensation and −0.3 dBFS sample-peak protection.
 - Integrated into offline WAV export and exposed as the 19th built-in plugin.
+
+## Automatic Sound Completion
+
+- Deterministic signal-gap analysis with tonal balance, low-end stereo, crest, DC, clipping and true-peak evidence.
+- Curated auto-selection from existing Quantum Audio modules; separate mastering finalizer.
+- Source-bound plans, proposal revalidation and all-or-nothing offline application.
+- Qt WAV workflow for profile selection, chain preview and separate-file export.
+- No arbitrary extension loading or objective “perfect-sound” claim.
 
 ## Quantum Audio Engine
 
