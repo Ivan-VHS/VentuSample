@@ -179,6 +179,7 @@ endif()
 if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets)
     if(Qt6Widgets_FOUND)
+        find_package(Qt6 QUIET COMPONENTS Multimedia)
         set(CMAKE_AUTOMOC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
             src/main.cpp
@@ -206,6 +207,17 @@ if(VENTU_BUILD_DESKTOP)
             src/audio_suite_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
+        if(Qt6Multimedia_FOUND)
+            target_sources(VentuSample PRIVATE
+                src/audio_player_dialog.cpp
+                src/audio_player_dialog.hpp
+            )
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_compile_definitions(VentuSample PRIVATE VENTU_HAS_QT_MULTIMEDIA=1)
+            message(STATUS "VentuSample: native audio player enabled (Qt Multimedia)")
+        else()
+            message(STATUS "VentuSample: Qt Multimedia not found; native audio player is omitted")
+        endif()
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests

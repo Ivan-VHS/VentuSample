@@ -7,6 +7,9 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#if defined(VENTU_HAS_QT_MULTIMEDIA)
+#include "audio_player_dialog.hpp"
+#endif
 #include "material_widgets.hpp"
 
 #include <QApplication>
@@ -298,6 +301,14 @@ void MainWindow::buildUi() {
     });
 
     auto* ioMenu = menuBar()->addMenu("Устройства и ввод-вывод");
+#if defined(VENTU_HAS_QT_MULTIMEDIA)
+    auto* playerAction = ioMenu->addAction("Открыть аудиоплеер…", this, [this] {
+        ventu::AudioPlayerDialog dialog(this);
+        dialog.exec();
+    });
+    playerAction->setShortcut(QKeySequence("Ctrl+Shift+P"));
+    ioMenu->addSeparator();
+#endif
     ioMenu->addAction("Выбрать исходный сэмпл…", this, [this] {
         const QString source = QFileDialog::getOpenFileName(
             this,
