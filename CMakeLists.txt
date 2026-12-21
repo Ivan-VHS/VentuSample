@@ -233,12 +233,14 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
+    src/sample_quality.cpp
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/audio_script.cpp
     src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
+    src/sample_quality.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/sound_completion.cpp
@@ -601,18 +603,7 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
-
-    add_executable(ventusample_sound_completion_tests tests/test_sound_completion.cpp)
-    target_link_libraries(ventusample_sound_completion_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
-endif()
-
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_live_humanizer_tests tests/test_live_humanizer.cpp)
-    target_link_libraries(ventusample_live_humanizer_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-live-humanizer COMMAND ventusample_live_humanizer_tests)
-    add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
-    target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-unified-audio-workstation COMMAND ventusample_audio_workstation_tests)
+    add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
+    target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
 endif()

@@ -10,8 +10,8 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "live_humanizer_dialog.hpp"
-#include "audio_workstation_dialog.hpp"
+#include "audio_suite.hpp"
+#include "sample_quality.hpp"
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
 #include "audio_player_dialog.hpp"
 #endif
@@ -333,7 +333,88 @@ void MainWindow::buildUi() {
         AudioWorkstationDialog dialog(this);
         dialog.exec();
     });
-    analysisMenu->addAction("Mix Booth — анализ исходного WAV…", this, &MainWindow::analyzeWavSource);
+    analysisMenu->addAction("Проверить качество WAV…", this, [this] {
+        const QString selected = QFileDialog::getOpenFileName(
+            this, "Проверить качество сэмпла или звука", lastOutputDirectory_,
+            "Поддерживаемый WAV (*.wav *.wave)");
+        if (selected.isEmpty()) return;
+
+        ventu::AudioSuiteBuffer imported;
+        std::string error;
+        if (!ventu::loadWav(pathFromQString(selected), imported, error)) {
+            QMessageBox::warning(this, "Ventu Quality Gate",
+                                 "Не удалось прочитать WAV:\n" + q(error));
+            return;
+        }
+
+        ventu::AudioBuffer audio;
+        audio.sampleRate = imported.sampleRate;
+        audio.channels = 2;
+        audio.samples.reserve(imported.frames() * 2u);
+        for (std::size_t frame = 0u; frame < imported.frames(); ++frame) {
+            audio.samples.push_back(imported.left[frame]);
+            audio.samples.push_back(imported.right[frame]);
+        }
+
+        const auto report = ventu::analyzeSampleQuality(audio);
+        QString details = QString(
+            "%1\nТехнический индекс: %2/100 (%3)\n"
+            "Формат: %4 Hz · %5 ch · %6 кадров · %7 s\n"
+            "Peak: %8 dBFS · True peak estimate: %9 dBTP\n"
+            "RMS: %10 dBFS · Crest: %11 dB\n"
+            "DC offset: %12 · Clipping ratio: %13\n"
+            "LUFS: %14\n"
+            "Stereo correlation: %15\n"
+            "Mono fold-down RMS ratio: %16\n"
+            "Spectral centroid: %17 Hz · Flatness: %18\n"
+            "Проверочных проходов: %19 (лимит %20) · Сходимость: %21\n"
+            "Результат относится к техническому качеству сигнала, а не к субъективной музыкальности."
+        )
+            .arg(report.passed ? QStringLiteral("ПРОВЕРКА ПРОЙДЕНА") : QStringLiteral("ТРЕБУЕТ ВНИМАНИЯ"))
+            .arg(report.technicalScore)
+            .arg(QString::fromLatin1(ventu::toString(report.grade)))
+            .arg(report.sampleRate)
+            .arg(report.channels)
+            .arg(static_cast<qulonglong>(report.frames))
+            .arg(report.durationSeconds, 0, 'f', 3)
+            .arg(report.samplePeakDbfs, 0, 'f', 2)
+            .arg(report.truePeakDbtp, 0, 'f', 2)
+            .arg(report.rmsDbfs, 0, 'f', 2)
+            .arg(report.crestDb, 0, 'f', 2)
+            .arg(report.dcOffset, 0, 'f', 6)
+            .arg(report.clippingRatio, 0, 'f', 8)
+            .arg(report.integratedLufs.has_value()
+                ? QString::number(*report.integratedLufs, 'f', 2) + " LUFS"
+                : QStringLiteral("не рассчитан (короткий сигнал / gate)"))
+            .arg(report.stereoCorrelationValid
+                ? QString::number(report.stereoCorrelation, 'f', 3) : QStringLiteral("не применимо"))
+            .arg(report.monoFoldDownAvailable
+                ? QString::number(report.monoFoldDownRmsRatio, 'f', 3) : "не применимо")
+            .arg(report.spectrum.valid
+                ? QString::number(report.spectrum.centroidHz, 'f', 1) : QStringLiteral("н/д"))
+            .arg(report.spectrum.valid
+                ? QString::number(report.spectrum.flatness, 'f', 3) : "н/д")
+            .arg(report.roundsExecuted)
+            .arg(static_cast<qulonglong>(report.requestedRoundBudget))
+            .arg(report.converged ? QStringLiteral("да") : QStringLiteral("нет"));
+
+        if (!report.valid) details += "\nПричина: " + q(report.message);
+        for (const auto& issue : report.issues) {
+            details += "\n\n[" + QString::fromLatin1(ventu::toString(issue.severity)) +
+                "] " + q(issue.code) + "\n" + q(issue.message) +
+                "\nРекомендация: " + q(issue.recommendation);
+        }
+
+        appendLog(QString("QUALITY GATE · %1 · %2/100 · %3 pass(es)")
+            .arg(QFileInfo(selected).fileName())
+            .arg(report.technicalScore)
+            .arg(report.roundsExecuted));
+        if (report.passed) {
+            QMessageBox::information(this, "Ventu Quality Gate", details);
+        } else {
+            QMessageBox::warning(this, "Ventu Quality Gate", details);
+        }
+    });
     analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
     });
