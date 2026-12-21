@@ -69,6 +69,14 @@ int main() {
     assert(envelope.nextSample() == 0.0F);
     assert(!envelope.isActive());
     assert(!envelope.configure(8000U, AdsrParameters{-1.0F, 0.1F, 0.5F, 0.1F}));
+    AdsrEnvelope instantEnvelope;
+    assert(instantEnvelope.configure(48000U, AdsrParameters{0.0F, 0.0F, 0.25F, 0.0F}));
+    instantEnvelope.triggerOn();
+    assert(instantEnvelope.stage() == AdsrStage::Sustain);
+    assert(std::abs(instantEnvelope.nextSample() - 0.25F) < 1.0e-6F);
+    instantEnvelope.triggerOff();
+    assert(!instantEnvelope.isActive());
+    assert(instantEnvelope.nextSample() == 0.0F);
     std::array<float, 4800> kickA{};
     std::array<float, 4800> kickB{};
     std::array<float, 4800> kickOtherSeed{};
