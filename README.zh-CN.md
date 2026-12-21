@@ -77,14 +77,14 @@ seed + profile + bounded parameters
 
 Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots、audio-suite dialogs、stochastic routing、plug-in 管理、输出文件和生成诊断。
 
-当前音频契约是离线渲染。本文档不声称已有实时 DAW 引擎、现场录音路径、VST/AU host、云服务或硬件音频驱动。只有当 transport、track processing、device lifecycle 和对应测试进入仓库后，才能将多轨或实时工作流描述为已实现。
+离线生成和渲染仍保持确定性，并与播放层分离。Playback Deck 使用 Qt Multimedia 的系统音频输出播放本地文件，提供最多 512 首曲目的队列、播放/暂停/停止、上一首/下一首、seek、音量、静音、播放速度、输出设备选择、shuffle/repeat、本地 M3U、拖放和 PCM16 WAV 波形预览。编码格式取决于系统 Qt Multimedia 后端；波形只适用于现有有界 PCM16 WAV 解码器能够读取的文件。它不是实时 DSP callback、现场录音、多轨 DAW transport、VST/AU host、云端流媒体或硬件音频驱动。
 
 ## 环境要求
 
 - CMake 3.21+。
 - C11 和 C++20 编译器。
 - Git。
-- 可选桌面目标需要 Qt 6 Widgets。
+- 可选桌面目标需要 Qt 6 Widgets；Playback Deck 还需要 Qt 6 Multimedia。缺少 Multimedia 时，portable core 和其余桌面仍可构建，只是不包含播放窗口。
 
 ## 构建 portable core
 
