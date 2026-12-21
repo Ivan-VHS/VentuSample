@@ -13,6 +13,7 @@ Ventu Session Studio is the offline multitrack production workspace inside Ventu
 - Gain automation points interpolated over the musical timeline.
 - Versioned `.ventudaw` JSON project save/load with structural validation and atomic file replacement.
 - Offline stereo mixdown to PCM16, PCM24 or IEEE Float32 WAV, plus Standard MIDI File type 1 export with tempo and meter metadata.
+- Optional audition of a completed mixdown in Ventu's existing Qt Multimedia file player.
 - Render report with frame count, sample rate, peak, RMS, clipped-signal flag and rendered track/clip/note counts.
 
 ## Render and project contracts
@@ -25,7 +26,7 @@ Rendering is deterministic for identical source files, timeline, built-in proces
 
 ## Explicit non-goals and unverified surfaces
 
-- Live audio-device input/output, low-latency monitoring and recording are not provided by this offline implementation.
+- Live audio-device input/output, low-latency monitoring and recording are not provided by this offline implementation. The existing player can audition a rendered WAV file after export; it is not a live DAW transport.
 - It does not host third-party VST, VST3 or Audio Unit binaries. Insert effects are the built-in Ventu offline processors.
 - It does not claim plugin sandboxing, device-driver integration, external control-surface support or sample-accurate realtime automation.
 - Current UI offers a clip arrangement and tabular Piano Roll editor; dedicated waveform rendering, piano keyboard/step-grid editing, clip comping, take lanes, tempo-map UI, time-stretch and advanced spectral editing remain follow-on work.
