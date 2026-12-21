@@ -79,6 +79,22 @@ void testProjectValidation(const std::filesystem::path& sourcePath) {
     require(!ventu::daw::validate(project, error), "automation points must be strictly ordered");
 
     project = makeProject(sourcePath);
+    ventu::AudioPluginChainItem invalidInsert;
+    invalidInsert.pluginId = "not-a-real-processor";
+    project.tracks.front().inserts.push_back(invalidInsert);
+    require(!ventu::daw::validate(project, error),
+            "unknown insert processors must be rejected");
+
+    project = makeProject(sourcePath);
+    require(!ventu::audioPluginCatalog().empty(), "built-in DSP catalog must be available");
+    ventu::AudioPluginChainItem boundedInsert;
+    boundedInsert.pluginId = ventu::audioPluginCatalog().front().id;
+    boundedInsert.parameters.amount = 1.5f;
+    project.tracks.front().inserts.push_back(boundedInsert);
+    require(!ventu::daw::validate(project, error),
+            "out-of-range insert parameters must be rejected");
+
+    project = makeProject(sourcePath);
     ventu::daw::Track midiTrack;
     midiTrack.id = "midi-main";
     midiTrack.name = "Piano";
