@@ -55,6 +55,7 @@ class AudioPlayerDialog final : public QDialog {
 public:
     explicit AudioPlayerDialog(QWidget* parent = nullptr);
     ~AudioPlayerDialog() override;
+    void openAndPlayFile(const QString& path);
 
     int addFiles(const QStringList& paths);
     QStringList queuedFiles() const;

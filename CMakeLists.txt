@@ -222,8 +222,8 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/audio_workstation.cpp
-    src/live_humanizer.cpp
+    src/daw_engine.cpp
+    src/daw_engine.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -334,8 +334,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/one_knob_dialog.cpp
-            src/one_knob_dialog.hpp
+            src/daw_studio_dialog.cpp
+            src/daw_studio_dialog.hpp
         )
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
@@ -523,10 +523,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
-    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
-    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
-
+    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_core ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-offline-daw-engine COMMAND ventusample_daw_engine_tests)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)

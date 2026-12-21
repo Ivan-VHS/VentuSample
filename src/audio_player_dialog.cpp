@@ -688,17 +688,19 @@ void AudioPlayerDialog::addAudioFolder() {
     }
 }
 
-bool AudioPlayerDialog::isSupportedAudioFile(const QString& path) {
-    static const QStringList extensions{
-        QStringLiteral("wav"), QStringLiteral("wave"), QStringLiteral("aif"),
-        QStringLiteral("aiff"), QStringLiteral("flac"), QStringLiteral("mp3"),
-        QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("m4a"),
-        QStringLiteral("aac"), QStringLiteral("wma")
-    };
-    return extensions.contains(QFileInfo(path).suffix().toLower());
+void AudioPlayerDialog::openAndPlayFile(const QString& path) {
+    if (path.trimmed().isEmpty()) return;
+    const QFileInfo info(path);
+    if (!info.exists() || !info.isFile()) {
+        setStatus(QStringLiteral("Файл для прослушивания не найден"));
+        return;
+    }
+    const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
+    addFiles({info.absoluteFilePath()});
+    const int index = tracks_.indexOf(url);
+    if (index >= 0) playAt(index, true);
 }
-
-int AudioPlayerDialog::addFiles(const QStringList& paths) {
+void AudioPlayerDialog::addFiles(const QStringList& paths) {
     int added = 0;
     for (const QString& candidate : paths) {
         if (tracks_.size() >= kMaximumQueueSize) break;
