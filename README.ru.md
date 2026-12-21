@@ -75,9 +75,9 @@ seed + profile + bounded parameters
           PCM16 WAV + manifest
 ~~~
 
-Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics.
+Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics. При установленном Qt Multimedia вкладка Playback Deck воспроизводит локальные файлы: очередь, seek, громкость, выбор выхода, скорость, shuffle/repeat, M3U, drag-and-drop и waveform-превью PCM16 WAV. Созданные WAV можно прослушать прямо из списка результатов.
 
-Текущий audio contract — offline rendering. Этот README не заявляет real-time DAW engine, live recording, VST/AU host, cloud service или hardware audio driver. Многодорожечный и real-time workflow следует описывать как реализованный только после появления transport, track processing, device lifecycle и проверок в репозитории.
+Offline generation и rendering остаются детерминированными и отделены от Playback Deck. Плеер — локальный preview через Qt Multimedia и системный audio output; список кодеков зависит от platform backend, а waveform пока строится только для WAV, поддерживаемых ограниченным PCM16 loader. Это не live recording, не DSP callback, не multitrack DAW, не VST/AU host, не cloud streaming и не audio driver. Qt Multimedia нужен только для вкладки плеера; portable core работает без него.
 
 ## Требования
 
