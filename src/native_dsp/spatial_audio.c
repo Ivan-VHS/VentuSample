@@ -3,7 +3,6 @@
 #include <math.h>
 #include <stddef.h>
 
-#define VENTU_SPATIAL_PI 3.14159265358979323846f
 #define VENTU_SPATIAL_SPEED_OF_SOUND 343.0f
 #define VENTU_SPATIAL_HEAD_RADIUS_M 0.0875f
 #define VENTU_SPATIAL_MAX_DELAY_SAMPLES 64u
@@ -52,7 +51,7 @@ static float render_ear(
             output += history[source_frame % VENTU_SPATIAL_RING_SIZE] * taps[tap];
         }
     }
-    return output;
+    return output * (1.0f - 0.35f * far_shadow);
 }
 
 ventu_spatial_status ventu_spatial_render_mono_v1(
@@ -109,6 +108,10 @@ ventu_spatial_status ventu_spatial_render_mono_v1(
     delay_far = (uint32_t)lroundf(fabsf(lateral) * maximum_delay);
 
     for (frame = 0u; frame < frame_count; ++frame) {
+        if (!isfinite(input[frame])) return VENTU_SPATIAL_NON_FINITE_SAMPLE;
+    }
+
+    for (frame = 0u; frame < frame_count; ++frame) {
         const float sample = input[frame];
         const uint64_t slot = frame % VENTU_SPATIAL_RING_SIZE;
         const uint32_t left_delay = lateral > 0.0f ? delay_far : 0u;
@@ -118,7 +121,6 @@ ventu_spatial_status ventu_spatial_render_mono_v1(
         float left;
         float right;
 
-        if (!isfinite(sample)) return VENTU_SPATIAL_NON_FINITE_SAMPLE;
         history[slot] = sample;
         left = render_ear(history, frame, left_delay, left_shadow, fabsf(elevation));
         right = render_ear(history, frame, right_delay, right_shadow, fabsf(elevation));
@@ -127,7 +129,6 @@ ventu_spatial_status ventu_spatial_render_mono_v1(
         output[frame * UINT64_C(2)] = finite_or_zero(left * distance_gain);
         output[frame * UINT64_C(2) + UINT64_C(1)] = finite_or_zero(right * distance_gain);
     }
-    (void)VENTU_SPATIAL_PI;
     return VENTU_SPATIAL_OK;
 }
 
