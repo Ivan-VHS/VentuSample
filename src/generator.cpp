@@ -1158,7 +1158,9 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         return false;
     }
     const std::uint64_t dataBytes64 = sampleCount * bytesPerSample;
-    if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - 36u) {
+    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
+    const std::uint64_t riffOverhead = 36u + factChunkBytes;
+    if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - riffOverhead) {
         error = "WAV exceeds the RIFF container size limit.";
         return false;
     }
@@ -1197,7 +1199,6 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
     const auto blockAlign = static_cast<std::uint16_t>(2u * bytesPerSample);
     const auto byteRate = static_cast<std::uint32_t>(audio.sampleRate) * blockAlign;
     const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
-    const std::uint32_t factChunkBytes = formatCode == 3u ? 12u : 0u;
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     if (!file) {
         error = "Could not open WAV output: " + path.string();
