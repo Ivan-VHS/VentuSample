@@ -45,7 +45,7 @@
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScrollArea>
-#include <QScreen>
+#include <QSplitter>
 #include <QShortcut>
 #include <QSettings>
 #include <QSignalBlocker>
@@ -352,8 +352,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Veles · древние сэмплы", "veles");
-    themeBox_->addItem("Mora · янтарная", "mora");
+    themeBox_->addItem("Mora · чёрный / золотой", "mora");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
@@ -638,8 +637,98 @@ void MainWindow::buildUi() {
     aboutLayout->addStretch();
     tabs->addTab(about, "О приложении");
 
-    root->addWidget(tabs, 1);
+    tabs_ = tabs;
+
+    auto* navigation = new QFrame(central);
+    navigation->setObjectName("shellNavigation");
+    navigation->setMinimumWidth(mora::ui::shellNavigationMinimumPx);
+    navigation->setMaximumWidth(280);
+    auto* navigationLayout = new QVBoxLayout(navigation);
+    navigationLayout->setContentsMargins(8, 12, 8, 12);
+    navigationLayout->setSpacing(8);
+    auto* navigationTitle = new QLabel("НАВИГАЦИЯ");
+    navigationTitle->setObjectName("fieldLabel");
+    navigationLayout->addWidget(navigationTitle);
+    sectionNav_ = new QListWidget(navigation);
+    sectionNav_->setObjectName("workspaceNavigation");
+    sectionNav_->addItems({"Генератор", "Результаты и журнал", "О приложении"});
+    sectionNav_->setCurrentRow(0);
+    sectionNav_->setMinimumHeight(132);
+    navigationLayout->addWidget(sectionNav_, 1);
+    auto* navigationHint = new QLabel("ЛОКАЛЬНАЯ СЕССИЯ\nOFFLINE DSP\nWAV PCM16");
+    navigationHint->setObjectName("mutedText");
+    navigationHint->setWordWrap(true);
+    navigationLayout->addWidget(navigationHint);
+
+    auto* inspector = new QFrame(central);
+    inspector->setObjectName("shellInspector");
+    inspector->setMinimumWidth(mora::ui::shellInspectorMinimumPx);
+    inspector->setMaximumWidth(320);
+    auto* inspectorLayout = new QVBoxLayout(inspector);
+    inspectorLayout->setContentsMargins(14, 12, 14, 12);
+    inspectorLayout->setSpacing(5);
+    auto* inspectorTitle = new QLabel("ИНСПЕКТОР");
+    inspectorTitle->setObjectName("fieldLabel");
+    inspectorLayout->addWidget(inspectorTitle);
+    const auto addInspectorField = [inspectorLayout](const QString& label, QLabel** value) {
+        auto* caption = new QLabel(label);
+        caption->setObjectName("mutedText");
+        *value = new QLabel("—");
+        (*value)->setObjectName("inspectorValue");
+        (*value)->setWordWrap(true);
+        (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        inspectorLayout->addSpacing(10);
+        inspectorLayout->addWidget(caption);
+        inspectorLayout->addWidget(*value);
+    };
+    addInspectorField("ЖАНРОВЫЙ ПРОФИЛЬ", &inspectorStyle_);
+    addInspectorField("ТИП РЕЗУЛЬТАТА", &inspectorTarget_);
+    addInspectorField("ТЕМП И ДЛИНА", &inspectorTempo_);
+    addInspectorField("ФОРМАТ РЕНДЕРА", &inspectorFormat_);
+    addInspectorField("ПАПКА ЭКСПОРТА", &inspectorOutput_);
+    inspectorLayout->addStretch();
+    auto* safetyHint = new QLabel("РЕНДЕРИНГ\nЛОКАЛЬНО\nБЕЗ СЕТИ И AUDIO DEVICE I/O");
+    safetyHint->setObjectName("mutedText");
+    safetyHint->setWordWrap(true);
+    inspectorLayout->addWidget(safetyHint);
+
+    auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
+    shellSplitter->setObjectName("moraWorkspaceSplitter");
+    shellSplitter->setHandleWidth(3);
+    shellSplitter->addWidget(navigation);
+    shellSplitter->addWidget(tabs_);
+    shellSplitter->addWidget(inspector);
+    shellSplitter->setStretchFactor(0, 0);
+    shellSplitter->setStretchFactor(1, 1);
+    shellSplitter->setStretchFactor(2, 0);
+    shellSplitter->setCollapsible(0, true);
+    shellSplitter->setCollapsible(1, false);
+    shellSplitter->setCollapsible(2, true);
+    shellSplitter->setSizes({
+        mora::ui::shellNavigationPreferredPx,
+        820,
+        mora::ui::shellInspectorPreferredPx
+    });
+    root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
+
+    connect(sectionNav_, &QListWidget::currentRowChanged, tabs_,
+            &QTabWidget::setCurrentIndex);
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
+        if (sectionNav_ && sectionNav_->currentRow() != index) {
+            const QSignalBlocker blocker(sectionNav_);
+            sectionNav_->setCurrentRow(index);
+        }
+        refreshWorkspaceInspector();
+    });
+    const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
+    connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(rateBox_, &QComboBox::currentTextChanged, this, refreshInspector);
+    connect(bpmSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
+    connect(barsSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
+    connect(outputPath_, &QLineEdit::textChanged, this, refreshInspector);
+    refreshWorkspaceInspector();
 
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
     connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
@@ -697,86 +786,24 @@ void MainWindow::buildUi() {
     }
 }
 
-void MainWindow::saveArrangementTimebase() {
-    QString path = QFileDialog::getSaveFileName(
-        this, QStringLiteral("Сохранить музыкальную карту"), lastOutputDirectory_,
-        QStringLiteral("Ventu timebase (*.ventu.json)")
-    );
-    if (path.isEmpty()) return;
-    if (!path.endsWith(QStringLiteral(".ventu.json"), Qt::CaseInsensitive)) {
-        path += QStringLiteral(".ventu.json");
+void MainWindow::refreshWorkspaceInspector() {
+    if (inspectorStyle_ && styleBox_) {
+        inspectorStyle_->setText(styleBox_->currentText());
     }
-
-    if (!arrangementTimebase_) {
-        const auto current = parameters();
-        ventu::music::MusicalTimeline timeline;
-        timeline.sampleRate = current.sampleRate;
-        timeline.fallbackTempo = static_cast<double>(current.bpm);
-        timeline.fallbackNumerator = 4u;
-        timeline.fallbackDenominator = 4u;
-        timeline.tempoMap.push_back({0u, timeline.fallbackTempo});
-        timeline.meterMap.push_back({0u, 4u, 4u});
-        arrangementTimebase_ = std::move(timeline);
+    if (inspectorTarget_ && targetBox_) {
+        inspectorTarget_->setText(targetBox_->currentText());
     }
-
-    QString error;
-    if (!ventu::arrangement::saveToFile(path, *arrangementTimebase_, error)) {
-        QMessageBox::critical(
-            this, QStringLiteral("Не удалось сохранить музыкальную карту"), error
-        );
-        return;
+    if (inspectorTempo_ && bpmSpin_ && barsSpin_) {
+        inspectorTempo_->setText(
+            QString("%1 BPM · %2 такта(ов)").arg(bpmSpin_->value()).arg(barsSpin_->value()));
     }
-
-    statusLabel_->setText(QStringLiteral("Музыкальная карта сохранена локально."));
-    appendLog(QStringLiteral("ARRANGEMENT  saved %1 · %2 tempo points · %3 meter points · %4 sections")
-        .arg(path)
-        .arg(arrangementTimebase_->tempoMap.size())
-        .arg(arrangementTimebase_->meterMap.size())
-        .arg(arrangementTimebase_->sections.size()));
-}
-
-void MainWindow::loadArrangementTimebase() {
-    const QString path = QFileDialog::getOpenFileName(
-        this, QStringLiteral("Загрузить музыкальную карту"), lastOutputDirectory_,
-        QStringLiteral("Ventu timebase (*.ventu.json);;JSON (*.json)")
-    );
-    if (path.isEmpty()) return;
-
-    ventu::music::MusicalTimeline candidate;
-    QString error;
-    if (!ventu::arrangement::loadFromFile(path, candidate, error)) {
-        QMessageBox::warning(
-            this, QStringLiteral("Музыкальная карта отклонена"), error
-        );
-        return;
+    if (inspectorFormat_ && rateBox_) {
+        inspectorFormat_->setText(rateBox_->currentText() + " Hz · PCM16 WAV");
     }
-
-    arrangementTimebase_ = std::move(candidate);
-    const auto& timeline = *arrangementTimebase_;
-    const QString summary = QStringLiteral(
-        "Timebase loaded · %1 Hz · %2 BPM base · %3 tempo points · %4 meter points · %5 sections"
-    ).arg(timeline.sampleRate)
-     .arg(timeline.fallbackTempo, 0, 'f', 2)
-     .arg(timeline.tempoMap.size())
-     .arg(timeline.meterMap.size())
-     .arg(timeline.sections.size());
-    statusLabel_->setText(summary);
-    appendLog(QStringLiteral("ARRANGEMENT  %1 · %2").arg(path, summary));
-    QMessageBox::information(
-        this, QStringLiteral("Музыкальная карта загружена"),
-        summary + QStringLiteral(
-            "\n\nКарта сохранена в рабочем контексте. Текущий генератор по-прежнему "
-            "использует одиночный BPM; многотемповая транспортная синхронизация ещё не подключена."
-        )
-    );
-}
-
-void MainWindow::resetArrangementTimebase() {
-    arrangementTimebase_.reset();
-    statusLabel_->setText(QStringLiteral(
-        "Музыкальная карта сброшена · следующий Save создаст карту из текущих параметров"
-    ));
-    appendLog(QStringLiteral("ARRANGEMENT  reset to current single-tempo generator settings"));
+    if (inspectorOutput_ && outputPath_) {
+        const QString directory = outputPath_->text().trimmed();
+        inspectorOutput_->setText(directory.isEmpty() ? "Папка не выбрана" : directory);
+    }
 }
 
 void MainWindow::exportMidi() {
@@ -1180,11 +1207,10 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("veles")
-        ? mora::ui::Theme::Veles
-        : selectedTheme == QStringLiteral("imperial")
-            ? mora::ui::Theme::Imperial
-            : selectedTheme == QStringLiteral("dark")
+    const auto theme = selectedTheme == QStringLiteral("imperial")
+            || selectedTheme == QStringLiteral("mora")
+        ? mora::ui::Theme::Imperial
+        : selectedTheme == QStringLiteral("dark")
             ? mora::ui::Theme::Dark
             : selectedTheme == QStringLiteral("light")
                 ? mora::ui::Theme::Light
@@ -1353,8 +1379,23 @@ void MainWindow::applyTheme() {
         QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 12px; font-weight: 700; }
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
-        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 12px; font-weight: 800; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QFrame#shellNavigation, QFrame#shellInspector {
+            background: %3; border: 1px solid %4; border-radius: 12px;
+        }
+        QLabel#inspectorValue { color: %2; font-weight: 650; }
+        QListWidget#workspaceNavigation {
+            background: transparent; border: 0; padding: 4px;
+        }
+        QListWidget#workspaceNavigation::item {
+            min-height: 34px; padding: 8px; border-radius: 7px;
+        }
+        QListWidget#workspaceNavigation::item:selected {
+            background: %8; color: %6; border-left: 3px solid %6;
+        }
+        QSplitter::handle { background: %4; width: 3px; }
+        QSplitter::handle:hover { background: %6; }
         QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
