@@ -9,10 +9,10 @@ enum class Theme {
     Veles,
 };
 
-// New installations use the audio-derived Imperial Noir profile.
-// C/G tonic maps to the neutral work surface; the fifth is the action signal.
-inline constexpr Theme defaultTheme = Theme::Veles;
-inline constexpr char defaultThemeId[] = "veles";
+// The default profile translates the reference photographs into a quiet studio:
+// warm paper text, dark timber surfaces, brushed-brass actions and separate signal hues.
+inline constexpr Theme defaultTheme = Theme::Imperial;
+inline constexpr char defaultThemeId[] = "imperial";
 
 struct Palette {
     const char* page;
@@ -42,10 +42,10 @@ inline Palette palette(Theme theme) noexcept {
         };
     case Theme::Light:
         return {
-            "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#596D82",
-            "#D6D0E7", "#5B43B5", "#49359D", "#FFFFFF",
-            "#B83F54", "#FFFFFF", "#E6E0F7", "#087B9B",
-            "#B84E83", "#FFFFFF"
+            "#F1EAE0", "#FBF7F0", "#201913", "#4B3B2D", "#625140",
+            "#CCBDAA", "#80502C", "#704323", "#FFFFFF",
+            "#923D34", "#FFFFFF", "#E8D5B8", "#70471F",
+            "#305D72", "#FFFFFF"
         };
     case Theme::Dark:
         return {
@@ -55,57 +55,13 @@ inline Palette palette(Theme theme) noexcept {
             "#65C8BE", "#0C2528"
         };
     case Theme::Imperial:
-        return {
-            "#050505", "#101010", "#F5F5F5", "#D8DADF", "#979BA4",
-            "#34373D", "#FFD700", "#FFE36A", "#070707",
-            "#FF7777", "#070707", "#332A00", "#FFD700",
-            "#79B8FF", "#070707"
-        };
-
-    case Theme::Triad1:
-        return {"#0A0B0E","#212225","#FFFFFF","#E2E2E2","#B6B6B7","#2F3033",
-            "#FFB800","#EBA900","#000000","#FF7B7B","#000000","#47360A","#FFB800",
-            "#79B8FF","#000000"};
-    case Theme::Triad2:
-        return {"#0D1B2A","#222F3E","#FFFFFF","#E2E4E5","#B6BBBF","#2F3B49",
-            "#FF6B35","#FF7745","#000000","#FF7B7B","#000000","#4A2F2D","#FF6B35",
-            "#79B8FF","#000000"};
-    case Theme::Triad3:
-        return {"#11221B","#283730","#FFFFFF","#E2E4E4","#B8BDBB","#36443D",
-            "#F2A900","#F3B014","#000000","#FF7B7B","#000000","#494414","#F2A900",
-            "#79B8FF","#000000"};
-    case Theme::Triad4:
-        return {"#F8FAFC","#E1E3E7","#000000","#1E1E1E","#4A4B4C","#D3D6DA",
-            "#0066FF","#1472FF","#FFFFFF","#A52A2A","#FFFFFF","#BAD5FD","#0066FF",
-            "#1658A5","#FFFFFF"};
-    case Theme::Triad5:
-        return {"#FAF6F0","#E5E1DB","#000000","#1E1E1D","#4B4A48","#D8D4CF",
-            "#D94E34","#DC5C44","#000000","#A52A2A","#FFFFFF","#F2CCC1","#D94E34",
-            "#1658A5","#FFFFFF"};
-    case Theme::Triad6:
-        return {"#EEF4F2","#D8DFDE","#000000","#1D1D1D","#474949","#CBD3D3",
-            "#FF4F5E","#FF5D6B","#000000","#A52A2A","#FFFFFF","#F2CBCD","#CC3F4B",
-            "#1658A5","#FFFFFF"};
-    case Theme::Triad7:
-        return {"#06121E","#1C2933","#FFFFFF","#E1E3E4","#B4B8BC","#2A3640",
-            "#00E5A8","#00D39B","#000000","#FF7B7B","#000000","#044740","#00E5A8",
-            "#79B8FF","#000000"};
-    case Theme::Triad8:
-        return {"#1B1026","#31273A","#FFFFFF","#E4E2E5","#BBB7BE","#3F3547",
-            "#F5B700","#E1A800","#000000","#FF7B7B","#000000","#523A1C","#F5B700",
-            "#79B8FF","#000000"};
-    case Theme::Triad9:
-        return {"#0C0F0D","#232624","#FFFFFF","#E2E2E2","#B6B7B6","#313432",
-            "#A3E635","#96D431","#000000","#FF7B7B","#000000","#324517","#A3E635",
-            "#79B8FF","#000000"};
-
     case Theme::Amber:
     default:
         return {
-            "#211913", "#33261D", "#FFF3E2", "#E7D2B8", "#C4A98A",
-            "#75543A", "#D58B3D", "#EAA653", "#211913",
-            "#B64A40", "#FFFFFF", "#60442E", "#F3C16B",
-            "#526347", "#FFF3E2"
+            "#0C0B09", "#181511", "#F3EDE4", "#D8C9B6", "#B3A18D",
+            "#5A4937", "#E8BE76", "#F1D39A", "#21180F",
+            "#E8897D", "#210F0D", "#403326", "#E8BE76",
+            "#78B5AC", "#10211E"
         };
     }
     return {
