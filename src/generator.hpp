@@ -10,6 +10,8 @@
 
 namespace ventu {
 
+struct MasteringOptions;
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -27,6 +29,8 @@ enum class SeedDomain : std::uint32_t {
     Noise = 0x7E95761Eu,
     Modulation = 0x9E3779B9u,
     Jitter = 0xD1B54A35u,
+    AudioEnhancement = 0x6A09E667u,
+    Instrument = 0xBB67AE85u,
 };
 
 struct Parameters {
@@ -52,6 +56,7 @@ struct Parameters {
     std::string sourceSamplePath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
+    int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
@@ -67,7 +72,14 @@ struct Parameters {
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
     bool masteringEnabled{false};
+    bool livingEnhancementEnabled{false};
+    int livingWarmthPercent{35};
+    int livingTransientPunchPercent{25};
+    int livingStereoWidthPercent{45};
+    int livingDeHarshPercent{30};
 };
+
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -110,6 +122,8 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    bool normalizeTruePeak{false};
 };
 
 struct WavExportMetadata {
