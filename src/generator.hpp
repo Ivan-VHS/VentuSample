@@ -67,6 +67,8 @@ struct Parameters {
     bool masteringEnabled{false};
 };
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
 /*
@@ -108,6 +110,8 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    bool normalizeTruePeak{false};
 };
 
 struct WavExportMetadata {

@@ -53,6 +53,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
+- [Studio DSP quality and WAV formats v1](STUDIO_DSP_QUALITY_V1.md) — PolyBLEP tone shaping, note-release fades, RIFF boundary validation and PCM16/PCM24/Float32 export.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
 - [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
