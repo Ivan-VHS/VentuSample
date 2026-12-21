@@ -192,14 +192,20 @@ target_compile_features(ventusample_audio_archive_evidence PUBLIC cxx_std_20)
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
+# Independent deterministic renderer for complete game and OS sound-theme packs.
+add_library(ventusample_game_audio STATIC
+    src/game_audio_pack.cpp
+    src/game_audio_pack.hpp
 )
-target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
+target_include_directories(ventusample_game_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_game_audio PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_game_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_spatial_audio)
+foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -309,14 +315,9 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
-if(VENTU_DOTNET_EXECUTABLE)
-    add_custom_target(ventusample_generate_instrument_bank
-        COMMAND ${VENTU_DOTNET_EXECUTABLE} run --project ${CMAKE_CURRENT_SOURCE_DIR}/tools/InstrumentForge/InstrumentForge.csproj --
-                --out ${CMAKE_CURRENT_BINARY_DIR}/generated-instruments --count 24 --seed 20261221
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-        COMMENT "Generating a deterministic Ventu procedural-instrument bank")
-endif()
+add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
+target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
+target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
 
 if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets Multimedia)
@@ -452,14 +453,24 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-    add_executable(ventusample_daw_tests tests/test_daw_engine.cpp)
-    target_link_libraries(ventusample_daw_tests PRIVATE ventusample_daw)
-    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_tests)
 
-    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
-    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
+    add_executable(ventusample_generation_provider_policy_tests
+        tests/test_generation_provider_policy.cpp
+    )
+    target_include_directories(ventusample_generation_provider_policy_tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src
+    )
+    target_compile_features(ventusample_generation_provider_policy_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-generation-provider-policy
+        COMMAND ventusample_generation_provider_policy_tests
+    )
+    add_test(NAME ventusample-generation-provider-policy-config
+        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generation_provider_policy.cmake
+    )
 
+    add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
+    target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
+    add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
@@ -561,9 +572,10 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
-    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
-    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_core ventusample_pytyliki_dsp)
-    add_test(NAME ventusample-offline-daw-engine COMMAND ventusample_daw_engine_tests)
+    add_executable(ventusample_game_audio_pack_tests tests/test_game_audio_pack.cpp)
+    target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
+    add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
