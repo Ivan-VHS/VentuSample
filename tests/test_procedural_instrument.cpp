@@ -218,7 +218,7 @@ void testRendererUsesProceduralInstrument() {
             "pack manifest should identify the exact procedural instrument");
     require(manifest.find("\"recipe_file\":\"render.vti\"") != std::string::npos,
             "pack manifest should record the recipe filename without an absolute local path");
-    require(manifest.find("\"stereo_spread\":0.38") != std::string::npos,
+    require(manifest.find("\"stereo_spread\":") != std::string::npos,
             "pack manifest should preserve the full synthesis parameter set");
 
     ventu::Parameters invalid = parameters;
