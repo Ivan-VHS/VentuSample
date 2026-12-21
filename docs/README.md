@@ -1,8 +1,8 @@
 # VentuSample documentation
 
-## Shared ecosystem architecture
+## Controlled architecture
 
-- [Ivan-VHS ecosystem architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_ECOSYSTEM_ARCHITECTURE_V1.md) — shared ownership, module boundaries, versioned contracts, compatibility and CI rules across the eight repositories.
+- [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — deterministic session and offline-rendering convergence.
 
 ## Executable implementation
 
