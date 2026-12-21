@@ -37,6 +37,40 @@ double projectedAmplitude(const std::vector<double>& samples, double frequency, 
     return 2.0*std::hypot(real,imaginary)/static_cast<double>(samples.size());
 }
 
+void testPcm16QuantizationRemainsCompatible() {
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-pcm16-compat-tests";
+    std::error_code filesystemError;
+    std::filesystem::remove_all(directory, filesystemError);
+    filesystemError.clear();
+    std::filesystem::create_directories(directory, filesystemError);
+    require(!filesystemError, "PCM16 compatibility directory should be created");
+
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 44100;
+    audio.channels = 2;
+    audio.samples = {0.12345F, -0.23456F, 0.75F, -0.75F, 0.00008F, -0.00008F, 1.0F, -1.0F};
+
+    std::string error;
+    const auto path = directory / "legacy-default.wav";
+    require(ventu::writeWave(path, audio, error), "default PCM16 export should succeed");
+    const auto bytes = readBytes(path);
+    require(read16(bytes, 20u) == 1u && read16(bytes, 34u) == 16u,
+            "default format must remain PCM16");
+
+    for (std::size_t i = 0u; i < audio.samples.size(); ++i) {
+        const double clipped = std::clamp(static_cast<double>(audio.samples[i]), -1.0, 1.0);
+        const auto expected = static_cast<std::int32_t>(
+            std::clamp(std::lrint(clipped * 32767.0), -32768l, 32767l));
+        const std::uint16_t raw = read16(bytes, 44u + i * 2u);
+        const std::int32_t actual = raw >= 0x8000u
+            ? static_cast<std::int32_t>(raw) - 0x10000
+            : static_cast<std::int32_t>(raw);
+        require(actual == expected, "default PCM16 quantization must retain legacy sample values");
+    }
+
+    std::filesystem::remove_all(directory, filesystemError);
+}
+
 void testPolyBlepSuppressesFoldedHarmonics() {
     constexpr double rate=48000.0, frequency=9600.0, alias=19200.0;
     constexpr std::size_t count=4800u;
@@ -137,6 +171,7 @@ void testRiffDeclaredBoundaryIsEnforced() {
 }
 }
 int main() {
+    testPcm16QuantizationRemainsCompatible();
     testPolyBlepSuppressesFoldedHarmonics();
     testOscillatorResetAndBounds();
     testPcm24RoundTrip();

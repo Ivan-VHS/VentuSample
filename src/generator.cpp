@@ -1251,7 +1251,7 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 
         const double clipped = std::clamp(gained, -1.0, 1.0);
         if (options.sampleFormat == WavSampleFormat::Pcm16) {
-            const double scaled = clipped * 32768.0 + (options.tpdfDither ? tpdf() : 0.0);
+            const double scaled = clipped * 32767.0 + (options.tpdfDither ? tpdf() : 0.0);
             const auto quantized = static_cast<std::int32_t>(
                 std::clamp(std::lrint(scaled), -32768l, 32767l));
             write16(static_cast<std::uint16_t>(static_cast<std::int16_t>(quantized)));
