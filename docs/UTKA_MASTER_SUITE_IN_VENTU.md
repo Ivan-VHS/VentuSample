@@ -7,7 +7,7 @@ Ventu now contains a native C++ implementation of the five UTKA processors. They
 - **MixCore** — high-pass, low/mid/high tone shaping, linked stereo compression, gate and high-frequency de-essing.
 - **GlueMax** — low/mid/high crossover bands, linked compression per band and parallel blend.
 - **ToneFlex** — three-band tone shaping, drive, tape saturation, high-frequency excitation, wet/dry and output gain.
-- **SpaceX** — low-frequency mono anchor, stereo width, pre-delay, four cross-coupled room-comb delays and ping-pong echo. Delay buffers are allocated by \`prepare\`, not by the audio callback; the reported tail is bounded to eight seconds.
+- **SpaceX** — low-frequency mono anchor, stereo width, pre-delay, four cross-coupled room-comb delays and ping-pong echo. Delay buffers are allocated by \`prepare\`, not by the audio callback; the reported tail is calculated from active decay, delay time and feedback, with a 60-second safety bound.
 - **MasterPro** — input gain, low/high tone, low-frequency mono control, stereo width and a linked **sample-peak** safety stage.
 
 MasterPro does not claim a standards-grade true-peak ceiling. Its LUFS target control is a genre reference, not an automatic loudness normalizer. Offline render and final delivery still require loudness and true-peak analysis.
