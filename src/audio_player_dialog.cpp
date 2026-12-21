@@ -269,8 +269,8 @@ AudioPlayerDialog::~AudioPlayerDialog() {
 
 void AudioPlayerDialog::buildUi() {
     setWindowTitle(QStringLiteral("VentuSample — Audio Player"));
-    setMinimumSize(820, 560);
-    resize(1080, 700);
+    setMinimumSize(900, 640);
+    resize(1180, 780);
 
     setStyleSheet(QStringLiteral(R"(
         QDialog {
@@ -629,15 +629,14 @@ void AudioPlayerDialog::addAudioFolder() {
 
     QStringList files;
     const int remainingSlots = kMaximumQueueSize - tracks_.size();
-    QDirIterator iterator(directory, audioNameFilters(),
-                          QDir::Files | QDir::Readable,
+    QDirIterator iterator(directory, QDir::Files | QDir::Readable,
                           QDirIterator::Subdirectories);
     int scannedEntries = 0;
     while (iterator.hasNext() && files.size() < remainingSlots &&
            scannedEntries < kMaximumDirectoryEntries) {
         const QString path = iterator.next();
         ++scannedEntries;
-        files.push_back(path);
+        if (isSupportedAudioFile(path)) files.push_back(path);
     }
     std::sort(files.begin(), files.end(), [](const QString& left, const QString& right) {
         return QString::compare(left, right, Qt::CaseInsensitive) < 0;
@@ -766,7 +765,8 @@ bool AudioPlayerDialog::loadPlaylistFromFile(const QString& path, QString* error
         const QString line = rawLine.trimmed();
         if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
         if (line.size() > 4096 || line.contains(QStringLiteral("://")) ||
-            line.startsWith(QStringLiteral("//"))) {
+            line.startsWith(QStringLiteral("//")) ||
+            line.startsWith(QStringLiteral("\\\\"))) {
             if (error) *error = QStringLiteral("Разрешены только локальные пути в плейлисте.");
             return false;
         }
