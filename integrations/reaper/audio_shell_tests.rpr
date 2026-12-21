@@ -32,4 +32,24 @@ assert(shell["job_transition_valid"]("queued", "rendering"), "render queue start
 assert(not shell["job_transition_valid"]("completed", "rendering"), "completed render cannot silently restart")
 assert(shell["audio_transport_decision"]("network.send", "audio_callback") == "deny-realtime-unsafe-operation", "network IO forbidden in callback")
 assert(shell["audio_transport_decision"]("filesystem.read", "offline_worker") == "route-to-context-owner", "file reads remain offline-worker only")
+
+# Agentic audio controls are previewed and remain outside the realtime callback.
+assert(shell["audio_ephemeral_surface_valid"](["arrangement-tools", "arrangement", 4, 45, true]), "audio context surface is bounded")
+assert(not shell["audio_ephemeral_surface_valid"](["arrangement-tools", "arrangement", 10, 45, true]), "audio context action limit is enforced")
+make audio_plan := ["generate-offline", true, true, true, 5, true]
+assert(shell["audio_intent_decision"](audio_plan, 5, true) == "dispatch-approved-offline-audio-service", "approved offline generation dispatches")
+assert(shell["audio_intent_decision"](audio_plan, 6, true) == "deny-stale-preview", "audio preview is revision-bound")
+assert(shell["audio_intent_decision"](["enqueue", true, true, false, 5, true], 5, true) == "deny-user-approval", "render queue needs human approval")
+assert(shell["audio_intent_decision"](["generate-offline", true, true, true, 5, true], 5, false) == "deny-session-mismatch", "cross-session audio action denied")
+make audio_snapshot := ["ventusample.session-view.v1", "owner-1", "project-1", 5, 1000, false, false]
+assert(shell["audio_semantic_snapshot_valid"](audio_snapshot), "audio session snapshot excludes audio buffers")
+assert(not shell["audio_semantic_snapshot_valid"](["ventusample.session-view.v1", "owner-1", "project-1", 5, 1000, true, false]), "audio buffers are not embedded in UI snapshots")
+assert(shell["audio_snapshot_restore_decision"](audio_snapshot, "owner-1", true, true) == "restore-local-arrangement-view", "same-project arrangement view is restorable")
+assert(shell["audio_rollback_decision"]("arrangement-region", true, true, true, true) == "restore-owned-audio-session-state", "arrangement mutation is reversible")
+assert(shell["audio_rollback_decision"]("rendered-master", true, true, true, true) == "deny-immutable-audio-artifact", "rendered audio artifact is not silently rewritten")
+assert(shell["audio_visual_profile_valid"]([true, false, 30, true]), "eco visuals are bounded")
+assert(not shell["audio_visual_profile_valid"]([false, true, 60, true]), "eco profile limits decoration frame rate")
+assert(shell["audio_privacy_flow"]("session-metadata", "remote-network", true, true, true) == "deny-external-transfer", "audio session metadata cannot be exported remotely by default")
+assert(shell["audio_privacy_flow"]("session-view", "local-history", true, true, true) == "allow-declared-local-audio-flow", "local audio session history is allowed")
+
 emit "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS"
