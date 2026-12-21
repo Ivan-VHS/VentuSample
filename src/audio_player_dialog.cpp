@@ -531,6 +531,7 @@ void AudioPlayerDialog::buildUi() {
     outputTitle->setObjectName(QStringLiteral("mutedText"));
     settingsLayout->addWidget(outputTitle);
     outputDeviceBox_ = new QComboBox(settingsCard);
+    outputDeviceBox_->setObjectName(QStringLiteral("audioOutputDevice"));
     outputDeviceBox_->setAccessibleName(QStringLiteral("Системный аудиовыход"));
     outputDeviceBox_->setMinimumHeight(36);
     settingsLayout->addWidget(outputDeviceBox_);
