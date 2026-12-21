@@ -29,8 +29,10 @@
   "integration": {
     "theme_environment": "MORA_THEME_MODE",
     "themes": [
-      "dark",
-      "light"
+      "mora",
+      "imperial",
+      "light",
+      "dark"
     ],
     "window_mode": "separate-native-window",
     "local_only": true
