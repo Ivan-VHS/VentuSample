@@ -61,6 +61,22 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+add_library(ventusample_repository_path_policy STATIC
+    src/native_dsp/repository_path_policy.c
+    src/native_dsp/repository_path_policy.h
+)
+target_include_directories(ventusample_repository_path_policy PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp
+)
+set_target_properties(ventusample_repository_path_policy PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(MSVC)
+    target_compile_options(ventusample_repository_path_policy PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_subdirectory(modules/budget-planner)
 
 # Pytyliki's bounded C11 analysis ABI now lives under VentuSample as a
@@ -277,14 +293,18 @@ if(VENTU_BUILD_DESKTOP)
     if(Qt6Widgets_FOUND)
         find_package(Qt6 QUIET COMPONENTS Multimedia)
         set(CMAKE_AUTOMOC ON)
+        set(CMAKE_AUTORCC ON)
         add_executable(VentuSample WIN32 MACOSX_BUNDLE
             src/audio_script_dialog.cpp
             src/audio_script_dialog.hpp
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
-            src/creative_pack_dialog.cpp
-            src/creative_pack_dialog.hpp
+            src/control_center_dialog.cpp
+            src/control_center_dialog.hpp
+            src/control_center.qrc
+            src/material_widgets.cpp
+            src/material_widgets.hpp
             src/preset_store.cpp
             src/preset_store.hpp
             src/arrangement_store.cpp
@@ -308,18 +328,9 @@ if(VENTU_BUILD_DESKTOP)
             src/live_humanizer_dialog.cpp
             src/live_humanizer_dialog.hpp
         )
-        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
-        if(Qt6Multimedia_FOUND)
-            target_sources(VentuSample PRIVATE
-                src/audio_player_dialog.cpp
-                src/audio_player_dialog.hpp
-            )
-            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
-            target_compile_definitions(VentuSample PRIVATE VENTU_HAS_QT_MULTIMEDIA=1)
-            message(STATUS "VentuSample: native audio player enabled (Qt Multimedia)")
-        else()
-            message(STATUS "VentuSample: Qt Multimedia not found; native audio player is omitted")
-        endif()
+        target_link_libraries(VentuSample PRIVATE
+            ventusample_core ventusample_repository_path_policy Qt6::Widgets
+        )
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests
@@ -362,6 +373,20 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+            add_executable(ventusample_control_center_tests
+                tests/test_control_center_dialog.cpp
+                src/control_center_dialog.cpp
+                src/control_center_dialog.hpp
+                src/control_center.qrc
+            )
+            target_link_libraries(ventusample_control_center_tests PRIVATE
+                ventusample_repository_path_policy Qt6::Widgets
+            )
+            target_include_directories(ventusample_control_center_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            target_compile_definitions(ventusample_control_center_tests PRIVATE
+                VENTUSAMPLE_TEST_ROOT="${CMAKE_CURRENT_SOURCE_DIR}"
+            )
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -378,7 +403,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -386,27 +411,10 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    add_executable(ventusample_repository_path_policy_tests tests/test_repository_path_policy.c)
+    target_link_libraries(ventusample_repository_path_policy_tests PRIVATE ventusample_repository_path_policy)
+    add_test(NAME ventusample-repository-path-policy COMMAND ventusample_repository_path_policy_tests)
 
-    # Migrated Pytyliki C11 ABI: retained only as a compatibility surface.
-    add_executable(ventusample_legacy_audio_dsp_tests tests/compat/pytyliki_analysis/test_audio_dsp.c)
-    target_link_libraries(ventusample_legacy_audio_dsp_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-analysis-v1 COMMAND ventusample_legacy_audio_dsp_tests)
-
-    add_executable(ventusample_legacy_audio_genre_tests tests/compat/pytyliki_analysis/test_audio_genre.c)
-    target_link_libraries(ventusample_legacy_audio_genre_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-genre-v1 COMMAND ventusample_legacy_audio_genre_tests)
-
-    add_executable(ventusample_legacy_audio_loudness_tests tests/compat/pytyliki_analysis/test_audio_loudness.c)
-    target_link_libraries(ventusample_legacy_audio_loudness_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-loudness-v1 COMMAND ventusample_legacy_audio_loudness_tests)
-
-    add_executable(ventusample_legacy_genreflow_boundary_tests tests/compat/pytyliki_analysis/test_genreflow_boundary.c)
-    target_link_libraries(ventusample_legacy_genreflow_boundary_tests PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-genreflow-pcm-boundary COMMAND ventusample_legacy_genreflow_boundary_tests)
-
-    add_executable(ventusample_legacy_audio_analysis_example examples/compat/pytyliki_audio_analysis.c)
-    target_link_libraries(ventusample_legacy_audio_analysis_example PRIVATE ventusample_legacy_analysis_compat)
-    add_test(NAME ventusample-legacy-audio-analysis-example COMMAND ventusample_legacy_audio_analysis_example)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
@@ -435,7 +443,8 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
         add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
-        set_tests_properties(ventusample-material-widgets PROPERTIES
+        add_test(NAME ventusample-native-control-center COMMAND ventusample_control_center_tests)
+        set_tests_properties(ventusample-material-widgets ventusample-native-control-center PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)

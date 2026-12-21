@@ -49,7 +49,7 @@ private:
     };
 
     void buildUi();
-    void refreshWorkspaceInspector();
+    void showControlCenter();
     void loadSettings();
     void saveSettings();
     void applyTheme();
