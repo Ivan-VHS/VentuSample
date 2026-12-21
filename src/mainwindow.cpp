@@ -150,9 +150,9 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setMinimumSize(960, 540);
     const QScreen* screen = QGuiApplication::primaryScreen();
     const QRect available = screen ? screen->availableGeometry() : QRect(0, 0, 1920, 1080);
-    const int heightLimit = std::min(available.height() * 82 / 100, 1440);
+    const int heightLimit = std::min(available.height() * 92 / 100, 1440);
     const int windowWidth = std::min({
-        available.width() * 82 / 100,
+        available.width() * 94 / 100,
         2560,
         heightLimit * 16 / 9
     });
