@@ -8,6 +8,8 @@
 
 namespace ventu {
 
+struct MasteringOptions;
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -52,6 +54,7 @@ struct Parameters {
     std::string sourceSamplePath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
+    int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
@@ -73,6 +76,8 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -115,6 +120,8 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    bool normalizeTruePeak{false};
 };
 
 struct WavExportMetadata {
@@ -167,5 +174,9 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
 BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory,
+                         const AudioBuffer* sourceSample,
+                         const MasteringOptions& masteringOptions);
 
 } // namespace ventu

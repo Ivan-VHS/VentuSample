@@ -53,6 +53,7 @@
         "timbre",
         "source_mix_percent",
         "source_pitch_semitones",
+        "source_chop_steps",
         "musical_key",
         "mode_family"
       ],
@@ -227,6 +228,11 @@
           "minimum": -12,
           "maximum": 12
         },
+        "source_chop_steps": {
+          "type": "integer",
+          "enum": [4, 8, 16, 32],
+          "description": "Number of source slices and aligned chop events per rendered bar."
+        },
         "musical_key": {
           "type": "string",
           "minLength": 1,
@@ -261,7 +267,8 @@
           "variation",
           "musical_key",
           "scale",
-          "mode_family"
+          "mode_family",
+          "seed_streams"
         ],
         "properties": {
           "file": {
@@ -428,11 +435,11 @@
               "envelope",
               "noise",
               "modulation",
-              "jitter",
-              "instrument"
+              "jitter"
             ],
             "properties": {
               "algorithm": {
+                "type": "string",
                 "const": "vhs-domain-mix32-mt19937-v1"
               },
               "pattern": {
@@ -461,16 +468,6 @@
                 "maximum": 4294967295
               },
               "jitter": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "instrument": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "audio_enhancement": {
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 4294967295
