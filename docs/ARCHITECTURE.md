@@ -66,7 +66,7 @@ No continuous microphone/camera/screen/biometric/global-input capture, backgroun
 |---|---|
 | Qt desktop | controls, folders, results/log, preferences |
 | Parameters | typed settings, validation, seed, limits |
-| Renderer | pattern scheduler, synthesis, stereo float buffers |
+| Renderer | pattern scheduler, procedural MIDI-note voices, physical/modal synthesis, stereo float buffers |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
 | Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |
