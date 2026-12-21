@@ -1332,8 +1332,48 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
         return true;
     };
 
+    std::optional<ProceduralInstrument> proceduralMetadata;
+    if (p.timbre == Timbre::Procedural &&
+        (p.target == Target::FullLoop || p.target == Target::Melody)) {
+        ProceduralInstrument instrument;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      instrument, instrumentError)) {
+            result.error = "Procedural instrument changed or became unreadable before export: "
+                + instrumentError;
+            return result;
+        }
+        proceduralMetadata = std::move(instrument);
+    }
+
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    if (proceduralMetadata) {
+        std::ostringstream profile;
+        profile << std::setprecision(17)
+                << "{\"id\":\"" << jsonEscape(proceduralMetadata->id)
+                << "\",\"name\":\"" << jsonEscape(proceduralMetadata->name)
+                << "\",\"family\":\"" << jsonEscape(proceduralMetadata->family)
+                << "\",\"recipe_file\":\""
+                << jsonEscape(pathFromUtf8(p.proceduralInstrumentPath).filename().string())
+                << "\",\"partials\":" << proceduralMetadata->partials
+                << ",\"inharmonicity\":" << proceduralMetadata->inharmonicity
+                << ",\"spectral_tilt\":" << proceduralMetadata->spectralTilt
+                << ",\"attack_ms\":" << proceduralMetadata->attackMs
+                << ",\"decay_ms\":" << proceduralMetadata->decayMs
+                << ",\"sustain\":" << proceduralMetadata->sustain
+                << ",\"release_ms\":" << proceduralMetadata->releaseMs
+                << ",\"transient\":" << proceduralMetadata->transient
+                << ",\"noise\":" << proceduralMetadata->noise
+                << ",\"body\":" << proceduralMetadata->body
+                << ",\"breath\":" << proceduralMetadata->breath
+                << ",\"vibrato_cents\":" << proceduralMetadata->vibratoCents
+                << ",\"vibrato_hz\":" << proceduralMetadata->vibratoHz
+                << ",\"drift_cents\":" << proceduralMetadata->driftCents
+                << ",\"detune_cents\":" << proceduralMetadata->detuneCents
+                << ",\"stereo_spread\":" << proceduralMetadata->stereoSpread << "}";
+        manifest << "  \"procedural_instrument\": " << profile.str() << ",\n";
+    }
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
