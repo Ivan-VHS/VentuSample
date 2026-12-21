@@ -302,34 +302,49 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
 
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
-    if (source.samples.empty() || source.frames() < 4u || (source.channels != 1 && source.channels != 2)) return;
-    const std::size_t sliceFrames = source.frames() / 4u;
+    if (source.samples.empty() || source.frames() < 4u
+        || (source.channels != 1 && source.channels != 2)) return;
+    const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
+    if (sliceCount < 4u || source.frames() < sliceCount) return;
+    const std::size_t sliceFrames = source.frames() / sliceCount;
     if (sliceFrames == 0u) return;
+
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
+    constexpr std::array<std::size_t, 4> goldenEraOrder{0u, 2u, 1u, 3u};
+
+    // Four is the legacy quarter-note chop grid. Higher settings divide the
+    // source into eighth-, sixteenth- or thirty-second-note cuts per bar.
     for (int bar = 0; bar < p.bars; ++bar) {
-        for (int beat = 0; beat < 4; ++beat) {
-            const int rotation = (variation * 3 + bar * 2) % 4;
-            constexpr std::array<std::size_t, 4> crateOrder{0u, 2u, 1u, 3u};
+        const std::size_t rotation = static_cast<std::size_t>(
+            (variation * 3 + bar * 2) % p.sourceChopSteps);
+        for (std::size_t step = 0u; step < sliceCount; ++step) {
             const std::size_t sliceIndex = p.style == Style::BillionaireGoldenEra
-                ? crateOrder[static_cast<std::size_t>(beat)]
-                : static_cast<std::size_t>((beat + rotation) % 4);
+                    && sliceCount == 4u
+                ? goldenEraOrder[step]
+                : (step + rotation) % sliceCount;
             const std::size_t sourceStart = sliceIndex * sliceFrames;
-            const auto outputStart = static_cast<std::size_t>(
-                (static_cast<double>(bar * 4 + beat) * beatFrames));
-            const auto maxOutputFrames = static_cast<std::size_t>(std::max(1.0, beatFrames));
+            const std::size_t sourceLength = sliceIndex + 1u == sliceCount
+                ? source.frames() - sourceStart : sliceFrames;
+            const double beatPosition = static_cast<double>(bar * 4)
+                + static_cast<double>(step) * 4.0 / static_cast<double>(sliceCount);
+            const auto outputStart = static_cast<std::size_t>(std::llround(beatPosition * beatFrames));
+            const auto maxOutputFrames = static_cast<std::size_t>(
+                std::max(1.0, std::round(beatFrames * 4.0 / static_cast<double>(sliceCount))));
             const auto availableOutputFrames = static_cast<std::size_t>(
-                std::ceil(static_cast<double>(sliceFrames) / std::max(0.01, rateRatio)));
+                std::ceil(static_cast<double>(sourceLength) / std::max(0.01, rateRatio)));
             const std::size_t frames = std::min(maxOutputFrames, availableOutputFrames);
-            const double pan = (beat % 2 == 0 ? -0.12 : 0.12) * width;
-            for (std::size_t frame = 0; frame < frames && outputStart + frame < output.frames(); ++frame) {
+            const double pan = (step % 2u == 0u ? -0.12 : 0.12) * width;
+
+            for (std::size_t frame = 0u;
+                 frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sliceFrames) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sliceFrames - 1u);
+                if (sourceIndex >= sourceLength) break;
+                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
                 const double fraction = sourcePosition - static_cast<double>(sourceIndex);
                 const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
                 const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
@@ -339,8 +354,10 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
                 double left = leftA + (leftB - leftA) * fraction;
                 double right = rightA + (rightB - rightA) * fraction;
-                const double attack = std::min(1.0, static_cast<double>(frame) / (output.sampleRate * 0.004));
-                const double remaining = static_cast<double>(frames - frame) / (output.sampleRate * 0.018);
+                const double attack = std::min(1.0,
+                    static_cast<double>(frame) / (output.sampleRate * 0.004));
+                const double remaining = static_cast<double>(frames - frame)
+                    / (output.sampleRate * 0.018);
                 const double release = std::min(1.0, remaining);
                 const double envelope = std::min(attack, release) * gain;
                 const double mid = (left + right) * 0.5;
@@ -350,13 +367,14 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 const double panL = std::sqrt((1.0 - pan) * 0.5);
                 const double panR = std::sqrt((1.0 + pan) * 0.5);
                 const auto destination = (outputStart + frame) * 2u;
-                output.samples[destination] += static_cast<float>(left * envelope * panL * 1.41421356237);
-                output.samples[destination + 1u] += static_cast<float>(right * envelope * panR * 1.41421356237);
+                output.samples[destination] += static_cast<float>(
+                    left * envelope * panL * 1.41421356237);
+                output.samples[destination + 1u] += static_cast<float>(
+                    right * envelope * panR * 1.41421356237);
             }
         }
     }
 }
-
 std::filesystem::path pathFromUtf8(const std::string& value) {
     const auto* first = reinterpret_cast<const char8_t*>(value.data());
     return std::filesystem::path(std::u8string(first, first + value.size()));
@@ -629,6 +647,9 @@ std::string validate(const Parameters& p) {
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
+    if (p.sourceChopSteps != 4 && p.sourceChopSteps != 8
+        && p.sourceChopSteps != 16 && p.sourceChopSteps != 32)
+        return "Сетка исходной нарезки должна быть 4, 8, 16 или 32 среза на такт.";
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
@@ -1463,7 +1484,7 @@ static BatchResult generatePackImpl(
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
-             << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones
+             << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
     bool first = true;

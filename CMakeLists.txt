@@ -182,8 +182,8 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
-    src/clife.cpp
-    src/clife.hpp
+    src/music_reference.cpp
+    src/music_reference.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -463,10 +463,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
-
-    add_executable(ventusample_creative_pack_tests tests/test_creative_pack.cpp)
-    target_link_libraries(ventusample_creative_pack_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-creative-reference-packs COMMAND ventusample_creative_pack_tests)
+    add_executable(ventusample_music_reference_tests tests/test_music_reference.cpp)
+    target_link_libraries(ventusample_music_reference_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-music-reference-dna COMMAND ventusample_music_reference_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)

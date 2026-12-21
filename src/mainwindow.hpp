@@ -1,7 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
-#include "arrangement_store.hpp"
+#include "music_reference.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -124,6 +124,12 @@ private:
     QLineEdit* sourceSamplePath_{};
     QSlider* sourceMixSlider_{};
     QSpinBox* sourcePitchSpin_{};
+    QComboBox* sourceChopGridBox_{};
+    QSlider* referenceInfluenceSlider_{};
+    QLabel* referenceInfluenceValue_{};
+    QLabel* referenceAnalysisLabel_{};
+    QPushButton* analyzeReferenceButton_{};
+    QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
     QPushButton* openFolderButton_{};
@@ -149,6 +155,7 @@ private:
     std::optional<ventu::music::MusicalTimeline> arrangementTimebase_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
+    std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
 };

@@ -54,6 +54,7 @@ struct Parameters {
     std::string sourceSamplePath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
+    int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
