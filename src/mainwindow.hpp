@@ -17,7 +17,7 @@
 
 class QAction;
 class QCloseEvent;
-class QTimer;
+class QUndoStack;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -53,15 +53,15 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
-    void saveViewSnapshot();
-    void restoreViewSnapshot();
-    void applyMotionPreferences();
+    void showCommandPalette();
+    void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
     void updateBeatSync();
     ventu::Parameters parameters() const;
     void applyParameters(const ventu::Parameters& parameters);
+    void applyParametersUndoable(const ventu::Parameters& parameters, const QString& label);
     void savePreset();
     void loadPreset();
     void capturePresetA();
@@ -158,4 +158,5 @@ private:
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
+    QUndoStack* undoStack_{};
 };
