@@ -406,7 +406,18 @@ void Processor::reset() noexcept {
     std::fill(preDelayL_.begin(), preDelayL_.end(), 0.0); std::fill(preDelayR_.begin(), preDelayR_.end(), 0.0);
 }
 std::size_t Processor::tailFrames() const noexcept {
-    return effect_ == Effect::SpaceX ? static_cast<std::size_t>(sampleRate_) * 8u : 0u;
+    if (effect_ != Effect::SpaceX || (!reverbMix_ && !delayMix_)) return 0u;
+
+    double tail = reverbMix_ > 0.0001 ? decay_ * static_cast<double>(sampleRate_) : 0.0;
+    if (delayMix_ > 0.0001 && feedback_ > 0.001 && delaySamples_ > 1.0) {
+        // Report the echo time needed to fall by 60 dB; this is calculated
+        // from the active feedback and delay, not a fixed arbitrary tail.
+        const double repeats = std::log(0.001) / std::log(feedback_);
+        tail = std::max(tail, repeats * delaySamples_);
+    }
+    tail += preDelaySamples_;
+    const double maximum = static_cast<double>(sampleRate_) * 60.0;
+    return static_cast<std::size_t>(std::clamp(tail, 0.0, maximum));
 }
 std::shared_ptr<Processor> makeProcessor(Effect effect, std::size_t genreIndex) {
     return std::make_shared<Processor>(effect, genreIndex);
