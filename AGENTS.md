@@ -92,9 +92,6 @@ Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS
 - Make DSP graph constraints and render identity explicit; retain golden audio vectors and deterministic pack/export verification.
 - Preserve the declared C++20 DSP exception until a Pytyliki replacement passes numerical, audio, performance and output-parity gates.
 
+## Ivan-VHS naming
 
-## Reciprocal repository-language evolution v1 (mandatory)
-
-Apply [the local reciprocal-evolution profile](docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md), the machine-readable policy at `.vhs/reciprocal-evolution.v1.json`, and the canonical [Reaper standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/RECIPROCAL_REPOSITORY_LANGUAGE_EVOLUTION_V1.md) for every non-trivial task.
-
-Assess both directions: repository capabilities that should enrich the owning language, and mature language capabilities that should enrich this repository. Distill by purpose, ownership, maturity, compatibility and evidence; never copy blindly or create duplicate owners. When a missing language capability blocks a safe native implementation, evolve that language in the same task where feasible, add native positive/negative/boundary tests, then use it. Record concrete no-transfer reasons. Preserve local language maturity, APIs, ABI, formats, provenance, resource bounds and security boundaries. Do not invent an executable language for a content/data-only project. Never claim compilation, execution, parity or hardware support without fresh evidence.
+Apply the [Ivan-VHS Naming Standard v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_NAMING_STANDARD_V1.md) to code and repository structure. For each candidate rename, record A/B/C alternatives, the selected name, rationale, semantic invariant, compatibility impact, affected callers and verification. Preserve established language idioms, domain terminology, public contracts and repository-specific boundaries; do not rename for decoration.
