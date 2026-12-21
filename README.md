@@ -161,3 +161,7 @@ This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL
 ## Ecosystem boundary
 
 See [ECOSYSTEM_BOUNDARIES.md](ECOSYSTEM_BOUNDARIES.md) for this repository's domain ownership, permitted integrations, and cross-project change gates.
+
+## Trill Drill Will
+
+[Trill Drill Will Framework v1](docs/TRILL_DRILL_WILL_FRAMEWORK_V1.md) adds deterministic Trill, Drill and Hybrid phrase event maps with a section-based arrangement arc. It is an independent C++20 planner, not a PCM renderer or real-time audio callback.
