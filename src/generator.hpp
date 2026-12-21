@@ -1,12 +1,16 @@
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
 namespace ventu {
+
+struct MasteringOptions;
 
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
@@ -53,6 +57,7 @@ struct Parameters {
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
+    int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
@@ -74,6 +79,8 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -116,6 +123,8 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    bool normalizeTruePeak{false};
 };
 
 struct WavExportMetadata {
@@ -142,12 +151,17 @@ struct CadenceStats {
     std::string error;
 };
 
+using ProgressCallback = std::function<void(std::size_t completed, std::size_t total)>;
+
 struct BatchResult {
     std::vector<std::filesystem::path> files;
     std::vector<std::filesystem::path> midiFiles;
     std::vector<CadenceStats> cadence;
+    std::size_t completedFiles{0};
+    std::size_t totalFiles{0};
+    bool cancelled{false};
     std::string error;
-    explicit operator bool() const noexcept { return error.empty() && !files.empty(); }
+    explicit operator bool() const noexcept { return error.empty() && !cancelled && !files.empty(); }
 };
 
 std::string toString(Style value);
@@ -167,6 +181,11 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
-BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
+BatchResult generatePack(
+    const Parameters& parameters,
+    const std::filesystem::path& outputDirectory,
+    const std::atomic_bool* cancelRequested = nullptr,
+    ProgressCallback progress = {}
+);
 
 } // namespace ventu

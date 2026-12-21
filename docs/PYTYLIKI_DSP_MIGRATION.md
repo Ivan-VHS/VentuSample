@@ -31,3 +31,22 @@ Audio-only diagnostics formerly in Pytyliki are now exposed through `audio_error
 Pack-v1 validation and normalized metadata comparison are maintained in `tools/ventusample_pack_audit.py`. The JSON Schema is in `schemas/ventusample.pack.v1.schema.json`; test coverage is in `tests/test_ventusample_pack_audit.py`. The audit reads manifest JSON only and does not open or modify files listed by the manifest.
 
 A standalone example is available at `examples/compare_packs.py`.
+
+## Additional analysis and genre compatibility modules
+
+The remaining C11 APIs formerly built by Pytyliki were consolidated into this repository under `src/compat/pytyliki-dsp/`:
+
+- `audio_dsp.c/.h`: bounded read-only PCM analysis (peak, RMS, DC, mid/side, frequency-band estimates and stereo correlation).
+- `audio_genre.c/.h`: explicit numeric-envelope comparison; it reports fit against supplied ranges and does not infer genre or provenance.
+- `audio_loudness.c`: preserved v1 fixed-48-kHz EBU R128 compatibility API and JSON envelope. The primary VentuSample integrated-loudness path remains the C++20 implementation in `src/audio_loudness.cpp`.
+
+The original Pytyliki C tests and the analysis example now build and run from VentuSample CTest. The `pytyliki_*` symbol and schema names are retained solely for v1 compatibility; ownership and future changes belong to VentuSample. MIT provenance is preserved in `THIRD_PARTY_LICENSES/Pytyliki-MIT.txt`.
+
+The transferred v1 contracts and their source-level explanations are preserved under `docs/compat/`:
+
+- `AUDIO_DSP_CORE_V1.md`
+- `AUDIO_GENRE_FINGERPRINT_V1.md`
+- `AUDIO_LOUDNESS_V1.md`
+- `GENREFLOW_AUDIO_ANALYSIS_BOUNDARY_V1.md`
+
+The original v1 loudness schema remains at `schemas/pytyliki.audio-loudness.v1.schema.json` so existing consumers can validate historical reports. The `pytyliki` token is a compatibility contract identifier, not a statement of current repository ownership.
