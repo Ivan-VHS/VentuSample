@@ -29,8 +29,6 @@ void deterministic_event_map()
 
     require(first.events.size() == second.events.size(),
             "same seed and request should produce the same event count");
-    require(first.events.size() == second.events.size(),
-            "same seed and request should produce the same event count");
     for (std::size_t index = 0; index < first.events.size(); ++index) {
         const auto& left = first.events[index];
         const auto& right = second.events[index];
