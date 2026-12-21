@@ -10,7 +10,7 @@
   },
   "implementation": {
     "language": "C++20",
-    "desktop": "Qt 6 Widgets",
+    "desktop": "Qt 6 Widgets; optional Qt Multimedia Playback Deck",
     "build": "CMake",
     "renderer": "portable scalar offline DSP"
   },
@@ -52,6 +52,20 @@
         "src/mainwindow.cpp",
         "CMakeLists.txt",
         ".github/workflows/ci.yml"
+      ]
+    },
+    {
+      "id": "local_audio_playback",
+      "status": "implemented",
+      "summary": "Desktop-only local file playback through Qt Multimedia with a 512-track queue, transport, seeking, output/volume/speed controls, shuffle/repeat, local M3U, drag-and-drop and bounded PCM16 WAV waveform preview.",
+      "evidence": [
+        "src/audio_player_widget.hpp",
+        "src/audio_player_widget.cpp",
+        "src/native_dsp/ventu_audio.h",
+        "src/native_dsp/wav_processor.c",
+        "tests/test_audio_player_widget.cpp",
+        "tests/test_audio_waveform.c",
+        "docs/adr/0005-local-playback-deck.md"
       ]
     },
     {
@@ -191,8 +205,8 @@
     "Offline rendering by default; no network telemetry or background audio capture.",
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
     "No external native library is loaded implicitly.",
-    "No driver, firmware, system-audio or hardware control is performed.",
-    "Real-time playback, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented."
+    "No driver, firmware or hardware control is performed; local file playback selects a system audio output only through Qt Multimedia after user action.",
+    "A real-time DSP callback, live recording, multitrack DAW transport, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented; local file preview playback is provided by the optional Qt desktop Playback Deck."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",
