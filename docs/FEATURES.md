@@ -1,6 +1,8 @@
 # Feature matrix
 
 | Feature | Contract |
+| Playback Deck | Qt Multimedia local file playback; queue ≤512; seek, volume, device selection, speed, shuffle/repeat; local M3U only |
+| Waveform preview | Non-mutating min/max envelope for WAV accepted by the bounded PCM16 reader; ≤1,800 columns in the desktop view |
 |---|---|
 | Generator | loops, melody, drums, bass, 8-hit kits |
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
