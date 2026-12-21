@@ -295,6 +295,11 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/audio_workstation.cpp
+    src/audio_workstation.hpp
+    src/live_humanizer.cpp
+    src/live_humanizer.hpp
+    src/live_humanizer_catalog.inc
     src/daw_engine.cpp
     src/daw_engine.hpp
     src/creative_session.cpp
@@ -407,6 +412,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/audio_workstation_dialog.cpp
+            src/audio_workstation_dialog.hpp
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )
@@ -675,6 +682,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_quantum_audio_chain_tests tests/test_quantum_audio_chain.cpp)
     target_link_libraries(ventusample_quantum_audio_chain_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio-chain COMMAND ventusample_quantum_audio_chain_tests)
+    add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
+    target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-workstation-332 COMMAND ventusample_audio_workstation_tests)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
