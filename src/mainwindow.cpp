@@ -12,10 +12,10 @@
 #include "musical_time.hpp"
 
 #include <QApplication>
-#include <QColor>
-#include <QGuiApplication>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
+#include <QKeySequence>
+
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
