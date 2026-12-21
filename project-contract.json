@@ -9,10 +9,11 @@
     "default_branch": "main"
   },
   "implementation": {
-    "language": "C++20",
+    "language": "C++20 + C11 + C# 14 (.NET 10)",
     "desktop": "Qt 6 Widgets",
     "build": "CMake",
-    "renderer": "portable scalar offline DSP"
+    "renderer": "Portable scalar offline DSP plus C# deterministic arrangement and synthesis",
+    "music_engine": "Local C# full-song composition and PCM16/PCM24 renderer; procedural backend, neural weights not bundled"
   },
   "capabilities": [
     {
@@ -142,6 +143,18 @@
         "tests/test_pattern_cycle.cpp",
         "docs/PATTERN_CYCLE_ANALYSIS.md"
       ]
+    },
+    {
+      "id": "full_song_composition_csharp",
+      "status": "partial",
+      "summary": "Local C# full-song planning and offline synthesis for song sections, harmony, drums, bass, lead and formant vocal prototype; exports master WAV, stems, multitrack MIDI and provenance manifest. Neural weights and learned text-to-music inference are not supplied.",
+      "evidence": [
+        "engines/Ventu.MusicEngine/Engine/MusicGenerationEngine.cs",
+        "engines/Ventu.MusicEngine/Composition/SongComposer.cs",
+        "engines/Ventu.MusicEngine/Audio/TrackRenderer.cs",
+        "engines/Ventu.MusicEngine.Tests/Program.cs",
+        "docs/MUSIC_ENGINE_CSHARP.md"
+      ]
     }
   ],
   "interfaces": [
@@ -192,13 +205,16 @@
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
     "No external native library is loaded implicitly.",
     "No driver, firmware, system-audio or hardware control is performed.",
-    "Real-time playback, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented."
+    "Real-time playback, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented.",
+    "The C# full-song engine is local and procedural by default; it does not upload prompts, lyrics or audio. A neural model may not be enabled without a validated model manifest, weights checksum, licence, dataset provenance and explicit resource budgets.",
+    "The formant vocal renderer is a synthetic prototype and must not be represented as a naturalistic or identity-cloned singer."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",
     "Explicit opt-in Pytyliki C ABI measurements after differential tests.",
     "Additional independent style profiles and DSP kernels behind validated parameters.",
     "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract.",
-    "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests."
+    "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests.",
+    "A validated INeuralMusicBackend adapter and licensed ONNX text-to-music/vocoder artifacts; model inference remains disabled until a real runtime adapter, weights and perceptual evaluation corpus are provided."
   ]
 }
