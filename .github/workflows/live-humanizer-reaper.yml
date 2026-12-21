@@ -10,6 +10,10 @@ on:
       - "integrations/reaper/unified_audio_workstation.rpr"
       - "src/audio_workstation.cpp"
       - "src/audio_workstation.hpp"
+      - "src/audio_script.cpp"
+      - "src/audio_script.hpp"
+      - "tests/test_audio_script.cpp"
+      - "tests/test_audio_workstation.cpp"
       - ".github/workflows/live-humanizer-reaper.yml"
   push:
     branches: [main, "feat/**"]
