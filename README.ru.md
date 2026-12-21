@@ -40,7 +40,20 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-Сборка переносимого ядра без Qt:
+Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics.
+
+Текущий audio contract — offline rendering. Этот README не заявляет real-time DAW engine, live recording, VST/AU host, cloud service или hardware audio driver. Многодорожечный и real-time workflow следует описывать как реализованный только после появления transport, track processing, device lifecycle и проверок в репозитории.
+
+## Требования
+
+- CMake 3.21+.
+- Компиляторы C11 и C++20.
+- Git.
+- Qt 6 Widgets для optional desktop target.
+
+## Сборка portable core
+
+Qt не требуется:
 
 ```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON

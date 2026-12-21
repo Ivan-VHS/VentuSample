@@ -40,7 +40,20 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-Збирання переносного ядра без Qt:
+Qt 6 workstation надає offline generation, керування вихідними семплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files і generation diagnostics.
+
+Поточний audio contract — offline rendering. Цей README не заявляє real-time DAW engine, live recording, VST/AU host, cloud service або hardware audio driver. Багатодоріжковий і real-time workflow слід описувати як реалізований лише після появи transport, track processing, device lifecycle та перевірок у репозиторії.
+
+## Вимоги
+
+- CMake 3.21+.
+- Компілятори C11 і C++20.
+- Git.
+- Qt 6 Widgets для optional desktop target.
+
+## Збирання portable core
+
+Qt не потрібен:
 
 ```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON

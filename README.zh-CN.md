@@ -40,7 +40,20 @@ cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ```
 
-不使用 Qt 构建可移植核心：
+Qt 6 工作站提供离线生成、源采样控制、MIDI 导出、preset slots、audio-suite dialogs、stochastic routing、plug-in 管理、输出文件和生成诊断。
+
+当前音频契约是离线渲染。本文档不声称已有实时 DAW 引擎、现场录音路径、VST/AU host、云服务或硬件音频驱动。只有当 transport、track processing、device lifecycle 和对应测试进入仓库后，才能将多轨或实时工作流描述为已实现。
+
+## 环境要求
+
+- CMake 3.21+。
+- C11 和 C++20 编译器。
+- Git。
+- 可选桌面目标需要 Qt 6 Widgets。
+
+## 构建 portable core
+
+此配置不需要 Qt：
 
 ```sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON

@@ -28,13 +28,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 5477d685f969959278c2d380713917078c65b09a
+          ref: ff616165b3b31f896aca94885ce7fa56b0bb2330
           path: _deps/Reaper-genreflow
           persist-credentials: false
       - name: Verify and extract the pinned C17 GENREFLOW source
         run: |
           set -euo pipefail
-          echo "55f09e9619928490c8a9fc6587360e9fa20139ec0eacf85e655f5f1958bc5207  _deps/Reaper-genreflow/domains/genreflow/bootstrap-c17/source.tar.gz" | sha256sum --check
+          (cd _deps/Reaper-genreflow/domains/genreflow/bootstrap-c17 && sha256sum --check SOURCE-SHA256SUMS)
           tar -xzf _deps/Reaper-genreflow/domains/genreflow/bootstrap-c17/source.tar.gz -C "$RUNNER_TEMP"
       - name: Build and test GENREFLOW bootstrap compiler
         run: |
