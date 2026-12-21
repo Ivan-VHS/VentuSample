@@ -2,7 +2,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from tools.ventu_preserve import PreservationError, create_manifest, verify_manifest, write_manifest
+from tools.ventu_preserve import PreservationError, create_manifest, preserve_media, verify_manifest, write_manifest
 
 class MediaPreservationTests(unittest.TestCase):
     def setUp(self):
@@ -50,6 +50,47 @@ class MediaPreservationTests(unittest.TestCase):
             self.skipTest("symlink creation unavailable")
         with self.assertRaises(PreservationError):
             create_manifest(self.source,self.archive,["linked.txt"])
+
+
+    def test_preserve_media_runs_copy_manifest_and_verification_as_one_workflow(self):
+        before = {
+            path.name: path.read_bytes()
+            for path in (self.source / "take.wav", self.source / "notes.txt")
+        }
+        manifest_path = self.root / "run" / "manifest.json"
+        report = preserve_media(
+            self.source,
+            self.archive,
+            ["take.wav", "notes.txt"],
+            manifest_path,
+        )
+        self.assertEqual(report["schema"], "ventusample.preservation-run.v1")
+        self.assertFalse(report["source_modified"])
+        self.assertEqual(report["record_count"], 2)
+        self.assertTrue(report["verification_requested"])
+        self.assertTrue(report["verified"])
+        self.assertEqual(report["integrity"], "verified")
+        self.assertTrue(manifest_path.is_file())
+        self.assertTrue(report["verification"]["valid"])
+        for name, content in before.items():
+            self.assertEqual((self.source / name).read_bytes(), content)
+
+    def test_preserve_media_rejects_outputs_inside_source_tree(self):
+        with self.assertRaisesRegex(PreservationError, "archive_root"):
+            preserve_media(
+                self.source,
+                self.source / "archive",
+                ["take.wav"],
+                self.root / "manifest.json",
+            )
+        with self.assertRaisesRegex(PreservationError, "manifest destination"):
+            preserve_media(
+                self.source,
+                self.archive,
+                ["take.wav"],
+                self.source / "manifest.json",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
