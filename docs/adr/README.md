@@ -11,3 +11,4 @@ ADRs record durable decisions about the offline render engine, DSP ownership, pl
 - [ADR-0005 — Local Playback Deck](0005-local-playback-deck.md) — bounded Qt Multimedia file playback, M3U, device selection and PCM16 WAV waveform preview, separate from offline DSP.
 
 A new record supersedes older decisions explicitly; accepted records are not silently rewritten.
+- [ADR-0005 — Ventu multitrack DAW product evolution](0005-multitrack-daw-product-evolution.md) — accepted product scope expansion from offline sample generator to desktop DAW.

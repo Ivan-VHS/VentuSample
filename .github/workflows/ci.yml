@@ -103,10 +103,11 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
       - name: Set up MSVC
         uses: ilammy/msvc-dev-cmd@v1
-      - name: Install Qt 6 Widgets and Multimedia
+      - name: Install Qt 6 Widgets + Multimedia
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
+          modules: qtmultimedia
           host: windows
           target: desktop
           arch: win64_msvc2022_64

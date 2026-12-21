@@ -10,12 +10,9 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "daw_studio_dialog.hpp"
-#if defined(VENTU_HAS_QT_MULTIMEDIA)
-#include "audio_player_dialog.hpp"
+#ifdef VENTU_HAS_DAW_STUDIO
+#include "daw_studio_widget.hpp"
 #endif
-#include "material_widgets.hpp"
-#include "control_center_dialog.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -549,7 +546,7 @@ void MainWindow::buildUi() {
     auto* title = new QLabel("VENTUSAMPLE");
     title->setFont(QFont(brandFont, 18, QFont::DemiBold));
     title->setObjectName("brandTitle");
-    auto* subtitle = new QLabel("CINEFORGE  /  HOLLYWOOD STEMS  /  OFFLINE DSP STUDIO");
+    auto* subtitle = new QLabel("SAMPLE GENERATION  /  MULTITRACK DAW  /  MIX + MASTER");
     subtitle->setObjectName("brandSubtitle");
     brand->addWidget(title);
     brand->addWidget(subtitle);
@@ -847,6 +844,9 @@ void MainWindow::buildUi() {
     studioScroll->setFrameShape(QFrame::NoFrame);
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
+#ifdef VENTU_HAS_DAW_STUDIO
+    tabs->addTab(new ventu::daw::DawStudioWidget(), "Ventu DAW");
+#endif
 
     auto* arrangementTab = new QWidget();
     auto* arrangementLayout = new QVBoxLayout(arrangementTab);

@@ -79,35 +79,48 @@ endif()
 
 add_subdirectory(modules/budget-planner)
 
-# Pytyliki's bounded C11 analysis ABI now lives under VentuSample as a
-# compatibility module; the native Ventu analysis APIs remain authoritative.
-add_library(ventusample_legacy_analysis_compat STATIC
-    src/native_dsp/compat/pytyliki/audio_dsp.c
-    src/native_dsp/compat/pytyliki/audio_dsp.h
-    src/native_dsp/compat/pytyliki/audio_genre.c
-    src/native_dsp/compat/pytyliki/audio_genre.h
-    src/native_dsp/compat/pytyliki/audio_loudness.c
+# Standalone multitrack DAW graph and transport; intentionally independent of Qt.
+add_library(ventusample_daw STATIC
+    src/daw_engine.cpp
+    src/daw_engine.hpp
 )
-target_include_directories(ventusample_legacy_analysis_compat PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp/compat/pytyliki)
-set_target_properties(ventusample_legacy_analysis_compat PROPERTIES
-    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
-if(UNIX)
-    target_link_libraries(ventusample_legacy_analysis_compat PUBLIC m)
-endif()
+target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_daw PUBLIC cxx_std_20)
 if(MSVC)
-    target_compile_options(ventusample_legacy_analysis_compat PRIVATE /W4)
+    target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
 else()
-    target_compile_options(ventusample_legacy_analysis_compat PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# Independent musical coordinate model; no DSP, UI or device dependency.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+option(VENTU_BUILD_VST3_HOST "Build the optional Steinberg VST3 host adapter" OFF)
+set(VENTU_VST3_SDK_ROOT "" CACHE PATH "Path to the externally installed Steinberg VST3 SDK source tree")
+if(VENTU_BUILD_VST3_HOST)
+    if(CMAKE_VERSION VERSION_LESS 3.25)
+        message(FATAL_ERROR "The optional Steinberg VST3 SDK requires CMake 3.25 or newer")
+    endif()
+    if(NOT EXISTS "${VENTU_VST3_SDK_ROOT}/CMakeLists.txt")
+        message(FATAL_ERROR "Set VENTU_VST3_SDK_ROOT to the root of the Steinberg VST3 SDK source tree")
+    endif()
+    set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+    add_subdirectory("${VENTU_VST3_SDK_ROOT}" "${CMAKE_BINARY_DIR}/_deps/steinberg-vst3-sdk" EXCLUDE_FROM_ALL)
+    add_library(ventusample_vst3_host STATIC
+        src/vst3/vst3_host.cpp
+        src/vst3/vst3_host.hpp
+    )
+    target_include_directories(ventusample_vst3_host
+        PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
+        PRIVATE "${VENTU_VST3_SDK_ROOT}"
+    )
+    target_compile_features(ventusample_vst3_host PUBLIC cxx_std_20)
+    target_link_libraries(ventusample_vst3_host PUBLIC ventusample_daw sdk_hosting)
+    if(MSVC)
+        target_compile_options(ventusample_vst3_host PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    endif()
+endif()
 
 # Independent domain and runtime modules; none calls generator implementation symbols.
 add_library(ventusample_occasion_planner STATIC
@@ -278,7 +291,11 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_sources(ventusample_core PRIVATE src/daw_render.cpp src/daw_render.hpp)
+if(VENTU_BUILD_VST3_HOST)
+    target_link_libraries(ventusample_core PUBLIC ventusample_vst3_host)
+endif()
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -303,7 +320,7 @@ if(VENTU_DOTNET_EXECUTABLE)
 endif()
 
 if(VENTU_BUILD_DESKTOP)
-    find_package(Qt6 QUIET COMPONENTS Widgets)
+    find_package(Qt6 QUIET COMPONENTS Widgets Multimedia)
     if(Qt6Widgets_FOUND)
         find_package(Qt6 QUIET COMPONENTS Multimedia)
         set(CMAKE_AUTOMOC ON)
@@ -340,6 +357,22 @@ if(VENTU_BUILD_DESKTOP)
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )
+        if(Qt6Multimedia_FOUND)
+            target_sources(VentuSample PRIVATE
+                src/daw_audio_device.cpp
+                src/daw_audio_device.hpp
+                src/daw_studio_widget.cpp
+                src/daw_studio_widget.hpp
+            )
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_compile_definitions(VentuSample PRIVATE VENTU_HAS_DAW_STUDIO=1)
+            if(VENTU_BUILD_VST3_HOST)
+                target_compile_definitions(VentuSample PRIVATE VENTU_BUILD_VST3_HOST=1)
+            endif()
+        else()
+            message(WARNING "Qt Multimedia was not found; the Ventu DAW tab will be omitted.")
+        endif()
+        target_link_libraries(VentuSample PRIVATE ventusample_core Qt6::Widgets)
         target_include_directories(VentuSample PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
         if(VENTU_BUILD_TESTS)
             add_executable(ventusample_preset_tests
@@ -420,13 +453,14 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-    add_executable(ventusample_repository_path_policy_tests tests/test_repository_path_policy.c)
-    target_link_libraries(ventusample_repository_path_policy_tests PRIVATE ventusample_repository_path_policy)
-    add_test(NAME ventusample-repository-path-policy COMMAND ventusample_repository_path_policy_tests)
+    add_executable(ventusample_daw_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_tests PRIVATE ventusample_daw)
+    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_tests)
 
-    add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
-    target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
-    add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
+
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)

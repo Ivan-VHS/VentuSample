@@ -5,14 +5,14 @@
     "name": "VentuSample",
     "version": "0.3.0",
     "repository": "Ivan-VHS/VentuSample",
-    "domain": "offline sample-pack generation and local audio-file playback",
+    "domain": "deterministic sample generation and multitrack desktop DAW",
     "default_branch": "main"
   },
   "implementation": {
     "language": "C++20",
-    "desktop": "Qt 6 Widgets with optional Qt Multimedia Playback Deck",
+    "desktop": "Qt 6 Widgets + Qt Multimedia",
     "build": "CMake",
-    "renderer": "portable scalar offline DSP"
+    "renderer": "portable scalar offline DSP plus bounded C++20 multitrack block graph"
   },
   "capabilities": [
     {
@@ -144,17 +144,46 @@
       ]
     },
     {
-      "id": "local_audio_playback",
+      "id": "daw_multitrack_graph",
       "status": "implemented",
-      "summary": "Desktop-only local file playback through Qt Multimedia with a 512-track queue, transport, seek, volume, output selection, speed, shuffle/repeat, local M3U playlists, drag-and-drop and bounded PCM16 WAV waveform preview.",
+      "summary": "Bounded C++20 multitrack audio graph with clips, alternate takes, buses, sends, automation, inserts, transport and offline bounce.",
       "evidence": [
-        "src/audio_player_dialog.cpp",
-        "src/audio_player_dialog.hpp",
-        "src/native_dsp/ventu_audio.h",
-        "src/native_dsp/wav_processor.c",
-        "tests/test_audio_player_dialog.cpp",
-        "tests/test_audio_waveform.c",
-        "docs/adr/0005-local-playback-deck.md"
+        "src/daw_engine.hpp",
+        "src/daw_engine.cpp",
+        "src/daw_render.hpp",
+        "src/daw_render.cpp",
+        "tests/test_daw_engine.cpp",
+        "tests/test_daw_render.cpp"
+      ]
+    },
+    {
+      "id": "daw_qt_audio_device_io",
+      "status": "implemented",
+      "summary": "Explicit DAW playback and record input through Qt Multimedia QAudioSink/QAudioSource with preallocated QIODevice block adapters.",
+      "evidence": [
+        "src/daw_audio_device.hpp",
+        "src/daw_audio_device.cpp",
+        "src/daw_studio_widget.cpp"
+      ]
+    },
+    {
+      "id": "daw_desktop_workflow",
+      "status": "implemented",
+      "summary": "Qt DAW tab for tracks, buses, WAV clips, takes/comping, transport, armed-track capture, basic mix controls and offline master print.",
+      "evidence": [
+        "src/daw_studio_widget.hpp",
+        "src/daw_studio_widget.cpp",
+        "src/mainwindow.cpp"
+      ]
+    },
+    {
+      "id": "vst3_audio_effect_host",
+      "status": "implemented",
+      "summary": "Optional official-SDK VST3 audio-effect adapter with module scan/load, mono/stereo Float32 processing and normalized parameter updates; the Steinberg SDK remains an explicit local dependency.",
+      "evidence": [
+        "src/vst3/vst3_host.hpp",
+        "src/vst3/vst3_host.cpp",
+        "docs/VST3_PLATFORM_V1.md"
       ]
     }
   ],
@@ -202,11 +231,12 @@
     }
   ],
   "safety_boundaries": [
-    "Offline rendering by default; no network telemetry or background audio capture.",
+    "Audio-device playback and recording start only after explicit user action in the foreground DAW transport; no ambient or background capture.",
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
-    "No external native library is loaded implicitly.",
-    "No driver, firmware or hardware control is performed; local playback selects a system audio output only through Qt Multimedia.",
-    "An in-process real-time DSP callback, live recording, multitrack DAW transport, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented; local file preview playback is provided by the optional Qt Playback Deck."
+    "No external native library is loaded implicitly; optional VST3 modules are scanned and loaded only after explicit user action.",
+    "No custom driver, firmware, privileged system-audio or hardware control is performed; Qt Multimedia owns application-level audio-device streams.",
+    "The DAW device path is bounded and preallocated but is not hard-real-time certified; third-party plug-ins execute in-process and must be trusted.",
+    "DAW project persistence, MIDI playback/instrument hosting, automatic plug-in delay compensation, tempo-preserving time-stretch and GPU dispatch are not implemented."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",

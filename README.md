@@ -1,8 +1,6 @@
-# VentuSample
-<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS engineering portfolio — VentuSample" width="100%"></p>
+# VentuSample — multitrack DAW and deterministic sample workstation
 
-> **Product system:** [PRODUCT_SYSTEM.md](PRODUCT_SYSTEM.md)
-> **Competitive readiness:** [COMPETITIVE_READINESS.md](COMPETITIVE_READINESS.md)
+VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
 
 > **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
 
@@ -16,9 +14,29 @@
 
 **Deterministic offline audio generation, sample processing and production workstation.**
 
-## What VentuSample generates
+## Ventu DAW v1
 
-## Create and shape audio
+The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
+
+- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
+- Keep alternate takes on a clip and choose which take is active.
+- Play the arrangement through the selected output device. Select input/output devices explicitly.
+- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
+- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
+- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
+- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
+
+The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
+
+### V1 boundaries
+
+V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
+
+DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
+
+## What the generator produces
+
+The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
 
 The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
@@ -41,80 +59,57 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze peak, RMS, crest and gated integrated loudness.
-- Mix up to 64 local WAV stems and run the ONE Post / Mix / Master processing chain.
-- Export PCM16 WAV assets and a pack manifest.
-- Monitor real file-level render progress and cancel a batch safely between WAV exports; cancelled batches remove only their own partial outputs.
-- Persist versioned creative-session and preset data.
-
-The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. See [Sample Intelligence & MPC Workbench](docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) for the new native chopping and pocket workflow.
-
-## Musical timebase and composition structure
-
-Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
-
-The timebase is now used by the offline project model as a shared musical-coordinate contract. The first integrated arrangement workflow aligns generator lanes by the validated BPM, bar count and sample rate, saves clip positions and MIDI events, and prints separate stems. It does not claim automatic transcription or tempo detection.
+- Analyze output levels and export PCM16 WAV assets with a manifest.
+- Save generator presets and creative-session data for repeatable production passes.
 
 ## Audio and file contracts
 
 | Area | Current contract |
 |---|---|
-| Input WAV | PCM16, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
-| Chopping | Four slices; semitone resampling from -12 to +12 |
+| Generator source WAV | PCM16, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
+| DAW source clips | Bounded PCM16 WAV through the existing loader; session clips currently share the project sample rate |
+| Chopping | Four slices with semitone resampling from -12 to +12 |
 | Variation | Explicit or derived seeds; phrase turns every four bars |
-| Timing | Shared swing, snare offset and bounded micro-humanization |
-| Processing | Offline filters, saturation and linked-stereo bus compression |
-| Export | PCM16 WAV plus pack manifest v2 |
-| Analysis | Peak, RMS, crest and gated integrated LUFS |
+| Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
+| Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
+| Export | PCM16 generator packs + manifest v2; DAW offline master print |
+| Analysis | Peak, RMS, crest and gated integrated LUFS; offline mastering report records interpolated true peak and limiter reduction |
 | Presets | Versioned ventusample.preset.v1 JSON contract |
 
-Integrated LUFS is reported for files at least 400 ms long. The mastering pass does not impose a loudness target or claim EBU R128 programme compliance. Procedural profiles are original parameter patterns, not artist or recording emulations.
+Integrated LUFS is reported for generator outputs at least 400 ms long. The offline DAW master-print path uses linked true-peak limiting; it does not yet expose a configurable programme-loudness target workflow or claim EBU R128 programme compliance. Procedural profiles are original patterns; a preset is not an artist or recording emulation.
 
 ## Included starter profiles
 
-| Preset | Starting profile |
+The CRATE workflow separates sample creation into focused rooms: Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. Four starter presets are included:
+
+| Preset file | Starting profile |
 |---|---|
 | east-coast-pocket-93.json | 93 BPM, 58% swing |
 | boom-bap-crate-88.json | 88 BPM, 62% swing |
 | g-unit-knock-93.json | 93 BPM, 56% swing |
 | golden-era-chop-90.json | 90 BPM, 60% swing |
 
-Presets contain parameter recipes. They do not include audio files or third-party samples.
+Presets contain parameter recipes, not audio files or third-party samples.
 
 ## Architecture
 
 ~~~text
-seed + profile + bounded parameters
-                 |
-                 v
-        generator and session model
-                 |
-                 v
-       C11 DSP primitives + C++20 core
-                 |
-           offline rendering
-                 |
-          +------+------+
-          v             v
-       analysis    effects routing
-          +------+------+
-                 v
-          PCM16 WAV + manifest
+Generator:
+seed + bounded parameters -> deterministic renderer -> offline DSP -> WAV + manifest
+
+DAW:
+WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device output
+                                                       -> offline bounce -> mastering -> PCM16 WAV
 ~~~
 
-## Current application boundary
-
-The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. Its local Playback Deck adds a bounded queue, play/pause/stop/previous/next, seeking, volume, mute, playback speed, output-device selection, shuffle/repeat, local M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned from the player without leaving VentuSample.
-
-Offline generation and rendering remain deterministic and independent from playback. The Playback Deck is a local-file listening surface backed by Qt Multimedia's system output; codec availability follows the installed platform backend, and waveform preview is limited to WAV files accepted by the bounded PCM16 reader. It is not a real-time DSP callback, live recorder, multitrack DAW transport, VST/AU host, cloud streamer or hardware audio driver.
+The portable C++20 DAW graph stays independent of Qt. The desktop application owns the Qt Multimedia device adapter and the user interface. The VST3 host remains an explicit optional target; it is not a hidden dependency and the Steinberg SDK is not downloaded automatically.
 
 ## Requirements
 
 - CMake 3.21 or newer.
 - C11 and C++20 compilers.
-- Git.
-- Qt 6 Widgets for the optional desktop target.
-- Qt 6 Multimedia to enable local Playback Deck playback; the portable core and remaining desktop UI stay buildable without it.
+- Qt 6 Widgets and Qt 6 Multimedia for the desktop DAW tab.
+- The official Steinberg VST3 SDK only when building the optional native host.
 
 ## Build the portable core
 
@@ -128,13 +123,29 @@ ctest --test-dir build-core --output-on-failure
 
 ## Build the Qt workstation
 
+Install Qt 6 Widgets and Qt 6 Multimedia, then:
+
 ~~~sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 
-### Build the portable core without Qt
+When Qt Multimedia is unavailable, the portable engine can still be built, but the DAW tab is omitted from the desktop target.
+
+## Optional VST3 host
+
+The VST3 effect host requires a locally installed official SDK:
+
+~~~sh
+cmake -S . -B build-vst3 \
+  -DVENTU_BUILD_DESKTOP=ON \
+  -DVENTU_BUILD_VST3_HOST=ON \
+  -DVENTU_VST3_SDK_ROOT=/path/to/VST3_SDK
+cmake --build build-vst3 --parallel 2
+~~~
+
+Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
 
 ~~~sh
 cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
@@ -142,7 +153,14 @@ cmake --build build-core --parallel
 ctest --test-dir build-core --output-on-failure
 ~~~
 
-The desktop target is registered when Qt 6 Widgets is available. Without Qt, use the portable core build.
+| Option | Default | Purpose |
+|---|---:|---|
+| VENTU_BUILD_DESKTOP | ON | Build the Qt desktop workstation when Qt 6 is available |
+| VENTU_BUILD_TESTS | ON | Build deterministic generator and contract tests |
+| VENTU_ENABLE_SANITIZERS | OFF | Enable AddressSanitizer and UndefinedBehaviorSanitizer with GCC/Clang |
+| VENTU_BUILD_VST3_HOST | OFF | Enable optional native VST3 effect hosting with the official local SDK |
+| VENTU_VST3_SDK_ROOT | Empty | Explicit local Steinberg VST3 SDK directory |
+| REAPER_SOURCE_DIR | Empty | Optional explicit local Reaper source checkout for native expression integration |
 
 ## What the current workflow does not claim
 
@@ -152,9 +170,9 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 
 ## Documentation
 
-- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
-- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
-- [Cancellable Render Sessions v1](docs/CANCELLABLE_RENDER_SESSIONS_V1.md) — truthful progress, cooperative cancellation and partial-pack cleanup.
+- [DAW engine and desktop v1](docs/DAW_ENGINE_V1.md)
+- [VST3 host contract](docs/VST3_PLATFORM_V1.md)
+- [Feature matrix](docs/FEATURES.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
 - [Feature matrix](docs/FEATURES.md)
 - [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
@@ -169,19 +187,4 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 
 VentuSample is distributed under [Apache-2.0](LICENSE).
 
-## Commercial 66 visual system
-
-This repository uses the shared [COMMERCIAL 66 palette](design-system/COMMERCIAL_66_COLOR_SYSTEM_V1.md) with [machine-readable tokens](design-system/commercial-66.json). Visual balance target: **60% neutral surfaces / 25% structural contrast / 10% primary accent / 5% supporting and status accents**. VentuSample identity accent: **Action Orange** (`#E96B2C`). Audio waveforms, spectra and user-produced audio visualizations retain their data semantics.
-## New contributor resources
-
-- [Getting started](GETTING_STARTED.md) — build, run, and verify the first supported workflow.
-- [FAQ](FAQ.md) — answers to common beginner questions and project boundaries.
-
-
-## Offline multitrack projects
-
-The local arrangement layer composes independent Drums, Bass and Melody generator lanes, supports additional mono/stereo audio lanes, and renders per-track WAV stems plus a stereo master and Standard MIDI File type 1. A portable .vsp package stores the generator recipe, track mixer state, clip positions, source clips and MIDI note events. Project creation, rendering, save/load and stem export do not require a network connection, cloud model, account or paid credits. See docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.
-
-## Trill Drill Will
-
-[Trill Drill Will Framework v1](docs/TRILL_DRILL_WILL_FRAMEWORK_V1.md) adds deterministic Trill, Drill and Hybrid phrase event maps with a section-based arrangement arc. It is an independent C++20 planner, not a PCM renderer or real-time audio callback.
+Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).
