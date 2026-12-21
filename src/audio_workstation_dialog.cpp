@@ -243,6 +243,7 @@ void AudioWorkstationDialog::showSelectedModule() {
 void AudioWorkstationDialog::setControls(
     const ventu::AudioWorkstationModuleDescriptor& module,
     const std::array<double, 5>& parameters) {
+    loadingControls_ = true;
     for (std::size_t i = 0; i < controls_.size(); ++i) {
         const bool active = i < module.parameterCount;
         controlLabels_[i]->setText(active
@@ -256,6 +257,7 @@ void AudioWorkstationDialog::setControls(
                                     ? 1.0 : 0.01);
         controls_[i]->setValue(parameters[i]);
     }
+    loadingControls_ = false;
 }
 
 std::array<double, 5> AudioWorkstationDialog::parametersFromControls() const {
@@ -298,6 +300,7 @@ void AudioWorkstationDialog::loadSelectedParameters() {
 }
 
 void AudioWorkstationDialog::updateSelectedParameters() {
+    if (loadingControls_) return;
     const int row = rackList_ ? rackList_->currentRow() : -1;
     if (row < 0 || static_cast<std::size_t>(row) >= rack_.size()) return;
     rack_[static_cast<std::size_t>(row)].parameters = parametersFromControls();
