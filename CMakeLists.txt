@@ -123,9 +123,14 @@ endforeach()
 
 add_library(ventusample_core STATIC
     src/generator.cpp
+    src/audio_script.cpp
     src/reaper_expression.cpp
-    src/cineforge.cpp
+    src/midi_export.cpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/cineforge.cpp
+    src/stochastic_routing.cpp
     src/creative_session.cpp
     src/creative_session.hpp
     src/genre_contract.cpp
@@ -205,8 +210,6 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
-            src/midi_export.cpp
-            src/midi_export.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
