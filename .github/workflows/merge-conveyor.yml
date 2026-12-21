@@ -1,9 +1,6 @@
 name: Merge Conveyor
 
 on:
-  pull_request_target:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   pull_request_review:
     types: [submitted, edited, dismissed]
   workflow_run:
@@ -13,6 +10,12 @@ on:
       - "Repository quality"
       - "Secret history scan"
     types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - ".github/auto-merge-omega.sh"
+      - ".github/auto-merge-omega-policy.v1.json"
+      - ".github/workflows/merge-conveyor.yml"
   schedule:
     - cron: "*/30 * * * *"
   workflow_dispatch:
@@ -26,6 +29,7 @@ concurrency:
 
 jobs:
   verified-mainline-consolidation:
+    name: Auto-Merge Eligibility
     if: >-
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
@@ -60,6 +64,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER_FILTER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || '' }}
+          TARGET_PR_NUMBER: ${{ github.event.pull_request.number || github.event.workflow_run.pull_requests[0].number || '' }}
+          TARGET_HEAD_SHA: ${{ github.event.workflow_run.head_sha || '' }}
         shell: bash
         run: |
           set -euo pipefail

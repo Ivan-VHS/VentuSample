@@ -117,4 +117,60 @@ AudioDiagnostics analyzeAudio(const AudioBuffer& audio, double clippingThreshold
     return report;
 }
 
+
+AudioQualityAssessment assessAudioQuality(
+    const AudioBuffer& audio,
+    const AudioQualityPolicy& policy
+) {
+    AudioQualityAssessment assessment;
+    if (!std::isfinite(policy.maximumPeak) ||
+        policy.maximumPeak <= 0.0 || policy.maximumPeak > 1.0 ||
+        !std::isfinite(policy.maximumAbsDcOffset) ||
+        policy.maximumAbsDcOffset < 0.0 || policy.maximumAbsDcOffset > 1.0) {
+        assessment.message = "quality policy thresholds must be finite and within their normalized ranges";
+        return assessment;
+    }
+
+    assessment.diagnostics = analyzeAudio(audio);
+    if (!assessment.diagnostics.valid) {
+        assessment.message = assessment.diagnostics.message;
+        assessment.findings.push_back({
+            "invalid-audio",
+            "Audio could not be measured: " + assessment.diagnostics.message
+        });
+        return assessment;
+    }
+
+    assessment.valid = true;
+    const auto& measured = assessment.diagnostics;
+    if (policy.requireNonSilent && measured.silent) {
+        assessment.findings.push_back({
+            "silent-audio",
+            "The delivery policy requires a non-silent audio buffer."
+        });
+    }
+    if (measured.peak > policy.maximumPeak) {
+        assessment.findings.push_back({
+            "peak-ceiling",
+            "Measured peak exceeds the configured normalized ceiling."
+        });
+    }
+    if (measured.clippedSamples > policy.maximumClippedSamples) {
+        assessment.findings.push_back({
+            "clipping",
+            "Measured clipped-sample count exceeds the configured allowance."
+        });
+    }
+    if (std::abs(measured.dcOffset) > policy.maximumAbsDcOffset) {
+        assessment.findings.push_back({
+            "dc-offset",
+            "Absolute DC offset exceeds the configured allowance."
+        });
+    }
+
+    assessment.passed = assessment.findings.empty();
+    assessment.message = assessment.passed ? "passed" : "quality policy failed";
+    return assessment;
+}
+
 } // namespace ventu
