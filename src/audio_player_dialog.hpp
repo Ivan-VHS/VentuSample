@@ -20,6 +20,7 @@ class QListWidget;
 class QListWidgetItem;
 class QMediaDevices;
 class QPaintEvent;
+class QMouseEvent;
 class QPushButton;
 class QSlider;
 class QThreadPool;
@@ -27,14 +28,20 @@ class QThreadPool;
 namespace ventu {
 
 class AudioWaveformView final : public QWidget {
+    Q_OBJECT
 public:
     explicit AudioWaveformView(QWidget* parent = nullptr);
     void setEnvelope(std::vector<float> minimum, std::vector<float> maximum);
     void clearEnvelope();
     void setPlayhead(double fraction);
 
+signals:
+    void seekRequested(double fraction);
+
 protected:
     void paintEvent(QPaintEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
 
 private:
     std::vector<float> minimum_;
@@ -76,6 +83,7 @@ private:
     void updatePlaybackState(QMediaPlayer::PlaybackState state);
     void updateQueueCount();
     void updateTrackDisplay();
+    void updateMetadata();
     void refreshAudioDevices();
     void loadWaveform(const QString& path);
     void setStatus(const QString& message);
