@@ -52,7 +52,7 @@ public static class MidiWriter
         WriteVariableLength(writer, 0);
         writer.Write((byte)0xFF);
         writer.Write((byte)0x03);
-        WriteVariableLength(writer, 12);
+        WriteVariableLength(writer, 11);
         writer.Write(Encoding.UTF8.GetBytes("Ventu Tempo"));
 
         var microseconds = (int)Math.Round(60_000_000.0 / plan.TempoBpm);
