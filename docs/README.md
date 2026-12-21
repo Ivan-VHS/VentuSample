@@ -34,7 +34,7 @@
 
 **How do I use it?** Choose one topic and open its page. Start with the main README to see what is already implemented and what is still partial.
 
-**Remember:** Offline rendering means the program makes a file; it does not promise live, real-time audio playback.
+**Remember:** Offline rendering means the engine makes a deterministic file. The Qt desktop now also has a separate local Playback Deck for listening to files; it does not imply a DAW transport, real-time DSP callback or live recording.
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
 
