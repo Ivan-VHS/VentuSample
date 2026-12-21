@@ -184,8 +184,13 @@ int ventu_audio_build_waveform(const ventu_audio_buffer *audio, size_t columns,
         ranges_overlap(maximum, output_bytes, audio->samples, sample_bytes)) return -1;
 
     for (size_t column = 0u; column < columns; ++column) {
-        const size_t first_frame = (column * audio->frames) / columns;
-        const size_t end_frame = ((column + 1u) * audio->frames) / columns;
+        const size_t whole_frames = audio->frames / columns;
+        const size_t remainder_frames = audio->frames % columns;
+        const size_t first_frame = column * whole_frames +
+            (column * remainder_frames) / columns;
+        const size_t next_column = column + 1u;
+        const size_t end_frame = next_column * whole_frames +
+            (next_column * remainder_frames) / columns;
         float low = 1.0f;
         float high = -1.0f;
 
