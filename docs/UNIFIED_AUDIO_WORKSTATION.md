@@ -34,7 +34,7 @@ Audio diagnostics / integrated loudness / stereo evidence
 new local WAV export
 ```
 
-The route uses the native APIs. Adapters bridge the interleaved `AudioBuffer` and the stereo `AudioSuiteBuffer` used by the Audio Suite, Stochastic Router and Humanizer. Mono input is expanded to dual mono for these processors and folded back to mono after each stage. Musical event and MIDI metadata remain on the original AudioBuffer object while sample data is processed.
+The route uses the native APIs. Adapters bridge the interleaved `AudioBuffer` and the stereo `AudioSuiteBuffer` used by the Audio Suite, Stochastic Router and Humanizer. Generator output and VAS plans can feed the same `AudioBuffer` route; MIDI/event metadata remains attached rather than being converted into fake audio plug-ins. Mono input is expanded to dual mono for these processors and folded back to mono after each stage. Musical event and MIDI metadata remain on the original AudioBuffer object while sample data is processed.
 
 All selected rack modules and optional post stages render to a private candidate buffer. The caller's source buffer is replaced only after every stage validates and succeeds. Stochastic plan generation is seeded and bounded. Source files are never overwritten by the desktop export flow.
 
