@@ -336,7 +336,7 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
     add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
-    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_core)
+    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_core ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-daw-engine COMMAND ventusample_daw_engine_tests)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
