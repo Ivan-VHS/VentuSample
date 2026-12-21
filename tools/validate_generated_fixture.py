@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import math
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = Path(__import__("tempfile").gettempdir()) / "ventusample-tests" / "pack"
+FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
@@ -42,6 +43,10 @@ def main() -> int:
         if rule.get("type") == "boolean":
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_fields = set(file_schema["required"])
+    allowed_file_fields = set(file_properties)
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
     file_schema = schema["properties"]["files"]["items"]
     file_properties = file_schema["properties"]
