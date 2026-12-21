@@ -34,3 +34,10 @@ content and graphite separators. VentuSample keeps its purple action identity,
 magenta audio-signal emphasis and mint focus ring. The light variant remains
 available for user preference. The shared shell foundation does not recolor
 waveforms, meters, plugin artwork or sample content.
+
+
+## Retro-Future workstation chrome
+
+The new [Retro-Future Luxury UI Standard v1](RETRO_FUTURE_LUXURY_UI_STANDARD_V1.md) adds tactile native menu/title/status chrome, compact contextual command affordances and premium graphite/metal framing. Existing Qt widgets, preset workflow, theme selection and audio UI remain native. The shared visual treatment must not touch the DSP path, render worker, plugin lifecycle or sample data.
+
+Light/Dark/Amber palette contracts are owned by `src/mora_theme.hpp` and verified in `tests/test_ui_materials.cpp`. Real monitor scale, high-DPI and accessibility review remain release gates.

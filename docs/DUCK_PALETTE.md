@@ -1,6 +1,6 @@
-# VentuSample DuckOS palette
+# VentuSample DAK palette
 
-VentuSample uses the same fixed palette as DuckOS and Mora.
+VentuSample uses the same fixed palette as DAK and Mora.
 
 | Role | Value |
 |---|---|

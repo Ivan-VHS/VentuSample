@@ -1,6 +1,8 @@
 #include "generator.hpp"
+#include "living_instrument_forge.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "living_audio_enhancer.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 #include "genre_contract.hpp"
@@ -189,26 +191,96 @@ void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& pi
     }
 }
 
+
+LivingInstrumentModel instrumentModelFor(Timbre timbre) noexcept {
+    switch (timbre) {
+    case Timbre::Keys: return LivingInstrumentModel::ModalMetal;
+    case Timbre::Bell: return LivingInstrumentModel::ModalMetal;
+    case Timbre::Pluck: return LivingInstrumentModel::PluckedString;
+    case Timbre::Organ: return LivingInstrumentModel::Reed;
+    case Timbre::Brass: return LivingInstrumentModel::Brass;
+    case Timbre::Strings: return LivingInstrumentModel::BowedString;
+    }
+    return LivingInstrumentModel::PluckedString;
+}
+
+LivingInstrumentPatch makeLivingPatch(Timbre timbre, std::uint32_t seed,
+                                      double grit, double width) noexcept {
+    auto patch = forgeLivingInstrument(instrumentModelFor(timbre), seed);
+    switch (timbre) {
+    case Timbre::Keys:
+        patch.brightness = 0.46; patch.damping = 0.58; patch.body = 0.72;
+        patch.releaseSeconds = 0.32; patch.vibratoDepthCents = 0.12; break;
+    case Timbre::Bell:
+        patch.brightness = 0.94; patch.damping = 0.24; patch.body = 0.68;
+        patch.releaseSeconds = 0.82; patch.vibratoDepthCents = 0.08; break;
+    case Timbre::Pluck:
+        patch.brightness = 0.76; patch.damping = 0.42; patch.body = 0.74; break;
+    case Timbre::Organ:
+        patch.brightness = 0.62; patch.breath = 0.24; patch.vibratoDepthCents = 0.65;
+        patch.releaseSeconds = 0.28; break;
+    case Timbre::Brass:
+        patch.brightness = 0.82; patch.breath = 0.22; patch.releaseSeconds = 0.22; break;
+    case Timbre::Strings:
+        patch.brightness = 0.61; patch.breath = 0.24; patch.vibratoDepthCents = 8.5;
+        patch.releaseSeconds = 0.58; break;
+    }
+    patch.breath = std::clamp(patch.breath + grit * 0.18, 0.0, 1.0);
+    patch.stereoSpreadCents *= std::clamp(width, 0.0, 1.0);
+    return patch;
+}
+
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
-             double amp, Timbre timbre, double pan, double width, double grit, std::mt19937& noiseRng) {
+             double amp, Timbre timbre, double pan, double width, double grit,
+             std::mt19937& noiseRng, const LivingInstrumentPatch* sharedPatch = nullptr) {
+    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
+
     const int rate = audio.sampleRate;
+    const std::size_t availableFrames = audio.frames() - start;
+    const double requestedFrames = std::ceil(std::max(0.02, seconds) * rate);
+    const std::size_t noteFrames = std::min(availableFrames,
+        static_cast<std::size_t>(std::max(1.0, requestedFrames)));
+    if (noteFrames == 0u) return;
+
+    auto patch = sharedPatch != nullptr ? *sharedPatch
+        : makeLivingPatch(timbre, static_cast<std::uint32_t>(noiseRng()), grit, width);
+    patch.outputGain = std::clamp(patch.outputGain * (amp / 0.22), 0.0, 1.5);
+    const int midi = std::clamp(static_cast<int>(std::llround(
+        69.0 + 12.0 * std::log2(frequency / 440.0))), 24, 108);
+    const std::size_t releaseFrames = static_cast<std::size_t>(
+        std::max(1.0, std::ceil(patch.releaseSeconds * rate)));
+    const std::size_t renderFrames = std::min(availableFrames, noteFrames + releaseFrames);
+    const LivingInstrumentNote note{0u, noteFrames, midi, 127,
+        std::clamp(pan * width, -1.0, 1.0), static_cast<std::uint32_t>(noiseRng())};
+
+    LivingInstrumentBuffer voice;
+    const auto report = renderLivingInstrument(patch, {note}, rate, 2, renderFrames, voice);
+    if (report.valid && voice.samples.size() == renderFrames * 2u) {
+        const std::size_t outputStart = start * 2u;
+        for (std::size_t sample = 0u; sample < voice.samples.size(); ++sample)
+            audio.samples[outputStart + sample] += voice.samples[sample];
+        return;
+    }
+
+    // Keep the previous oscillator as a bounded fallback for unexpected render failures.
     const auto length = static_cast<std::size_t>(std::max(0.02, seconds) * rate);
-    const double attack = 0.008;
-    for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
-        const double t = static_cast<double>(i) / rate;
-        const double env = std::min(1.0, t / attack) * std::exp(-t / std::max(0.04, seconds * 0.62));
+    for (std::size_t frame = 0u; frame < length && start + frame < audio.frames(); ++frame) {
+        const double t = static_cast<double>(frame) / rate;
+        const double env = std::min(1.0, t / 0.008)
+            * std::exp(-t / std::max(0.04, seconds * 0.62));
         const double phase = 2.0 * kPi * frequency * t;
         double wave = std::sin(phase);
         switch (timbre) {
-        case Timbre::Keys:    wave = 0.72 * std::sin(phase) + 0.20 * std::sin(phase * 2.01) + 0.08 * std::sin(phase * 3.98); break;
-        case Timbre::Bell:    wave = 0.58 * std::sin(phase) + 0.28 * std::sin(phase * 2.76) + 0.14 * std::sin(phase * 5.41); break;
-        case Timbre::Pluck:   wave = 0.72 * std::sin(phase) + 0.28 * std::sin(phase * 2.0); break;
-        case Timbre::Organ:   wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
-        case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
+        case Timbre::Keys: wave = 0.72 * std::sin(phase) + 0.20 * std::sin(phase * 2.01) + 0.08 * std::sin(phase * 3.98); break;
+        case Timbre::Bell: wave = 0.58 * std::sin(phase) + 0.28 * std::sin(phase * 2.76) + 0.14 * std::sin(phase * 5.41); break;
+        case Timbre::Pluck: wave = 0.72 * std::sin(phase) + 0.28 * std::sin(phase * 2.0); break;
+        case Timbre::Organ: wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
+        case Timbre::Brass: wave = std::tanh((std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0)) * 0.72); break;
         case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
         }
         const double noise = grit > 0.0 ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
-        addStereo(audio, start + i, (wave + noise) * env * amp, pan, width);
+        addStereo(audio, start + frame, (wave + noise) * env * amp, pan, width);
     }
 }
 
@@ -464,7 +536,12 @@ void appendSeedStreams(std::ostream& output, const Parameters& p, int variation)
            << ", \"noise\": " << deriveSeed(masterSeed, variation, SeedDomain::Noise)
            << ", \"modulation\": " << deriveSeed(masterSeed, variation, SeedDomain::Modulation)
            << ", \"jitter\": " << deriveSeed(masterSeed, variation, SeedDomain::Jitter)
-           << "}";
+           << ", \"instrument\": " << deriveSeed(masterSeed, variation, SeedDomain::Instrument);
+    if (p.livingEnhancementEnabled) {
+        output << ", \"audio_enhancement\": "
+               << deriveSeed(masterSeed, variation, SeedDomain::AudioEnhancement);
+    }
+    output << "}";
 }
 
 } // namespace
@@ -541,6 +618,11 @@ std::string validate(const Parameters& p) {
     if (p.densityPercent < 0 || p.densityPercent > 100 || p.gritPercent < 0 || p.gritPercent > 100 ||
         p.saturationPercent < 0 || p.saturationPercent > 100 || p.stereoPercent < 0 || p.stereoPercent > 100)
         return "Проценты плотности, зерна, сатурации и ширины должны находиться в диапазоне 0–100.";
+    if (p.livingWarmthPercent < 0 || p.livingWarmthPercent > 100 ||
+        p.livingTransientPunchPercent < 0 || p.livingTransientPunchPercent > 100 ||
+        p.livingStereoWidthPercent < 0 || p.livingStereoWidthPercent > 100 ||
+        p.livingDeHarshPercent < 0 || p.livingDeHarshPercent > 100)
+        return "Параметры Living Audio Enhancement должны находиться в диапазоне 0–100%.";
     if (p.highPassHz < 20 || p.highPassHz > 300 || p.lowPassHz < 2000 || p.lowPassHz > 20000 || p.lowPassHz <= p.highPassHz || p.lowPassHz > static_cast<int>(p.sampleRate * 0.49))
         return "Проверьте фильтры: HP 20–300 Гц, LP 2–20 кГц и ниже частоты Найквиста.";
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
@@ -548,6 +630,11 @@ std::string validate(const Parameters& p) {
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
+    if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
+        p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
+        return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
+    if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
+        return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
@@ -659,6 +746,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
+    const auto instrumentPatch = makeLivingPatch(p.timbre,
+        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
+        grit, width);
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
@@ -744,9 +834,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const int midi = rootMidi + degree + (i == 2 ? 12 : 0);
                     audio.midiNotes.push_back({barStart,
                         static_cast<std::size_t>(std::max(1.0, padLength * p.sampleRate)),
-                        midi, 68, MidiPart::Melody});
+                        midi, 68, 1u, MidiPart::Melody});
                     addTone(audio, barStart, midiHz(midi), padLength, 0.12 + density * 0.04,
-                            p.timbre, (i - 1) * 0.34, width, grit, noiseRng);
+                            p.timbre, (i - 1) * 0.34, width, grit, noiseRng, &instrumentPatch);
                 }
                 const int notesPerBar = density < 0.3 ? 2 : (density < 0.7 ? 4 : 6);
                 for (int n = 0; n < notesPerBar; ++n) {
@@ -758,7 +848,7 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                     const auto noteAt = static_cast<std::size_t>(std::max(0.0, noteOnset));
                     audio.eventFrames.push_back(noteAt);
                     addTone(audio, noteAt, midiHz(rootMidi + degree + octave), (60.0 / p.bpm) * uniform(envelopeRng, 0.12, 0.42),
-                            uniform(envelopeRng, 0.12, 0.27), p.timbre, uniform(modulationRng, -0.66, 0.66), width, grit, noiseRng);
+                            uniform(envelopeRng, 0.12, 0.27), p.timbre, uniform(modulationRng, -0.66, 0.66), width, grit, noiseRng, &instrumentPatch);
                 }
             }
             if (bassOn) {
@@ -930,42 +1020,127 @@ AudioStats measure(const AudioBuffer& audio) {
     }
 
     stats.rms = std::sqrt(square / static_cast<double>(audio.samples.size()));
-    stats.crestDb = stats.rms > 0.0 && stats.peak > 0.0 ? 20.0 * std::log10(stats.peak / stats.rms) : 0.0;
+    stats.crestDb = stats.rms > 0.0 && stats.peak > 0.0
+        ? 20.0 * std::log10(stats.peak / stats.rms) : 0.0;
+    if (audio.channels == 2 && audio.samples.size() % 2u == 0u) {
+        const std::size_t frames = audio.samples.size() / 2u;
+        if (frames != 0u) {
+            double leftSum = 0.0, rightSum = 0.0;
+            double leftSquare = 0.0, rightSquare = 0.0, cross = 0.0;
+            for (std::size_t frame = 0u; frame < frames; ++frame) {
+                const double left = std::isfinite(audio.samples[frame * 2u])
+                    ? static_cast<double>(audio.samples[frame * 2u]) : 0.0;
+                const double right = std::isfinite(audio.samples[frame * 2u + 1u])
+                    ? static_cast<double>(audio.samples[frame * 2u + 1u]) : 0.0;
+                leftSum += left;
+                rightSum += right;
+                leftSquare += left * left;
+                rightSquare += right * right;
+                cross += left * right;
+            }
+            const double count = static_cast<double>(frames);
+            stats.leftRms = std::sqrt(leftSquare / count);
+            stats.rightRms = std::sqrt(rightSquare / count);
+            const double leftMean = leftSum / count;
+            const double rightMean = rightSum / count;
+            const double covariance = cross / count - leftMean * rightMean;
+            const double leftVariance = std::max(0.0, leftSquare / count - leftMean * leftMean);
+            const double rightVariance = std::max(0.0, rightSquare / count - rightMean * rightMean);
+            const double denominator = std::sqrt(leftVariance * rightVariance);
+            stats.stereoCorrelation = denominator > 1.0e-18
+                ? std::clamp(covariance / denominator, -1.0, 1.0) : 0.0;
+        }
+    }
     return stats;
 }
 
-bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error) {
+bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std::string& error,
+               const WavExportOptions& options, WavExportMetadata* metadata) {
     error.clear();
-    if (audio.channels != 2 || audio.samples.size() % 2u != 0u || audio.frames() == 0 || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
+    if (audio.channels != 2 || audio.samples.size() % 2u != 0u ||
+        audio.frames() == 0u || audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         error = "Некорректная структура PCM-аудио.";
         return false;
     }
-    const std::uint64_t dataBytes64 = static_cast<std::uint64_t>(audio.samples.size()) * 2u;
+    if (!std::isfinite(options.targetPeakDbfs) ||
+        options.targetPeakDbfs < -36.0 || options.targetPeakDbfs > 0.0) {
+        error = "Target peak must be finite and between -36 and 0 dBFS.";
+        return false;
+    }
+    const std::uint64_t dataBytes64 =
+        static_cast<std::uint64_t>(audio.samples.size()) * sizeof(std::int16_t);
     if (dataBytes64 > std::numeric_limits<std::uint32_t>::max() - 36u) {
         error = "WAV превышает предел RIFF PCM16.";
         return false;
     }
+
+    double peak = 0.0;
+    for (const float sample : audio.samples) {
+        if (!std::isfinite(sample)) {
+            error = "PCM-аудио содержит не конечное значение.";
+            return false;
+        }
+        peak = std::max(peak, std::abs(static_cast<double>(sample)));
+    }
+    double gain = 1.0;
+    const bool normalizationSkipped = options.normalizePeak && peak <= 1.0e-12;
+    if (options.normalizePeak && !normalizationSkipped) {
+        gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / peak;
+    }
+
+    std::mt19937 dither(options.ditherSeed);
+    const auto tpdf = [&dither]() {
+        constexpr double scale = 1.0 / 65536.0;
+        const double first = static_cast<double>(dither() & 0xFFFFu) * scale;
+        const double second = static_cast<double>(dither() & 0xFFFFu) * scale;
+        return first - second;
+    };
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
-    if (!file) { error = "Не удалось открыть файл для записи: " + path.string(); return false; }
-    const auto write16 = [&file](std::uint16_t v) { file.put(static_cast<char>(v & 0xffu)); file.put(static_cast<char>((v >> 8u) & 0xffu)); };
-    const auto write32 = [&file](std::uint32_t v) {
-        for (unsigned shift = 0; shift < 32; shift += 8) file.put(static_cast<char>((v >> shift) & 0xffu));
+    if (!file) {
+        error = "Не удалось открыть файл для записи: " + path.string();
+        return false;
+    }
+    const auto write16 = [&file](std::uint16_t value) {
+        file.put(static_cast<char>(value & 0xFFu));
+        file.put(static_cast<char>((value >> 8u) & 0xFFu));
+    };
+    const auto write32 = [&file](std::uint32_t value) {
+        for (unsigned shift = 0u; shift < 32u; shift += 8u)
+            file.put(static_cast<char>((value >> shift) & 0xFFu));
     };
     const auto dataBytes = static_cast<std::uint32_t>(dataBytes64);
-    file.write("RIFF", 4); write32(36u + dataBytes); file.write("WAVEfmt ", 8);
-    write32(16u); write16(1u); write16(2u); write32(static_cast<std::uint32_t>(audio.sampleRate));
-    write32(static_cast<std::uint32_t>(audio.sampleRate * 4)); write16(4u); write16(16u);
-    file.write("data", 4); write32(dataBytes);
-    for (float sample : audio.samples) {
-        const double clean = std::clamp(std::isfinite(sample) ? static_cast<double>(sample) : 0.0, -1.0, 1.0);
-        const auto pcm = static_cast<std::int16_t>(std::lrint(clean * 32767.0));
-        write16(static_cast<std::uint16_t>(pcm));
+    file.write("RIFF", 4);
+    write32(36u + dataBytes);
+    file.write("WAVEfmt ", 8);
+    write32(16u);
+    write16(1u);
+    write16(2u);
+    write32(static_cast<std::uint32_t>(audio.sampleRate));
+    write32(static_cast<std::uint32_t>(audio.sampleRate * 4));
+    write16(4u);
+    write16(16u);
+    file.write("data", 4);
+    write32(dataBytes);
+    for (const float sample : audio.samples) {
+        const double clean = std::clamp(static_cast<double>(sample) * gain, -1.0, 1.0);
+        const double value = clean * 32767.0 + (options.tpdfDither ? tpdf() : 0.0);
+        const auto quantized = static_cast<std::int32_t>(
+            std::clamp(std::lrint(value), -32768l, 32767l));
+        write16(static_cast<std::uint16_t>(static_cast<std::int16_t>(quantized)));
     }
     file.flush();
-    if (!file.good()) { error = "Ошибка записи WAV: " + path.string(); return false; }
+    if (!file.good()) {
+        error = "Ошибка записи WAV: " + path.string();
+        return false;
+    }
+    if (metadata != nullptr) {
+        metadata->normalized = options.normalizePeak && !normalizationSkipped &&
+            std::abs(gain - 1.0) > 1.0e-12;
+        metadata->normalizationSkipped = normalizationSkipped;
+        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
+    }
     return true;
 }
-
 
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error) {
@@ -993,7 +1168,8 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
 
     for (const auto& note : audio.midiNotes) {
         if (note.frame >= audio.frames() || note.durationFrames == 0u ||
-            note.note > 127u || note.velocity == 0u || note.velocity > 127u ||
+            note.note < 0 || note.note > 127 ||
+            note.velocity < 1 || note.velocity > 127 ||
             note.channel > 15u) {
             error = "MIDI-событие содержит недопустимую ноту, канал или длительность.";
             return false;
@@ -1008,9 +1184,10 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          note.note, note.velocity, 1u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(note.velocity), 1u});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          note.note, 0u, 0u});
+                          static_cast<std::uint8_t>(note.note), 0u, 0u});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;
@@ -1154,11 +1331,89 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             }
         }
     }
+    MasteringOptions mastering{};
+    mastering.enabled = p.masteringEnabled;
+    std::size_t exportOrdinal = 0u;
+    const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
+                                           StochasticResult& stochasticReport,
+                                           WavExportMetadata& exportMetadata,
+                                           MasteringReport& masteringReport,
+                                           WavExportOptions& exportOptions,
+                                           std::string& error) -> bool {
+        if (p.stochasticEnabled) {
+            StochasticConfig config{};
+            config.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
+                                     SeedDomain::Modulation);
+            config.intensity = static_cast<double>(p.stochasticIntensityPercent) / 100.0;
+            config.blockFrames = std::max<std::size_t>(
+                1u, static_cast<std::size_t>(audio.sampleRate));
+            switch (p.stochasticTriggerMode) {
+            case 0: config.triggerMode = StochasticTriggerMode::SinglePass; break;
+            case 1: config.triggerMode = StochasticTriggerMode::FixedBlocks; break;
+            case 2: config.triggerMode = StochasticTriggerMode::ScheduledOnsets; break;
+            default:
+                error = "Unknown stochastic trigger mode.";
+                return false;
+            }
+            stochasticReport = processStochastic(audio, config);
+            if (!stochasticReport.success) {
+                error = stochasticReport.error.empty()
+                    ? "Stochastic audio processing failed." : stochasticReport.error;
+                return false;
+            }
+        }
+
+        if (p.livingEnhancementEnabled) {
+            LivingAudioOptions enhancement{};
+            enhancement.enabled = true;
+            enhancement.warmth = static_cast<float>(p.livingWarmthPercent) / 100.0F;
+            enhancement.transientPunch = static_cast<float>(p.livingTransientPunchPercent) / 100.0F;
+            enhancement.stereoWidth = static_cast<float>(p.livingStereoWidthPercent) / 100.0F;
+            enhancement.deHarsh = static_cast<float>(p.livingDeHarshPercent) / 100.0F;
+            enhancement.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
+                                          SeedDomain::AudioEnhancement);
+            const auto enhancementReport = enhanceAudio(audio, enhancement, 2.0, 80.0, 4u);
+            if (!enhancementReport.valid) {
+                error = enhancementReport.message.empty()
+                    ? "Living Audio Enhancement rejected the rendered audio."
+                    : enhancementReport.message;
+                return false;
+            }
+        }
+
+        masteringReport = masterAudio(audio, mastering);
+        if (!masteringReport.valid) {
+            error = masteringReport.message.empty()
+                ? "Mastering stage rejected the rendered audio." : masteringReport.message;
+            return false;
+        }
+
+        exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.tpdfDither = p.tpdfDither;
+        exportOptions.ditherSeed = deriveSeed(
+            static_cast<std::uint32_t>(p.seed),
+            static_cast<int>(exportOrdinal++), SeedDomain::Noise);
+        exportMetadata.mastered = masteringReport.processed;
+        exportMetadata.inputTruePeakDbtp = masteringReport.inputTruePeakDbtp;
+        exportMetadata.outputTruePeakDbtp = masteringReport.outputTruePeakDbtp;
+        exportMetadata.maxGainReductionDb = masteringReport.maxGainReductionDb;
+        exportMetadata.inputDcOffset = masteringReport.inputDcOffset;
+        exportMetadata.outputDcOffset = masteringReport.outputDcOffset;
+        return true;
+    };
+
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
+             << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
+             << ", \"stochastic_trigger_mode\": \""
+             << (p.stochasticTriggerMode == 0 ? "file" :
+                 (p.stochasticTriggerMode == 1 ? "fixed-blocks" : "scheduled-onsets"))
+             << "\",\n";
     if (mastering.enabled) {
         manifest << "  \"mastering_algorithm\": \"linked-lookahead-true-peak-v1\",\n";
         manifest << "  \"mastering_options\": {\"remove_dc\": "
@@ -1170,6 +1425,20 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                  << ", \"release_ms\": " << mastering.releaseMs
                  << ", \"oversampling\": " << mastering.oversampling << "},\n";
     }
+    if (p.livingEnhancementEnabled) {
+        manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
+                 << ", \"warmth_percent\": " << p.livingWarmthPercent
+                 << ", \"transient_punch_percent\": " << p.livingTransientPunchPercent
+                 << ", \"stereo_width_percent\": " << p.livingStereoWidthPercent
+                 << ", \"de_harsh_percent\": " << p.livingDeHarshPercent
+                 << ", \"oversampling\": 4, \"lookahead_ms\": 2.0, \"release_ms\": 80.0"
+                 << ", \"output_ceiling\": 0.98, \"noise_amount\": 0.00004"
+                 << ", \"seed_domain\": \"AudioEnhancement\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\"},\n";
+    }
+    manifest << "  \"instrument_engine\": {\"algorithm\": \"ventu-living-instrument-forge-v1\""
+             << ", \"models\": [\"plucked-string\", \"bowed-string\", \"reed\", \"breath\", \"brass\", \"modal-metal\"]"
+             << ", \"seed_domain\": \"Instrument\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\""
+             << ", \"patch_policy\": \"per-variation-with-per-note-articulation\"},\n";
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
@@ -1194,7 +1463,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 const std::string hitKeyTag = pitchedHit ? "_" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) : "";
                 const auto path = outputDirectory / (packPrefix + hitKeyTag + "_v" + std::to_string(variation + 1) + "_" + hit + ".wav");
                 std::string error;
-                if (!writeWave(path, audio, error)) { result.error = error; return result; }
+                StochasticResult stochasticReport;
+                WavExportMetadata exportMetadata;
+                MasteringReport masteringReport;
+                WavExportOptions exportOptions;
+                if (!prepareAudioForExport(audio, variation, stochasticReport,
+                                           exportMetadata, masteringReport, exportOptions, error) ||
+                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                    result.error = error;
+                    return result;
+                }
                 const auto stats = measure(audio);
                 const auto loudness = analyzeIntegratedLoudness(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
@@ -1202,6 +1480,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                 if (!first) manifest << ",\n";
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
+                         << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                          << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
                 manifest << ", \"integrated_lufs\": ";
                 if (loudness.integratedLufs.has_value())
@@ -1216,12 +1495,11 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
-                    const auto& master = exportMetadata.masteringReport;
-                    manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
-                             << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
-                             << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
-                             << ", \"input_dc_offset\": " << master.inputDcOffset
-                             << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+                    manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
+                             << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
+                             << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
+                             << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
+                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
                 }
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
@@ -1236,7 +1514,16 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             auto audio = render(p, variation, {}, sourcePtr);
             const auto path = outputDirectory / (packPrefix + "_" + slug(toString(p.target)) + "_v" + std::to_string(variation + 1) + ".wav");
             std::string error;
-            if (!writeWave(path, audio, error, exportOptions)) { result.error = error; return result; }
+            StochasticResult stochasticReport;
+            WavExportMetadata exportMetadata;
+            MasteringReport masteringReport;
+            WavExportOptions exportOptions;
+            if (!prepareAudioForExport(audio, variation, stochasticReport,
+                                       exportMetadata, masteringReport, exportOptions, error) ||
+                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                result.error = error;
+                return result;
+            }
             if (p.exportMidi) {
                 auto midiPath = path;
                 midiPath.replace_extension(".mid");
@@ -1253,6 +1540,7 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
             if (!first) manifest << ",\n";
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
+                     << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                      << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
             manifest << ", \"integrated_lufs\": ";
             if (loudness.integratedLufs.has_value())
@@ -1267,12 +1555,11 @@ BatchResult generatePack(const Parameters& p, const std::filesystem::path& outpu
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
             if (exportMetadata.mastered) {
-                const auto& master = exportMetadata.masteringReport;
-                manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << master.inputTruePeakDbtp
-                         << ", \"true_peak_dbtp\": " << master.outputTruePeakDbtp
-                         << ", \"max_gain_reduction_db\": " << master.maxGainReductionDb
-                         << ", \"input_dc_offset\": " << master.inputDcOffset
-                         << ", \"output_dc_offset\": " << master.outputDcOffset << "}";
+                                manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
+                         << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
+                         << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
+                         << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
+                         << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
             }
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";
