@@ -45,7 +45,7 @@ const QStringList& samplers() {
 }
 
 const QStringList& timbres() {
-    static const QStringList values{"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"};
+    static const QStringList values{"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings", "Procedural"};
     return values;
 }
 
@@ -140,6 +140,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"scale", QString::fromStdString(ventu::toString(p.scale))},
         {"sampler", QString::fromStdString(ventu::toString(p.sampler))},
         {"timbre", QString::fromStdString(ventu::toString(p.timbre))},
+        {"procedural_instrument_path", QString::fromStdString(p.proceduralInstrumentPath)},
         {"bpm", p.bpm},
         {"root_note", p.rootNote},
         {"bars", p.bars},
@@ -155,6 +156,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"sample_rate", p.sampleRate},
         {"source_mix_percent", p.sourceMixPercent},
         {"source_pitch_semitones", p.sourcePitchSemitones},
+        {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
@@ -204,10 +206,10 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     }
     const QJsonObject values = parameterValue.toObject();
     const QStringList allowed{
-        "style","target","scale","sampler","timbre","bpm","root_note","bars","variations",
+        "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
-        "source_pitch_semitones","bus_compression_ratio","tpdf_dither","normalize_peak",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
@@ -223,12 +225,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     }
 
     Parameters candidate = current;
-    const Parameters defaults{};
-    candidate.livingEnhancementEnabled = defaults.livingEnhancementEnabled;
-    candidate.livingWarmthPercent = defaults.livingWarmthPercent;
-    candidate.livingTransientPunchPercent = defaults.livingTransientPunchPercent;
-    candidate.livingStereoWidthPercent = defaults.livingStereoWidthPercent;
-    candidate.livingDeHarshPercent = defaults.livingDeHarshPercent;
+    candidate.sourceChopSteps = 4;
     int value = 0;
     if (!readEnum(values, "style", styles(), value, error)) return false;
     candidate.style = static_cast<Style>(value);
@@ -240,6 +237,15 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
+    candidate.proceduralInstrumentPath.clear();
+    const auto instrumentPath = values.value("procedural_instrument_path");
+    if (!instrumentPath.isUndefined()) {
+        if (!instrumentPath.isString()) {
+            error = QStringLiteral("Preset field procedural_instrument_path must be a string.");
+            return false;
+        }
+        candidate.proceduralInstrumentPath = instrumentPath.toString().toStdString();
+    }
 
     if (!readInteger(values, "bpm", candidate.bpm, 60, 190, error)
         || !readInteger(values, "root_note", candidate.rootNote, 0, 11, error)
@@ -256,6 +262,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readInteger(values, "sample_rate", candidate.sampleRate, 22050, 96000, error)
         || !readInteger(values, "source_mix_percent", candidate.sourceMixPercent, 0, 100, error)
         || !readInteger(values, "source_pitch_semitones", candidate.sourcePitchSemitones, -12, 12, error)
+        || !readInteger(values, "source_chop_steps", candidate.sourceChopSteps, 4, 32, error, true)
         || !readInteger(values, "stochastic_intensity_percent", candidate.stochasticIntensityPercent, 0, 100, error)
         || !readInteger(values, "stochastic_trigger_mode", candidate.stochasticTriggerMode, 0, 2, error)
         || !readInteger(values, "stochastic_plugin_mask", value, 0, 255, error)
@@ -265,6 +272,11 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readInteger(values, "living_stereo_width_percent", candidate.livingStereoWidthPercent, 0, 100, error, true)
         || !readInteger(values, "living_de_harsh_percent", candidate.livingDeHarshPercent, 0, 100, error, true)) return false;
     candidate.stochasticPluginMask = static_cast<std::uint32_t>(value);
+    if (candidate.sourceChopSteps != 4 && candidate.sourceChopSteps != 8
+        && candidate.sourceChopSteps != 16 && candidate.sourceChopSteps != 32) {
+        error = QStringLiteral("Preset source_chop_steps must be 4, 8, 16 or 32.");
+        return false;
+    }
     if (hasSeed && !readInteger(values, "seed", candidate.seed, 0, std::numeric_limits<int>::max(), error))
         return false;
 
