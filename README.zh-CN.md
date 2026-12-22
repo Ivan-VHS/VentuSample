@@ -36,7 +36,7 @@ WAV 输入边界：mono 或 stereo PCM16、8–192 kHz、最大 128 MiB、最多
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
-```
+~~~
 
 ### 不依赖 Qt 的可移植核心
 
