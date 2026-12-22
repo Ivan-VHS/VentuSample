@@ -37,30 +37,6 @@ The generator turns repeatable configurations into local audio files and version
 
 **Deterministic offline audio generation, sample processing and production workstation.**
 
-## Ventu DAW v1
-
-The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
-
-- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
-- Keep alternate takes on a clip and choose which take is active.
-- Play the arrangement through the selected output device. Select input/output devices explicitly.
-- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
-- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
-- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
-- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
-
-The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
-
-### V1 boundaries
-
-V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
-
-DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
-
-## What the generator produces
-
-The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
-
 The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
 ## Desktop build and release
@@ -170,26 +146,6 @@ cmake --build build-vst3 --parallel 2
 
 Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
 
-## Optional VST3 host
-
-The VST3 effect host requires a locally installed official SDK:
-
-~~~sh
-cmake -S . -B build-vst3 \
-  -DVENTU_BUILD_DESKTOP=ON \
-  -DVENTU_BUILD_VST3_HOST=ON \
-  -DVENTU_VST3_SDK_ROOT=/path/to/VST3_SDK
-cmake --build build-vst3 --parallel 2
-~~~
-
-Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
-
-~~~sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
-~~~
-
 | Option | Default | Purpose |
 |---|---:|---|
 | VENTU_BUILD_DESKTOP | ON | Build the Qt desktop workstation when Qt 6 is available |
@@ -198,8 +154,6 @@ ctest --test-dir build-core --output-on-failure
 | VENTU_BUILD_VST3_HOST | OFF | Enable optional native VST3 effect hosting with the official local SDK |
 | VENTU_VST3_SDK_ROOT | Empty | Explicit local Steinberg VST3 SDK directory |
 | REAPER_SOURCE_DIR | Empty | Optional explicit local Reaper source checkout for native expression integration |
-
-## What the current workflow does not claim
 
 ## Folder Command Deck
 
