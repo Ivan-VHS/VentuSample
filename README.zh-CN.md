@@ -1,5 +1,7 @@
 # VentuSample — 离线音频与采样工作站
 
+> 项目总览：[Ivan-VHS 项目组合索引](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** 本项目采用统一的作品集视觉外壳，同时保留 VentuSample 的音频制作身份与声音数据语义。[作品集品牌规范](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md)。
