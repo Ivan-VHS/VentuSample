@@ -27,6 +27,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Validate merge policy
+        run: |
+          set -euo pipefail
+          jq -e '
+            .schema_version == 1 and
+            .base_branch == "main" and
+            .merge_method == "squash" and
+            .require_human_approval == false and
+            .require_copilot_approval == true and
+            .require_branch_protection == true and
+            .allow_branch_protection_bypass == false and
+            .require_current_head_approval == true and
+            .require_resolved_review_threads == true and
+            (.required_workflows | type == "array" and length > 0)
+          ' .github/auto-merge-omega-policy.v1.json >/dev/null
       - name: Validate merge evaluator syntax
         run: bash -n .github/auto-merge-omega.sh
       - name: Validate canonical orchestration contracts
