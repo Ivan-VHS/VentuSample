@@ -9,7 +9,7 @@ on:
   workflow_run:
     workflows:
       - "VentuSample CI"
-      - "CodeQL"
+      - "CodeQL Security Analysis"
       - "Repository quality"
       - "Secret history scan"
       - "Orchestration Contract"
