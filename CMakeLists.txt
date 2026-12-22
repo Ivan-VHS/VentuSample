@@ -301,6 +301,8 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/music_reference.cpp
+    src/music_reference.hpp
     src/daw_engine.cpp
     src/daw_engine.hpp
     src/creative_session.cpp
@@ -532,6 +534,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
+    add_executable(ventusample_music_reference_tests tests/test_music_reference.cpp)
+    target_link_libraries(ventusample_music_reference_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-music-reference COMMAND ventusample_music_reference_tests)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
