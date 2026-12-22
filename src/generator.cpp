@@ -214,7 +214,7 @@ double safeSinePartial(double phase, double fundamentalHz, double ratio,
 
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
              double amp, Timbre timbre, double pan, double width, double grit,
-             std::mt19937& noiseRng, const LivingInstrumentPatch* sharedPatch = nullptr) {
+             std::mt19937& noiseRng) {
     if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
         !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
 
@@ -846,9 +846,6 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
-    const auto instrumentPatch = makeLivingPatch(p.timbre,
-        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
-        grit, width);
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
@@ -1470,11 +1467,13 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(
+static BatchResult generatePackImpl(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
     const std::atomic_bool* cancelRequested,
-    ProgressCallback progress
+    ProgressCallback progress,
+    const AudioBuffer* suppliedSource,
+    const MasteringOptions* suppliedMastering
 ) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
@@ -1869,8 +1868,11 @@ BatchResult generatePack(
 
 
 BatchResult generatePack(const Parameters& parameters,
-                         const std::filesystem::path& outputDirectory) {
-    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr);
+                         const std::filesystem::path& outputDirectory,
+                         const std::atomic_bool* cancelRequested,
+                         ProgressCallback progress) {
+    return generatePackImpl(parameters, outputDirectory, cancelRequested,
+                             progress, nullptr, nullptr);
 }
 
 BatchResult generatePack(const Parameters& parameters,
@@ -1884,7 +1886,8 @@ BatchResult generatePack(const Parameters& parameters,
         invalid.error = "Source sample must be a non-empty, valid stereo audio buffer.";
         return invalid;
     }
-    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions);
+    return generatePackImpl(parameters, outputDirectory, nullptr, {},
+                             sourceSample, &masteringOptions);
 }
 
 } // namespace ventu
