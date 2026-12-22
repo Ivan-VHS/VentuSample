@@ -226,3 +226,8 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 VentuSample is distributed under [Apache-2.0](LICENSE).
 
 Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).
+
+
+## Product core audit
+
+The selected main-application modules, observed implementation status, source paths and productization gates are recorded in [PRODUCT_CORE_AUDIT_V1.json](product-core/PRODUCT_CORE_AUDIT_V1.json). The manifest is an audited selection and integration contract; its status labels do not claim runtime or release verification.
