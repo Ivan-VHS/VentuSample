@@ -5,6 +5,7 @@
 #endif
 
 #include "audio_suite.hpp"
+#include "musical_time.hpp"
 
 #include <QAbstractItemView>
 #include <QCheckBox>
