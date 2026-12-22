@@ -3,7 +3,6 @@
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
-#include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
 #include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
@@ -443,10 +442,6 @@ void MainWindow::buildUi() {
     });
     analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
-    });
-    auto* planningMenu = menuBar()->addMenu("Планирование");
-    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
-        ventu::showBudgetPlanner(this);
     });
     auto* oneKnobAction = toolsMenu->addAction("ONE — Post / Mix / Master…", this, [this] {
         ventu::OneKnobDialog dialog(this);
