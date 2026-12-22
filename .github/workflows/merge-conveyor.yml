@@ -8,10 +8,12 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
-      - "VentuSample CI"
+      - "Native audio engine build evidence"
       - "CodeQL Security Analysis"
-      - "Repository quality"
+      - "Beelzebul repository guard"
+      - "Repository Security Assurance"
       - "Secret history scan"
+      - "Fast Feedback Quality Gate"
       - "Orchestration Contract"
     types: [completed]
   push:
