@@ -1,7 +1,7 @@
 # VentuSample — IVHS Experience Profile
 
 **Product role:** deterministic sample generation, audio processing and multitrack production workstation.  
-**Shared authority:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVHS_DESIGN_SYSTEM_2027.md).
+**Shared authority:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/chore/ivhs-experience-system-2026-12/docs/IVHS_DESIGN_SYSTEM_2027.md).
 
 ## Experience direction
 
