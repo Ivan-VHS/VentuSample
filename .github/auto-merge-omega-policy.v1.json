@@ -12,7 +12,7 @@
   "allow_fork_prs": false,
   "required_workflows": [
     "VentuSample CI",
-    "CodeQL Security Analysis",
+    "CodeQL",
     "Repository quality",
     "Secret history scan",
     "Orchestration Contract"
