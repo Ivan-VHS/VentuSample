@@ -150,6 +150,45 @@
         "boundary",
         "deterministic_replay"
       ]
+    },
+    {
+      "name": "C# managed engine",
+      "extensions": [
+        "cs"
+      ],
+      "owner": "Existing .NET music engine, managed integration and contract tests",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Kotlin Android client",
+      "extensions": [
+        "kt"
+      ],
+      "owner": "Existing Android user interface, native-render bridge and mobile tests",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
+    },
+    {
+      "name": "Kotlin Gradle DSL",
+      "extensions": [
+        "kts"
+      ],
+      "owner": "Android build and dependency configuration",
+      "required_evidence": [
+        "positive",
+        "negative",
+        "boundary",
+        "deterministic_replay"
+      ]
     }
   ]
 }
