@@ -10,6 +10,7 @@ enum class Theme {
     Dark,
     Imperial,
     Veles,
+    LobsterNoir,
 };
 
 // New installations use the high-contrast, light-first IVHS Triad 22 profile.
@@ -53,6 +54,16 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 }
 
 inline constexpr Palette palette(Theme theme) noexcept {
+    if (theme == Theme::LobsterNoir) {
+        // VentuSample's Crate / Chop / Print identity: press burgundy,
+        // sleeve cream, tape amber, cut pink and meter teal.
+        return {
+            "#260D22", "#32172D", "#F6E4C7", "#F6E4C7", "#D2BFA9",
+            "#6B4055", "#FFB35C", "#F6E4C7", "#260D22",
+            "#38C7BA", "#260D22", "#4A1E3B", "#F6E4C7",
+            "#F05C8D", "#260D22"
+        };
+    }
     if (theme == Theme::Light) {
         return {
             "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
