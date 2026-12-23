@@ -1783,7 +1783,7 @@ void MainWindow::applyTheme() {
         QMenu {
             background: %3; color: %2; border: 1px solid %4; padding: 6px;
         }
-        QMenu::item { padding: 8px 26px; border-radius: 5px; }
+        QMenu::item { padding: 8px 26px; border-radius: 8px; }
         QMenu::item:selected { background: %8; }
         QStatusBar {
             background: %1; color: %5; border-top: 1px solid %4;
@@ -1800,7 +1800,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1869,7 +1869,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-top: 2px solid %1;
             border-bottom: 2px solid %4;
-            border-radius: 7px; padding: 8px 10px;
+            border-radius: 10px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
@@ -1893,7 +1893,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 4px; padding: 4px 8px;
+            border-radius: 12px; padding: 4px 8px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }
@@ -1904,7 +1904,7 @@ void MainWindow::applyTheme() {
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %3, stop:1 %1);
             color: %2; border: 1px solid %4; border-top-color: %5;
-            border-radius: 8px; padding: 10px 16px; min-height: 44px;
+            border-radius: 10px; padding: 10px 16px; min-height: 44px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
         QPushButton:pressed {
@@ -1917,8 +1917,8 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
+        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 10px; }
+        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 10px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
@@ -1926,7 +1926,7 @@ void MainWindow::applyTheme() {
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
         QFrame#shellNavigation, QFrame#shellInspector {
             background: %3; border: 1px solid %4; border-radius: 12px;
         }
@@ -1935,7 +1935,7 @@ void MainWindow::applyTheme() {
             background: transparent; border: 0; padding: 4px;
         }
         QListWidget#workspaceNavigation::item {
-            min-height: 34px; padding: 8px; border-radius: 7px;
+            min-height: 34px; padding: 8px; border-radius: 10px;
         }
         QListWidget#workspaceNavigation::item:selected {
             background: %8; color: %6; border-left: 3px solid %6;
@@ -1950,7 +1950,7 @@ void MainWindow::applyTheme() {
         QCheckBox::indicator {
             width: 22px; height: 22px; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 5px;
+            border-radius: 8px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 %5, stop:0.45 %3, stop:1 %1);
         }
@@ -1980,7 +1980,7 @@ void MainWindow::applyTheme() {
         QTableView, QTableWidget {
             background: %3; alternate-background-color: %1;
             color: %2; gridline-color: %4;
-            border: 1px solid %4; border-radius: 8px;
+            border: 1px solid %4; border-radius: 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QHeaderView::section {
@@ -1993,13 +1993,13 @@ void MainWindow::applyTheme() {
             border: 1px solid %4; border-radius: 6px;
         }
         QScrollBar::handle:horizontal {
-            background: %4; min-width: 30px; border-radius: 5px;
+            background: %4; min-width: 30px; border-radius: 8px;
         }
         QScrollBar::handle:horizontal:hover { background: %6; }
         QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width: 0; }
         QToolTip {
             background: %3; color: %2; border: 1px solid %4;
-            padding: 7px 9px; border-radius: 5px;
+            padding: 7px 9px; border-radius: 8px;
         }
 
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
