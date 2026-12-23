@@ -527,9 +527,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#260D22"),
-             QStringLiteral("#FFB35C"),
-             QStringLiteral("#F05C8D")
+             QStringLiteral("#FFE600"),
+             QStringLiteral("#D8D8D8"),
+             QStringLiteral("#FFE600")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -1759,6 +1759,18 @@ void MainWindow::applyTheme() {
                 ? mora::ui::Theme::Light
                 : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
+    if (auto* brandStripe = findChild<QWidget*>(QStringLiteral("brandStripe"))) {
+        const char* stripeColors[] = {
+            palette.accent, palette.secondaryAccent, palette.signal
+        };
+        const auto segments = brandStripe->findChildren<QFrame*>(
+            QString(), Qt::FindDirectChildrenOnly);
+        for (int index = 0; index < segments.size() && index < 3; ++index) {
+            segments.at(index)->setStyleSheet(
+                QStringLiteral("background-color: %1; border: 0;")
+                    .arg(QString::fromLatin1(stripeColors[index])));
+        }
+    }
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);
     const QString ink = QString::fromLatin1(palette.ink);
