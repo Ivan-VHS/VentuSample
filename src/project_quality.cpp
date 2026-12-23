@@ -198,29 +198,6 @@ bool semanticOverlap(const std::string& left, const std::string& right) {
     return true;
 }
 
-std::set<std::string> normalizedWords(const std::string& value) {
-    std::istringstream input(value);
-    std::set<std::string> words;
-    std::string word;
-    while (input >> word) {
-        std::transform(word.begin(), word.end(), word.begin(), [](unsigned char ch) {
-            return static_cast<char>(std::tolower(ch));
-        });
-        words.insert(word);
-    }
-    return words;
-}
-
-bool phrasesOverlap(const std::string& left, const std::string& right) {
-    const auto leftWords = normalizedWords(left);
-    const auto rightWords = normalizedWords(right);
-    std::size_t commonWords = 0u;
-    for (const auto& word : leftWords) {
-        if (rightWords.contains(word)) ++commonWords;
-    }
-    return commonWords >= 2u;
-}
-
 bool formulaValid(const FormulaContract& formula) {
     const bool precisionValid =
         formula.precision == FormulaPrecision::Binary32 ||
@@ -239,34 +216,6 @@ bool formulaValid(const FormulaContract& formula) {
         std::isfinite(formula.relativeTolerance) && formula.relativeTolerance >= 0.0 &&
         (!exactInteger || (formula.absoluteTolerance == 0.0 && formula.relativeTolerance == 0.0)) &&
         formula.deterministic;
-}
-
-std::set<std::string> meaningfulTerms(const std::string& value) {
-    std::set<std::string> terms;
-    std::string token;
-    for (const unsigned char character : value) {
-        if (std::isalnum(character) != 0) {
-            token.push_back(static_cast<char>(std::tolower(character)));
-        } else {
-            if (token.size() > 2u) terms.insert(token);
-            token.clear();
-        }
-    }
-    if (token.size() > 2u) terms.insert(token);
-    return terms;
-}
-
-bool semanticOverlap(const std::string& left, const std::string& right) {
-    const auto leftTerms = meaningfulTerms(left);
-    const auto rightTerms = meaningfulTerms(right);
-    if (leftTerms.size() < 2u || rightTerms.size() < 2u) return false;
-
-    std::size_t shared = 0u;
-    for (const auto& term : leftTerms) {
-        if (rightTerms.contains(term)) ++shared;
-    }
-    const auto smaller = std::min(leftTerms.size(), rightTerms.size());
-    return shared >= 2u && shared * 2u >= smaller;
 }
 
 } // namespace
