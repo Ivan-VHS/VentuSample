@@ -12,10 +12,9 @@ enum class Theme {
     Veles,
 };
 
-// New installations use the high-contrast, light-first IVHS Triad 22 profile.
-// Dark/Imperial remains available as an explicit user preference.
-inline constexpr Theme defaultTheme = Theme::Light;
-inline constexpr char defaultThemeId[] = "light";
+// New installations use the Mora noir workspace. Light mode remains selectable.
+inline constexpr Theme defaultTheme = Theme::Dark;
+inline constexpr char defaultThemeId[] = "dark";
 
 struct Palette {
     const char* page;
@@ -55,19 +54,19 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::Light) {
         return {
-            "#EDE7DC", "#F8F4EC", "#272018", "#51463B", "#706255",
-            "#D5C7B4", "#775DAA", "#60488F", "#FFFFFF",
-            "#AA4541", "#FFFFFF", "#EBDCC5", "#3E756B",
-            "#3E756B", "#FFFFFF"
+            "#FFFFFF", "#F5F5F5", "#080808", "#303030", "#666666",
+            "#D0D0D0", "#FFD700", "#B18F00", "#080808",
+            "#AA4541", "#FFFFFF", "#FFF1A3", "#8C7200",
+            "#E5E5E5", "#080808"
         };
     }
-    // MORA Dark and the source-compatible Amber mode share the same
-    // neutral material foundation. VentuSample retains its violet identity.
+    // Mora Dark, Amber, Imperial and Veles share one neutral workspace palette.
+    // The signal channel remains red for clipping and critical audio states.
     return {
-        "#0B0C0E", "#181B20", "#F5F1E8", "#D7D0C5", "#B4AA9B",
-        "#45454A", "#B59AE8", "#C9B6F0", "#21182D",
-        "#E17470", "#270D0A", "#342A41", "#86B7AA",
-        "#86B7AA", "#0D1B16"
+        "#080808", "#141414", "#FFFFFF", "#E5E5E5", "#A6A6A6",
+        "#3A3A3A", "#FFD700", "#FFE45C", "#080808",
+        "#FF7777", "#080808", "#2B2200", "#FFD700",
+        "#E5E5E5", "#080808"
     };
 }
 
