@@ -55,19 +55,19 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::Light) {
         return {
-            "#EDE7DC", "#F8F4EC", "#272018", "#51463B", "#706255",
-            "#D5C7B4", "#775DAA", "#60488F", "#FFFFFF",
-            "#AA4541", "#FFFFFF", "#EBDCC5", "#3E756B",
-            "#3E756B", "#FFFFFF"
+            "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
+            "#D8D8D2", "#B79B00", "#927C00", "#090909",
+            "#B43D37", "#FFFFFF", "#FFF3A6", "#6A6A6A",
+            "#303030", "#FFFFFF"
         };
     }
-    // MORA Dark and the source-compatible Amber mode share the same
-    // neutral material foundation. VentuSample retains its violet identity.
+    // MORA Dark and the source-compatible Amber mode share the unified
+    // graphite surface with white typography and signal-yellow actions.
     return {
-        "#0B0C0E", "#181B20", "#F5F1E8", "#D7D0C5", "#B4AA9B",
-        "#45454A", "#B59AE8", "#C9B6F0", "#21182D",
-        "#E17470", "#270D0A", "#342A41", "#86B7AA",
-        "#86B7AA", "#0D1B16"
+        "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
+        "#363636", "#FFE600", "#FFF29A", "#090909",
+        "#FFE600", "#090909", "#49420F", "#FFE600",
+        "#D8D8D8", "#090909"
     };
 }
 
