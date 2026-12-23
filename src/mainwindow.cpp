@@ -158,8 +158,8 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
     const auto theme = themeId == QStringLiteral("lobster")
-        ? mora::ui::Theme::LobsterNoir
-        : themeId == QStringLiteral("imperial")
+        ? mora::ui::Theme::Imperial
+        : themeId == QStringLiteral("mora") || themeId == QStringLiteral("imperial")
             ? mora::ui::Theme::Imperial
             : themeId == QStringLiteral("dark")
                 ? mora::ui::Theme::Dark
