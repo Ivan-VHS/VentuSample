@@ -7,6 +7,12 @@ on:
   issue_comment:
     types: [created]
   workflow_run:
+    workflows:
+      - "VentuSample CI"
+      - "CodeQL"
+      - "Repository quality"
+      - "Secret history scan"
+      - "Orchestration Contract"
     types: [completed]
   workflow_dispatch:
   schedule:
