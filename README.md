@@ -162,6 +162,7 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 ## Documentation
 
 - [DAW engine and desktop v1](docs/DAW_ENGINE_V1.md)
+- [VentuSample visual system 2027](docs/uiux/VENTUSAMPLE_VISUAL_SYSTEM_2027.md) — unified visual treatment for the generator, DAW, production tools and dialogs.
 - [VST3 host contract](docs/VST3_PLATFORM_V1.md)
 - [Feature matrix](docs/FEATURES.md)
 - [Architecture and audio contract](docs/ARCHITECTURE.md)
