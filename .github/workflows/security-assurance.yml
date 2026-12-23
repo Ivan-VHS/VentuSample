@@ -18,7 +18,7 @@ permissions:
 jobs:
   osv_pr:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.8.0
     permissions:
       actions: read
       contents: read
@@ -26,7 +26,7 @@ jobs:
 
   osv_full:
     if: github.event_name != 'pull_request' && github.event_name != 'merge_group'
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.0
     with:
       scan-args: |-
         --recursive
@@ -74,7 +74,7 @@ jobs:
           path: .federation/VentuSample
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -155,9 +155,9 @@ jobs:
 
       - name: Upload redacted assurance reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: security-assurance-${{ github.repository }}-${{ github.run_id }}
+          name: security-assurance-${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ github.run_id }}
           path: |
             security-audit-report.json
             dependency-audit-report.json
