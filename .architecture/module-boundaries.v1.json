@@ -61,6 +61,19 @@
       "depends_on": []
     },
     {
+      "id": "daw-engine",
+      "target": "ventusample_daw",
+      "sources": [
+        "src/daw_engine.cpp",
+        "src/daw_engine.hpp"
+      ],
+      "tests": [
+        "tests/test_daw_engine.cpp"
+      ],
+      "role": "Qt-free multitrack project graph, transport and bounded block-render engine.",
+      "depends_on": []
+    },
+    {
       "id": "core",
       "target": "ventusample_core",
       "sources": [
@@ -90,7 +103,8 @@
         "src/runtime_transaction.hpp",
         "src/octa8.hpp",
         "src/verse_product_catalog.cpp",
-        "src/verse_product_catalog.hpp"
+        "src/verse_product_catalog.hpp",
+        "src/daw_render.cpp"
       ],
       "role": "Aggregate offline generator and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
       "depends_on": [
@@ -99,7 +113,11 @@
         "budget-planner",
         "atomic-quantum",
         "careguard",
-        "audio-evidence"
+        "audio-evidence",
+        "daw-engine"
+      ],
+      "tests": [
+        "tests/test_daw_render.cpp"
       ]
     },
     {
@@ -177,7 +195,8 @@
     "Budget planning is isolated from generator internals, DSP, plugin hosting, Reaper integration and Qt; the core link is retained for compatibility.",
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
     "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
-    "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources."
+    "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources.",
+    "The DAW graph and transport are compiled only by ventusample_daw; ventusample_core links that target, while offline render orchestration stays in core with generator and mastering."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
