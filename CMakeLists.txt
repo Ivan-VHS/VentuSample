@@ -202,6 +202,13 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
 # Optional Reaper audio-stream bridge; a trusted OS audio adapter still owns the device.
 if(TARGET reaper_platform_runtime)
     add_library(ventusample_reaper_audio_bridge STATIC
@@ -257,10 +264,14 @@ else()
 endif()
 
 foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    # Some modules are optional and are not created in every build profile.
+    # Apply the shared warning policy only to targets that exist in this configuration.
+    if(TARGET ${target})
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+        endif()
     endif()
 endforeach()
 
