@@ -517,8 +517,8 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(30, 24, 30, 24);
-    root->setSpacing(12);
+    root->setContentsMargins(24, 24, 24, 24);
+    root->setSpacing(16);
 
     auto* brandStripe = new QWidget(central);
     brandStripe->setObjectName("brandStripe");
@@ -527,9 +527,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#070707"),
-             QStringLiteral("#FFD700"),
-             QStringLiteral("#FFFFFF")
+             QStringLiteral("#260D22"),
+             QStringLiteral("#FFB35C"),
+             QStringLiteral("#F05C8D")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -559,7 +559,7 @@ void MainWindow::buildUi() {
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
-    themeBox_->setMinimumHeight(40);
+    themeBox_->setMinimumHeight(44);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
     beatIndicator_ = new QLabel("● BPM SYNC");
     beatIndicator_->setObjectName("beatIndicator");
@@ -722,7 +722,7 @@ void MainWindow::buildUi() {
     auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
     auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
-        button->setMinimumHeight(38);
+        button->setMinimumHeight(44);
     }
     quickActions->addWidget(saveProfileButton, 1);
     quickActions->addWidget(loadProfileButton, 1);
