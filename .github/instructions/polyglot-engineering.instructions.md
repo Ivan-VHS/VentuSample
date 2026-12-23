@@ -1,5 +1,5 @@
 ---
-applyTo: "**/*.asm,**/*.c,**/*.cpp,**/*.css,**/*.h,**/*.hpp,**/*.html,**/*.js,**/*.lua,**/*.mjs,**/*.py,**/*.rpr,**/*.s,**/*.sh,**/*.swift,**/*.qss"
+applyTo: "**/*.asm,**/*.c,**/*.cpp,**/*.cs,**/*.css,**/*.h,**/*.hpp,**/*.html,**/*.js,**/*.kt,**/*.kts,**/*.lua,**/*.mjs,**/*.py,**/*.rpr,**/*.s,**/*.sh,**/*.swift,**/*.qss"
 ---
 
 # Polyglot engineering instructions — 2026
@@ -32,6 +32,24 @@ Keep ownership RAII-based, bound buffers and graph depth, make offline rendering
 **Canonical owner:** Portable DSP primitives.
 
 Use explicit-width arithmetic, overflow-safe buffer math and stable C ABI. Add sample-rate, channel-count and block-boundary tests.
+
+### C# managed engine (.cs)
+
+**Canonical owner:** Existing .NET music engine, managed integration and contract tests.
+
+Preserve deterministic seed and event semantics across the managed/native boundary. Validate request bounds, sample-rate/channel limits and serialized contract versions. Keep rendering/export tests deterministic; do not silently move native DSP ownership into a parallel managed implementation.
+
+### Kotlin Android client (.kt)
+
+**Canonical owner:** Existing Android UI, native-render bridge and mobile tests.
+
+Keep Android lifecycle and UI state separate from native renderer ownership. Validate JNI input lengths and sample formats, handle missing native libraries explicitly, and test cancellation, empty buffers and oversized render requests.
+
+### Kotlin Gradle DSL (.kts)
+
+**Canonical owner:** Android build and dependency configuration.
+
+Keep plugin and dependency versions attributable, avoid dynamic versions, preserve reproducible Gradle configuration and keep signing/release secrets out of build scripts.
 
 ### Python (.py)
 
