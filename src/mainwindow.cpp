@@ -527,9 +527,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#260D22"),
-             QStringLiteral("#FFB35C"),
-             QStringLiteral("#F05C8D")
+             QStringLiteral("#050505"),
+             QStringLiteral("#FFE600"),
+             QStringLiteral("#FFFFFF")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -1786,7 +1786,7 @@ void MainWindow::applyTheme() {
         QMenu {
             background: %3; color: %2; border: 1px solid %4; padding: 6px;
         }
-        QMenu::item { padding: 8px 26px; border-radius: 5px; }
+        QMenu::item { padding: 9px 26px; border-radius: 8px; }
         QMenu::item:selected { background: %8; }
         QStatusBar {
             background: %1; color: %5; border-top: 1px solid %4;
@@ -1803,7 +1803,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1821,7 +1821,7 @@ void MainWindow::applyTheme() {
         QPushButton#primaryButton,
         QPushButton#dangerButton {
             background: transparent; border: 0; padding: 10px 16px;
-            min-height: 32px; border-radius: 0;
+            min-height: 32px; border-radius: 9px;
         }
         QPushButton#materialButton:hover,
         QPushButton#materialButton:pressed,
@@ -1872,7 +1872,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-top: 2px solid %1;
             border-bottom: 2px solid %4;
-            border-radius: 7px; padding: 8px 10px;
+            border-radius: 9px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
@@ -1896,7 +1896,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 4px; padding: 4px 8px;
+            border-radius: 9px; padding: 6px 9px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }
