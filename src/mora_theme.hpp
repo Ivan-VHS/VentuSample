@@ -55,19 +55,18 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 
 inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::LobsterNoir) {
-        // VentuSample's Crate / Chop / Print identity: press burgundy,
-        // sleeve cream, tape amber, cut pink and meter teal.
+        // Kept as a compatibility theme ID; the product uses Mora surfaces.
         return {
-            "#260D22", "#32172D", "#F6E4C7", "#F6E4C7", "#D2BFA9",
-            "#6B4055", "#FFB35C", "#F6E4C7", "#260D22",
-            "#38C7BA", "#260D22", "#4A1E3B", "#F6E4C7",
-            "#F05C8D", "#260D22"
+            "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
+            "#363636", "#FFE600", "#FFF29A", "#090909",
+            "#FFE600", "#090909", "#49420F", "#FFE600",
+            "#D8D8D8", "#090909"
         };
     }
     if (theme == Theme::Light) {
         return {
             "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
-            "#D8D8D2", "#B79B00", "#927C00", "#090909",
+            "#D8D8D2", "#B18F00", "#8C7200", "#090909",
             "#B43D37", "#FFFFFF", "#FFF3A6", "#6A6A6A",
             "#303030", "#FFFFFF"
         };
