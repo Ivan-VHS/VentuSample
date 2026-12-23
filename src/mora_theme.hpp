@@ -15,8 +15,8 @@ enum class Theme {
 
 // New installations use the high-contrast, light-first IVHS Triad 22 profile.
 // Dark/Imperial remains available as an explicit user preference.
-inline constexpr Theme defaultTheme = Theme::Light;
-inline constexpr char defaultThemeId[] = "light";
+inline constexpr Theme defaultTheme = Theme::Dark;
+inline constexpr char defaultThemeId[] = "dark";
 
 struct Palette {
     const char* page;
