@@ -13,8 +13,8 @@ enum class Theme {
     LobsterNoir,
 };
 
-// New installations use the high-contrast, light-first IVHS Triad 22 profile.
-// Dark/Imperial remains available as an explicit user preference.
+// New installations use the shared MORA black / chalk / signal-yellow profile.
+// Product-local palettes remain selectable for users who need them.
 inline constexpr Theme defaultTheme = Theme::Dark;
 inline constexpr char defaultThemeId[] = "dark";
 
@@ -75,8 +75,8 @@ inline constexpr Palette palette(Theme theme) noexcept {
     // MORA Dark and the source-compatible Amber mode share the unified
     // graphite surface with white typography and signal-yellow actions.
     return {
-        "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
-        "#363636", "#FFE600", "#FFF29A", "#090909",
+        "#050505", "#101010", "#F7F7F5", "#D7D7D2", "#A2A29C",
+        "#343434", "#FFE600", "#FFF29A", "#090909",
         "#FFE600", "#090909", "#49420F", "#FFE600",
         "#D8D8D8", "#090909"
     };
