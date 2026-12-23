@@ -193,6 +193,8 @@ void testCaptureInputSanitizesAndBoundsRecording() {
  require(engine.prepare(project, 128u, &error), "recording project should prepare");
 
  require(engine.beginRecording(1u, 2u, &error), "armed audio track should accept capture");
+ require(!engine.beginRecording(1u, 1u, &error),
+     "an active recording must not have its backing buffer reinitialized");
  const float input[] = {
      0.25f, std::numeric_limits<float>::quiet_NaN(),
      std::numeric_limits<float>::infinity(), -0.5f
