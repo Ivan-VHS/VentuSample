@@ -1,3 +1,87 @@
-/* VentuSample semantic identity tokens v1.0.0; presentation only. */
-@layer tokens{:root,[data-theme="dark"]{color-scheme:dark;--color-canvas:#14121A;--color-surface:#211C29;--color-elevated:#2C2537;--color-text:#F5F0F8;--color-secondary:#DCCFE6;--color-muted:#B8ABBF;--color-border:#493C55;--color-brand:#B78AE6;--color-on-brand:#21152C;--color-brand-subtle:#382646;--color-accent:#FF9F69;--color-success:#7CD5C0;--color-warning:#E9C36A;--color-danger:#D87882;--color-info:#83BDE7;--color-focus:#D4B5F4;--space-unit:4px;--radius-control:8px;--radius-card:12px;--radius-panel:16px;--focus-width:2px;--target-min:44px;--font-ui:Inter,"Segoe UI",Arial,sans-serif;--font-display:"Space Grotesk",Inter,"Segoe UI",sans-serif;--font-code:"Cascadia Code",Consolas,monospace}[data-theme="light"]{color-scheme:light;--color-canvas:#F7F3F8;--color-surface:#FFFFFF;--color-elevated:#FFFFFF;--color-text:#2A2032;--color-secondary:#51445A;--color-muted:#73667C;--color-border:#E0D5E5;--color-brand:#70429A;--color-on-brand:#FFFFFF;--color-brand-subtle:#EFE4F7;--color-accent:#9A4D22;--color-success:#226B5E;--color-warning:#82540B;--color-danger:#A43C50;--color-info:#2B6896;--color-focus:#70429A;}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+/* IVHS identity tokens — shared black / white / signal-yellow palette. */
+:root,[data-theme="dark"] {
+  color-scheme: dark;
+  --color-page:#050505;
+  --color-canvas:#050505;
+  --color-surface:#111111;
+  --color-elevated:#1c1c1c;
+  --color-surface-active:#252525;
+  --color-text:#f7f7f3;
+  --color-secondary:#d0d0cb;
+  --color-muted:#a5a5a0;
+  --color-border:#303030;
+  --color-border-strong:#4a4a45;
+  --color-brand:#ffe600;
+  --color-on-brand:#050505;
+  --color-brand-subtle:rgba(255,230,0,.12);
+  --color-accent:#ffe600;
+  --color-success:#deded8;
+  --color-warning:#ffe600;
+  --color-danger:#bdbdb8;
+  --color-info:#d0d0cb;
+  --color-focus:#fff26b;
+  --color-glass:rgba(12,12,12,.92);
+  --color-glass-border:rgba(255,230,0,.2);
+  --ivhs-canvas:#050505;
+  --ivhs-surface:#111111;
+  --ivhs-surface-raised:#1c1c1c;
+  --ivhs-text:#f7f7f3;
+  --ivhs-text-muted:#a5a5a0;
+  --ivhs-border:#303030;
+  --ivhs-accent:#ffe600;
+  --ivhs-focus:#fff26b;
+  --space-unit:4px;
+  --radius-control:6px;
+  --radius-card:10px;
+  --radius-panel:14px;
+  --radius-window:16px;
+  --focus-width:2px;
+  --target-min:44px;
+  --font-ui:Inter,"Segoe UI Variable","Segoe UI",Arial,sans-serif;
+  --font-display:"Space Grotesk",Inter,"Segoe UI",sans-serif;
+  --font-code:"JetBrains Mono","Cascadia Code",Consolas,monospace;
+  --motion-fast:120ms;
+  --motion-standard:180ms;
+  --motion-spatial:260ms;
+  --ease-standard:cubic-bezier(.2,.72,.2,1);
+}
+[data-theme="light"] {
+  color-scheme:light;
+  --color-page:#ffffff;
+  --color-canvas:#fafafa;
+  --color-surface:#ffffff;
+  --color-elevated:#f2f2f2;
+  --color-surface-active:#e8e8e8;
+  --color-text:#080808;
+  --color-secondary:#2d2d2d;
+  --color-muted:#5f5f5f;
+  --color-border:#d4d4d4;
+  --color-border-strong:#a6a6a6;
+  --color-brand:#b79f00;
+  --color-on-brand:#050505;
+  --color-brand-subtle:#fff8b8;
+  --color-accent:#b79f00;
+  --color-success:#292929;
+  --color-warning:#806d00;
+  --color-danger:#505050;
+  --color-info:#424242;
+  --color-focus:#806d00;
+  --color-glass:rgba(255,255,255,.94);
+  --color-glass-border:rgba(0,0,0,.16);
+  --ivhs-canvas:#fafafa;
+  --ivhs-surface:#ffffff;
+  --ivhs-surface-raised:#f2f2f2;
+  --ivhs-text:#080808;
+  --ivhs-text-muted:#5f5f5f;
+  --ivhs-border:#d4d4d4;
+  --ivhs-accent:#b79f00;
+  --ivhs-focus:#806d00;
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    scroll-behavior:auto!important;
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:.01ms!important;
+  }
+}
