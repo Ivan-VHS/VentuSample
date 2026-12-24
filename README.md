@@ -56,7 +56,7 @@ python .ivhs-package-manager/installer.py verify --target ~/Applications/VentuSa
 
 The install root is `~/Applications/VentuSample`; selected packages are placed under `<install-root>/<package-id>`. Use an ID listed by the installer. Native Workstation installation requires the CMake/Qt dependencies declared by the project; missing dependencies stop the installation. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
 
-## Developer Desktop build and release
+## Developer build and release
 
 [**Windows x64 release workflow**](.github/workflows/release.yml) · [GitHub Releases](https://github.com/Ivan-VHS/VentuSample/releases)
 
