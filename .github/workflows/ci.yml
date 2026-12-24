@@ -1,6 +1,7 @@
 name: VentuSample CI
 
 on:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: "47 03 * * 1"

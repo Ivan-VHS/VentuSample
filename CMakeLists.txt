@@ -137,6 +137,22 @@ add_library(ventusample_daw STATIC
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
+
+# Canonical musical-time and spatial-audio domain libraries used by both
+# workstation adapters and offline tests.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
 if(MSVC)
     target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -277,11 +293,13 @@ else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+    if(TARGET ${target})
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+        endif()
     endif()
 endforeach()
 
@@ -337,8 +355,6 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/production_concept_catalog.cpp
@@ -347,8 +363,6 @@ add_library(ventusample_core STATIC
     src/native_dsp/production_catalog_guard.h
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
