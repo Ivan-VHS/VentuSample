@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
 
-  evaluate-and-enable:
+  validate-automation:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -36,6 +36,7 @@ jobs:
 
 
   evaluate-and-enable:
+    needs: [validate-automation]
     if: >-
       (github.event_name != 'pull_request_review' || github.event.pull_request.head.repo.full_name == github.repository) &&
       (github.event_name == 'pull_request_review' ||

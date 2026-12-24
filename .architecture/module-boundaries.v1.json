@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "budget-planner-extracted-ci-pending",
+  "status": "module-map-aligned-with-current-source-paths; native-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -32,19 +32,6 @@
       "id": "generator-value-types",
       "path": "src/generator.hpp",
       "role": "Shared public data types consumed by independently built modules.",
-      "depends_on": []
-    },
-    {
-      "id": "budget-planner",
-      "target": "ventusample_budget_planner",
-      "sources": [
-        "modules/budget-planner/src/budget_planner.cpp",
-        "modules/budget-planner/include/ventusample/budget_planner.hpp"
-      ],
-      "tests": [
-        "tests/test_budget_planner.cpp"
-      ],
-      "role": "Deterministic bounded offline UAH budget planning; standard-library-only C++20 module.",
       "depends_on": []
     },
     {
@@ -96,7 +83,6 @@
       "depends_on": [
         "pytyliki-compat-dsp",
         "stochastic-router",
-        "budget-planner",
         "atomic-quantum",
         "careguard",
         "audio-evidence"
@@ -108,8 +94,7 @@
       "sources": [
         "src/main.cpp",
         "src/mainwindow.cpp",
-        "src/quantum_audio_lab.cpp",
-        "src/budget_planner_dialog.cpp"
+        "src/quantum_audio_lab.cpp"
       ],
       "role": "Optional Qt 6 desktop client.",
       "depends_on": [
@@ -174,10 +159,10 @@
     "Audio processing remains deterministic and offline.",
     "Reaper exchange remains a versioned pack/manifest boundary.",
     "Genre contract remains in ventusample_core until parameter validation and enum formatting are extracted from generator.cpp; do not create a circular core/genre dependency.",
-    "Budget planning is isolated from generator internals, DSP, plugin hosting, Reaper integration and Qt; the core link is retained for compatibility.",
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
     "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
-    "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources."
+    "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources.",
+    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",

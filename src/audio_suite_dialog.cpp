@@ -40,8 +40,154 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("Ventu Audio Suite — 66 DSP effects");
     setMinimumSize(1040, 700);
     resize(1180, 780);
+    setStyleSheet(R"QSS(
+        QDialog {
+            background: #090B0E;
+            color: #F4F5F7;
+            font-family: "Segoe UI";
+            font-size: 13px;
+        }
+        QLabel#dialogHeading {
+            color: #FFFFFF;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            padding: 4px 0 2px;
+        }
+        QLabel#dialogSubtitle {
+            color: #AEB6C2;
+            font-size: 10px;
+            letter-spacing: 1px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #303640;
+        }
+        QLabel#dialogNote {
+            color: #DDE2E9;
+            background: #141920;
+            border: 1px solid #303844;
+            border-radius: 14px;
+            padding: 18px;
+        }
+        QLabel#dialogSectionTitle {
+            color: #FFD700;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.4px;
+            padding: 2px 0;
+        }
+        QLabel#sourceLabel {
+            color: #C6CDD7;
+            background: #10151B;
+            border: 1px solid #2C333D;
+            border-radius: 9px;
+            padding: 9px 12px;
+        }
+        QLabel#statusLabel {
+            color: #9FA9B7;
+            font-size: 11px;
+            padding: 2px 1px;
+        }
+        QListWidget {
+            color: #E8ECF2;
+            background: #10151B;
+            alternate-background-color: #141A22;
+            border: 1px solid #303844;
+            border-radius: 13px;
+            padding: 7px;
+            outline: none;
+        }
+        QListWidget::item {
+            min-height: 24px;
+            padding: 8px 10px;
+            margin: 2px;
+            border-radius: 8px;
+        }
+        QListWidget::item:hover { background: #1C2530; }
+        QListWidget::item:selected {
+            color: #FFE36A;
+            background: #302A12;
+            border: 1px solid #76621C;
+        }
+        QLabel { color: #B9C2CE; }
+        QPushButton {
+            min-height: 40px;
+            padding: 0 15px;
+            color: #E8ECF2;
+            background: #171D25;
+            border: 1px solid #39424F;
+            border-radius: 9px;
+            font-weight: 600;
+        }
+        QPushButton:hover {
+            color: #FFFFFF;
+            background: #222C38;
+            border-color: #6E7E92;
+        }
+        QPushButton:pressed {
+            background: #10151B;
+            border-color: #FFD700;
+        }
+        QPushButton:disabled {
+            color: #737C88;
+            background: #11151A;
+            border-color: #272D35;
+        }
+        QPushButton#primaryButton {
+            min-height: 46px;
+            padding: 0 20px;
+            color: #090B0E;
+            background: #FFD700;
+            border: 1px solid #FFE56B;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: .6px;
+        }
+        QPushButton#primaryButton:hover {
+            color: #090B0E;
+            background: #FFE66A;
+            border-color: #FFF0A8;
+        }
+        QPushButton#primaryButton:disabled {
+            color: #55504A;
+            background: #887A30;
+            border-color: #887A30;
+        }
+        QSlider::groove:horizontal {
+            height: 4px;
+            background: #303844;
+            border-radius: 2px;
+        }
+        QSlider::sub-page:horizontal {
+            background: #C6A900;
+            border-radius: 2px;
+        }
+        QSlider::handle:horizontal {
+            width: 16px;
+            margin: -6px 0;
+            border: 2px solid #090B0E;
+            border-radius: 8px;
+            background: #FFD700;
+        }
+        QSlider::handle:horizontal:hover { background: #FFE66A; }
+        QScrollBar:vertical {
+            width: 10px;
+            margin: 2px;
+            background: transparent;
+        }
+        QScrollBar::handle:vertical {
+            min-height: 28px;
+            border-radius: 5px;
+            background: #39424F;
+        }
+        QScrollBar::handle:vertical:hover { background: #657287; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    )QSS");
+
 
     auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(24, 22, 24, 20);
+    root->setSpacing(12);
     auto* heading = new QLabel("VENTU AUDIO SUITE");
     heading->setObjectName("dialogHeading");
     auto* subtitle = new QLabel("66 ВСТРОЕННЫХ DSP-ЭФФЕКТОВ  ·  ОФЛАЙН-СТЕРЕО  ·  PCM16/PCM24/Float32 WAV");
@@ -50,10 +196,12 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     root->addWidget(subtitle);
 
     auto* columns = new QHBoxLayout();
+    columns->setSpacing(14);
     library_ = new QListWidget(this);
     library_->setMinimumWidth(285);
     library_->setAlternatingRowColors(true);
     auto* center = new QVBoxLayout();
+    center->setSpacing(14);
     description_ = new QLabel("Выбери эффект, чтобы увидеть назначение и визуальную концепцию интерфейса.");
     description_->setWordWrap(true);
     description_->setMinimumHeight(82);
@@ -91,6 +239,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     center->addWidget(controlBox);
 
     auto* rackColumn = new QVBoxLayout();
+    rackColumn->setSpacing(10);
     auto* rackTitle = new QLabel("ЦЕПОЧКА ЭФФЕКТОВ");
     rackTitle->setObjectName("dialogSectionTitle");
     rackList_ = new QListWidget(this);
@@ -104,6 +253,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     root->addLayout(columns,1);
 
     auto* actions = new QHBoxLayout();
+    actions->setSpacing(8);
     importButton_ = new QPushButton("Загрузить WAV…", this);
     addButton_ = new QPushButton("Добавить эффект →", this);
     removeButton_ = new QPushButton("Удалить из цепочки", this);
@@ -117,8 +267,10 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     root->addLayout(actions);
 
     sourceLabel_ = new QLabel("Источник: WAV не загружен. Поддерживается PCM16 mono/stereo.");
+    sourceLabel_->setObjectName("sourceLabel");
     sourceLabel_->setWordWrap(true);
     status_ = new QLabel("Эффекты работают офлайн; цепочка применяется слева направо.");
+    status_->setObjectName("statusLabel");
     status_->setWordWrap(true);
     root->addWidget(sourceLabel_);
     root->addWidget(status_);

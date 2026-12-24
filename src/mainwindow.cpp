@@ -158,15 +158,17 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
-    const auto theme = themeId == QStringLiteral("lobster")
-        ? mora::ui::Theme::LobsterNoir
-        : themeId == QStringLiteral("imperial")
-            ? mora::ui::Theme::Imperial
-            : themeId == QStringLiteral("dark")
-                ? mora::ui::Theme::Dark
-                : themeId == QStringLiteral("light")
-                    ? mora::ui::Theme::Light
-                    : mora::ui::Theme::Amber;
+    const auto theme = themeId == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : themeId == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : themeId == QStringLiteral("imperial")
+                ? mora::ui::Theme::Imperial
+                : themeId == QStringLiteral("dark")
+                    ? mora::ui::Theme::Dark
+                    : themeId == QStringLiteral("light")
+                        ? mora::ui::Theme::Light
+                        : mora::ui::Theme::Amber;
     const auto colors = mora::ui::palette(theme);
     return {
         QColor(QString::fromLatin1(colors.page)),
@@ -540,9 +542,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#070707"),
-             QStringLiteral("#FFD700"),
-             QStringLiteral("#FFFFFF")
+             QStringLiteral("#FFE600"),
+             QStringLiteral("#D8D8D8"),
+             QStringLiteral("#FFE600")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -568,11 +570,13 @@ void MainWindow::buildUi() {
     header->addStretch();
     themeBox_ = new QComboBox();
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
+    themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
+    themeBox_->addItem("Lobster Noir · винил / янтарь", "lobster");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
-    themeBox_->setMinimumHeight(40);
+    themeBox_->setMinimumHeight(44);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
     beatIndicator_ = new QLabel("● BPM SYNC");
     beatIndicator_->setObjectName("beatIndicator");
@@ -735,7 +739,7 @@ void MainWindow::buildUi() {
     auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
     auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
-        button->setMinimumHeight(38);
+        button->setMinimumHeight(44);
     }
     quickActions->addWidget(saveProfileButton, 1);
     quickActions->addWidget(loadProfileButton, 1);
@@ -1547,13 +1551,15 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "light"
-            ? QStringLiteral("light")
-            : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
-                ? QStringLiteral("dark")
-                : settings.contains("dark")
-                    ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
-                    : QStringLiteral("dark");
+        const QString canonicalTheme = savedTheme == "moss"
+            ? QStringLiteral("moss")
+            : savedTheme == "light"
+                ? QStringLiteral("light")
+                : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
+                    ? QStringLiteral("dark")
+                    : settings.contains("dark")
+                        ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                        : QStringLiteral("dark");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
@@ -1745,15 +1751,31 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("imperial")
-            || selectedTheme == QStringLiteral("mora")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
-            ? mora::ui::Theme::Dark
-            : selectedTheme == QStringLiteral("light")
-                ? mora::ui::Theme::Light
-                : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : selectedTheme == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : selectedTheme == QStringLiteral("imperial")
+                || selectedTheme == QStringLiteral("mora")
+            ? mora::ui::Theme::Imperial
+            : selectedTheme == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : selectedTheme == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
+    if (auto* brandStripe = findChild<QWidget*>(QStringLiteral("brandStripe"))) {
+        const char* stripeColors[] = {
+            palette.accent, palette.secondaryAccent, palette.signal
+        };
+        const auto segments = brandStripe->findChildren<QFrame*>(
+            QString(), Qt::FindDirectChildrenOnly);
+        for (int index = 0; index < segments.size() && index < 3; ++index) {
+            segments.at(index)->setStyleSheet(
+                QStringLiteral("background-color: %1; border: 0;")
+                    .arg(QString::fromLatin1(stripeColors[index])));
+        }
+    }
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);
     const QString ink = QString::fromLatin1(palette.ink);
@@ -1781,7 +1803,7 @@ void MainWindow::applyTheme() {
         QMenu {
             background: %3; color: %2; border: 1px solid %4; padding: 6px;
         }
-        QMenu::item { padding: 8px 26px; border-radius: 5px; }
+        QMenu::item { padding: 8px 26px; border-radius: 8px; }
         QMenu::item:selected { background: %8; }
         QStatusBar {
             background: %1; color: %5; border-top: 1px solid %4;
@@ -1798,7 +1820,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1867,7 +1889,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-top: 2px solid %1;
             border-bottom: 2px solid %4;
-            border-radius: 7px; padding: 8px 10px;
+            border-radius: 10px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
@@ -1891,7 +1913,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 4px; padding: 4px 8px;
+            border-radius: 12px; padding: 4px 8px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }
@@ -1902,7 +1924,7 @@ void MainWindow::applyTheme() {
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %3, stop:1 %1);
             color: %2; border: 1px solid %4; border-top-color: %5;
-            border-radius: 8px; padding: 10px 16px; min-height: 44px;
+            border-radius: 10px; padding: 10px 16px; min-height: 44px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
         QPushButton:pressed {
@@ -1915,8 +1937,8 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
+        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 10px; }
+        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 10px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
@@ -1924,7 +1946,7 @@ void MainWindow::applyTheme() {
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
         QFrame#shellNavigation, QFrame#shellInspector {
             background: %3; border: 1px solid %4; border-radius: 12px;
         }
@@ -1933,7 +1955,7 @@ void MainWindow::applyTheme() {
             background: transparent; border: 0; padding: 4px;
         }
         QListWidget#workspaceNavigation::item {
-            min-height: 34px; padding: 8px; border-radius: 7px;
+            min-height: 34px; padding: 8px; border-radius: 10px;
         }
         QListWidget#workspaceNavigation::item:selected {
             background: %8; color: %6; border-left: 3px solid %6;
@@ -1948,7 +1970,7 @@ void MainWindow::applyTheme() {
         QCheckBox::indicator {
             width: 22px; height: 22px; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 5px;
+            border-radius: 8px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 %5, stop:0.45 %3, stop:1 %1);
         }
@@ -1978,7 +2000,7 @@ void MainWindow::applyTheme() {
         QTableView, QTableWidget {
             background: %3; alternate-background-color: %1;
             color: %2; gridline-color: %4;
-            border: 1px solid %4; border-radius: 8px;
+            border: 1px solid %4; border-radius: 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QHeaderView::section {
@@ -1991,13 +2013,13 @@ void MainWindow::applyTheme() {
             border: 1px solid %4; border-radius: 6px;
         }
         QScrollBar::handle:horizontal {
-            background: %4; min-width: 30px; border-radius: 5px;
+            background: %4; min-width: 30px; border-radius: 8px;
         }
         QScrollBar::handle:horizontal:hover { background: %6; }
         QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width: 0; }
         QToolTip {
             background: %3; color: %2; border: 1px solid %4;
-            padding: 7px 9px; border-radius: 5px;
+            padding: 7px 9px; border-radius: 8px;
         }
 
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
@@ -2005,6 +2027,25 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+
+        /* IVHS workstation polish: editorial hierarchy, clear controls, tactile panels. */
+        QWidget { font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Arial", sans-serif; }
+        QLabel#brandTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 22pt; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QLabel#heroTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 20pt; font-weight: 750; }
+        QGroupBox { border-radius: 12px; padding: 18px 14px 14px; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit { min-height: 42px; border-radius: 9px; padding: 8px 11px; }
+        QPushButton { min-height: 42px; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
+        QPushButton#primaryButton, QPushButton#dangerButton { min-height: 42px; border-radius: 9px; padding: 9px 17px; }
+        QTabWidget::pane { border-radius: 11px; padding: 5px; }
+        QTabBar::tab { padding: 10px 16px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        QHeaderView::section { padding: 10px 12px; font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QTableView, QTableWidget { alternate-background-color: %1; border-radius: 10px; }
+        QScrollBar:vertical { width: 11px; margin: 3px; }
+        QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
+        QScrollBar:horizontal { height: 11px; margin: 3px; }
+        QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
+        QToolTip { padding: 8px 10px; border-radius: 7px; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;

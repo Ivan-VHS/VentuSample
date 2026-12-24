@@ -43,6 +43,90 @@
       ]
     },
     {
+      "id": "product-core",
+      "title": "Основные подсистемы главного приложения",
+      "items": [
+        {
+          "name": "Studio Workspace",
+          "path": "src/main.cpp",
+          "detail": "Единое рабочее место с проектами и вкладками аудио-инструментов. Следующий шаг: Сквозная сохранность проектов, undo/history, asset lifecycle и восстановление сессии.",
+          "status": "host"
+        },
+        {
+          "name": "Project and Session Manager",
+          "path": "src",
+          "detail": "Проектный граф, исходники, пресеты, история и рабочие состояния. Следующий шаг: Версионированная project schema и atomic save/recovery.",
+          "status": "partial"
+        },
+        {
+          "name": "Crate Browser",
+          "path": "modules",
+          "detail": "Локальная библиотека sample packs и аудио-ассетов. Следующий шаг: Теги, поиск, fingerprint, preview, import и безопасное управление файлами.",
+          "status": "partial"
+        },
+        {
+          "name": "Chop Desk and Sample Mapping",
+          "path": "src",
+          "detail": "Слайсинг, transient markers и mapping на sampler. Следующий шаг: Non-destructive edits, waveform data, slice metadata и round-trip tests.",
+          "status": "partial"
+        },
+        {
+          "name": "Deterministic Generator",
+          "path": "src/generator.cpp",
+          "detail": "Воспроизводимая генерация на основе seed и параметров. Следующий шаг: Стабильный seed contract, parameter bounds, golden tests и pack manifests.",
+          "status": "primary"
+        },
+        {
+          "name": "Pocket Editor and Groove",
+          "path": "src",
+          "detail": "Patterns, timing, swing и groove editing. Следующий шаг: Редактируемая сетка, snap/quantize, undo и export/import.",
+          "status": "partial"
+        },
+        {
+          "name": "Tone Lab and Sampler",
+          "path": "src/audio_suite.cpp",
+          "detail": "Playback voices, envelopes, filters, modulation и sample maps. Следующий шаг: Сохранение instrument state и bounded voice management.",
+          "status": "partial"
+        },
+        {
+          "name": "Native DSP Engine",
+          "path": "src/native_dsp/block_engine.c",
+          "detail": "Блочная DSP-обработка и измерительные primitives. Следующий шаг: Numerical tests, denormal/NaN handling, bounded block sizes и real-time safety review.",
+          "status": "primary"
+        },
+        {
+          "name": "Plugin Manager",
+          "path": "src/plugin_manager.cpp",
+          "detail": "Discovery, validation, lifecycle и управление эффектами. Следующий шаг: Plugin ABI/version checks, crash isolation и host-specific validation.",
+          "status": "partial"
+        },
+        {
+          "name": "Stochastic Routing",
+          "path": "src/stochastic_routing.cpp",
+          "detail": "Воспроизводимая маршрутизация сигналов и эффектов. Следующий шаг: Seeded routing graph, cycle validation, deterministic replay.",
+          "status": "partial"
+        },
+        {
+          "name": "Meter Room and Analysis",
+          "path": "src/project_quality.cpp",
+          "detail": "Peak/RMS/loudness и spectral/project diagnostics. Следующий шаг: Согласовать единицы, true-peak assumptions, windowing и golden fixtures.",
+          "status": "partial"
+        },
+        {
+          "name": "Playback Deck",
+          "path": "PRODUCT_SYSTEM.md",
+          "detail": "Локальное audition через выбранный system output. Следующий шаг: Проверить device switch, decoder error, transport state и separation от offline renderer.",
+          "status": "partial"
+        },
+        {
+          "name": "Print Queue and Render Receipts",
+          "path": "src/generator.cpp",
+          "detail": "Offline deterministic rendering и export. Следующий шаг: Receipt должен фиксировать graph, seed, параметры, версию и output hash; render не зависит от preview playback.",
+          "status": "partial"
+        }
+      ]
+    },
+    {
       "id": "helpers",
       "title": "Вспомогательные приложения",
       "items": [

@@ -11,6 +11,7 @@ on:
       - "tests/**"
       - "site/**"
       - ".github/workflows/desktop-build.yml"
+      - ".github/workflows/release.yml"
   pull_request:
     paths:
       - "CMakeLists.txt"
@@ -19,6 +20,7 @@ on:
       - "desktop/**"
       - "tests/**"
       - ".github/workflows/desktop-build.yml"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 permissions:
