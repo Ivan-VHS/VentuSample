@@ -33,4 +33,3 @@ jobs:
         run: bash -n .github/auto-merge-omega.sh
       - name: Validate canonical orchestration contracts
         run: python3 .github/scripts/validate_orchestration_contract.py
-
