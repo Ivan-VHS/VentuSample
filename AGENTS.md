@@ -99,3 +99,9 @@ This repository participates in the Ivan-VHS portfolio under the [Reaper Ecosyst
 Apply the shared [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md) together with this repository's existing language, domain, ABI, security and documentation standards. Local rules may refine the baseline but must not weaken it.
 
 Preserve native languages, product ownership, public APIs, ABIs, serialized formats, deterministic behavior, resource limits and existing safety boundaries. Reaper source files, a binding manifest or a layout-only CI gate are not proof of runtime integration; use the repository's recorded maturity and promote it only with executed adapter-level evidence. Keep changes focused: no mass renaming, blanket formatting or third-language runtime/tooling introduced solely for uniformity.
+
+## Ivan-VHS portfolio identity (mandatory)
+
+- Use the canonical `assets/ivan-vhs-brand.svg` lockup for public portfolio identity. Keep the product name **VentuSample** and its audio-workstation identity unchanged.
+- Do not present third-party products, model names or provider marks as the identity of this repository. Preserve necessary protocol, SDK, package, API and interoperability references as technical documentation, not as endorsements or product branding.
+- **Repository-first implementation rule:** inspect the current repository sources, ownership map, architecture contracts, tests and CI before editing. Implement changes within this repository's declared boundaries; do not substitute assumptions or unverified files from another repository.
