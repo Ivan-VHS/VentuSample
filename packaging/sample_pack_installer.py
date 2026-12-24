@@ -108,7 +108,8 @@ def install_sample_pack(archive_path: str | Path, library_root: str | Path) -> d
             for entry in entries:
                 name = safe_member_name(entry.filename.rstrip("/")) if entry.filename.rstrip("/") else ""
                 mode = (entry.external_attr >> 16) & 0xFFFF
-                if stat.S_ISLNK(mode) or (mode and not (stat.S_ISREG(mode) or stat.S_ISDIR(mode))):
+                kind = stat.S_IFMT(mode)
+                if stat.S_ISLNK(mode) or kind not in {0, stat.S_IFREG, stat.S_IFDIR}:
                     raise PackInstallError(f"unsupported archive entry type: {entry.filename}")
                 if name in names:
                     raise PackInstallError(f"duplicate archive entry: {name}")
