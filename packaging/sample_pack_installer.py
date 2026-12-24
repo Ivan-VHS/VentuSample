@@ -124,11 +124,16 @@ def install_sample_pack(archive_path: str | Path, library_root: str | Path) -> d
             if archived != set(declared):
                 raise PackInstallError("archive file list does not match the manifest")
 
-            destination = library / manifest["id"] / manifest["version"]
+            package_root = library / manifest["id"]
+            if package_root.is_symlink():
+                raise PackInstallError("sample pack destination must not be a symbolic link")
+            package_root.mkdir(parents=True, exist_ok=True)
+            if package_root.resolve().parent != library.resolve():
+                raise PackInstallError("sample pack destination escapes the selected library")
+            destination = package_root / manifest["version"]
             if destination.exists() or destination.is_symlink():
                 raise PackInstallError(f"sample pack version already exists: {destination}")
             parent = destination.parent
-            parent.mkdir(parents=True, exist_ok=True)
             stage = Path(tempfile.mkdtemp(prefix=".ventu-pack-", dir=parent))
             try:
                 for relative, expected in declared.items():
