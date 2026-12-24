@@ -2,23 +2,14 @@
 
 ## Repository map
 
-> One-screen navigation by functional area. Paths are unchanged; this map groups the existing tree.
+Compact navigation by function; all source paths remain unchanged.
 
-- **Audio engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
-- **Workstation surfaces:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/) · [mora/](mora/)
-- **Audio content:** [assets/](assets/) · [presets/](presets/) · [vocabulary/](vocabulary/) · [config/](config/) · [data/](data/)
-- **Contracts and adapters:** [schemas/](schemas/) · [integrations/](integrations/)
-- **Verification:** [tests/](tests/) · [examples/](examples/)
-- **Docs and design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
-- **Tooling and CI:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/)
-- **Governance:** [.architecture/](.architecture/) · [.vhs/](.vhs/) · [audit/](audit/) · [security/](security/) · [packaging/](packaging/) · [distribution/](distribution/)
-- **Root:** [CMakeLists.txt](CMakeLists.txt) · [CMakePresets.json](CMakePresets.json) · [README.md](README.md) · [LICENSE](LICENSE)
-> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
-
-VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
-
-> **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
-
+- **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
+- **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
+- **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
+- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
+- **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
 ## Ventu DAW v1
 
 The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
