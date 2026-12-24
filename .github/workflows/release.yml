@@ -101,7 +101,7 @@ jobs:
       - name: Generate release provenance manifest
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
           python tools/create_release_manifest.py --package-dir package --version "$env:RELEASE_VERSION" --commit "$env:SOURCE_COMMIT" --platform windows-x64 --compiler "MSVC 2022" --qt-version "6.8.3"
@@ -127,7 +127,7 @@ jobs:
       - name: Create release archive and checksum
         shell: pwsh
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
           Compress-Archive -Path package/* -DestinationPath VentuSample-windows-x64.zip -Force
@@ -330,7 +330,7 @@ jobs:
           upload-artifact: false
       - name: Generate release manifest and SHA-256 checksums
         env:
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
           SOURCE_REF: ${{ github.ref }}
         run: |
