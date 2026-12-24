@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 
-private val Ink=Color(0xFF0B0D10); private val Surface=Color(0xFF171B20); private val Accent=Color(0xFFE1B56A); private val Muted=Color(0xFF8D969F); private val Signal=Color(0xFF8FD0B1)
+private val Ink=Color(0xFF050505); private val Surface=Color(0xFF141414); private val Accent=Color(0xFFFFE600); private val Muted=Color(0xFFB5B5B5); private val Signal=Color(0xFF7FAE87)
 class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState:Bundle?){super.onCreate(savedInstanceState); setContent { VentuMobileScreen(filesDir) } } }
 
 @Composable private fun VentuMobileScreen(filesDir:File){
