@@ -180,3 +180,7 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 VentuSample is distributed under [Apache-2.0](LICENSE).
 
 Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).
+
+## Polyglot Native
+
+Optional native interop module: [ABI, build instructions and project-specific boundaries](modules/polyglot-native/README.md) · [C ABI header](modules/polyglot-native/include/ivhs_polyglot.h) · [smoke test](modules/polyglot-native/tests/polyglot_smoke.c).
