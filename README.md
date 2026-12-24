@@ -1,5 +1,18 @@
 # VentuSample — multitrack DAW and deterministic sample workstation
 
+## Repository map
+
+> One-screen navigation by functional area. Paths are unchanged; this map groups the existing tree.
+
+- **Audio engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
+- **Workstation surfaces:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/) · [mora/](mora/)
+- **Audio content:** [assets/](assets/) · [presets/](presets/) · [vocabulary/](vocabulary/) · [config/](config/) · [data/](data/)
+- **Contracts and adapters:** [schemas/](schemas/) · [integrations/](integrations/)
+- **Verification:** [tests/](tests/) · [examples/](examples/)
+- **Docs and design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
+- **Tooling and CI:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/)
+- **Governance:** [.architecture/](.architecture/) · [.vhs/](.vhs/) · [audit/](audit/) · [security/](security/) · [packaging/](packaging/) · [distribution/](distribution/)
+- **Root:** [CMakeLists.txt](CMakeLists.txt) · [CMakePresets.json](CMakePresets.json) · [README.md](README.md) · [LICENSE](LICENSE)
 > Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
 VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
