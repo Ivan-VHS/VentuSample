@@ -327,12 +327,12 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')" || {
+  if ! final_branch_protected="$(gh api "repos/$REPOSITORY/branches/$BASE_BRANCH" --jq '.protected // false')"; then
     block_pr "final branch protection state could not be read; refusing automatic merge"
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
-  }
+  fi
   if [[ "$final_branch_protected" != "true" ]]; then
     block_pr "base branch is not protected; automatic merge is disabled"
     blocked_count=$((blocked_count + 1))
