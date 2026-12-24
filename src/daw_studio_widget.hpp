@@ -37,6 +37,9 @@ private:
     void exportMaster();
     void insertVst3();
     void editVst3Parameters();
+    void insertUtkaEffect();
+    void editUtkaParameters();
+    void applyUtkaGenrePreset();
     void applyTrackControls();
     void applyCompRegion();
     void clearComping();
@@ -67,6 +70,11 @@ private:
     QCheckBox* soloCheck_{nullptr};
     QCheckBox* armCheck_{nullptr};
     QComboBox* outputBusBox_{nullptr};
+    QComboBox* utkaGenreBox_{nullptr};
+    QComboBox* utkaTargetBox_{nullptr};
+    QPushButton* utkaInsertButton_{nullptr};
+    QPushButton* utkaParametersButton_{nullptr};
+    QPushButton* utkaApplyGenreButton_{nullptr};
     QPushButton* playButton_{nullptr};
     QPushButton* recordButton_{nullptr};
     QLabel* transportLabel_{nullptr};

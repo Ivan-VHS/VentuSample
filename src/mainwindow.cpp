@@ -283,6 +283,17 @@ void MainWindow::buildUi() {
                 "Вкладка DAW доступна при сборке с Qt 6 Multimedia.");
         }
     });
+#ifdef VENTU_HAS_DAW_STUDIO
+    dawMenu->addAction("Открыть Ventu Live DAW · UTKA Master Suite 5…", this, [this] {
+        QDialog dialog(this);
+        dialog.setWindowTitle(QStringLiteral("Ventu Live DAW · UTKA Master Suite 5"));
+        dialog.resize(1540, 980);
+        auto* layout = new QVBoxLayout(&dialog);
+        auto* studio = new ventu::daw::DawStudioWidget(&dialog);
+        layout->addWidget(studio);
+        dialog.exec();
+    });
+#endif
 
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Выбрать папку экспорта…", this, [this] {
