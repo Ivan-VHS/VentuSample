@@ -157,15 +157,17 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
-    const auto theme = themeId == QStringLiteral("lobster")
-        ? mora::ui::Theme::LobsterNoir
-        : themeId == QStringLiteral("imperial")
-            ? mora::ui::Theme::Imperial
-            : themeId == QStringLiteral("dark")
-                ? mora::ui::Theme::Dark
-                : themeId == QStringLiteral("light")
-                    ? mora::ui::Theme::Light
-                    : mora::ui::Theme::Amber;
+    const auto theme = themeId == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : themeId == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : themeId == QStringLiteral("imperial")
+                ? mora::ui::Theme::Imperial
+                : themeId == QStringLiteral("dark")
+                    ? mora::ui::Theme::Dark
+                    : themeId == QStringLiteral("light")
+                        ? mora::ui::Theme::Light
+                        : mora::ui::Theme::Amber;
     const auto colors = mora::ui::palette(theme);
     return {
         QColor(QString::fromLatin1(colors.page)),
@@ -555,6 +557,7 @@ void MainWindow::buildUi() {
     header->addStretch();
     themeBox_ = new QComboBox();
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
+    themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
     themeBox_->addItem("Lobster Noir · винил / янтарь", "lobster");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
@@ -1550,13 +1553,15 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "light"
-            ? QStringLiteral("light")
-            : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
-                ? QStringLiteral("dark")
-                : settings.contains("dark")
-                    ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
-                    : QStringLiteral("dark");
+        const QString canonicalTheme = savedTheme == "moss"
+            ? QStringLiteral("moss")
+            : savedTheme == "light"
+                ? QStringLiteral("light")
+                : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
+                    ? QStringLiteral("dark")
+                    : settings.contains("dark")
+                        ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                        : QStringLiteral("dark");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
@@ -1748,16 +1753,18 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("lobster")
-        ? mora::ui::Theme::LobsterNoir
-        : selectedTheme == QStringLiteral("imperial")
-            || selectedTheme == QStringLiteral("mora")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
-            ? mora::ui::Theme::Dark
-            : selectedTheme == QStringLiteral("light")
-                ? mora::ui::Theme::Light
-                : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : selectedTheme == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : selectedTheme == QStringLiteral("imperial")
+                || selectedTheme == QStringLiteral("mora")
+            ? mora::ui::Theme::Imperial
+            : selectedTheme == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : selectedTheme == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);
