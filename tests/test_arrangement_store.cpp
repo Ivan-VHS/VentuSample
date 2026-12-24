@@ -100,6 +100,20 @@ int main(int argc, char** argv) {
     require(!ventu::arrangement::fromJson(malformedTempo, unchanged, error),
             "out-of-range tempo values must be rejected");
 
+    auto outOfRangeTick = json;
+    auto outOfRangeTempoMap = outOfRangeTick.value("tempo_map").toArray();
+    auto outOfRangeTempoPoint = outOfRangeTempoMap.at(1).toObject();
+    outOfRangeTempoPoint.insert(
+        "tick", static_cast<double>(ventu::music::MaxTimelineTicks));
+    outOfRangeTempoMap.replace(1, outOfRangeTempoPoint);
+    outOfRangeTick.insert("tempo_map", outOfRangeTempoMap);
+    const auto beforeOutOfRangeFailure = unchanged.tempoMap;
+    require(!ventu::arrangement::fromJson(outOfRangeTick, unchanged, error),
+            "tempo points at or beyond the timeline limit must be rejected");
+    require(unchanged.tempoMap.size() == beforeOutOfRangeFailure.size()
+            && unchanged.tempoMap[1].tick == beforeOutOfRangeFailure[1].tick,
+            "out-of-range parsing must leave the destination timeline unchanged");
+
     auto malformedMeter = json;
     auto meterMap = malformedMeter.value("meter_map").toArray();
     auto meterPoint = meterMap.at(1).toObject();
