@@ -760,3 +760,26 @@ if(VENTU_BUILD_TESTS)
         COMMAND ventusample_trill_drill_will_tests)
 endif()
 
+# Beat-aligned cue planner for arranging existing procedural sound assets.
+add_library(ventusample_cue_timeline STATIC
+    src/cue_timeline.cpp
+    src/cue_timeline.hpp)
+target_include_directories(ventusample_cue_timeline PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_cue_timeline PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_cue_timeline PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ventusample_cue_timeline PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_cue_timeline_tests
+        tests/test_cue_timeline.cpp)
+    target_link_libraries(ventusample_cue_timeline_tests PRIVATE
+        ventusample_cue_timeline)
+    add_test(NAME ventusample-cue-timeline-v1
+        COMMAND ventusample_cue_timeline_tests)
+endif()
+
