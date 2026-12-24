@@ -8,9 +8,6 @@ on:
       - ".github/auto-merge-omega-policy.v1.json"
   schedule:
     - cron: "*/10 * * * *"
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
 # Updating a same-repository PR branch requires write access to contents
