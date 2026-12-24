@@ -173,6 +173,14 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
+# Shared timing contract used by the sequencer, transport and project model.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
 # Independent domain and runtime modules; none calls generator implementation symbols.
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
