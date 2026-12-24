@@ -2017,6 +2017,25 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+
+        /* IVHS workstation polish: editorial hierarchy, clear controls, tactile panels. */
+        QWidget { font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Arial", sans-serif; }
+        QLabel#brandTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 22pt; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QLabel#heroTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 20pt; font-weight: 750; }
+        QGroupBox { border-radius: 12px; padding: 18px 14px 14px; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit { min-height: 42px; border-radius: 9px; padding: 8px 11px; }
+        QPushButton { min-height: 42px; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
+        QPushButton#primaryButton, QPushButton#dangerButton { min-height: 42px; border-radius: 9px; padding: 9px 17px; }
+        QTabWidget::pane { border-radius: 11px; padding: 5px; }
+        QTabBar::tab { padding: 10px 16px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        QHeaderView::section { padding: 10px 12px; font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QTableView, QTableWidget { alternate-background-color: %1; border-radius: 10px; }
+        QScrollBar:vertical { width: 11px; margin: 3px; }
+        QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
+        QScrollBar:horizontal { height: 11px; margin: 3px; }
+        QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
+        QToolTip { padding: 8px 10px; border-radius: 7px; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
