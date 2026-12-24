@@ -182,14 +182,6 @@ target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURC
 target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
 
 # Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-
 add_library(ventusample_spatial_audio STATIC
     src/spatial_audio.cpp
     src/spatial_audio.hpp
@@ -284,14 +276,6 @@ if(MSVC)
 else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
-
-# Shared musical-time model used by arrangement storage and transport.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
 
 foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
