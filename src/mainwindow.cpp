@@ -1821,7 +1821,7 @@ void MainWindow::applyTheme() {
         QPushButton#primaryButton,
         QPushButton#dangerButton {
             background: transparent; border: 0; padding: 10px 16px;
-            min-height: 32px; border-radius: 0;
+            min-height: 44px; border-radius: 8px;
         }
         QPushButton#materialButton:hover,
         QPushButton#materialButton:pressed,
@@ -2010,6 +2010,22 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+        QTabWidget::pane {
+            background: %1; border: 1px solid %4; border-radius: 10px; top: -1px;
+        }
+        QTabBar::tab {
+            min-height: 44px; padding: 8px 16px; margin-right: 4px;
+            background: %3; color: %5; border: 1px solid %4;
+            border-top-left-radius: 8px; border-top-right-radius: 8px;
+        }
+        QTabBar::tab:selected {
+            color: %2; background: %8; border-bottom: 2px solid %6;
+        }
+        QPushButton#materialButton:focus,
+        QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:focus {
+            border: 2px solid %9; border-radius: 8px;
+        }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
