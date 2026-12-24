@@ -11,6 +11,7 @@ enum class Theme {
     Imperial,
     Veles,
     LobsterNoir,
+    Mosscore,
 };
 
 // New installations use the high-contrast, light-first IVHS Triad 22 profile.
@@ -54,6 +55,15 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 }
 
 inline constexpr Palette palette(Theme theme) noexcept {
+    if (theme == Theme::Mosscore) {
+        // Optional organic-future profile from the MOSSCORE Figma prototypes.
+        return {
+            "#F3F4E9", "#FCFDF7", "#142C25", "#315144", "#718078",
+            "#D9E9C9", "#D5F277", "#E4F6AD", "#142C25",
+            "#D5F277", "#142C25", "#E8F0D9", "#315144",
+            "#4E8060", "#FFFFFF"
+        };
+    }
     if (theme == Theme::LobsterNoir) {
         // VentuSample's Crate / Chop / Print identity: press burgundy,
         // sleeve cream, tape amber, cut pink and meter teal.
