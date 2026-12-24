@@ -140,7 +140,8 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
-    QListWidget* sectionNav_{};
+    int dawTabIndex_{-1};
+    int workstationTabIndex_{-1};
     QLabel* inspectorStyle_{};
     QLabel* inspectorTarget_{};
     QLabel* inspectorTempo_{};

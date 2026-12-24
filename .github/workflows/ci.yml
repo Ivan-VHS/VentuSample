@@ -1,6 +1,7 @@
 name: VentuSample CI
 
 on:
+  workflow_call:
   workflow_dispatch:
   schedule:
     - cron: "47 03 * * 1"
@@ -131,7 +132,6 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: 'qtmultimedia'
           cache: true
       - name: Configure
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON

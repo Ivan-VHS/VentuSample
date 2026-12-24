@@ -130,8 +130,6 @@ else()
     target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-add_subdirectory(modules/budget-planner)
-
 # Standalone multitrack DAW graph and transport; intentionally independent of Qt.
 add_library(ventusample_daw STATIC
     src/daw_engine.cpp
@@ -139,6 +137,22 @@ add_library(ventusample_daw STATIC
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
+
+# Canonical musical-time and spatial-audio domain libraries used by both
+# workstation adapters and offline tests.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
 if(MSVC)
     target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -190,7 +204,28 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
+# Shared timing contract used by the sequencer, transport and project model.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
+
 # Independent domain and runtime modules; none calls generator implementation symbols.
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -273,11 +308,13 @@ else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
-    if(MSVC)
-        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
-    else()
-        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+    if(TARGET ${target})
+        if(MSVC)
+            target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+        else()
+            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+        endif()
     endif()
 endforeach()
 
@@ -310,6 +347,11 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/audio_workstation.cpp
+    src/audio_workstation.hpp
+    src/live_humanizer.cpp
+    src/live_humanizer.hpp
+    src/live_humanizer_catalog.inc
     src/daw_engine.cpp
     src/daw_engine.hpp
     src/creative_session.cpp
@@ -333,8 +375,6 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
     src/production_concept_catalog.cpp
@@ -343,8 +383,6 @@ add_library(ventusample_core STATIC
     src/native_dsp/production_catalog_guard.h
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
-    src/audio_script.cpp
-    src/audio_script.hpp
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
@@ -368,7 +406,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -414,14 +452,14 @@ if(VENTU_BUILD_DESKTOP)
             src/ui_ux.hpp
             src/quantum_audio_lab.cpp
             src/quantum_audio_lab.hpp
-            src/budget_planner_dialog.cpp
-            src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/audio_workstation_dialog.cpp
+            src/audio_workstation_dialog.hpp
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )
@@ -521,7 +559,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
+    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -705,12 +743,12 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_quantum_audio_chain_tests tests/test_quantum_audio_chain.cpp)
     target_link_libraries(ventusample_quantum_audio_chain_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-quantum-audio-chain COMMAND ventusample_quantum_audio_chain_tests)
+    add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
+    target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-workstation-332 COMMAND ventusample_audio_workstation_tests)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
-    add_executable(ventusample_budget_tests tests/test_budget_planner.cpp)
-    target_link_libraries(ventusample_budget_tests PRIVATE ventusample_budget_planner)
-    add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_tests)
     add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
     target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_atomic_quantum)
     add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)

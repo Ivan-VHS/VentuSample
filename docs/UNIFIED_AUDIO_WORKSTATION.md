@@ -40,7 +40,7 @@ All selected rack modules and optional post stages render to a private candidate
 
 ## Desktop
 
-Open **Extensions and Resources → Ventu Unified Audio Workstation**. The rack lists all 332 modules in one searchable catalogue, lets users build a mixed-engine chain, and includes one WAV import/export path. Optional toggles expose Stochastic Router, Living Audio Enhancer and mastering as final stages. Existing specialist dialogs and APIs remain available for compatibility, but the unified workstation is now the main entry point.
+Open the main window tab **Плагины · 332**. The 16:9 desktop shell embeds the unified rack directly in the workspace: one searchable catalogue, one mixed-engine chain, native parameters and one WAV import/export path. The compact three-column view keeps the library, selected processor controls and chain visible together. Stochastic Router, Living Audio Enhancer and mastering are grouped into one final-stage row. Generator, DAW (when Qt Multimedia is available), plugin rack and results remain tabs in the same application window; the single tab bar replaces the duplicate sidebar navigation, and the context inspector is hidden on the DAW and plugin pages to maximize the work area.
 
 ## Reaper and scripts
 

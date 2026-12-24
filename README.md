@@ -1,9 +1,15 @@
 # VentuSample — multitrack DAW and deterministic sample workstation
 
-VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
+## Repository map
 
-> **Portfolio naming:** [Ivan-VHS Product Naming Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
+Compact navigation by function; all source paths remain unchanged.
 
+- **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
+- **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
+- **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
+- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
+- **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
 ## Ventu DAW v1
 
 The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
@@ -28,44 +34,35 @@ DAW imports currently use the existing bounded PCM16 WAV loader and clips in one
 
 The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
 
-![VentuSample — Crate Chop Print](docs/uiux/hero.svg)
+![VENTUSAMPLE — visual concept board](docs/uiux/concept-board.svg)
+
+> **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) — concept reference, not a live build screenshot.
 
 **Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
 
 
 **Deterministic offline audio generation, sample processing and production workstation.**
 
-## Ventu DAW v1
-
-The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
-
-- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
-- Keep alternate takes on a clip and choose which take is active.
-- Play the arrangement through the selected output device. Select input/output devices explicitly.
-- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
-- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
-- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
-- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
-
-The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
-
-### V1 boundaries
-
-V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
-
-DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
-
-## What the generator produces
-
-The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
-
 The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
-## Desktop build and release
+## Install VentuSample packages
+
+Use the catalogue installer to install the Workstation or a separately installable component. From the repository root:
+
+```sh
+python .ivhs-package-manager/installer.py
+python .ivhs-package-manager/installer.py list
+python .ivhs-package-manager/installer.py install <package-id> --target ~/Applications/VentuSample
+python .ivhs-package-manager/installer.py verify --target ~/Applications/VentuSample
+```
+
+The install root is `~/Applications/VentuSample`; selected packages are placed under `<install-root>/<package-id>`. Use an ID listed by the installer. Native Workstation installation requires the CMake/Qt dependencies declared by the project; missing dependencies stop the installation. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
+
+## Developer build and release
 
 [**Windows x64 release workflow**](.github/workflows/release.yml) · [GitHub Releases](https://github.com/Ivan-VHS/VentuSample/releases)
 
-The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` tag and explicit release confirmation. It builds and verifies `VentuSample-windows-x64.zip` with `SHA256SUMS.txt`, then creates a draft GitHub Release for human review and publication. As of 2026-12-09, the published Releases page contains only a source-only preview; no Windows application package has been published. Build locally with the Qt 6 instructions below.
+The manual workflow `.github/workflows/release.yml` requires an exact `vX.Y.Z` tag and explicit release confirmation. It builds and verifies `VentuSample-windows-x64.zip` with `SHA256SUMS.txt`, then creates a draft GitHub Release for human review and publication. As of 2026-12-22, the Releases page lists only `preview-2026-12-04` and has no attached application assets. The workflow is configured to build and verify a Windows package and create a draft release after its version-tag and explicit-confirmation gates; no Windows package is currently downloadable. Build locally with the Qt 6 instructions below.
 
 **Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
 
@@ -168,26 +165,6 @@ cmake --build build-vst3 --parallel 2
 
 Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
 
-## Optional VST3 host
-
-The VST3 effect host requires a locally installed official SDK:
-
-~~~sh
-cmake -S . -B build-vst3 \
-  -DVENTU_BUILD_DESKTOP=ON \
-  -DVENTU_BUILD_VST3_HOST=ON \
-  -DVENTU_VST3_SDK_ROOT=/path/to/VST3_SDK
-cmake --build build-vst3 --parallel 2
-~~~
-
-Current VST3 adapter scope: audio-effect classes, one main mono/stereo audio bus, Float32 processing and normalized parameter updates. It does not yet host instruments, MIDI events, sidechain/multi-bus layouts, vendor editor windows or persistent plug-in state. Plug-ins are native executable code and must be trusted.
-
-~~~sh
-cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build-core --parallel
-ctest --test-dir build-core --output-on-failure
-~~~
-
 | Option | Default | Purpose |
 |---|---:|---|
 | VENTU_BUILD_DESKTOP | ON | Build the Qt desktop workstation when Qt 6 is available |
@@ -196,8 +173,6 @@ ctest --test-dir build-core --output-on-failure
 | VENTU_BUILD_VST3_HOST | OFF | Enable optional native VST3 effect hosting with the official local SDK |
 | VENTU_VST3_SDK_ROOT | Empty | Explicit local Steinberg VST3 SDK directory |
 | REAPER_SOURCE_DIR | Empty | Optional explicit local Reaper source checkout for native expression integration |
-
-## What the current workflow does not claim
 
 ## Folder Command Deck
 
@@ -224,3 +199,8 @@ See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Co
 VentuSample is distributed under [Apache-2.0](LICENSE).
 
 Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).
+
+
+## Product core audit
+
+The selected main-application modules, observed implementation status, source paths and productization gates are recorded in [PRODUCT_CORE_AUDIT_V1.json](product-core/PRODUCT_CORE_AUDIT_V1.json). The manifest is an audited selection and integration contract; its status labels do not claim runtime or release verification.

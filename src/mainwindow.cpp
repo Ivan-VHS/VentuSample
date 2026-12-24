@@ -3,13 +3,12 @@
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
-#include "budget_planner_dialog.hpp"
 #include "midi_export.hpp"
 #include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
 #include "creative_pack_dialog.hpp"
-#include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "audio_workstation_dialog.hpp"
 #ifdef VENTU_HAS_DAW_STUDIO
 #include "daw_studio_widget.hpp"
 #endif
@@ -53,6 +52,7 @@
 #include <QUuid>
 #include <QPushButton>
 #include <QScrollArea>
+#include <QScreen>
 #include <QSplitter>
 #include <QShortcut>
 #include <QSettings>
@@ -158,15 +158,17 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
-    const auto theme = themeId == QStringLiteral("lobster")
-        ? mora::ui::Theme::LobsterNoir
-        : themeId == QStringLiteral("imperial")
-            ? mora::ui::Theme::Imperial
-            : themeId == QStringLiteral("dark")
-                ? mora::ui::Theme::Dark
-                : themeId == QStringLiteral("light")
-                    ? mora::ui::Theme::Light
-                    : mora::ui::Theme::Amber;
+    const auto theme = themeId == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : themeId == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : themeId == QStringLiteral("imperial")
+                ? mora::ui::Theme::Imperial
+                : themeId == QStringLiteral("dark")
+                    ? mora::ui::Theme::Dark
+                    : themeId == QStringLiteral("light")
+                        ? mora::ui::Theme::Light
+                        : mora::ui::Theme::Amber;
     const auto colors = mora::ui::palette(theme);
     return {
         QColor(QString::fromLatin1(colors.page)),
@@ -198,8 +200,16 @@ void applyMaterialPalette(QWidget* root,
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(720, 520);
-    resize(1320, 900);
+    setMinimumSize(960, 540);
+    if (const QScreen* screen = QApplication::primaryScreen()) {
+        const QRect available = screen->availableGeometry();
+        const QSize maximum(
+            std::max(960, static_cast<int>(available.width() * 0.94)),
+            std::max(540, static_cast<int>(available.height() * 0.90)));
+        resize(QSize(1600, 900).scaled(maximum, Qt::KeepAspectRatio));
+    } else {
+        resize(1600, 900);
+    }
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
@@ -265,9 +275,13 @@ void MainWindow::showControlCenter() {
 
 void MainWindow::buildUi() {
     auto* dawMenu = menuBar()->addMenu("DAW / Аранжировка");
-    dawMenu->addAction("Открыть Ventu Session Studio…", this, [this] {
-        ventu::DawStudioDialog dialog(this);
-        dialog.exec();
+    dawMenu->addAction("Открыть Ventu DAW", this, [this] {
+        if (tabs_ && dawTabIndex_ >= 0) {
+            tabs_->setCurrentIndex(dawTabIndex_);
+        } else {
+            QMessageBox::information(this, "Ventu DAW",
+                "Вкладка DAW доступна при сборке с Qt 6 Multimedia.");
+        }
     });
 #ifdef VENTU_HAS_DAW_STUDIO
     dawMenu->addAction("Открыть Ventu Live DAW · UTKA Master Suite 5…", this, [this] {
@@ -366,9 +380,9 @@ void MainWindow::buildUi() {
                            this, &MainWindow::startFullSongGeneration);
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
-        AudioWorkstationDialog dialog(this);
-        dialog.exec();
+    analysisMenu->addAction("Перейти к единой стойке плагинов…", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
     analysisMenu->addAction("Проверить качество WAV…", this, [this] {
         const QString selected = QFileDialog::getOpenFileName(
@@ -455,10 +469,6 @@ void MainWindow::buildUi() {
     analysisMenu->addAction("Очистить журнал", this, [this] {
         if (log_) log_->clear();
     });
-    auto* planningMenu = menuBar()->addMenu("Планирование");
-    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
-        ventu::showBudgetPlanner(this);
-    });
     auto* oneKnobAction = toolsMenu->addAction("ONE — Post / Mix / Master…", this, [this] {
         ventu::OneKnobDialog dialog(this);
         dialog.exec();
@@ -504,13 +514,13 @@ void MainWindow::buildUi() {
         CreativePackDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Stochastic Routing Meta-Host…", this, [this] {
-        StochasticDialog dialog(this);
-        dialog.exec();
+    extensionsMenu->addAction("Stochastic Router · финальная стадия", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
-    extensionsMenu->addAction("Ventu Unified Audio Workstation — 332 процессора…", this, [this] {
-        AudioWorkstationDialog dialog(this);
-        dialog.exec();
+    extensionsMenu->addAction("Единая стойка плагинов · 332 процессора", this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
     });
     extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
         SampleWorkbenchDialog dialog(this);
@@ -533,7 +543,7 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(30, 24, 30, 24);
+    root->setContentsMargins(12, 10, 12, 10);
     root->setSpacing(12);
 
     auto* brandStripe = new QWidget(central);
@@ -543,9 +553,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#070707"),
-             QStringLiteral("#FFD700"),
-             QStringLiteral("#FFFFFF")
+             QStringLiteral("#FFE600"),
+             QStringLiteral("#D8D8D8"),
+             QStringLiteral("#FFE600")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -571,11 +581,13 @@ void MainWindow::buildUi() {
     header->addStretch();
     themeBox_ = new QComboBox();
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
+    themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
+    themeBox_->addItem("Lobster Noir · винил / янтарь", "lobster");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
     themeBox_->addItem("Тёмная", "dark");
     themeBox_->setAccessibleName("Цветовая схема");
-    themeBox_->setMinimumHeight(40);
+    themeBox_->setMinimumHeight(44);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
     beatIndicator_ = new QLabel("● BPM SYNC");
     beatIndicator_->setObjectName("beatIndicator");
@@ -735,10 +747,10 @@ void MainWindow::buildUi() {
     auto* quickActions = new QHBoxLayout();
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
     auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
-    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
+    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
     auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
-        button->setMinimumHeight(38);
+        button->setMinimumHeight(44);
     }
     quickActions->addWidget(saveProfileButton, 1);
     quickActions->addWidget(loadProfileButton, 1);
@@ -862,8 +874,12 @@ void MainWindow::buildUi() {
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
 #ifdef VENTU_HAS_DAW_STUDIO
-    tabs->addTab(new ventu::daw::DawStudioWidget(), "Ventu DAW");
+    dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Ventu DAW");
 #endif
+    workstationTabIndex_ = tabs->addTab(
+        new AudioWorkstationDialog(tabs), "Плагины · 332");
+    tabs->setTabToolTip(workstationTabIndex_,
+        "Quantum Audio 133 · Audio Suite 66 · Live Humanizer 133");
 
     auto* outputTab = new QWidget();
     auto* outputLayout = new QVBoxLayout(outputTab);
@@ -909,33 +925,12 @@ void MainWindow::buildUi() {
 
     tabs_ = tabs;
 
-    auto* navigation = new QFrame(central);
-    navigation->setObjectName("shellNavigation");
-    navigation->setMinimumWidth(mora::ui::shellNavigationMinimumPx);
-    navigation->setMaximumWidth(280);
-    auto* navigationLayout = new QVBoxLayout(navigation);
-    navigationLayout->setContentsMargins(8, 12, 8, 12);
-    navigationLayout->setSpacing(8);
-    auto* navigationTitle = new QLabel("НАВИГАЦИЯ");
-    navigationTitle->setObjectName("fieldLabel");
-    navigationLayout->addWidget(navigationTitle);
-    sectionNav_ = new QListWidget(navigation);
-    sectionNav_->setObjectName("workspaceNavigation");
-    sectionNav_->addItems({"Генератор", "Результаты и журнал", "О приложении"});
-    sectionNav_->setCurrentRow(0);
-    sectionNav_->setMinimumHeight(132);
-    navigationLayout->addWidget(sectionNav_, 1);
-    auto* navigationHint = new QLabel("ЛОКАЛЬНАЯ СЕССИЯ\nOFFLINE DSP\nWAV PCM16");
-    navigationHint->setObjectName("mutedText");
-    navigationHint->setWordWrap(true);
-    navigationLayout->addWidget(navigationHint);
-
     auto* inspector = new QFrame(central);
     inspector->setObjectName("shellInspector");
-    inspector->setMinimumWidth(mora::ui::shellInspectorMinimumPx);
-    inspector->setMaximumWidth(320);
+    inspector->setMinimumWidth(190);
+    inspector->setMaximumWidth(250);
     auto* inspectorLayout = new QVBoxLayout(inspector);
-    inspectorLayout->setContentsMargins(14, 12, 14, 12);
+    inspectorLayout->setContentsMargins(10, 8, 10, 8);
     inspectorLayout->setSpacing(5);
     auto* inspectorTitle = new QLabel("ИНСПЕКТОР");
     inspectorTitle->setObjectName("fieldLabel");
@@ -947,7 +942,7 @@ void MainWindow::buildUi() {
         (*value)->setObjectName("inspectorValue");
         (*value)->setWordWrap(true);
         (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        inspectorLayout->addSpacing(10);
+        inspectorLayout->addSpacing(6);
         inspectorLayout->addWidget(caption);
         inspectorLayout->addWidget(*value);
     };
@@ -965,32 +960,31 @@ void MainWindow::buildUi() {
     auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
     shellSplitter->setObjectName("moraWorkspaceSplitter");
     shellSplitter->setHandleWidth(3);
-    shellSplitter->addWidget(navigation);
     shellSplitter->addWidget(tabs_);
     shellSplitter->addWidget(inspector);
-    shellSplitter->setStretchFactor(0, 0);
-    shellSplitter->setStretchFactor(1, 1);
-    shellSplitter->setStretchFactor(2, 0);
-    shellSplitter->setCollapsible(0, true);
-    shellSplitter->setCollapsible(1, false);
-    shellSplitter->setCollapsible(2, true);
-    shellSplitter->setSizes({
-        mora::ui::shellNavigationPreferredPx,
-        820,
-        mora::ui::shellInspectorPreferredPx
-    });
+    shellSplitter->setStretchFactor(0, 1);
+    shellSplitter->setStretchFactor(1, 0);
+    shellSplitter->setCollapsible(0, false);
+    shellSplitter->setCollapsible(1, true);
+    shellSplitter->setSizes({1300, 230});
     root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
 
-    connect(sectionNav_, &QListWidget::currentRowChanged, tabs_,
-            &QTabWidget::setCurrentIndex);
-    connect(tabs_, &QTabWidget::currentChanged, this, [this](int index) {
-        if (sectionNav_ && sectionNav_->currentRow() != index) {
-            const QSignalBlocker blocker(sectionNav_);
-            sectionNav_->setCurrentRow(index);
-        }
+    const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
+        const bool focused = index == workstationTabIndex_
+#ifdef VENTU_HAS_DAW_STUDIO
+            || index == dawTabIndex_
+#endif
+            ;
+        inspector->setVisible(!focused);
+        shellSplitter->setSizes(focused ? QList<int>{1, 0}
+                                        : QList<int>{1300, 230});
+    };
+    connect(tabs_, &QTabWidget::currentChanged, this, [this, updateWorkspaceDensity](int index) {
+        updateWorkspaceDensity(index);
         refreshWorkspaceInspector();
     });
+    updateWorkspaceDensity(tabs_->currentIndex());
     const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
     connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
     connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
@@ -1002,7 +996,10 @@ void MainWindow::buildUi() {
 
     connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
     connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
-    connect(pluginsButton, &QPushButton::clicked, this, [this] { showPlugins(); });
+    connect(pluginsButton, &QPushButton::clicked, this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0)
+            tabs_->setCurrentIndex(workstationTabIndex_);
+    });
     connect(motionButton, &QPushButton::clicked, this, &MainWindow::showMotionSettings);
     connect(browseButton, &QPushButton::clicked, this, [this] {
         const QString initial = outputPath_->text().isEmpty()
@@ -1565,13 +1562,15 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "light"
-            ? QStringLiteral("light")
-            : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
-                ? QStringLiteral("dark")
-                : settings.contains("dark")
-                    ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
-                    : QStringLiteral("dark");
+        const QString canonicalTheme = savedTheme == "moss"
+            ? QStringLiteral("moss")
+            : savedTheme == "light"
+                ? QStringLiteral("light")
+                : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
+                    ? QStringLiteral("dark")
+                    : settings.contains("dark")
+                        ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                        : QStringLiteral("dark");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
@@ -1763,15 +1762,31 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("imperial")
-            || selectedTheme == QStringLiteral("mora")
-        ? mora::ui::Theme::Imperial
-        : selectedTheme == QStringLiteral("dark")
-            ? mora::ui::Theme::Dark
-            : selectedTheme == QStringLiteral("light")
-                ? mora::ui::Theme::Light
-                : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("moss")
+        ? mora::ui::Theme::Mosscore
+        : selectedTheme == QStringLiteral("lobster")
+            ? mora::ui::Theme::LobsterNoir
+            : selectedTheme == QStringLiteral("imperial")
+                || selectedTheme == QStringLiteral("mora")
+            ? mora::ui::Theme::Imperial
+            : selectedTheme == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : selectedTheme == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
     const auto palette = mora::ui::palette(theme);
+    if (auto* brandStripe = findChild<QWidget*>(QStringLiteral("brandStripe"))) {
+        const char* stripeColors[] = {
+            palette.accent, palette.secondaryAccent, palette.signal
+        };
+        const auto segments = brandStripe->findChildren<QFrame*>(
+            QString(), Qt::FindDirectChildrenOnly);
+        for (int index = 0; index < segments.size() && index < 3; ++index) {
+            segments.at(index)->setStyleSheet(
+                QStringLiteral("background-color: %1; border: 0;")
+                    .arg(QString::fromLatin1(stripeColors[index])));
+        }
+    }
     const QString page = QString::fromLatin1(palette.page);
     const QString surface = QString::fromLatin1(palette.surface);
     const QString ink = QString::fromLatin1(palette.ink);
@@ -1799,7 +1814,7 @@ void MainWindow::applyTheme() {
         QMenu {
             background: %3; color: %2; border: 1px solid %4; padding: 6px;
         }
-        QMenu::item { padding: 8px 26px; border-radius: 5px; }
+        QMenu::item { padding: 8px 26px; border-radius: 8px; }
         QMenu::item:selected { background: %8; }
         QStatusBar {
             background: %1; color: %5; border-top: 1px solid %4;
@@ -1816,7 +1831,7 @@ void MainWindow::applyTheme() {
         QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1885,7 +1900,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-top: 2px solid %1;
             border-bottom: 2px solid %4;
-            border-radius: 7px; padding: 8px 10px;
+            border-radius: 10px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
@@ -1909,7 +1924,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 4px; padding: 4px 8px;
+            border-radius: 12px; padding: 4px 8px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }
@@ -1920,7 +1935,7 @@ void MainWindow::applyTheme() {
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 %3, stop:1 %1);
             color: %2; border: 1px solid %4; border-top-color: %5;
-            border-radius: 8px; padding: 10px 16px; min-height: 44px;
+            border-radius: 10px; padding: 10px 16px; min-height: 44px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
         QPushButton:pressed {
@@ -1933,8 +1948,8 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
+        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 10px; }
+        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 10px; min-height: 10px; text-align: center; }
         QProgressBar::chunk { background: %6; border-radius: 6px; }
         QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 12px; font-weight: 800; }
         QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
@@ -1942,7 +1957,7 @@ void MainWindow::applyTheme() {
         QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
         QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 5px 8px; font-size: 10px; font-weight: 800; }
         QFrame#shellNavigation, QFrame#shellInspector {
             background: %3; border: 1px solid %4; border-radius: 12px;
         }
@@ -1951,7 +1966,7 @@ void MainWindow::applyTheme() {
             background: transparent; border: 0; padding: 4px;
         }
         QListWidget#workspaceNavigation::item {
-            min-height: 34px; padding: 8px; border-radius: 7px;
+            min-height: 34px; padding: 8px; border-radius: 10px;
         }
         QListWidget#workspaceNavigation::item:selected {
             background: %8; color: %6; border-left: 3px solid %6;
@@ -1966,7 +1981,7 @@ void MainWindow::applyTheme() {
         QCheckBox::indicator {
             width: 22px; height: 22px; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 5px;
+            border-radius: 8px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
                 stop:0 %5, stop:0.45 %3, stop:1 %1);
         }
@@ -1996,7 +2011,7 @@ void MainWindow::applyTheme() {
         QTableView, QTableWidget {
             background: %3; alternate-background-color: %1;
             color: %2; gridline-color: %4;
-            border: 1px solid %4; border-radius: 8px;
+            border: 1px solid %4; border-radius: 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QHeaderView::section {
@@ -2009,13 +2024,13 @@ void MainWindow::applyTheme() {
             border: 1px solid %4; border-radius: 6px;
         }
         QScrollBar::handle:horizontal {
-            background: %4; min-width: 30px; border-radius: 5px;
+            background: %4; min-width: 30px; border-radius: 8px;
         }
         QScrollBar::handle:horizontal:hover { background: %6; }
         QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width: 0; }
         QToolTip {
             background: %3; color: %2; border: 1px solid %4;
-            padding: 7px 9px; border-radius: 5px;
+            padding: 7px 9px; border-radius: 8px;
         }
 
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
@@ -2023,6 +2038,25 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+
+        /* IVHS workstation polish: editorial hierarchy, clear controls, tactile panels. */
+        QWidget { font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Arial", sans-serif; }
+        QLabel#brandTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 22pt; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QLabel#heroTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 20pt; font-weight: 750; }
+        QGroupBox { border-radius: 12px; padding: 18px 14px 14px; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit { min-height: 42px; border-radius: 9px; padding: 8px 11px; }
+        QPushButton { min-height: 42px; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
+        QPushButton#primaryButton, QPushButton#dangerButton { min-height: 42px; border-radius: 9px; padding: 9px 17px; }
+        QTabWidget::pane { border-radius: 11px; padding: 5px; }
+        QTabBar::tab { padding: 10px 16px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        QHeaderView::section { padding: 10px 12px; font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QTableView, QTableWidget { alternate-background-color: %1; border-radius: 10px; }
+        QScrollBar:vertical { width: 11px; margin: 3px; }
+        QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
+        QScrollBar:horizontal { height: 11px; margin: 3px; }
+        QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
+        QToolTip { padding: 8px 10px; border-radius: 7px; }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;

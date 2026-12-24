@@ -3,6 +3,7 @@
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
 #include "living_audio_enhancer.hpp"
+#include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
@@ -212,6 +213,26 @@ double safeSinePartial(double phase, double fundamentalHz, double ratio,
         ? 0.0 : amplitude * std::sin(phase * ratio);
 }
 
+LivingInstrumentPatch makeLivingPatch(Timbre timbre, std::uint32_t seed,
+                                      double grit, double stereoWidth) noexcept {
+    LivingInstrumentModel model = LivingInstrumentModel::PluckedString;
+    switch (timbre) {
+    case Timbre::Keys:       model = LivingInstrumentModel::ModalMetal; break;
+    case Timbre::Bell:       model = LivingInstrumentModel::ModalMetal; break;
+    case Timbre::Pluck:      model = LivingInstrumentModel::PluckedString; break;
+    case Timbre::Organ:      model = LivingInstrumentModel::Breath; break;
+    case Timbre::Brass:      model = LivingInstrumentModel::Brass; break;
+    case Timbre::Strings:    model = LivingInstrumentModel::BowedString; break;
+    case Timbre::Procedural: model = LivingInstrumentModel::Reed; break;
+    }
+    auto patch = forgeLivingInstrument(model, seed);
+    patch.brightness = std::clamp(patch.brightness + grit * 0.10, 0.0, 1.0);
+    patch.damping = std::clamp(patch.damping - grit * 0.08, 0.0, 1.0);
+    patch.stereoSpreadCents = std::clamp(
+        patch.stereoSpreadCents + stereoWidth * 3.0, 0.0, 20.0);
+    return patch;
+}
+
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
              double amp, Timbre timbre, double pan, double width, double grit,
              std::mt19937& noiseRng, const LivingInstrumentPatch* sharedPatch = nullptr) {
@@ -219,8 +240,43 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
 
     const int rate = audio.sampleRate;
-    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
-        !std::isfinite(seconds) || seconds <= 0.0) return;
+    if (audio.channels != 2 || rate < 8000 || rate > 192000 ||
+        start >= audio.frames()) return;
+
+    if (sharedPatch != nullptr) {
+        const auto requestedDuration = static_cast<std::size_t>(
+            std::max(0.02, seconds) * static_cast<double>(rate));
+        const auto duration = std::min(requestedDuration, audio.frames() - start);
+        const auto release = static_cast<std::size_t>(
+            std::ceil(sharedPatch->releaseSeconds * static_cast<double>(rate)));
+        const auto renderFrames = std::min(audio.frames() - start, duration + release);
+        const auto midi = static_cast<int>(std::llround(
+            69.0 + 12.0 * std::log2(frequency / 440.0)));
+        LivingInstrumentNote note{};
+        note.startFrame = 0u;
+        note.durationFrames = duration;
+        note.midiNote = std::clamp(midi, 24, 108);
+        note.velocity = std::clamp(static_cast<int>(std::llround(
+            amp * 127.0 / 0.25)), 1, 127);
+        note.pan = std::clamp(pan, -1.0, 1.0);
+        note.seed = static_cast<std::uint32_t>(start) ^ sharedPatch->seed;
+        LivingInstrumentBuffer rendered;
+        const auto report = renderLivingInstrument(
+            *sharedPatch, {note}, rate, 2, renderFrames, rendered);
+        if (report && rendered.samples.size() == renderFrames * 2u) {
+            for (std::size_t frame = 0u; frame < renderFrames; ++frame) {
+                const auto source = frame * 2u;
+                const auto destination = (start + frame) * 2u;
+                audio.samples[destination] += rendered.samples[source];
+                audio.samples[destination + 1u] += rendered.samples[source + 1u];
+            }
+            return;
+        }
+    }
+
+    if (!std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0 ||
+        !std::isfinite(amp) || amp <= 0.0) return;
 
     const auto requestedLength = static_cast<std::size_t>(
         std::max(0.02, seconds) * static_cast<double>(rate));
@@ -833,6 +889,12 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             return {};
         proceduralInstrument = std::move(loaded);
     }
+    const double width = static_cast<double>(p.stereoPercent) / 100.0;
+    const double density = static_cast<double>(p.densityPercent) / 100.0;
+    const double grit = static_cast<double>(p.gritPercent) / 100.0;
+    const auto instrumentPatch = makeLivingPatch(p.timbre,
+        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
+        grit, width);
     const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
                                 double pan, double stereoWidth, double voiceGrit) {
         if (proceduralInstrument) {
@@ -840,15 +902,9 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                               *proceduralInstrument, instrumentRng);
         } else {
             addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth,
-                    voiceGrit, noiseRng);
+                    voiceGrit, noiseRng, &instrumentPatch);
         }
     };
-    const double width = static_cast<double>(p.stereoPercent) / 100.0;
-    const double density = static_cast<double>(p.densityPercent) / 100.0;
-    const double grit = static_cast<double>(p.gritPercent) / 100.0;
-    const auto instrumentPatch = makeLivingPatch(p.timbre,
-        deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Instrument),
-        grit, width);
     const double stepFrames = (60.0 / p.bpm) * p.sampleRate / 4.0;
 
     if (kitHit) {
@@ -1470,9 +1526,11 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(
+static BatchResult generatePackImpl(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
+    const AudioBuffer* suppliedSource,
+    const MasteringOptions* suppliedMastering,
     const std::atomic_bool* cancelRequested,
     ProgressCallback progress
 ) {
@@ -1869,14 +1927,19 @@ BatchResult generatePack(
 
 
 BatchResult generatePack(const Parameters& parameters,
-                         const std::filesystem::path& outputDirectory) {
-    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr);
+                         const std::filesystem::path& outputDirectory,
+                         const std::atomic_bool* cancelRequested,
+                         ProgressCallback progress) {
+    return generatePackImpl(
+        parameters, outputDirectory, nullptr, nullptr, cancelRequested, progress);
 }
 
 BatchResult generatePack(const Parameters& parameters,
                          const std::filesystem::path& outputDirectory,
                          const AudioBuffer* sourceSample,
-                         const MasteringOptions& masteringOptions) {
+                         const MasteringOptions& masteringOptions,
+                         const std::atomic_bool* cancelRequested,
+                         ProgressCallback progress) {
     if (sourceSample != nullptr &&
         (sourceSample->channels != 2 || sourceSample->sampleRate <= 0 ||
          sourceSample->samples.empty() || sourceSample->samples.size() % 2u != 0u)) {
@@ -1884,7 +1947,8 @@ BatchResult generatePack(const Parameters& parameters,
         invalid.error = "Source sample must be a non-empty, valid stereo audio buffer.";
         return invalid;
     }
-    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions);
+    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions,
+                            cancelRequested, progress);
 }
 
 } // namespace ventu
