@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <memory>
+#include <limits>
 #include <string>
 #include <utility>
 #include <vector>
@@ -182,4 +183,41 @@ void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
 }
-int main(){testTransport();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
+
+void testCaptureInputSanitizesAndBoundsRecording() {
+ using namespace ventu::daw;
+ auto project = makeProject();
+ project.tracks[0].armed = true;
+ AudioEngine engine;
+ std::string error;
+ require(engine.prepare(project, 128u, &error), "recording project should prepare");
+
+ require(engine.beginRecording(1u, 2u, &error), "armed audio track should accept capture");
+ require(!engine.beginRecording(1u, 1u, &error),
+     "an active recording must not have its backing buffer reinitialized");
+ const float input[] = {
+     0.25f, std::numeric_limits<float>::quiet_NaN(),
+     std::numeric_limits<float>::infinity(), -0.5f
+ };
+ require(engine.captureInput(input, 2u, 2u) == 2u,
+     "capture should accept the available stereo frames");
+ auto recorded = engine.finishRecording("capture-1", "Captured input", &error);
+ require(recorded.has_value(), "captured frames should produce a take");
+ const auto& samples = recorded->take.source->samples;
+ require(samples.size() == 4u, "stereo capture should retain two frames");
+ require(std::fabs(samples[0] - 0.25f) < 0.0001f
+         && samples[1] == 0.0f && samples[2] == 0.0f
+         && std::fabs(samples[3] + 0.5f) < 0.0001f,
+     "non-finite input samples should be replaced with silence");
+
+ require(engine.beginRecording(1u, 1u, &error), "a second bounded capture should start");
+ const float overflow_input[] = {0.125f, 0.25f, 0.5f, 0.75f};
+ require(engine.captureInput(overflow_input, 2u, 2u) == 1u,
+     "capture must stop at the allocated frame capacity");
+ require(engine.recordingOverflowed(), "truncated capture must expose its overflow flag");
+ auto bounded = engine.finishRecording("capture-2", "Bounded input", &error);
+ require(bounded.has_value() && bounded->take.lengthFrames == 1u,
+     "bounded capture must preserve exactly the accepted frame");
+}
+
+int main(){testTransport();testCaptureInputSanitizesAndBoundsRecording();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
