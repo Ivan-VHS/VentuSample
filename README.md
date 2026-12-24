@@ -43,7 +43,20 @@ The generator turns repeatable configurations into local audio files and version
 
 The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
-## Desktop build and release
+## Install VentuSample packages
+
+Use the catalogue installer to install the Workstation or a separately installable component. From the repository root:
+
+```sh
+python .ivhs-package-manager/installer.py
+python .ivhs-package-manager/installer.py list
+python .ivhs-package-manager/installer.py install <package-id> --target ~/Applications/VentuSample
+python .ivhs-package-manager/installer.py verify --target ~/Applications/VentuSample
+```
+
+The install root is `~/Applications/VentuSample`; selected packages are placed under `<install-root>/<package-id>`. Use an ID listed by the installer. Native Workstation installation requires the CMake/Qt dependencies declared by the project; missing dependencies stop the installation. See the [installer guide](.ivhs-package-manager/README.md) and [package catalogue](.ivhs-package-manager/catalog.json).
+
+## Developer Desktop build and release
 
 [**Windows x64 release workflow**](.github/workflows/release.yml) · [GitHub Releases](https://github.com/Ivan-VHS/VentuSample/releases)
 
