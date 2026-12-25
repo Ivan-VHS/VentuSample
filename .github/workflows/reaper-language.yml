@@ -89,3 +89,8 @@ jobs:
           python -m reaper --check automation/reaper/legacy_game_audio_plan.rpr
           python -m reaper automation/reaper/legacy_game_audio_plan.rpr | tee build/reaper-legacy-game-audio.txt
           grep -qx "VENTUSAMPLE_REAPER_LEGACY_GAME_AUDIO:PASS" build/reaper-legacy-game-audio.txt
+
+      - name: Verify Python host adapter and Reaper policy parity
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: python -m unittest tests.test_legacy_game_audio_reaper -v
