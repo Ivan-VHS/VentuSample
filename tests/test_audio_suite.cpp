@@ -1,8 +1,10 @@
 #include "audio_suite.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <set>
 #include <string>
@@ -94,6 +96,35 @@ void testChainAndValidation() {
             "unknown plugin IDs must be rejected");
 }
 
+void testFloat32WavPreservesHeadroom() {
+    const auto path = std::filesystem::temp_directory_path() /
+        "ventu-audio-suite-float32.wav";
+    auto source = makeSignal(512u);
+    source.left[0] = 1.25f;
+    source.right[0] = -1.125f;
+    ventu::AudioSuiteBuffer loaded;
+    std::string error;
+    require(ventu::saveFloat32Wav(path, source, error),
+        "Float32 WAV export should succeed");
+    std::array<unsigned char, 36> header{};
+    std::ifstream input(path, std::ios::binary);
+    input.read(reinterpret_cast<char*>(header.data()),
+               static_cast<std::streamsize>(header.size()));
+    require(static_cast<bool>(input), "Float32 WAV header should be readable");
+    const unsigned format = static_cast<unsigned>(header[20]) |
+        (static_cast<unsigned>(header[21]) << 8u);
+    const unsigned bits = static_cast<unsigned>(header[34]) |
+        (static_cast<unsigned>(header[35]) << 8u);
+    require(format == 3u && bits == 32u,
+        "Audio Suite should write an IEEE Float32 WAV header");
+    require(ventu::loadWav(path, loaded, error),
+        "Audio Suite should read back its Float32 WAV export");
+    require(loaded.left == source.left && loaded.right == source.right,
+        "Float32 export should preserve every sample exactly, including above full scale");
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+}
+
 void testWavRoundTrip() {
     const auto path = std::filesystem::temp_directory_path() / "ventu-audio-suite-roundtrip.wav";
     const auto source = makeSignal(2048u);
@@ -116,6 +147,7 @@ int main() {
     testEveryDspProcessor();
     testChainAndValidation();
     testWavRoundTrip();
+    testFloat32WavPreservesHeadroom();
     std::cout << "Ventu Audio Suite tests passed (66 DSP processors).\n";
     return 0;
 }

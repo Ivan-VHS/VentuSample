@@ -22,7 +22,13 @@
       "maxLength": 128
     },
     "audio_format": {
-      "const": "wav_pcm16_stereo"
+      "type": "string",
+      "enum": [
+        "wav_ieee_float32_stereo",
+        "wav_pcm24_stereo",
+        "wav_pcm16_stereo"
+      ],
+      "description": "Actual RIFF/WAVE encoding written to every pack asset."
     },
     "parameters": {
       "type": "object",
@@ -49,6 +55,7 @@
         "vinyl_dust",
         "seed",
         "sample_rate",
+        "export_sample_format",
         "sampler",
         "timbre",
         "source_mix_percent",
@@ -230,7 +237,12 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [4, 8, 16, 32],
+          "enum": [
+            4,
+            8,
+            16,
+            32
+          ],
           "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
@@ -245,6 +257,15 @@
             "minor",
             "modal"
           ]
+        },
+        "export_sample_format": {
+          "type": "string",
+          "enum": [
+            "float32",
+            "pcm24",
+            "pcm16"
+          ],
+          "description": "Selected output encoding. Float32 is the default for generation; PCM24 and PCM16 are explicit delivery/compatibility formats."
         }
       }
     },
@@ -279,7 +300,7 @@
           "peak": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "inter_sample_peak_estimate": {
             "type": "number",
@@ -289,7 +310,7 @@
           "rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "crest_db": {
             "type": "number",
@@ -339,15 +360,49 @@
           "seed_streams": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["algorithm", "pattern", "pitch", "envelope", "noise", "modulation", "jitter"],
+            "required": [
+              "algorithm",
+              "pattern",
+              "pitch",
+              "envelope",
+              "noise",
+              "modulation",
+              "jitter"
+            ],
             "properties": {
-              "algorithm": {"type": "string", "const": "vhs-domain-mix32-mt19937-v1"},
-              "pattern": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "pitch": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "envelope": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "noise": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "modulation": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "jitter": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+              "algorithm": {
+                "const": "vhs-domain-mix32-mt19937-v1"
+              },
+              "pattern": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "envelope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "noise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "modulation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "jitter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
             }
           },
           "stochastic_routes": {
@@ -362,12 +417,12 @@
           "left_rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "right_rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "stereo_correlation": {
             "type": "number",
@@ -438,54 +493,6 @@
                 "maximum": 100
               }
             }
-          },
-          "seed_streams": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "algorithm",
-              "pattern",
-              "pitch",
-              "envelope",
-              "noise",
-              "modulation",
-              "jitter"
-            ],
-            "properties": {
-              "algorithm": {
-                "const": "vhs-domain-mix32-mt19937-v1"
-              },
-              "pattern": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "pitch": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "envelope": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "noise": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "modulation": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "jitter": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              }
-            }
           }
         }
       }
@@ -496,7 +503,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before output quantization. Float32 exports preserve headroom above full scale; PCM exports quantize to their selected integer depth."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",

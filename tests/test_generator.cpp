@@ -61,6 +61,58 @@ void testLivingInstrumentForgeFeedsTheMainRenderer() {
     require(ventu::measure(strings).rms > 0.0, "living string render must not be silent");
 }
 
+void testSourceChopsUseBandLimitedResampling() {
+    ventu::Parameters parameters;
+    parameters.target = ventu::Target::Drums;
+    parameters.sampleRate = 22050;
+    parameters.lowPassHz = 9000;
+    parameters.bpm = 120;
+    parameters.bars = 4;
+    parameters.variations = 1;
+    parameters.sourceMixPercent = 100;
+    parameters.sourceChopSteps = 4;
+    parameters.sampler = ventu::Sampler::Clean;
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 48000;
+    source.channels = 2;
+    constexpr std::size_t frames = 48000u * 8u;
+    source.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const float sample = 0.12F * std::sin(
+            2.0 * 3.14159265358979323846 * 18000.0 *
+            static_cast<double>(frame) / static_cast<double>(source.sampleRate));
+        source.samples[frame * 2u] = sample;
+        source.samples[frame * 2u + 1u] = sample;
+    }
+
+    const auto withSource = ventu::render(parameters, 0, {}, &source);
+    parameters.sourceMixPercent = 0;
+    const auto withoutSource = ventu::render(parameters, 0, {}, &source);
+    require(withSource.samples.size() == withoutSource.samples.size() &&
+            !withSource.samples.empty(),
+            "source resampling regression renders should have matching output lengths");
+
+    constexpr double aliasFrequency = 4050.0;
+    double real = 0.0;
+    double imaginary = 0.0;
+    for (std::size_t frame = 0u; frame < withSource.frames(); ++frame) {
+        const double sample =
+            (static_cast<double>(withSource.samples[frame * 2u] -
+                                 withoutSource.samples[frame * 2u]) +
+             static_cast<double>(withSource.samples[frame * 2u + 1u] -
+                                 withoutSource.samples[frame * 2u + 1u])) * 0.5;
+        const double phase = 2.0 * 3.14159265358979323846 * aliasFrequency *
+            static_cast<double>(frame) / static_cast<double>(withSource.sampleRate);
+        real += sample * std::cos(phase);
+        imaginary -= sample * std::sin(phase);
+    }
+    const double aliasAmplitude = 2.0 * std::hypot(real, imaginary) /
+        static_cast<double>(withSource.frames());
+    require(aliasAmplitude < 0.012,
+        "band-limited source chops should suppress 18 kHz fold-back at 4.05 kHz");
+}
+
 void testDeterministicRender() {
     ventu::Parameters p;
     p.sampleRate = 22050;
@@ -439,6 +491,46 @@ void testWaveAndPackExport() {
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
+
+    std::array<unsigned char, 36> generatedHeader{};
+    std::ifstream generatedWav(batch.files.front(), std::ios::binary);
+    generatedWav.read(reinterpret_cast<char*>(generatedHeader.data()),
+                      static_cast<std::streamsize>(generatedHeader.size()));
+    require(static_cast<bool>(generatedWav), "generated Float32 WAV header should be readable");
+    const unsigned generatedFormat = static_cast<unsigned>(generatedHeader[20]) |
+        (static_cast<unsigned>(generatedHeader[21]) << 8u);
+    const unsigned generatedBits = static_cast<unsigned>(generatedHeader[34]) |
+        (static_cast<unsigned>(generatedHeader[35]) << 8u);
+    require(generatedFormat == 3u && generatedBits == 32u,
+            "generated packs should default to unclipped Float32 WAV");
+    require(json.find("wav_ieee_float32_stereo") != std::string::npos &&
+            json.find("\"export_sample_format\": \"float32\"") != std::string::npos,
+            "pack manifest should describe the actual Float32 output format");
+
+    auto pcm24Parameters = p;
+    pcm24Parameters.variations = 1;
+    pcm24Parameters.sourceSamplePath.clear();
+    pcm24Parameters.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    const auto pcm24Pack = ventu::generatePack(pcm24Parameters, temp / "pcm24-pack");
+    require(static_cast<bool>(pcm24Pack), "explicit PCM24 pack generation should succeed");
+    std::array<unsigned char, 36> pcm24Header{};
+    std::ifstream pcm24Wav(pcm24Pack.files.front(), std::ios::binary);
+    pcm24Wav.read(reinterpret_cast<char*>(pcm24Header.data()),
+                  static_cast<std::streamsize>(pcm24Header.size()));
+    const unsigned pcm24Format = static_cast<unsigned>(pcm24Header[20]) |
+        (static_cast<unsigned>(pcm24Header[21]) << 8u);
+    const unsigned pcm24Bits = static_cast<unsigned>(pcm24Header[34]) |
+        (static_cast<unsigned>(pcm24Header[35]) << 8u);
+    require(pcm24Format == 1u && pcm24Bits == 24u,
+            "pack format selection should produce signed 24-bit PCM");
+    std::ifstream pcm24ManifestFile(
+        temp / "pcm24-pack" / "ventusample_manifest.json", std::ios::binary);
+    const std::string pcm24Manifest(
+        (std::istreambuf_iterator<char>(pcm24ManifestFile)),
+        std::istreambuf_iterator<char>());
+    require(pcm24Manifest.find("wav_pcm24_stereo") != std::string::npos &&
+            pcm24Manifest.find("\"export_sample_format\": \"pcm24\"") != std::string::npos,
+            "PCM24 manifest should accurately describe the exported file");
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
@@ -775,6 +867,7 @@ void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
 int main() {
     testValidation();
     testLivingInstrumentForgeFeedsTheMainRenderer();
+    testSourceChopsUseBandLimitedResampling();
     testDeterministicRender();
     testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();

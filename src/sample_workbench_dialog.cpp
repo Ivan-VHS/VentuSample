@@ -409,7 +409,7 @@ void SampleWorkbenchDialog::renderAndExport() {
         std::string error;
         const bool renderOk = ventu::sample_workbench::renderChopSequence(
             source, map, sequence, options, rendered, error);
-        const bool saved = renderOk && ventu::savePcm16Wav(output, rendered, error);
+        const bool saved = renderOk && ventu::saveFloat32Wav(output, rendered, error);
         QMetaObject::invokeMethod(this, [this, saved, error, output, frames = rendered.frames()] {
             setBusy(false);
             if (!saved) {
@@ -417,7 +417,7 @@ void SampleWorkbenchDialog::renderAndExport() {
                 QMessageBox::critical(this, "Ошибка рендера / экспорта", QString::fromStdString(error));
                 return;
             }
-            status_->setText(QString("Готово: %1  ·  %2 frames  ·  PCM16 WAV")
+            status_->setText(QString("Готово: %1  ·  %2 frames  ·  Float32 WAV")
                 .arg(pathToQString(output))
                 .arg(static_cast<qulonglong>(frames)));
             QMessageBox::information(this, "CRATE Sample Workbench",

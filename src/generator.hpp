@@ -33,6 +33,8 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -53,13 +55,14 @@ struct Parameters {
     int lowPassHz{18000};
     int snareOffsetMs{15};
     int sampleRate{44100};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Float32};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
@@ -80,7 +83,7 @@ struct Parameters {
     int livingDeHarshPercent{30};
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -126,6 +129,14 @@ struct WavExportOptions {
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
     bool normalizeTruePeak{false};
 };
+
+// Highest-fidelity offline export preset. Direct writeWave() calls remain PCM16
+// unless the caller explicitly requests another format.
+[[nodiscard]] inline WavExportOptions maximumFidelityWavExportOptions() noexcept {
+    WavExportOptions options;
+    options.sampleFormat = WavSampleFormat::Float32;
+    return options;
+}
 
 struct WavExportMetadata {
     bool normalized{false};

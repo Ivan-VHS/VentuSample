@@ -700,8 +700,9 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
-    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM24/PCM16-экспорте");
+    tpdfDitherCheck_->setChecked(true);
+    tpdfDitherCheck_->setToolTip("Детерминированный TPDF-дизеринг для целочисленного PCM. Для Float32 не применяется; seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
@@ -836,7 +837,31 @@ void MainWindow::buildUi() {
     pathRow->addWidget(outputPath_, 1);
     pathRow->addWidget(browseButton);
     exportCardLayout->addLayout(pathRow);
-    auto* tonalExportHint = new QLabel("Метки тональности и лада попадут в имена WAV и manifest (например, A_Minor или C_Major). У drum-only файлов тональность не указывается.");
+    auto* exportFormatRow = new QHBoxLayout();
+    auto* exportFormatLabel = new QLabel("ФОРМАТ WAV");
+    exportFormatBox_ = new QComboBox();
+    exportFormatBox_->addItem("Float32 · максимум точности и запас уровня",
+        static_cast<int>(ventu::WavSampleFormat::Float32));
+    exportFormatBox_->addItem("PCM24 · финальный мастер / sample pack",
+        static_cast<int>(ventu::WavSampleFormat::Pcm24));
+    exportFormatBox_->addItem("PCM16 · совместимость",
+        static_cast<int>(ventu::WavSampleFormat::Pcm16));
+    exportFormatBox_->setAccessibleName("Формат экспортируемого WAV");
+    exportFormatBox_->setToolTip(
+        "Float32 сохраняет внутреннюю точность и сигнал выше 0 dBFS для дальнейшего мастеринга. "
+        "PCM24 подходит для финального распространения; PCM16 оставлен для совместимости.");
+    exportFormatLabel->setBuddy(exportFormatBox_);
+    exportFormatRow->addWidget(exportFormatLabel);
+    exportFormatRow->addWidget(exportFormatBox_, 1);
+    exportCardLayout->addLayout(exportFormatRow);
+    QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, [this](int) {
+            const bool integerPcm = exportFormatBox_->currentData().toInt() !=
+                static_cast<int>(ventu::WavSampleFormat::Float32);
+            tpdfDitherCheck_->setEnabled(integerPcm);
+        });
+    tpdfDitherCheck_->setEnabled(false);
+    auto* tonalExportHint = new QLabel("Float32 — рабочий формат без потери запаса по уровню; PCM24 — готовый 24-битный мастер; PCM16 — старые устройства и совместимость. Метки тональности и лада попадут в имена WAV и manifest.");
     tonalExportHint->setObjectName("mutedText");
     tonalExportHint->setWordWrap(true);
     exportCardLayout->addWidget(tonalExportHint);
@@ -1534,6 +1559,12 @@ void MainWindow::loadSettings() {
     setCombo(samplerBox_, settings.value("sampler", "MPC 3000XL").toString());
     setCombo(timbreBox_, settings.value("timbre", "Keys").toString());
     setCombo(rateBox_, settings.value("rate", "44100").toString());
+    const int savedExportFormat = settings.value(
+        "export_format", static_cast<int>(ventu::WavSampleFormat::Float32)).toInt();
+    const int savedExportIndex = exportFormatBox_->findData(savedExportFormat);
+    exportFormatBox_->setCurrentIndex(savedExportIndex >= 0
+        ? savedExportIndex : exportFormatBox_->findData(
+            static_cast<int>(ventu::WavSampleFormat::Float32)));
     bpmSpin_->setValue(settings.value("bpm", 93).toInt());
     barsSpin_->setValue(settings.value("bars", 4).toInt());
     variationsSpin_->setValue(settings.value("variations", 8).toInt());
@@ -1551,7 +1582,7 @@ void MainWindow::loadSettings() {
     humanizeCheck_->setChecked(settings.value("humanize", true).toBool());
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
-    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
+    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
@@ -1618,6 +1649,7 @@ void MainWindow::saveSettings() {
     settings.setValue("sampler", samplerBox_->currentText());
     settings.setValue("timbre", timbreBox_->currentText());
     settings.setValue("rate", rateBox_->currentText());
+    settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("bpm", bpmSpin_->value());
     settings.setValue("bars", barsSpin_->value());
     settings.setValue("variations", variationsSpin_->value());
@@ -2106,6 +2138,8 @@ ventu::Parameters MainWindow::parameters() const {
     p.lowPassHz = lpSlider_->value();
     p.snareOffsetMs = snareOffsetSpin_->value();
     p.sampleRate = rateBox_->currentText().toInt();
+    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(
+        exportFormatBox_->currentData().toInt());
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.proceduralInstrumentPath = proceduralInstrumentPath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
@@ -2117,7 +2151,8 @@ ventu::Parameters MainWindow::parameters() const {
     p.microHumanize = humanizeCheck_->isChecked();
     p.vinylDust = dustCheck_->isChecked();
     p.stochasticEnabled = stochasticCheck_->isChecked();
-    p.tpdfDither = tpdfDitherCheck_->isChecked();
+    p.tpdfDither = tpdfDitherCheck_->isChecked() &&
+        p.exportSampleFormat != ventu::WavSampleFormat::Float32;
     p.exportMidi = midiExportCheck_->isChecked();
     p.normalizePeak = normalizePeakCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
@@ -2139,6 +2174,9 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     timbreBox_->setCurrentIndex(static_cast<int>(p.timbre));
     proceduralInstrumentPath_->setText(QString::fromUtf8(p.proceduralInstrumentPath.c_str()));
     rateBox_->setCurrentText(QString::number(p.sampleRate));
+    const int exportIndex = exportFormatBox_->findData(
+        static_cast<int>(p.exportSampleFormat));
+    if (exportIndex >= 0) exportFormatBox_->setCurrentIndex(exportIndex);
     bpmSpin_->setValue(p.bpm);
     barsSpin_->setValue(p.bars);
     variationsSpin_->setValue(p.variations);
@@ -2618,6 +2656,9 @@ void MainWindow::startCompositionRework() {
     const QString keyLabel = keyBox_->currentText();
     const QString scaleLabel = q(ventu::toString(p.scale));
     const bool exportMidi = p.exportMidi;
+    const auto exportFormat = p.exportSampleFormat;
+    const bool exportDither = p.tpdfDither;
+    const auto exportSeed = static_cast<std::uint32_t>(std::max(0, p.seed));
 
     const auto reply = QMessageBox::question(this, "Composition Rework",
         QString("Создать цельный %1-тактовый фрагмент · %2 BPM · %3 · %4?\n\n"
@@ -2640,7 +2681,7 @@ void MainWindow::startCompositionRework() {
     try {
         worker_ = std::thread([this, options, targetDirectory, targetPath,
                                sourceAudio = std::move(sourceAudio), exportMidi,
-                               keyLabel, scaleLabel] {
+                               keyLabel, scaleLabel, exportFormat, exportDither, exportSeed] {
             QStringList exportedPaths;
             QString errorText;
             int stemCount = 0;
@@ -2657,9 +2698,20 @@ void MainWindow::startCompositionRework() {
                     }
 
                     std::string writeError;
+                    const auto writeAudio = [&](const std::filesystem::path& path,
+                                                const ventu::AudioBuffer& audio,
+                                                std::size_t ordinal) {
+                        auto wavOptions = ventu::maximumFidelityWavExportOptions();
+                        wavOptions.sampleFormat = exportFormat;
+                        wavOptions.tpdfDither = exportDither &&
+                            exportFormat != ventu::WavSampleFormat::Float32;
+                        wavOptions.ditherSeed = ventu::deriveSeed(
+                            exportSeed, static_cast<int>(ordinal), ventu::SeedDomain::Noise);
+                        return ventu::writeWave(path, audio, writeError, wavOptions);
+                    };
                     if (errorText.isEmpty()) {
                         const auto mixPath = targetDirectory / "composition_rework.wav";
-                        if (!ventu::writeWave(mixPath, result.mix, writeError)) {
+                        if (!writeAudio(mixPath, result.mix, 0u)) {
                             errorText = q(writeError);
                         } else {
                             exportedPaths.push_back(pathToQString(mixPath));
@@ -2667,12 +2719,13 @@ void MainWindow::startCompositionRework() {
                     }
 
                     if (errorText.isEmpty()) {
+                        std::size_t stemOrdinal = 1u;
                         for (const auto& stem : result.stems) {
                             std::string fileStem = stem.name;
                             std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
                             const auto stemPath = targetDirectory / (fileStem + ".wav");
                             writeError.clear();
-                            if (!ventu::writeWave(stemPath, stem.audio, writeError)) {
+                            if (!writeAudio(stemPath, stem.audio, stemOrdinal++)) {
                                 errorText = q(writeError);
                                 break;
                             }
@@ -2697,9 +2750,14 @@ void MainWindow::startCompositionRework() {
                         if (!manifest) {
                             errorText = "Не удалось создать composition_rework_manifest.json";
                         } else {
+                            const char* audioFormatName =
+                                exportFormat == ventu::WavSampleFormat::Float32 ? "wav_ieee_float32_stereo" :
+                                exportFormat == ventu::WavSampleFormat::Pcm24 ? "wav_pcm24_stereo" :
+                                                                              "wav_pcm16_stereo";
                             manifest << "{\n"
                                      << "  \"schema\": \"ventusample.composition-rework.v1\",\n"
                                      << "  \"engine\": \"composition-rework-cpp20-v1\",\n"
+                                     << "  \"audio_format\": \"" << audioFormatName << "\",\n"
                                      << "  \"tempo_bpm\": " << options.bpm << ",\n"
                                      << "  \"bars\": " << options.bars << ",\n"
                                      << "  \"sample_rate\": " << options.sampleRate << ",\n"
