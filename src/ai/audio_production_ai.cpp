@@ -322,6 +322,71 @@ ProductionReport ProductionAssistant::recommend(
     return report;
 }
 
+AssistedGenerationReport ProductionAssistant::generateAssisted(
+    const Parameters& current,
+    const AudioBuffer* reference,
+    unsigned influencePercent,
+    int variation) const {
+    AssistedGenerationReport report;
+    if (variation < 0 || variation > 65535) {
+        report.message = "VAI-E0016: generation variation must be in 0..65535.";
+        return report;
+    }
+
+    Parameters candidateParameters = current;
+    const std::string currentValidation = validate(candidateParameters);
+    if (!currentValidation.empty()) {
+        report.message = "VAI-E0017: generator rejected the input settings: " +
+            currentValidation;
+        return report;
+    }
+
+    if (reference != nullptr) {
+        report.assistant = recommend(*reference, candidateParameters);
+        if (!report.assistant.valid) {
+            report.message = "VAI-E0018: reference analysis failed: " +
+                report.assistant.message;
+            return report;
+        }
+        std::string error;
+        if (!applyRecommendation(report.assistant.recommendation,
+                                 influencePercent, candidateParameters, error)) {
+            report.message = "VAI-E0019: AI recommendation was not applied: " + error;
+            return report;
+        }
+    } else if (influencePercent != 0u) {
+        report.message = "VAI-E0028: AI influence requires a reference audio buffer.";
+        return report;
+    }
+
+    AudioBuffer generated = render(
+        candidateParameters, variation, std::string{}, reference);
+    if (!validAudio(generated)) {
+        report.message = "VAI-E0029: generator returned an invalid audio buffer.";
+        return report;
+    }
+
+    SampleQualityReport quality = analyzeSampleQuality(generated);
+    if (!quality.valid) {
+        report.message = "VAI-E0034: generated audio failed quality analysis: " +
+            quality.message;
+        return report;
+    }
+
+    const CadenceStats cadence = analyzeCadence(
+        generated, candidateParameters.bpm, candidateParameters.swingPercent);
+
+    report.parameters = std::move(candidateParameters);
+    report.audio = std::move(generated);
+    report.quality = std::move(quality);
+    report.cadence = cadence;
+    report.valid = true;
+    report.message = reference != nullptr
+        ? "AI-assisted generation completed; technical and cadence evidence attached."
+        : "Generation completed with the supplied settings; no reference model was applied.";
+    return report;
+}
+
 bool ProductionAssistant::learnFromAcceptedResult(
     const AudioBuffer& audio,
     const Parameters& before,
