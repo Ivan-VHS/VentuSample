@@ -7,6 +7,7 @@
 #include "procedural_instrument.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
+#include "sample_resampler.hpp"
 #include "genre_contract.hpp"
 
 #include <algorithm>
@@ -377,18 +378,15 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sourceLength) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
-                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
-                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
-                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
-                const double leftA = source.samples[baseA];
-                const double leftB = source.samples[baseB];
-                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
-                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
-                double left = leftA + (leftB - leftA) * fraction;
-                double right = rightA + (rightB - rightA) * fraction;
+                if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                const auto sourceChannels = static_cast<std::size_t>(source.channels);
+                const float* sourceSlice = source.samples.data() + sourceStart * sourceChannels;
+                double left = sampleWindowedSinc(
+                    sourceSlice, sourceLength, sourceChannels, 0u, sourcePosition, rateRatio);
+                double right = source.channels == 2
+                    ? sampleWindowedSinc(sourceSlice, sourceLength, sourceChannels, 1u,
+                                         sourcePosition, rateRatio)
+                    : left;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -647,6 +645,20 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
+const char* wavSampleFormatName(WavSampleFormat value) noexcept {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "PCM16";
+    case WavSampleFormat::Pcm24: return "PCM24";
+    case WavSampleFormat::Float32: return "Float32";
+    }
+    return "unknown";
+}
+
+unsigned wavSampleBitDepth(WavSampleFormat value) noexcept {
+    return value == WavSampleFormat::Pcm16 ? 16u
+         : value == WavSampleFormat::Pcm24 ? 24u : 32u;
+}
+
 std::string toString(Timbre value) {
     switch (value) {
     case Timbre::Keys: return "Keys";
@@ -1679,6 +1691,10 @@ static BatchResult generatePackImpl(
         }
 
         exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.normalizeTruePeak = p.normalizePeak;
+        exportOptions.sampleFormat = p.exportSampleFormat;
+        exportOptions.tpdfDither = p.tpdfDither &&
+            p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
@@ -1738,6 +1754,10 @@ static BatchResult generatePackImpl(
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"export_quality\": {\"sample_format\": \"" << wavSampleFormatName(p.exportSampleFormat)
+             << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
+             << ", \"dither\": \"" << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? "tpdf" : "off")
+             << "\", \"resampler\": \"blackman-windowed-sinc-32\"},\n";
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
              << ", \"stochastic_trigger_mode\": \""
@@ -1829,7 +1849,9 @@ static BatchResult generatePackImpl(
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                          << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                         << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
+                         << ", \"sample_format\": \"" << wavSampleFormatName(p.exportSampleFormat)
+                         << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
@@ -1890,7 +1912,9 @@ static BatchResult generatePackImpl(
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
                      << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                     << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                     << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
+                     << ", \"sample_format\": \"" << wavSampleFormatName(p.exportSampleFormat)
+                     << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
             if (exportMetadata.mastered) {
