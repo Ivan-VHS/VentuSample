@@ -868,13 +868,13 @@ void MainWindow::buildUi() {
     addSpin(1, 1, "ЗЕРНО ВАРИАЦИИ", seedSpin_);
     addSpin(2, 0, "СМЕЩЕНИЕ МАЛОГО БАРАБАНА", snareOffsetSpin_);
     addSpin(2, 1, "КОЭФФИЦИЕНТ СЖАТИЯ ШИНЫ", ratioSpin_);
-    rhythmLayout->addWidget(makeCard("TEMPO / SESSION GRID", structureGrid));
     setupLayout->addWidget(makeCard("01  /  SOUND PROFILE", musicalGrid));
     setupLayout->addStretch(1);
 
     auto* rhythmPage = new QWidget(generatorPages);
     auto* rhythmLayout = new QVBoxLayout(rhythmPage);
     rhythmLayout->setContentsMargins(8, 8, 8, 8);
+    rhythmLayout->addWidget(makeCard("TEMPO / SESSION GRID", structureGrid));
     auto* motionGrid = new QGridLayout();
     motionGrid->setVerticalSpacing(2);
     swingSlider_ = addSliderRow(motionGrid, 0, "Свинг", 50, 68, 58, &swingValue_);
@@ -1078,6 +1078,16 @@ void MainWindow::buildUi() {
     generatorPages->tabBar()->hide();
     studioLayout->addWidget(generatorPages, 1);
 
+    summaryLabel_ = new QLabel("Generated WAV files will appear here after the first render.");
+    summaryLabel_->setObjectName("mutedText");
+    filesList_ = new QListWidget();
+    filesList_->setAccessibleName("Созданные аудиофайлы");
+    log_ = new QPlainTextEdit();
+    log_->setAccessibleName("Журнал генерации и диагностики");
+    log_->setReadOnly(true);
+    log_->setMaximumBlockCount(1000);
+    log_->setPlaceholderText("Generation activity and diagnostics…");
+
     auto* studioShell = new QWidget();
     studioShell->setObjectName(QStringLiteral("ventuStudioShell"));
     auto* shellLayout = new QVBoxLayout(studioShell);
@@ -1275,15 +1285,6 @@ void MainWindow::buildUi() {
     tabs->setTabToolTip(workstationTabIndex_,
         "Quantum Audio 133 · Audio Suite 66 · Live Humanizer 133");
 
-    summaryLabel_ = new QLabel("Generated WAV files will appear here after the first render.");
-    summaryLabel_->setObjectName("mutedText");
-    filesList_ = new QListWidget();
-    filesList_->setAccessibleName("Созданные аудиофайлы");
-    log_ = new QPlainTextEdit();
-    log_->setAccessibleName("Журнал генерации и диагностики");
-    log_->setReadOnly(true);
-    log_->setMaximumBlockCount(1000);
-    log_->setPlaceholderText("Generation activity and diagnostics…");
     connect(filesList_, &QListWidget::itemDoubleClicked, this, [](QListWidgetItem* item) {
         const QString path = item->data(Qt::UserRole).toString();
         if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
