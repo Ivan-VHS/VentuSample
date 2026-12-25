@@ -1,6 +1,7 @@
 #include "mastering.hpp"
 
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -85,6 +86,76 @@ void testDcAndHighPass() {
     require(report.outputRms < report.inputRms * 0.2, "high-pass should attenuate the sub-cutoff tone");
 }
 
+void testIntegratedLoudnessNormalization() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    constexpr std::size_t frames = 48000u * 2u;
+    audio.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const float value = static_cast<float>(0.10 * std::sin(
+            2.0 * 3.14159265358979323846 * 997.0 *
+            static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    ventu::MasteringOptions options;
+    options.enabled = true;
+    options.removeDc = false;
+    options.highPassHz = 0;
+    options.ceilingDbtp = -1.0;
+    options.normalizeIntegratedLoudness = true;
+    options.targetIntegratedLufs = -18.0;
+    options.maxLoudnessGainDb = 9.0;
+    const auto report = ventu::masterAudio(audio, options);
+
+    require(report.valid && report.processed,
+            "LUFS-enabled mastering should process a valid full mix");
+    require(report.inputIntegratedLufs.has_value(),
+            "mastering should report the pre-gain integrated LUFS");
+    require(report.outputIntegratedLufs.has_value(),
+            "mastering should report the post-limiter integrated LUFS");
+    require(std::abs(*report.outputIntegratedLufs - options.targetIntegratedLufs) < 0.8,
+            "a non-limited full mix should approach its integrated loudness target");
+    require(report.appliedLoudnessGainDb > 0.0,
+            "quiet full mix should receive bounded loudness compensation");
+    require(report.outputTruePeakDbtp <= -0.99,
+            "loudness compensation must remain under the true-peak ceiling");
+}
+
+void testShortOneShotSkipsIntegratedLoudness() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    constexpr std::size_t frames = 3840u;
+    audio.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const float value = static_cast<float>(0.12 * std::sin(
+            2.0 * 3.14159265358979323846 * 440.0 *
+            static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    ventu::MasteringOptions options;
+    options.enabled = true;
+    options.removeDc = false;
+    options.highPassHz = 0;
+    options.normalizeIntegratedLoudness = true;
+    const auto report = ventu::masterAudio(audio, options);
+
+    require(report.valid && report.processed,
+            "short one-shot should still receive peak-safe mastering");
+    require(report.loudnessNormalizationSkipped,
+            "short one-shot should explicitly skip integrated LUFS normalization");
+    require(!report.inputIntegratedLufs.has_value() &&
+            !report.outputIntegratedLufs.has_value(),
+            "short one-shot must not fabricate integrated LUFS values");
+    require(std::abs(report.appliedLoudnessGainDb) < 1.0e-12,
+            "short one-shot must not receive LUFS-derived gain");
+}
+
 void testInvalidInputDoesNotMutate() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
@@ -132,6 +203,21 @@ void testPackExportRecordsMastering() {
     require(manifest.find("\"integrated_lufs\": null") == std::string::npos,
             "multi-second mastered output should include an integrated LUFS value");
 
+    std::ifstream waveFile(result.files.front(), std::ios::binary);
+    require(static_cast<bool>(waveFile), "generated WAV should be readable");
+    waveFile.seekg(34, std::ios::beg);
+    unsigned char bitsLow = 0u;
+    unsigned char bitsHigh = 0u;
+    waveFile.read(reinterpret_cast<char*>(&bitsLow), 1);
+    waveFile.read(reinterpret_cast<char*>(&bitsHigh), 1);
+    const unsigned bitsPerSample = static_cast<unsigned>(bitsLow) |
+        (static_cast<unsigned>(bitsHigh) << 8u);
+    require(bitsPerSample == 24u, "native sample-pack export should write 24-bit PCM WAV");
+    require(manifest.find("wav_pcm24_stereo") != std::string::npos,
+            "manifest should accurately declare PCM24 stereo export");
+    require(manifest.find("applied_loudness_gain_db") != std::string::npos,
+            "mastering receipt should record applied loudness gain");
+
     std::filesystem::remove_all(output, ec);
 }
 } // namespace
@@ -141,6 +227,8 @@ int main() {
     testLookaheadTruePeakLimiter();
     testDcAndHighPass();
     testInvalidInputDoesNotMutate();
+    testIntegratedLoudnessNormalization();
+    testShortOneShotSkipsIntegratedLoudness();
     testPackExportRecordsMastering();
     std::cout << "VentuSample mastering tests passed.\n";
     return 0;
