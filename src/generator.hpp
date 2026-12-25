@@ -125,11 +125,24 @@ struct WavExportOptions {
     std::uint32_t ditherSeed{0u};
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
     bool normalizeTruePeak{false};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double truePeakCeilingDbtp{-1.0};
 };
 
 struct WavExportMetadata {
     bool normalized{false};
     bool normalizationSkipped{false};
+    bool loudnessNormalizationApplied{false};
+    bool loudnessNormalizationSkipped{false};
+    bool loudnessCeilingLimited{false};
+    bool loudnessMeasurementAvailable{false};
+    double requestedIntegratedLufs{-14.0};
+    double inputIntegratedLufs{-120.0};
+    double outputIntegratedLufs{-120.0};
+    double loudnessGainDb{0.0};
+    double loudnessInputTruePeakDbtp{-240.0};
+    double loudnessOutputTruePeakDbtp{-240.0};
     std::uint32_t ditherSeed{0u};
     bool mastered{false};
     double inputTruePeakDbtp{-240.0};
