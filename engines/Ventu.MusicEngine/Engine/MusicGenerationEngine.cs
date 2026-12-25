@@ -113,6 +113,9 @@ public sealed class MusicGenerationEngine
                     frames = rendered.Frames,
                     duration_seconds = rendered.DurationSeconds,
                     sample_peak = rendered.Peak,
+                    true_peak_dbtp = 20.0 * Math.Log10(Math.Max(1.0e-12, rendered.TruePeak)),
+                    true_peak_oversampling = 8,
+                    master_bit_depth = request.ExportPcm24 ? 24 : 16,
                     master_format = request.ExportPcm24 ? "PCM24" : "PCM16",
                     stems = stemPaths.Select(Path.GetFileName).ToArray(),
                     midi = Path.GetFileName(midiPath)
