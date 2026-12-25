@@ -73,6 +73,9 @@ struct Parameters {
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
     bool masteringEnabled{false};
+    bool masteringNormalizeIntegratedLoudness{false};
+    double masteringTargetIntegratedLufs{-14.0};
+    double masteringMaxLoudnessGainDb{9.0};
     bool livingEnhancementEnabled{false};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
@@ -137,6 +140,12 @@ struct WavExportMetadata {
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
+    bool loudnessNormalizationSkipped{false};
+    bool hasInputIntegratedLufs{false};
+    double inputIntegratedLufs{-120.0};
+    bool hasOutputIntegratedLufs{false};
+    double outputIntegratedLufs{-120.0};
+    double appliedLoudnessGainDb{0.0};
 };
 
 struct CadenceStats {
