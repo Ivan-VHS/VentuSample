@@ -10,6 +10,7 @@ internal enum CombatAudioEventType
     CounterConnected,
     RoundStarted,
     CellStarted,
+    MicroMoveStarted,
     CellFinished,
     RoundFinished
 }
@@ -181,6 +182,7 @@ internal static class Program
                 CombatAudioEventType.CounterConnected => ("COUNTER_SNAP", 0.74f, 64),
                 CombatAudioEventType.RoundStarted => ("ROUND_MARK", 0.46f, 110),
                 CombatAudioEventType.CellStarted => ("CELL_TICK", 0.24f, 42),
+                CombatAudioEventType.MicroMoveStarted => ("MICRO_TICK", 0.12f, 24),
                 CombatAudioEventType.CellFinished => ("CELL_RELEASE", 0.20f, 48),
                 CombatAudioEventType.RoundFinished => ("ROUND_END", 0.62f, 140),
                 _ => throw new ArgumentOutOfRangeException(nameof(item.Type))
