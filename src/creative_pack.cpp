@@ -3,9 +3,6 @@
 #include "audio_workstation.hpp"
 #include "sample_quality.hpp"
 
-#include "living_audio_enhancer.hpp"
-#include "mastering.hpp"
-#include "stochastic_router.hpp"
 
 #include <algorithm>
 #include <array>
@@ -147,33 +144,37 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     workstation.enableStochasticRouter = parameters.stochasticEnabled;
     workstation.stochastic.seed = deriveSeed(
         static_cast<std::uint32_t>(parameters.seed), variation, SeedDomain::Modulation);
-    workstation.stochastic.intensity =
-        static_cast<double>(parameters.stochasticIntensityPercent) / 100.0;
-    workstation.stochastic.aggression =
-        static_cast<double>(parameters.saturationPercent) / 100.0;
-    workstation.stochastic.dirt =
-        static_cast<double>(parameters.gritPercent) / 100.0;
-    workstation.stochastic.space =
-        static_cast<double>(parameters.stereoPercent) / 100.0;
-    workstation.stochastic.chaos =
-        static_cast<double>(parameters.densityPercent) / 100.0;
-    workstation.stochastic.maxWet = 0.48;
-    workstation.stochastic.ceilingDbfs = -1.0;
-    switch (parameters.stochasticTriggerMode) {
-    case 0: workstation.stochastic.triggerMode = StochasticTriggerMode::SinglePass; break;
-    case 1: workstation.stochastic.triggerMode = StochasticTriggerMode::FixedBlocks; break;
-    case 2: workstation.stochastic.triggerMode = StochasticTriggerMode::ScheduledOnsets; break;
-    default:
-        error = "Creative pack has an unsupported stochastic trigger mode.";
-        return false;
-    }
-    switch (parameters.stochasticTopology) {
-    case 0: workstation.stochastic.topology = StochasticTopology::Serial; break;
-    case 1: workstation.stochastic.topology = StochasticTopology::Parallel; break;
-    case 2: workstation.stochastic.topology = StochasticTopology::Hybrid; break;
-    default:
-        error = "Creative pack has an unsupported stochastic topology.";
-        return false;
+    workstation.stochastic.mode = parameters.target == Target::OneShotKit
+        ? MutationMode::ChaosOneShot : MutationMode::MicroVariation;
+    workstation.stochastic.minPlugins = 2u;
+    workstation.stochastic.maxPlugins = 3u;
+    workstation.stochastic.parallelBranches = parameters.stochasticTopology == 0
+        ? 0u : (parameters.stochasticTopology == 1 ? 3u : 2u);
+    workstation.stochastic.wetMinimum = 0.10F;
+    workstation.stochastic.wetMaximum = static_cast<float>(
+        0.25 + 0.30 * static_cast<double>(parameters.stochasticIntensityPercent) / 100.0);
+    workstation.stochastic.parameterDrift = static_cast<float>(
+        0.03 + 0.10 * static_cast<double>(parameters.stochasticIntensityPercent) / 100.0);
+    workstation.stochastic.outputCeilingDb = -1.0F;
+    workstation.stochastic.maximumGainCompensationDb = 3.0F;
+    workstation.stochastic.automaticGain = true;
+    workstation.stochastic.removeDc = false; // final mastering owns DC removal.
+
+    // The legacy 8-bit stochastic mask selects compatible processors from the
+    // wider 66-plugin Audio Suite pool. An all-ones mask keeps the full pool.
+    if (parameters.stochasticPluginMask != 0xFFu) {
+        static const std::array<const char*, 8> compatiblePool{
+            "filter-cascade", "eq-morpher", "tape-saturator-pro", "crush-analog",
+            "hourglass-delay", "aetherfold", "morph-chimera", "mid-side-architect"
+        };
+        for (std::size_t bit = 0u; bit < compatiblePool.size(); ++bit) {
+            if ((parameters.stochasticPluginMask & (1u << bit)) != 0u)
+                workstation.stochastic.pluginPool.emplace_back(compatiblePool[bit]);
+        }
+        if (workstation.stochastic.pluginPool.empty()) {
+            error = "Stochastic Router is enabled but its plugin mask selects no compatible processors.";
+            return false;
+        }
     }
 
     workstation.enableLivingEnhancer = parameters.livingEnhancementEnabled;
