@@ -54,6 +54,15 @@ const QStringList& wavSampleFormats() {
     return values;
 }
 
+QString wavSampleFormatName(WavSampleFormat format) {
+    switch (format) {
+    case WavSampleFormat::Pcm16: return QStringLiteral("PCM16");
+    case WavSampleFormat::Pcm24: return QStringLiteral("PCM24");
+    case WavSampleFormat::Float32: return QStringLiteral("Float32");
+    }
+    return QStringLiteral("PCM24");
+}
+
 bool readEnum(const QJsonObject& object, const char* key, const QStringList& choices,
               int& result, QString& error) {
     const auto value = object.value(QLatin1String(key));
@@ -163,7 +172,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"source_pitch_semitones", p.sourcePitchSemitones},
         {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
-        {"export_sample_format", wavSampleFormats().at(static_cast<int>(p.exportSampleFormat))},
+        {"export_sample_format", wavSampleFormatName(p.exportSampleFormat)},
         {"mastering_enabled", p.masteringEnabled},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
