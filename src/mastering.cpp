@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <deque>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -243,6 +244,23 @@ std::vector<double> makeFramePeaks(const std::vector<float>& samples,
 }
 
 } // namespace
+
+double estimateTruePeak(const AudioBuffer& audio, unsigned oversampling) {
+    const auto invalid = std::numeric_limits<double>::quiet_NaN();
+    if (audio.sampleRate < 8000 || audio.sampleRate > 192000 ||
+        audio.channels < 1 || audio.channels > 8 || audio.samples.empty() ||
+        (oversampling != 2u && oversampling != 4u && oversampling != 8u)) {
+        return invalid;
+    }
+    const auto channels = static_cast<std::size_t>(audio.channels);
+    if (audio.samples.size() % channels != 0u) return invalid;
+    const auto frames = audio.samples.size() / channels;
+    if (frames > kMaxFrames) return invalid;
+    for (float sample : audio.samples) {
+        if (!std::isfinite(sample)) return invalid;
+    }
+    return measureTruePeak(audio.samples, frames, channels, oversampling);
+}
 
 MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options) {
     MasteringReport report;
