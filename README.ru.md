@@ -7,6 +7,10 @@
 
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
+![Скриншот настольного интерфейса VentuSample Studio](assets/screenshots/ventusample-studio.png)
+
+> Превью текущего интерфейса Studio.
+
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** Проект входит в инженерный портфель с общей визуальной оболочкой; аудиопродукционная идентичность VentuSample и семантика звуковых данных остаются определяющими. [Стандарт портфельного бренда](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md).
 
 **Детерминированная offline-генерация аудио, обработка сэмплов и production-workstation.**
