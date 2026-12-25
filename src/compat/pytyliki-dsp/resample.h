@@ -3,6 +3,14 @@
 
 #include "dsp.h"
 
+#ifdef __cplusplus
+extern "C" {
+#ifdef __cplusplus
+}
+#endif
+
+#endif
+
 /* Offline linear interpolation for preview-quality sample-rate conversion. */
 int ventu_audio_resample_linear(
     const pl_audio_buffer *input,
