@@ -453,6 +453,8 @@ void testWaveAndPackExport() {
             "generated packs should default to 24-bit integer PCM");
     require(p.tpdfDither && p.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
             "new generator settings should select deterministic-dithered PCM24 by default");
+    require(p.masteringEnabled && p.livingEnhancementEnabled && p.normalizePeak,
+            "new generator settings should enable the production audio-quality chain by default");
     require(batch.cadence.size() == batch.files.size(), "every exported loop should carry a cadence report");
     require(batch.cadence.front().valid && batch.cadence.front().analyzed &&
             batch.cadence.front().gridAccuracyPercent >= 99.0,
@@ -498,6 +500,10 @@ void testWaveAndPackExport() {
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
     require(json.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos,
             "pack audio_format must match the actual PCM24 WAV encoding");
+    require(json.find("\"mastering_algorithm\": \"linked-lookahead-true-peak-v1\"") != std::string::npos,
+            "default generator pack should include linked true-peak mastering");
+    require(json.find("\"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\"") != std::string::npos,
+            "default generator pack should include the Living Audio quality stage");
     require(json.find("\"export_quality\"") != std::string::npos,
             "pack manifest should expose its export quality contract");
     require(json.find("\"sample_format\": \"PCM24\"") != std::string::npos,
