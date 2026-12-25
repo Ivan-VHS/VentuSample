@@ -173,7 +173,8 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"living_warmth_percent", p.livingWarmthPercent},
         {"living_transient_punch_percent", p.livingTransientPunchPercent},
         {"living_stereo_width_percent", p.livingStereoWidthPercent},
-        {"living_de_harsh_percent", p.livingDeHarshPercent}
+        {"living_de_harsh_percent", p.livingDeHarshPercent},
+        {"studio_maximum_quality_enabled", p.studioMaximumQualityEnabled}
     };
     if (includeSeed) values.insert("seed", p.seed);
     return QJsonObject{
@@ -213,7 +214,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
-        "living_stereo_width_percent","living_de_harsh_percent"
+        "living_stereo_width_percent","living_de_harsh_percent","studio_maximum_quality_enabled"
     };
     if (!knownFieldsOnly(values, allowed, error)) return false;
 
@@ -288,7 +289,8 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
         || !readBoolean(values, "stochastic_enabled", candidate.stochasticEnabled, error)
-        || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)) return false;
+        || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)
+        || !readBoolean(values, "studio_maximum_quality_enabled", candidate.studioMaximumQualityEnabled, error, true)) return false;
 
     const std::string issue = ventu::validate(candidate);
     if (!issue.empty()) {

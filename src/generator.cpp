@@ -2,6 +2,7 @@
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "sample_quality.hpp"
 #include "living_audio_enhancer.hpp"
 #include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
@@ -1623,6 +1624,18 @@ static BatchResult generatePackImpl(
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
     if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
+    if (p.studioMaximumQualityEnabled) {
+        mastering.enabled = true;
+        mastering.removeDc = true;
+        mastering.ceilingDbtp = -1.0;
+        mastering.lookaheadMs = 5.0;
+        mastering.releaseMs = 110.0;
+        mastering.oversampling = 8u;
+        mastering.normalizeIntegratedLufs = true;
+        mastering.targetIntegratedLufs = -11.0;
+        mastering.maxIntegratedGainDb = 9.0;
+        mastering.maxIntegratedCutDb = 12.0;
+    }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1653,13 +1666,18 @@ static BatchResult generatePackImpl(
             }
         }
 
-        if (p.livingEnhancementEnabled) {
+        if (p.livingEnhancementEnabled || p.studioMaximumQualityEnabled) {
             LivingAudioOptions enhancement{};
             enhancement.enabled = true;
-            enhancement.warmth = static_cast<float>(p.livingWarmthPercent) / 100.0F;
-            enhancement.transientPunch = static_cast<float>(p.livingTransientPunchPercent) / 100.0F;
-            enhancement.stereoWidth = static_cast<float>(p.livingStereoWidthPercent) / 100.0F;
-            enhancement.deHarsh = static_cast<float>(p.livingDeHarshPercent) / 100.0F;
+            enhancement.warmth = p.studioMaximumQualityEnabled ? 0.32F
+                : static_cast<float>(p.livingWarmthPercent) / 100.0F;
+            enhancement.transientPunch = p.studioMaximumQualityEnabled ? 0.34F
+                : static_cast<float>(p.livingTransientPunchPercent) / 100.0F;
+            enhancement.stereoWidth = p.studioMaximumQualityEnabled ? 0.20F
+                : static_cast<float>(p.livingStereoWidthPercent) / 100.0F;
+            enhancement.deHarsh = p.studioMaximumQualityEnabled ? 0.22F
+                : static_cast<float>(p.livingDeHarshPercent) / 100.0F;
+            if (p.studioMaximumQualityEnabled) enhancement.noiseAmount = 0.0F;
             enhancement.seed = deriveSeed(static_cast<std::uint32_t>(p.seed), variation,
                                           SeedDomain::AudioEnhancement);
             const auto enhancementReport = enhanceAudio(audio, enhancement, 2.0, 80.0, 4u);
@@ -1680,16 +1698,41 @@ static BatchResult generatePackImpl(
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
-        exportOptions.tpdfDither = p.tpdfDither;
-        exportOptions.ditherSeed = deriveSeed(
-            static_cast<std::uint32_t>(p.seed),
-            static_cast<int>(exportOrdinal++), SeedDomain::Noise);
+        exportOptions.sampleFormat = p.studioMaximumQualityEnabled
+            ? WavSampleFormat::Pcm24 : WavSampleFormat::Pcm16;
+        exportOptions.tpdfDither = p.tpdfDither || p.studioMaximumQualityEnabled;
+        exportOptions.ditherSeed = exportOptions.tpdfDither
+            ? deriveSeed(static_cast<std::uint32_t>(p.seed),
+                         static_cast<int>(exportOrdinal++), SeedDomain::Noise)
+            : 0u;
         exportMetadata.mastered = masteringReport.processed;
         exportMetadata.inputTruePeakDbtp = masteringReport.inputTruePeakDbtp;
         exportMetadata.outputTruePeakDbtp = masteringReport.outputTruePeakDbtp;
         exportMetadata.maxGainReductionDb = masteringReport.maxGainReductionDb;
         exportMetadata.inputDcOffset = masteringReport.inputDcOffset;
         exportMetadata.outputDcOffset = masteringReport.outputDcOffset;
+        exportMetadata.loudnessNormalizationSkipped = masteringReport.loudnessNormalizationSkipped;
+        exportMetadata.loudnessNormalizationGainDb = masteringReport.loudnessNormalizationGainDb;
+        if (masteringReport.inputIntegratedLufs.has_value()) {
+            exportMetadata.inputIntegratedLufsAvailable = true;
+            exportMetadata.inputIntegratedLufs = *masteringReport.inputIntegratedLufs;
+        }
+        if (masteringReport.outputIntegratedLufs.has_value()) {
+            exportMetadata.outputIntegratedLufsAvailable = true;
+            exportMetadata.outputIntegratedLufs = *masteringReport.outputIntegratedLufs;
+        }
+        if (p.studioMaximumQualityEnabled) {
+            SampleQualityProfile qualityProfile;
+            qualityProfile.truePeakCeilingDbtp = -0.8;
+            qualityProfile.maximumDcOffset = 0.001;
+            qualityProfile.minimumRmsDbfs = -66.0;
+            const auto quality = analyzeSampleQuality(audio, qualityProfile);
+            exportMetadata.qualityAudited = quality.valid;
+            exportMetadata.qualityPassed = quality.valid && quality.passed;
+            exportMetadata.qualityScore = quality.technicalScore;
+            exportMetadata.qualityGrade = toString(quality.grade);
+            exportMetadata.qualityIssueCount = quality.issues.size();
+        }
         return true;
     };
 
@@ -1708,7 +1751,9 @@ static BatchResult generatePackImpl(
     }
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"";
+    manifest << (p.studioMaximumQualityEnabled ? "wav_pcm24_stereo" : "wav_pcm16_stereo");
+    manifest << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1738,6 +1783,13 @@ static BatchResult generatePackImpl(
     manifest << "  \"measurement_basis\": \""
              << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    if (p.studioMaximumQualityEnabled) {
+        manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
+                 << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
+                 << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
+                 << ", \"sample_format\": \"PCM24\", \"tpdf_dither\": true"
+                 << ", \"quality_audit\": \"read-only technical gate\", \"deterministic\": true},\n";
+    }
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
              << ", \"stochastic_trigger_mode\": \""
@@ -1753,16 +1805,20 @@ static BatchResult generatePackImpl(
                  << ", \"ceiling_dbtp\": " << mastering.ceilingDbtp
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
-                 << ", \"oversampling\": " << mastering.oversampling << "},\n";
+                 << ", \"oversampling\": " << mastering.oversampling
+                 << ", \"normalize_integrated_lufs\": " << (mastering.normalizeIntegratedLufs ? "true" : "false")
+                 << ", \"target_integrated_lufs\": " << mastering.targetIntegratedLufs
+                 << ", \"maximum_loudness_gain_db\": " << mastering.maxIntegratedGainDb
+                 << ", \"maximum_loudness_cut_db\": " << mastering.maxIntegratedCutDb << "},\n";
     }
-    if (p.livingEnhancementEnabled) {
+    if (p.livingEnhancementEnabled || p.studioMaximumQualityEnabled) {
         manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
-                 << ", \"warmth_percent\": " << p.livingWarmthPercent
-                 << ", \"transient_punch_percent\": " << p.livingTransientPunchPercent
-                 << ", \"stereo_width_percent\": " << p.livingStereoWidthPercent
-                 << ", \"de_harsh_percent\": " << p.livingDeHarshPercent
+                 << ", \"warmth_percent\": " << (p.studioMaximumQualityEnabled ? 32 : p.livingWarmthPercent)
+                 << ", \"transient_punch_percent\": " << (p.studioMaximumQualityEnabled ? 34 : p.livingTransientPunchPercent)
+                 << ", \"stereo_width_percent\": " << (p.studioMaximumQualityEnabled ? 20 : p.livingStereoWidthPercent)
+                 << ", \"de_harsh_percent\": " << (p.studioMaximumQualityEnabled ? 22 : p.livingDeHarshPercent)
                  << ", \"oversampling\": 4, \"lookahead_ms\": 2.0, \"release_ms\": 80.0"
-                 << ", \"output_ceiling\": 0.98, \"noise_amount\": 0.00004"
+                 << ", \"output_ceiling\": 0.98, \"noise_amount\": " << (p.studioMaximumQualityEnabled ? 0.0 : 0.00004)
                  << ", \"seed_domain\": \"AudioEnhancement\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\"},\n";
     }
     manifest << "  \"instrument_engine\": {\"algorithm\": \"ventu-living-instrument-forge-v1\""
@@ -1780,6 +1836,7 @@ static BatchResult generatePackImpl(
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
+             << ", \"studio_maximum_quality_enabled\": " << (p.studioMaximumQualityEnabled ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
@@ -1828,8 +1885,9 @@ static BatchResult generatePackImpl(
                 manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                         << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                         << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"dither\": " << ((p.tpdfDither || p.studioMaximumQualityEnabled) ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither_seed\": " << ((p.tpdfDither || p.studioMaximumQualityEnabled) ? exportMetadata.ditherSeed : 0u)
+                         << ", \"sample_format\": " << (p.studioMaximumQualityEnabled ? "\"PCM24\"" : "\"PCM16\"")
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
@@ -1837,7 +1895,23 @@ static BatchResult generatePackImpl(
                              << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
                              << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                              << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
-                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
+                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
+                             << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
+                             << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
+                    manifest << ", \"integrated_lufs_before_gain\": ";
+                    if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
+                    else manifest << "null";
+                    manifest << ", \"integrated_lufs_after_mastering\": ";
+                    if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
+                    else manifest << "null";
+                    manifest << "}";
+                }
+                if (exportMetadata.qualityAudited) {
+                    manifest << ", \"quality_gate\": {\"passed\": "
+                             << (exportMetadata.qualityPassed ? "true" : "false")
+                             << ", \"technical_score\": " << exportMetadata.qualityScore
+                             << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
+                             << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
                 }
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
@@ -1889,8 +1963,9 @@ static BatchResult generatePackImpl(
             manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                     << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                     << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                     << ", \"dither\": " << ((p.tpdfDither || p.studioMaximumQualityEnabled) ? "\"tpdf\"" : "\"off\"")
+                     << ", \"dither_seed\": " << ((p.tpdfDither || p.studioMaximumQualityEnabled) ? exportMetadata.ditherSeed : 0u)
+                     << ", \"sample_format\": " << (p.studioMaximumQualityEnabled ? "\"PCM24\"" : "\"PCM16\"")
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
             if (exportMetadata.mastered) {
@@ -1898,7 +1973,23 @@ static BatchResult generatePackImpl(
                          << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
                          << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                          << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
-                         << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
+                         << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
+                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
+                         << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
+                manifest << ", \"integrated_lufs_before_gain\": ";
+                if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
+                else manifest << "null";
+                manifest << ", \"integrated_lufs_after_mastering\": ";
+                if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
+                else manifest << "null";
+                manifest << "}";
+            }
+            if (exportMetadata.qualityAudited) {
+                manifest << ", \"quality_gate\": {\"passed\": "
+                         << (exportMetadata.qualityPassed ? "true" : "false")
+                         << ", \"technical_score\": " << exportMetadata.qualityScore
+                         << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
+                         << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
             }
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";

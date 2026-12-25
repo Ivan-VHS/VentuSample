@@ -74,6 +74,8 @@ struct Parameters {
     bool strictGenreContract{false};
     bool masteringEnabled{false};
     bool livingEnhancementEnabled{false};
+    // Deterministic offline finishing preset; manual API rendering remains unchanged.
+    bool studioMaximumQualityEnabled{false};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
@@ -137,6 +139,17 @@ struct WavExportMetadata {
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
+    bool loudnessNormalizationSkipped{false};
+    double loudnessNormalizationGainDb{0.0};
+    bool inputIntegratedLufsAvailable{false};
+    double inputIntegratedLufs{-120.0};
+    bool outputIntegratedLufsAvailable{false};
+    double outputIntegratedLufs{-120.0};
+    bool qualityAudited{false};
+    bool qualityPassed{false};
+    unsigned qualityScore{0u};
+    std::string qualityGrade;
+    std::size_t qualityIssueCount{0u};
 };
 
 struct CadenceStats {
