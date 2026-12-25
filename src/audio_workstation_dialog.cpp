@@ -510,10 +510,27 @@ void AudioWorkstationDialog::renderExport() {
         QMessageBox::information(this, "Источник не загружен", "Сначала открой WAV-файл.");
         return;
     }
+    const QString exportFilters =
+        "WAV PCM24 · 24-bit integer (*.wav);;WAV Float32 · 32-bit float (*.wav);;WAV PCM16 · 16-bit integer (*.wav)";
+    QString selectedFilter;
     const QString output = QFileDialog::getSaveFileName(
         this, "Экспортировать обработанный WAV", "ventu-processed.wav",
-        "WAV PCM16 (*.wav)");
+        exportFilters, &selectedFilter);
     if (output.isEmpty()) return;
+
+    ventu::WavExportOptions wavOptions;
+    if (selectedFilter.contains("Float32", Qt::CaseInsensitive)) {
+        wavOptions.sampleFormat = ventu::WavSampleFormat::Float32;
+    } else if (selectedFilter.contains("PCM16", Qt::CaseInsensitive)) {
+        wavOptions.sampleFormat = ventu::WavSampleFormat::Pcm16;
+    } else {
+        wavOptions.sampleFormat = ventu::WavSampleFormat::Pcm24;
+    }
+    wavOptions.tpdfDither = wavOptions.sampleFormat != ventu::WavSampleFormat::Float32;
+    wavOptions.ditherSeed = 0x56454E54u;
+    const QString formatName = wavOptions.sampleFormat == ventu::WavSampleFormat::Float32
+        ? "Float32" : (wavOptions.sampleFormat == ventu::WavSampleFormat::Pcm16
+            ? "PCM16 + TPDF" : "PCM24 + TPDF");
     if (worker_.joinable()) worker_.join();
 
     auto audio = source_;
@@ -528,41 +545,47 @@ void AudioWorkstationDialog::renderExport() {
     options.living.enabled = options.enableLivingEnhancer;
     options.enableMastering = mastering_->isChecked();
     options.mastering.enabled = options.enableMastering;
+    options.mastering.removeDc = true;
+    options.mastering.highPassHz = 20;
+    options.mastering.ceilingDbtp = -1.0;
+    options.mastering.lookaheadMs = 5.0;
+    options.mastering.releaseMs = 110.0;
+    options.mastering.oversampling = 8u;
+    options.mastering.saturationDrive = 1.6;
+    options.mastering.saturationMix = 0.15;
     const auto path = pathFromQString(output);
     setBusy(true);
     status_->setText("Offline render: единая цепочка выполняется в рабочем потоке.");
 
     worker_ = std::thread([this, audio = std::move(audio), chain = std::move(chain),
-                           options, path, output]() mutable {
+                           options, wavOptions, formatName, path, output]() mutable {
         const auto report = ventu::processAudioWorkstationChain(chain, audio, options);
         std::string error = report.message;
         bool saved = report.success;
-        if (saved) {
-            auto stereo = ventu::AudioSuiteBuffer{};
-            stereo.sampleRate = audio.sampleRate;
-            stereo.left.resize(audio.frames());
-            stereo.right.resize(audio.frames());
-            for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
-                stereo.left[frame] = audio.samples[frame * 2u];
-                stereo.right[frame] = audio.samples[frame * 2u + 1u];
-            }
-            saved = ventu::savePcm16Wav(path, stereo, error);
-        }
+        ventu::WavExportMetadata exportMetadata;
+        if (saved) saved = ventu::writeWave(path, audio, error, wavOptions, &exportMetadata);
         QString details = saved
-            ? QString("Готово: %1 · стадий: %2 · модулей: %3")
+            ? QString("Готово: %1 · %2 · стадий: %3 · модулей: %4")
                 .arg(QFileInfo(output).fileName())
+                .arg(formatName)
                 .arg(report.completedSteps)
                 .arg(static_cast<qulonglong>(report.processedModules.size()))
             : QString::fromStdString(error);
         if (saved) {
-            details += QString("\\nPeak %1 dBFS · RMS %2 dBFS · clipped %3")
+            details += QString("\\nPeak %1 dBFS · RMS %2 dBFS · TP~ %3 dBTP · clipped %4")
                 .arg(report.diagnostics.peak > 0.0
                     ? 20.0 * std::log10(report.diagnostics.peak) : -120.0, 0, 'f', 1)
                 .arg(report.diagnostics.rms > 0.0
                     ? 20.0 * std::log10(report.diagnostics.rms) : -120.0, 0, 'f', 1)
+                .arg(report.after.interSamplePeakEstimate > 0.0
+                    ? 20.0 * std::log10(report.after.interSamplePeakEstimate) : -120.0, 0, 'f', 1)
                 .arg(static_cast<qulonglong>(report.diagnostics.clippedSamples));
             if (report.loudness.integratedLufs)
                 details += QString(" · %1 LUFS").arg(*report.loudness.integratedLufs, 0, 'f', 1);
+            if (report.mastering.saturationApplied)
+                details += QString(" · ADAA %1x / %2%")
+                    .arg(report.mastering.saturationDrive, 0, 'f', 2)
+                    .arg(report.mastering.saturationMix * 100.0, 0, 'f', 0);
             details += report.stereoPhase.phaseRisk
                 ? " · phase risk" : " · phase check clear";
         }
