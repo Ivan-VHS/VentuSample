@@ -13,5 +13,8 @@ int pl_audio_apply_gain(pl_audio_buffer *audio,double gain_db);
 int pl_audio_apply_lowpass(pl_audio_buffer *audio,double cutoff_hz);
 int pl_audio_apply_compressor(pl_audio_buffer *audio,double threshold_db,double ratio);
 int pl_audio_apply_saturation(pl_audio_buffer *audio,double drive);
+/* Bounded first-order ADAA soft saturation for interleaved 1..8 channel audio.
+   Returns -1 on invalid arguments or non-finite input; failure leaves samples unchanged. */
+int pl_audio_apply_adaa_saturation_interleaved(float *samples,size_t frames,unsigned channels,double drive,double mix);
 int pl_audio_measure(const pl_audio_buffer *audio,pl_audio_stats *stats);
 #endif
