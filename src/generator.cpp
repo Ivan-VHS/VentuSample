@@ -1400,6 +1400,12 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
         metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
+        if (options.normalizeTruePeak && !normalizationSkipped) {
+            // Report the 8x measured output target after normalization. The
+            // final integer quantization changes this by less than one LSB.
+            metadata->outputTruePeakDbtp = 20.0 * std::log10(
+                std::max(normalizationPeak * gain, 1.0e-12));
+        }
     }
     return true;
 }
