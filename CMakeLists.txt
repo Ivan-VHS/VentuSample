@@ -760,10 +760,17 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
+        add_test(NAME ventusample-manifest-fixture-pcm24 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py pcm24)
+        add_test(NAME ventusample-manifest-fixture-float32 COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py float32)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_ventusample_pack_audit.py -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)
-        set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
+        set_tests_properties(
+            ventusample-manifest-fixture
+            ventusample-manifest-fixture-pcm24
+            ventusample-manifest-fixture-float32
+            PROPERTIES DEPENDS ventusample-generator
+        )
         set_tests_properties(
             ventusample-pack-audit
             ventusample-media-preservation
