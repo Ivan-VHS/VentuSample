@@ -1048,7 +1048,6 @@ void MainWindow::buildUi() {
     cancelButton_->setAccessibleName("Отменить текущую генерацию");
     openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
-    actionRow->addWidget(generateButton_, 1);
     actionRow->addWidget(cancelButton_);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
@@ -1144,6 +1143,8 @@ void MainWindow::buildUi() {
     settingsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     settingsScroll->setWidget(studio);
     leftLayout->addWidget(settingsScroll, 1);
+    generateButton_->setMinimumHeight(52);
+    leftLayout->addWidget(generateButton_);
     workColumns->addWidget(leftPanel, 3);
 
     auto* centerPanel = new QFrame(studioShell);
@@ -1155,7 +1156,7 @@ void MainWindow::buildUi() {
     auto* arrangementHeader = new QHBoxLayout();
     auto* arrangementTitle = new QLabel(QStringLiteral("ARRANGEMENT / MULTI-TRACK"), centerPanel);
     arrangementTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    auto* arrangementMeta = new QLabel(QStringLiteral("GENERATION LAYERS  ·  4 BAR VIEW"), centerPanel);
+    auto* arrangementMeta = new QLabel(QStringLiteral("ARRANGEMENT PREVIEW  ·  4 BAR GRID"), centerPanel);
     arrangementMeta->setObjectName(QStringLiteral("studioEyebrow"));
     arrangementHeader->addWidget(arrangementTitle);
     arrangementHeader->addStretch(1);
@@ -1182,7 +1183,7 @@ void MainWindow::buildUi() {
     auto* previewLatestButton = new ventu::ui_materials::MaterialButton(
         QStringLiteral("OPEN SELECTED SAMPLE"), centerPanel);
     auto* centerStatus = new QLabel(QStringLiteral(
-        "LOCAL GENERATION  ·  PCM16 WAV  ·  DETERMINISTIC SEED"), centerPanel);
+        "VISUAL PROFILE PREVIEW  ·  OPEN LIVE DAW FOR EDITABLE AUDIO"), centerPanel);
     centerStatus->setObjectName(QStringLiteral("studioEyebrow"));
     centerActions->addWidget(openDawButton);
     centerActions->addWidget(previewLatestButton);
@@ -1948,16 +1949,14 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "studio"
-            ? QStringLiteral("studio")
-            : savedTheme == "moss"
+        const QString canonicalTheme = savedTheme == "moss"
             ? QStringLiteral("moss")
             : savedTheme == "light"
                 ? QStringLiteral("light")
-                : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
-                    ? QStringLiteral("dark")
-                    : settings.contains("dark")
-                        ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                : savedTheme == "lobster"
+                    ? QStringLiteral("lobster")
+                    : savedTheme == "imperial"
+                        ? QStringLiteral("imperial")
                         : QStringLiteral("studio");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
