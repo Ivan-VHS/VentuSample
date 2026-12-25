@@ -1,4 +1,5 @@
 #include "audio_player_dialog.hpp"
+#include <QPalette>
 
 #include "native_dsp/ventu_audio.h"
 
