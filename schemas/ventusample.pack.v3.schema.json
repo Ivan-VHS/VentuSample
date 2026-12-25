@@ -844,6 +844,49 @@
           "maximum": 1
         }
       }
+    },
+    "instrument_engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "algorithm",
+        "models",
+        "seed_domain",
+        "seed_algorithm",
+        "patch_policy"
+      ],
+      "properties": {
+        "algorithm": {
+          "type": "string",
+          "const": "ventu-living-instrument-forge-v1"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "plucked-string",
+              "bowed-string",
+              "reed",
+              "breath",
+              "brass",
+              "modal-metal"
+            ]
+          }
+        },
+        "seed_domain": {
+          "type": "string",
+          "const": "Instrument"
+        },
+        "seed_algorithm": {
+          "type": "string",
+          "const": "vhs-domain-mix32-mt19937-v1"
+        },
+        "patch_policy": {
+          "type": "string",
+          "const": "per-variation-with-per-note-articulation"
+        }
+      }
     }
   }
 }
