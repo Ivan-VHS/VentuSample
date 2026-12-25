@@ -1847,7 +1847,7 @@ static BatchResult generatePackImpl(
                 manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                         << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? "\"tpdf\"" : "\"off\"")
                          << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
                          << ", \"sample_format\": \"" << wavSampleFormatName(p.exportSampleFormat)
                          << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
@@ -1910,7 +1910,7 @@ static BatchResult generatePackImpl(
             manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                     << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                     << ", \"dither\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? "\"tpdf\"" : "\"off\"")
                      << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
                      << ", \"sample_format\": \"" << wavSampleFormatName(p.exportSampleFormat)
                      << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
