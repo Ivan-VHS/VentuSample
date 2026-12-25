@@ -7,7 +7,7 @@
 | Source/chop | bounded PCM16 WAV import, four slices, semitone resampling ±12 | Implemented in generator |
 | Variation/timing | fixed/derived seeds, phrase turns every four bars, swing and humanization | Implemented |
 | Offline DSP | filters, saturation, linked stereo compression, stochastic effect graphs | Implemented |
-| Pack export | PCM16 WAV + manifest v2; v1 compatibility | Implemented |
+| Pack export | PCM24 stereo by default; PCM16/PCM24/Float32 + manifest v2 | Implemented; true-peak normalization and deterministic integer-PCM dither |
 | Analysis | peak, RMS, crest, integrated LUFS, mastering true-peak/gain-reduction report | Implemented offline |
 | DAW project graph | up to 64 tracks, audio clips, takes, transport, buses, sends, automation and insert chains | Native C++20 engine |
 | DAW arrangement UI | track/bus list, clip/take hierarchy, active-take selection and WAV import | Qt DAW tab; no waveform editing or project persistence yet |

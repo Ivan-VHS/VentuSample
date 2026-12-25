@@ -689,8 +689,16 @@ std::string validate(const Parameters& p) {
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
+    switch (p.exportFormat) {
+    case WavSampleFormat::Pcm16:
+    case WavSampleFormat::Pcm24:
+    case WavSampleFormat::Float32:
+        break;
+    default:
+        return "Неподдерживаемый формат WAV-экспорта.";
+    }
     if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
-        return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
+        return "Целевой True Peak должен находиться в диапазоне от -36 до 0 dBTP.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
@@ -1271,8 +1279,15 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         samplePeak = std::max(samplePeak, std::abs(static_cast<double>(sample)));
     }
     double normalizationPeak = samplePeak;
-    if (options.normalizeTruePeak && samplePeak > 0.0)
-        normalizationPeak = measure(audio).interSamplePeakEstimate;
+    if (options.normalizeTruePeak && samplePeak > 0.0) {
+        // Use the same 8x windowed-sinc estimator as offline mastering rather
+        // than the lighter 4x display meter used by the UI.
+        normalizationPeak = estimateTruePeak(audio, 8u);
+        if (!std::isfinite(normalizationPeak) || normalizationPeak <= 0.0) {
+            error = "True-peak normalization could not measure the input signal.";
+            return false;
+        }
+    }
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
@@ -1385,6 +1400,12 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
         metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
+        if (options.normalizeTruePeak && !normalizationSkipped) {
+            // Report the 8x measured output target after normalization. The
+            // final integer quantization changes this by less than one LSB.
+            metadata->outputTruePeakDbtp = 20.0 * std::log10(
+                std::max(normalizationPeak * gain, 1.0e-12));
+        }
     }
     return true;
 }
@@ -1678,12 +1699,52 @@ static BatchResult generatePackImpl(
             return false;
         }
 
-        exportOptions.normalizePeak = p.normalizePeak;
+        exportMetadata.normalized = false;
+        exportMetadata.normalizationSkipped = false;
+        if (p.normalizePeak) {
+            const double measuredTruePeak = estimateTruePeak(audio, 8u);
+            if (!std::isfinite(measuredTruePeak) || measuredTruePeak < 0.0) {
+                error = "True-peak normalization could not measure the rendered audio.";
+                return false;
+            }
+            if (measuredTruePeak <= 1.0e-12) {
+                exportMetadata.normalizationSkipped = true;
+            } else {
+                const double target = std::pow(10.0, p.targetPeakDbfs / 20.0);
+                const double normalizationGain = target / measuredTruePeak;
+                if (!std::isfinite(normalizationGain) || normalizationGain <= 0.0) {
+                    error = "True-peak normalization calculated an invalid gain.";
+                    return false;
+                }
+                for (float& sample : audio.samples) {
+                    const double normalized = static_cast<double>(sample) * normalizationGain;
+                    if (!std::isfinite(normalized) ||
+                        std::abs(normalized) > static_cast<double>(std::numeric_limits<float>::max())) {
+                        error = "True-peak normalization exceeded the finite audio range.";
+                        return false;
+                    }
+                    sample = static_cast<float>(normalized);
+                }
+                exportMetadata.normalized = std::abs(normalizationGain - 1.0) > 1.0e-12;
+                masteringReport.outputSamplePeak *= normalizationGain;
+                masteringReport.outputRms *= normalizationGain;
+                masteringReport.outputDcOffset *= normalizationGain;
+                masteringReport.outputTruePeakDbtp = 20.0 * std::log10(
+                    std::max(measuredTruePeak * normalizationGain, 1.0e-12));
+            }
+        }
+
+        // The pack buffer is now finalized before metrics and loudness are
+        // measured. The WAV writer only performs the final encoding/dither.
+        exportOptions.normalizePeak = false;
+        exportOptions.normalizeTruePeak = false;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.sampleFormat = p.exportFormat;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
+        exportMetadata.ditherSeed = p.tpdfDither ? exportOptions.ditherSeed : 0u;
         exportMetadata.mastered = masteringReport.processed;
         exportMetadata.inputTruePeakDbtp = masteringReport.inputTruePeakDbtp;
         exportMetadata.outputTruePeakDbtp = masteringReport.outputTruePeakDbtp;
@@ -1707,8 +1768,12 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const char* audioFormatName = p.exportFormat == WavSampleFormat::Pcm16
+        ? "wav_pcm16_stereo"
+        : (p.exportFormat == WavSampleFormat::Pcm24
+            ? "wav_pcm24_stereo" : "wav_float32_stereo");
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1736,7 +1801,7 @@ static BatchResult generatePackImpl(
         manifest << "  \"procedural_instrument\": " << profile.str() << ",\n";
     }
     manifest << "  \"measurement_basis\": \""
-             << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
+             << ((mastering.enabled || p.normalizePeak) ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
@@ -1807,7 +1872,7 @@ static BatchResult generatePackImpl(
                 WavExportOptions exportOptions;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
-                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                    !writeWave(path, audio, error, exportOptions, nullptr)) {
                     result.error = error;
                     return result;
                 }
@@ -1859,7 +1924,7 @@ static BatchResult generatePackImpl(
             WavExportOptions exportOptions;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
-                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                !writeWave(path, audio, error, exportOptions, nullptr)) {
                 result.error = error;
                 return result;
             }

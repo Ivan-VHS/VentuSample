@@ -33,6 +33,8 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -61,7 +63,8 @@ struct Parameters {
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
     bool exportMidi{false};
-    bool normalizePeak{false};
+    bool normalizePeak{true};
+    WavSampleFormat exportFormat{WavSampleFormat::Pcm24};
     double targetPeakDbfs{-1.0};
     bool tripletRolls{true};
     bool microHumanize{true};
@@ -72,15 +75,14 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{false};
-    bool livingEnhancementEnabled{false};
+    bool masteringEnabled{true};
+    bool livingEnhancementEnabled{true};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
