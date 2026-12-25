@@ -335,6 +335,43 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
     }
 }
 
+double normalizedSinc(double value) noexcept {
+    if (std::abs(value) < 1.0e-12) return 1.0;
+    const double angle = kPi * value;
+    return std::sin(angle) / angle;
+}
+
+// Offline source-chop resampling uses a 64-tap Blackman-windowed sinc. The
+// cutoff follows the playback ratio to prevent downsampled material from
+// folding energy above the destination Nyquist frequency into the audible band.
+double sampleSourceBandLimited(const AudioBuffer& source, std::size_t sourceStart,
+                               std::size_t sourceLength, double position,
+                               std::size_t channel, double cutoff) noexcept {
+    constexpr int radius = 32;
+    const auto center = static_cast<std::int64_t>(std::floor(position));
+    const double boundedCutoff = std::clamp(cutoff, 0.01, 1.0);
+    double weightedSample = 0.0;
+    double weightSum = 0.0;
+
+    for (int offset = 1 - radius; offset <= radius; ++offset) {
+        const std::int64_t relativeIndex = center + offset;
+        if (relativeIndex < 0 ||
+            static_cast<std::uint64_t>(relativeIndex) >= sourceLength) continue;
+        const double distance = position - static_cast<double>(relativeIndex);
+        const double windowPosition = distance / static_cast<double>(radius);
+        if (std::abs(windowPosition) >= 1.0) continue;
+        const double window = 0.42 + 0.5 * std::cos(kPi * windowPosition)
+                            + 0.08 * std::cos(2.0 * kPi * windowPosition);
+        const double weight = boundedCutoff * normalizedSinc(distance * boundedCutoff) * window;
+        const auto frame = sourceStart + static_cast<std::size_t>(relativeIndex);
+        const auto sourceChannel = source.channels == 1 ? 0u : channel;
+        const auto sampleIndex = frame * static_cast<std::size_t>(source.channels) + sourceChannel;
+        weightedSample += static_cast<double>(source.samples[sampleIndex]) * weight;
+        weightSum += weight;
+    }
+    return std::abs(weightSum) > 1.0e-12 ? weightedSample / weightSum : 0.0;
+}
+
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
     if (source.samples.empty() || source.frames() < 4u
@@ -346,6 +383,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
+    const double resamplingCutoff = std::min(1.0, 1.0 / rateRatio);
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -377,18 +415,11 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sourceLength) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
-                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
-                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
-                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
-                const double leftA = source.samples[baseA];
-                const double leftB = source.samples[baseB];
-                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
-                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
-                double left = leftA + (leftB - leftA) * fraction;
-                double right = rightA + (rightB - rightA) * fraction;
+                if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                double left = sampleSourceBandLimited(
+                    source, sourceStart, sourceLength, sourcePosition, 0u, resamplingCutoff);
+                double right = sampleSourceBandLimited(
+                    source, sourceStart, sourceLength, sourcePosition, 1u, resamplingCutoff);
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -660,6 +691,15 @@ std::string toString(Timbre value) {
     return "Keys";
 }
 
+std::string toString(WavSampleFormat value) {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "PCM16";
+    case WavSampleFormat::Pcm24: return "PCM24";
+    case WavSampleFormat::Float32: return "Float32";
+    }
+    return "PCM24";
+}
+
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
@@ -679,8 +719,15 @@ std::string validate(const Parameters& p) {
     if (p.highPassHz < 20 || p.highPassHz > 300 || p.lowPassHz < 2000 || p.lowPassHz > 20000 || p.lowPassHz <= p.highPassHz || p.lowPassHz > static_cast<int>(p.sampleRate * 0.49))
         return "Проверьте фильтры: HP 20–300 Гц, LP 2–20 кГц и ниже частоты Найквиста.";
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
-    if (p.sampleRate != 22050 && p.sampleRate != 44100 && p.sampleRate != 48000 && p.sampleRate != 96000)
-        return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
+    if (p.sampleRate != 22050 && p.sampleRate != 44100 && p.sampleRate != 48000 &&
+        p.sampleRate != 96000 && p.sampleRate != 192000)
+        return "Поддерживаются частоты дискретизации 22050, 44100, 48000, 96000 и 192000 Гц.";
+    if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Float32)
+        return "Неизвестный формат WAV-экспорта.";
+    if (p.exportSampleFormat == WavSampleFormat::Float32 && p.tpdfDither)
+        return "TPDF-дизеринг доступен только для целочисленных PCM16/PCM24.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
     if (p.sourceChopSteps != 4 && p.sourceChopSteps != 8
@@ -1681,6 +1728,7 @@ static BatchResult generatePackImpl(
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
         exportOptions.tpdfDither = p.tpdfDither;
+        exportOptions.sampleFormat = p.exportSampleFormat;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1707,9 +1755,15 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const char* audioFormatTag = "wav_pcm24_stereo";
+    switch (p.exportSampleFormat) {
+    case WavSampleFormat::Pcm16: audioFormatTag = "wav_pcm16_stereo"; break;
+    case WavSampleFormat::Pcm24: audioFormatTag = "wav_pcm24_stereo"; break;
+    case WavSampleFormat::Float32: audioFormatTag = "wav_float32_stereo"; break;
+    }
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
-    if (proceduralMetadata) {
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatTag << "\",\n";
+    if (proceduralMetadata) {    if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
                 << "{\"id\":\"" << jsonEscape(proceduralMetadata->id)
@@ -1780,7 +1834,9 @@ static BatchResult generatePackImpl(
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
-             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
+             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate
+             << ", \"export_sample_format\": \"" << toString(p.exportSampleFormat)
+             << "\", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";

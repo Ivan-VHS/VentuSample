@@ -39,6 +39,8 @@ int main(int argc, char** argv) {
     source.highPassHz = 38;
     source.lowPassHz = 15000;
     source.sampleRate = 48000;
+    source.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    source.tpdfDither = false;
     source.stochasticIntensityPercent = 57;
     source.stochasticTriggerMode = 1;
     source.stochasticTopology = 2;
@@ -55,6 +57,8 @@ int main(int argc, char** argv) {
     const auto portable = ventu::presets::toJson(source, "Harlem 150", false);
     require(!portable.value("parameters").toObject().contains("seed"),
             "seed must be omitted by default");
+    require(portable.value("parameters").toObject().value("export_sample_format").toString() == "Float32",
+            "portable presets should persist the selected WAV sample format");
     require(ventu::presets::fromJson(portable, restored, restored, name, error),
             "portable preset should load");
     require(name == "Harlem 150", "preset name should round trip");
@@ -71,6 +75,8 @@ int main(int argc, char** argv) {
             "loading a portable preset must preserve the application-wide MIDI preference");
     require(restored.sourceChopSteps == source.sourceChopSteps,
             "source chop grid should round trip in a preset");
+    require(restored.exportSampleFormat == source.exportSampleFormat,
+            "WAV sample format should round trip in a preset");
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
@@ -113,6 +119,19 @@ int main(int argc, char** argv) {
             "older procedural preset without a recipe path should remain readable");
     require(legacyRestored.proceduralInstrumentPath.empty(),
             "missing legacy recipe path should clear stale selection");
+
+    auto legacyFormatJson = portable;
+    auto legacyFormatValues = legacyFormatJson.value("parameters").toObject();
+    legacyFormatValues.remove("export_sample_format");
+    legacyFormatJson.insert("parameters", legacyFormatValues);
+    ventu::Parameters legacyFormatCurrent;
+    legacyFormatCurrent.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    ventu::Parameters legacyFormatRestored;
+    require(ventu::presets::fromJson(
+                legacyFormatJson, legacyFormatCurrent, legacyFormatRestored, name, error),
+            "older presets without an export format should remain readable");
+    require(legacyFormatRestored.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
+            "older presets should preserve the current high-quality export default");
 
     auto firstChoices = portable;
     auto firstValues = firstChoices.value("parameters").toObject();

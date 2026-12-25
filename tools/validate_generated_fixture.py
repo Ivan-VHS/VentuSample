@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import struct
 import tempfile
 from pathlib import Path
 
@@ -18,7 +19,8 @@ def main() -> int:
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    audio_formats = schema["properties"]["audio_format"]["enum"]
+    assert pack["audio_format"] in audio_formats
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -33,6 +35,13 @@ def main() -> int:
             if "maximum" in rule: assert value <= rule["maximum"], (key, value)
             if "enum" in rule: assert value in rule["enum"], (key, value)
     params = pack["parameters"]
+    expected_formats = {
+        "PCM16": ("wav_pcm16_stereo", 1, 16),
+        "PCM24": ("wav_pcm24_stereo", 1, 24),
+        "Float32": ("wav_float32_stereo", 3, 32),
+    }
+    expected_format, expected_code, expected_bits = expected_formats[params["export_sample_format"]]
+    assert pack["audio_format"] == expected_format
     parameter_schema = schema["properties"]["parameters"]
     required_parameters = set(parameter_schema["required"])
     assert required_parameters.issubset(params), (required_parameters - set(params))
@@ -56,7 +65,26 @@ def main() -> int:
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
-        assert (FIXTURE / entry["file"]).is_file()
+        wav_path = FIXTURE / entry["file"]
+        assert wav_path.is_file()
+        with wav_path.open("rb") as stream:
+            header = stream.read(256)
+        assert len(header) >= 44 and header[:4] == b"RIFF" and header[8:12] == b"WAVE"
+        chunk_offset = 12
+        wav_format = None
+        while chunk_offset + 8 <= len(header):
+            chunk_id = header[chunk_offset:chunk_offset + 4]
+            chunk_size = int.from_bytes(header[chunk_offset + 4:chunk_offset + 8], "little")
+            payload_offset = chunk_offset + 8
+            if chunk_id == b"fmt ":
+                assert chunk_size >= 16 and payload_offset + 16 <= len(header)
+                wav_format = struct.unpack_from("<HHIIHH", header, payload_offset)
+                break
+            chunk_offset = payload_offset + chunk_size + (chunk_size & 1)
+        assert wav_format is not None, "WAV must contain a readable fmt chunk"
+        format_code, channels, sample_rate, _, _, bit_depth = wav_format
+        assert format_code == expected_code and bit_depth == expected_bits
+        assert channels == 2 and sample_rate == params["sample_rate"]
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0

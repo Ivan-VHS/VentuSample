@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.pack.v2.schema.json",
-  "title": "VentuSample Pack v2 — tonal export metadata",
+  "title": "VentuSample Pack v2 — multi-format high-resolution export metadata",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,7 +22,12 @@
       "maxLength": 128
     },
     "audio_format": {
-      "const": "wav_pcm16_stereo"
+      "type": "string",
+      "enum": [
+        "wav_pcm16_stereo",
+        "wav_pcm24_stereo",
+        "wav_float32_stereo"
+      ]
     },
     "parameters": {
       "type": "object",
@@ -49,6 +54,7 @@
         "vinyl_dust",
         "seed",
         "sample_rate",
+        "export_sample_format",
         "sampler",
         "timbre",
         "source_mix_percent",
@@ -195,7 +201,8 @@
             22050,
             44100,
             48000,
-            96000
+            96000,
+            192000
           ]
         },
         "sampler": {
@@ -230,7 +237,12 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [4, 8, 16, 32],
+          "enum": [
+            4,
+            8,
+            16,
+            32
+          ],
           "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
@@ -245,6 +257,15 @@
             "minor",
             "modal"
           ]
+        },
+        "export_sample_format": {
+          "type": "string",
+          "enum": [
+            "PCM16",
+            "PCM24",
+            "Float32"
+          ],
+          "description": "Integer PCM delivery or IEEE Float32 editing/master interchange."
         }
       }
     },
@@ -339,15 +360,49 @@
           "seed_streams": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["algorithm", "pattern", "pitch", "envelope", "noise", "modulation", "jitter"],
+            "required": [
+              "algorithm",
+              "pattern",
+              "pitch",
+              "envelope",
+              "noise",
+              "modulation",
+              "jitter"
+            ],
             "properties": {
-              "algorithm": {"type": "string", "const": "vhs-domain-mix32-mt19937-v1"},
-              "pattern": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "pitch": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "envelope": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "noise": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "modulation": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "jitter": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+              "algorithm": {
+                "const": "vhs-domain-mix32-mt19937-v1"
+              },
+              "pattern": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "envelope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "noise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "modulation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "jitter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
             }
           },
           "stochastic_routes": {
@@ -436,54 +491,6 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 100
-              }
-            }
-          },
-          "seed_streams": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "algorithm",
-              "pattern",
-              "pitch",
-              "envelope",
-              "noise",
-              "modulation",
-              "jitter"
-            ],
-            "properties": {
-              "algorithm": {
-                "const": "vhs-domain-mix32-mt19937-v1"
-              },
-              "pattern": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "pitch": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "envelope": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "noise": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "modulation": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "jitter": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
               }
             }
           }
