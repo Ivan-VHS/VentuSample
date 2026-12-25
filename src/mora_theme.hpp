@@ -12,6 +12,7 @@ enum class Theme {
     Veles,
     LobsterNoir,
     Mosscore,
+    Studio,
 };
 
 // New installations use the high-contrast, light-first IVHS Triad 22 profile.
@@ -55,6 +56,16 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 }
 
 inline constexpr Palette palette(Theme theme) noexcept {
+    if (theme == Theme::Studio) {
+        // VentuSample Studio: deep graphite, arctic cyan and a restrained
+        // champagne transport signal. Status green remains semantically distinct.
+        return {
+            "#0B1118", "#121C26", "#F1F6F8", "#CBD7DE", "#93A6B3",
+            "#2D414F", "#67D9E5", "#9AEAF0", "#071419",
+            "#E9BD86", "#1A140D", "#213C46", "#C8F7FA",
+            "#E9BD86", "#171109"
+        };
+    }
     if (theme == Theme::Mosscore) {
         // Optional organic-future profile from the MOSSCORE Figma prototypes.
         return {
