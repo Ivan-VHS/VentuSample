@@ -597,10 +597,12 @@ void MainWindow::buildUi() {
     beatIndicator_->setVisible(false);
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
-    root->addWidget(new VentuSignalGraphic(central));
+    auto* signalGraphic = new VentuSignalGraphic(central);
+    signalGraphic->setMaximumHeight(34);
+    root->addWidget(signalGraphic);
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
-    draperyBanner_->setMaximumHeight(64);
+    draperyBanner_->setMaximumHeight(42);
     root->addWidget(draperyBanner_);
 
     auto* hero = new QHBoxLayout();
@@ -2055,6 +2057,12 @@ void MainWindow::applyTheme() {
         QTabWidget#generatorPages QTabBar::tab,
         QTabWidget#arrangementTabs QTabBar::tab {
             padding: 8px 13px; min-height: 28px; font-size: 9pt;
+        }
+        QWidget#generatorPages QGroupBox {
+            margin-top: 10px; padding: 10px 10px 8px;
+        }
+        QWidget#generatorPages QGroupBox::title {
+            font-size: 8pt; padding: 0 5px;
         }
         QTreeWidget {
             background: %3; alternate-background-color: %1; color: %2;
