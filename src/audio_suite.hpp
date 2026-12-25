@@ -53,5 +53,8 @@ bool loadWav(const std::filesystem::path& path, AudioSuiteBuffer& buffer, std::s
 bool loadPcm16Wav(const std::filesystem::path& path, AudioSuiteBuffer& buffer, std::string& error);
 bool savePcm16Wav(const std::filesystem::path& path, const AudioSuiteBuffer& buffer,
                   std::string& error);
+// High-fidelity Float32 export. Keeps out-of-range headroom for downstream mastering.
+bool saveFloat32Wav(const std::filesystem::path& path, const AudioSuiteBuffer& buffer,
+                    std::string& error);
 
 } // namespace ventu
