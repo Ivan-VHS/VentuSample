@@ -349,7 +349,7 @@ void AudioPlayerDialog::buildUi() {
             padding: 8px 12px;
         }
         QPushButton:hover {
-            background: %8;
+            background: %9;
             border-color: %6;
         }
         QPushButton:pressed { background: %5; }
