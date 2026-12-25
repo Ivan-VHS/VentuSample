@@ -749,6 +749,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
+    set_tests_properties(ventusample-audio-script-v1 PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    )
     add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
     target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_atomic_quantum)
     add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)
