@@ -158,6 +158,8 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"source_pitch_semitones", p.sourcePitchSemitones},
         {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
+        {"export_sample_format", static_cast<int>(p.exportSampleFormat)},
+        {"mastering_enabled", p.masteringEnabled},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
         {"target_peak_dbfs", p.targetPeakDbfs},
@@ -209,7 +211,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
-        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","export_sample_format","mastering_enabled","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
@@ -280,10 +282,16 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     if (hasSeed && !readInteger(values, "seed", candidate.seed, 0, std::numeric_limits<int>::max(), error))
         return false;
 
+    if (values.contains("export_sample_format")) {
+        int format = 0;
+        if (!readInteger(values, "export_sample_format", format, 0, 2, error)) return false;
+        candidate.exportSampleFormat = static_cast<WavSampleFormat>(format);
+    }
     if (!readDecimal(values, "bus_compression_ratio", candidate.busCompressionRatio, 1.0, 12.0, error)
         || !readDecimal(values, "target_peak_dbfs", candidate.targetPeakDbfs, -24.0, -0.3, error)
         || !readBoolean(values, "tpdf_dither", candidate.tpdfDither, error)
         || !readBoolean(values, "normalize_peak", candidate.normalizePeak, error)
+        || !readBoolean(values, "mastering_enabled", candidate.masteringEnabled, error, true)
         || !readBoolean(values, "triplet_rolls", candidate.tripletRolls, error)
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
