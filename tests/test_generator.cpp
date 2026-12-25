@@ -428,6 +428,7 @@ void testWaveAndPackExport() {
 
     const auto pack = temp / "pack";
     const auto batch = ventu::generatePack(p, pack);
+    require(static_cast<bool>(batch), "sample pack generation should succeed");
     std::ifstream packWave(batch.files.front(), std::ios::binary);
     std::array<unsigned char, 44> packHeader{};
     packWave.read(reinterpret_cast<char*>(packHeader.data()), static_cast<std::streamsize>(packHeader.size()));
@@ -440,7 +441,6 @@ void testWaveAndPackExport() {
             "generated packs should default to 24-bit integer PCM");
     require(p.tpdfDither && p.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
             "new generator settings should select deterministic-dithered PCM24 by default");
-    require(static_cast<bool>(batch), "sample pack generation should succeed");
     require(batch.cadence.size() == batch.files.size(), "every exported loop should carry a cadence report");
     require(batch.cadence.front().valid && batch.cadence.front().analyzed &&
             batch.cadence.front().gridAccuracyPercent >= 99.0,
@@ -463,20 +463,24 @@ void testWaveAndPackExport() {
     std::ifstream floatManifest(floatPack / "ventusample_manifest.json", std::ios::binary);
     const std::string floatJson((std::istreambuf_iterator<char>(floatManifest)),
                                 std::istreambuf_iterator<char>());
-    require(floatJson.find("\\"sample_format\\": \\"Float32\\"") != std::string::npos &&
-            floatJson.find("\\"dither\\": \\"off\\"") != std::string::npos,
+    require(floatJson.find("\"sample_format\": \"Float32\"") != std::string::npos &&
+            floatJson.find("\"dither\": \"off\"") != std::string::npos,
             "Float32 pack manifest should record format and disabled TPDF dither");
+    p.target = ventu::Target::FullLoop;
+    p.variations = 2;
+    p.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    p.tpdfDither = true;
     require(batch.files.front().filename().string().find("_C_Minor_") != std::string::npos,
             "tonal loop filenames should include the selected root and minor mode");
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
-    require(json.find("\\"sample_format\\": \\"PCM24\\"") != std::string::npos,
+    require(json.find("\"sample_format\": \"PCM24\"") != std::string::npos,
             "pack manifest should record its exact 24-bit PCM export format");
-    require(json.find("\\"bit_depth\\": 24") != std::string::npos,
+    require(json.find("\"bit_depth\": 24") != std::string::npos,
             "pack manifest should record the exported bit depth");
-    require(json.find("\\"resampler\\": \\"blackman-windowed-sinc-32\\"") != std::string::npos,
+    require(json.find("\"resampler\": \"blackman-windowed-sinc-32\"") != std::string::npos,
             "pack manifest should record the anti-aliased source resampler");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
