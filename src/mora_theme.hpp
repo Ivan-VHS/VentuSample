@@ -8,14 +8,12 @@ enum class Theme {
     Amber, // Legacy alias for MORA Dark.
     Light,
     Dark,
-    Imperial,
-    Veles,
+    Imperial, // Legacy alias for MORA Dark.
+    Veles, // Legacy alias for MORA Dark.
     LobsterNoir,
     Mosscore,
 };
 
-// New installations use the high-contrast, light-first IVHS Triad 22 profile.
-// Dark/Imperial remains available as an explicit user preference.
 inline constexpr Theme defaultTheme = Theme::Dark;
 inline constexpr char defaultThemeId[] = "dark";
 
@@ -42,10 +40,10 @@ inline constexpr int nativeBackdropMainWindow = 2;
 inline constexpr int spacingBasePx = 4;
 inline constexpr int minimumTargetPx = 44;
 inline constexpr int focusRingWidthPx = 2;
-inline constexpr int feedbackMotionMinMs = 80;
+inline constexpr int feedbackMotionMinMs = 90;
 inline constexpr int feedbackMotionMaxMs = 140;
 inline constexpr int panelMotionMaxMs = 240;
-inline constexpr int contextMotionMaxMs = 380;
+inline constexpr int contextMotionMaxMs = 260;
 inline constexpr int ecoMotionMaxMs = 80;
 
 inline constexpr int spacingAt(std::size_t index) noexcept {
@@ -56,39 +54,37 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 
 inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::Mosscore) {
-        // Optional organic-future profile from the MOSSCORE Figma prototypes.
+        // Quiet organic variant: muted olive, chalk and mineral sage.
         return {
-            "#F3F4E9", "#FCFDF7", "#142C25", "#315144", "#718078",
-            "#D9E9C9", "#D5F277", "#E4F6AD", "#142C25",
-            "#D5F277", "#142C25", "#E8F0D9", "#315144",
-            "#4E8060", "#FFFFFF"
+            "#F3F4EC", "#FBFCF8", "#20251F", "#4E584C", "#6C756D",
+            "#D8DED1", "#8F9B63", "#A8B18A", "#171B14",
+            "#698E83", "#101A17", "#E3E9D9", "#536044",
+            "#6F8D77", "#FFFFFF"
         };
     }
     if (theme == Theme::LobsterNoir) {
-        // VentuSample's Crate / Chop / Print identity: press burgundy,
-        // sleeve cream, tape amber, cut pink and meter teal.
+        // Press-burgundy variant with restrained amber and muted mineral teal.
         return {
-            "#260D22", "#32172D", "#F6E4C7", "#F6E4C7", "#D2BFA9",
-            "#6B4055", "#FFB35C", "#F6E4C7", "#260D22",
-            "#38C7BA", "#260D22", "#4A1E3B", "#F6E4C7",
-            "#F05C8D", "#260D22"
+            "#1D1218", "#2B1B25", "#F4E8DC", "#E0CFC0", "#BFAE9F",
+            "#59404E", "#D3A15E", "#E3B978", "#1D1218",
+            "#779C95", "#101A18", "#44303D", "#E3B978",
+            "#A96D82", "#1D1218"
         };
     }
     if (theme == Theme::Light) {
         return {
-            "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
-            "#D8D8D2", "#B79B00", "#927C00", "#090909",
-            "#B43D37", "#FFFFFF", "#FFF3A6", "#6A6A6A",
-            "#303030", "#FFFFFF"
+            "#F6F5F2", "#FFFFFF", "#080808", "#303030", "#555555",
+            "#D0CFCA", "#D6A900", "#F0C900", "#080808",
+            "#D6B85D", "#080808", "#F4E28A", "#080808",
+            "#E4E3DE", "#080808"
         };
     }
-    // MORA Dark and the source-compatible Amber mode share the unified
-    // graphite surface with white typography and signal-yellow actions.
+    // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
-        "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
-        "#363636", "#FFE600", "#FFF29A", "#090909",
-        "#FFE600", "#090909", "#49420F", "#FFE600",
-        "#D8D8D8", "#090909"
+        "#050505", "#141414", "#FFFFFF", "#E4E4E4", "#B8B8B8",
+        "#3A3A3A", "#FFD600", "#FFE66E", "#080808",
+        "#E3C36A", "#080808", "#514400", "#FFD600",
+        "#2E2E2E", "#FFFFFF"
     };
 }
 
