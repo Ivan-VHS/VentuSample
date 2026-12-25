@@ -22,7 +22,11 @@
       "maxLength": 128
     },
     "audio_format": {
-      "const": "wav_pcm16_stereo"
+      "enum": [
+        "wav_pcm16_stereo",
+        "wav_pcm24_stereo"
+      ],
+      "description": "PCM16 is retained for older packs; current native pack rendering emits stereo PCM24."
     },
     "parameters": {
       "type": "object",
@@ -409,7 +413,11 @@
               "true_peak_dbtp",
               "max_gain_reduction_db",
               "input_dc_offset",
-              "output_dc_offset"
+              "output_dc_offset",
+              "input_integrated_lufs",
+              "output_integrated_lufs",
+              "applied_loudness_gain_db",
+              "loudness_normalization_skipped"
             ],
             "properties": {
               "input_true_peak_dbtp": {
@@ -436,6 +444,24 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "input_integrated_lufs": {
+                "type": ["number", "null"],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "output_integrated_lufs": {
+                "type": ["number", "null"],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "applied_loudness_gain_db": {
+                "type": "number",
+                "minimum": -24,
+                "maximum": 24
+              },
+              "loudness_normalization_skipped": {
+                "type": "boolean"
               }
             }
           },
@@ -496,7 +522,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before integer PCM quantization (PCM16 or PCM24). When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",
@@ -516,7 +542,10 @@
         "ceiling_dbtp",
         "lookahead_ms",
         "release_ms",
-        "oversampling"
+        "oversampling",
+        "normalize_integrated_loudness",
+        "target_integrated_lufs",
+        "max_loudness_gain_db"
       ],
       "properties": {
         "remove_dc": {
@@ -554,6 +583,19 @@
             4,
             8
           ]
+        },
+        "normalize_integrated_loudness": {
+          "type": "boolean"
+        },
+        "target_integrated_lufs": {
+          "type": "number",
+          "minimum": -36,
+          "maximum": -8
+        },
+        "max_loudness_gain_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
         }
       }
     },
