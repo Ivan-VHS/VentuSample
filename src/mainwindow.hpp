@@ -121,6 +121,7 @@ private:
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
+    QComboBox* exportFormatBox_{};
     QLineEdit* sourceSamplePath_{};
     QLineEdit* proceduralInstrumentPath_{};
     QSlider* sourceMixSlider_{};
