@@ -468,6 +468,15 @@ void testWaveAndPackExport() {
         require(bitsPerSample == 24u,
                 "generated sample packs should print 24-bit PCM by default");
     }
+    const auto printedAudio = ventu::loadWave(batch.files.front(), error);
+    require(error.empty() && !printedAudio.samples.empty(),
+            "the generated PCM24 print should round-trip through the WAV loader");
+    const double printedTruePeak = ventu::estimateTruePeak(printedAudio, 8u);
+    require(std::isfinite(printedTruePeak) && printedTruePeak > 0.0,
+            "the final printed sample pack should have a measurable true peak");
+    const double printedTruePeakDbtp = 20.0 * std::log10(printedTruePeak);
+    require(std::abs(printedTruePeakDbtp - p.targetPeakDbfs) < 0.05,
+            "the default print should land on the configured true-peak normalization target");
     require(batch.files.front().filename().string().find("_C_Minor_") != std::string::npos,
             "tonal loop filenames should include the selected root and minor mode");
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
