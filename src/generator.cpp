@@ -661,6 +661,15 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
+static const char* wavAudioFormatName(WavSampleFormat value) noexcept {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "wav_pcm16_stereo";
+    case WavSampleFormat::Pcm24: return "wav_pcm24_stereo";
+    case WavSampleFormat::Float32: return "wav_float32_stereo";
+    }
+    return "unknown";
+}
+
 static const char* wavSampleFormatName(WavSampleFormat value) noexcept {
     switch (value) {
     case WavSampleFormat::Pcm16: return "PCM16";
@@ -1739,7 +1748,7 @@ static BatchResult generatePackImpl(
     }
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << wavAudioFormatName(p.exportSampleFormat) << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
