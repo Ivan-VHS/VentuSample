@@ -111,6 +111,8 @@ private:
     QCheckBox* humanizeCheck_{};
     QCheckBox* dustCheck_{};
     QCheckBox* stochasticCheck_{};
+    QCheckBox* masteringEnabledCheck_{};
+    QCheckBox* livingEnhancementCheck_{};
     QCheckBox* tpdfDitherCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
