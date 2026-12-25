@@ -88,16 +88,24 @@ bool checkpointPathSafe(const std::filesystem::path& path,
         error = "VAI-E0011: symbolic-link checkpoints are not accepted.";
         return false;
     }
+    if (ec && ec != std::errc::no_such_file_or_directory) {
+        error = "VAI-E0012: checkpoint path could not be inspected.";
+        return false;
+    }
     if (mustExist) {
         if (ec || !std::filesystem::is_regular_file(status)) {
-            error = "VAI-E0012: checkpoint must be an existing regular file.";
+            error = "VAI-E0013: checkpoint must be an existing regular file.";
             return false;
         }
         const auto bytes = std::filesystem::file_size(path, ec);
         if (ec || bytes == 0u || bytes > kMaximumCheckpointBytes) {
-            error = "VAI-E0013: checkpoint size is outside the supported limit.";
+            error = "VAI-E0014: checkpoint size is outside the supported limit.";
             return false;
         }
+    } else if (!ec && std::filesystem::exists(status) &&
+               !std::filesystem::is_regular_file(status)) {
+        error = "VAI-E0015: checkpoint destination must be a regular file.";
+        return false;
     } else if (!path.parent_path().empty()) {
         const auto parentStatus = std::filesystem::symlink_status(path.parent_path(), ec);
         if (ec || std::filesystem::is_symlink(parentStatus) ||
@@ -495,12 +503,51 @@ bool ProductionAssistant::saveCheckpoint(
         }
     }
 
-    std::filesystem::rename(temporary, path, ec);
-    if (ec) {
+    // A two-step backup/replace keeps the previous checkpoint recoverable on
+    // platforms where filesystem::rename cannot replace an existing file.
+    std::filesystem::path backup = path;
+    backup += ".bak";
+    const auto backupStatus = std::filesystem::symlink_status(backup, ec);
+    if (!ec && std::filesystem::exists(backupStatus)) {
         std::error_code ignored;
         std::filesystem::remove(temporary, ignored);
-        error = "VAI-E0044: could not atomically replace checkpoint: " + ec.message();
+        error = "VAI-E0044: backup path already exists; recover or remove it before saving.";
         return false;
+    }
+    if (ec && ec != std::errc::no_such_file_or_directory) {
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        error = "VAI-E0045: backup path could not be inspected.";
+        return false;
+    }
+
+    bool backedUp = false;
+    if (std::filesystem::exists(path)) {
+        std::filesystem::rename(path, backup, ec);
+        if (ec) {
+            std::error_code ignored;
+            std::filesystem::remove(temporary, ignored);
+            error = "VAI-E0046: existing checkpoint could not be moved to its recovery file.";
+            return false;
+        }
+        backedUp = true;
+    }
+
+    std::filesystem::rename(temporary, path, ec);
+    if (ec) {
+        if (backedUp) {
+            std::error_code restoreError;
+            std::filesystem::rename(backup, path, restoreError);
+        }
+        std::error_code ignored;
+        std::filesystem::remove(temporary, ignored);
+        error = "VAI-E0047: checkpoint replacement failed: " + ec.message();
+        return false;
+    }
+
+    if (backedUp) {
+        std::error_code ignored;
+        std::filesystem::remove(backup, ignored);
     }
     return true;
 }
