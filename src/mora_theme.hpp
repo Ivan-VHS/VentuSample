@@ -56,8 +56,8 @@ inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::Mosscore) {
         // Quiet organic variant: muted olive, chalk and mineral sage.
         return {
-            "#F3F4EC", "#FBFCF8", "#20251F", "#4E584C", "#6C756D",
-            "#D8DED1", "#8F9B63", "#A8B18A", "#171B14",
+            "#F3F2EA", "#FFFFFF", "#171A16", "#374035", "#596254",
+            "#C9D0C2", "#879354", "#A6B06D", "#11140F",
             "#698E83", "#101A17", "#E3E9D9", "#536044",
             "#6F8D77", "#FFFFFF"
         };
@@ -65,25 +65,25 @@ inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::LobsterNoir) {
         // Press-burgundy variant with restrained amber and muted mineral teal.
         return {
-            "#1D1218", "#2B1B25", "#F4E8DC", "#E0CFC0", "#BFAE9F",
-            "#59404E", "#D3A15E", "#E3B978", "#1D1218",
+            "#151114", "#241B22", "#FFF7EE", "#E8DCD2", "#CBBDB3",
+            "#66515E", "#D7A65D", "#E8BE7B", "#151114",
             "#779C95", "#101A18", "#44303D", "#E3B978",
             "#A96D82", "#1D1218"
         };
     }
     if (theme == Theme::Light) {
         return {
-            "#F6F5F2", "#FFFFFF", "#080808", "#303030", "#555555",
-            "#D0CFCA", "#D6A900", "#F0C900", "#080808",
+            "#F5F3ED", "#FFFFFF", "#080808", "#292929", "#505050",
+            "#B9B6AC", "#D1A900", "#E7C34F", "#080808",
             "#D6B85D", "#080808", "#F4E28A", "#080808",
             "#E4E3DE", "#080808"
         };
     }
     // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
-        "#050505", "#141414", "#FFFFFF", "#E4E4E4", "#B8B8B8",
-        "#3A3A3A", "#FFD600", "#FFE66E", "#080808",
-        "#E3C36A", "#080808", "#514400", "#FFD600",
+        "#080808", "#171717", "#FFFFFF", "#EEEEEE", "#C7C7C7",
+        "#505050", "#FFD600", "#FFE66E", "#080808",
+        "#F0CB65", "#080808", "#574800", "#FFD600",
         "#2E2E2E", "#FFFFFF"
     };
 }
