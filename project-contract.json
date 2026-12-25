@@ -155,6 +155,19 @@
         "engines/Ventu.MusicEngine.Tests/Program.cs",
         "docs/MUSIC_ENGINE_CSHARP.md"
       ]
+    },
+    {
+      "id": "configurable_wav_pack_export",
+      "status": "implemented",
+      "summary": "Deterministic stereo WAV pack generation in PCM16, PCM24 or IEEE Float32; PCM24 default, optional TPDF for integer PCM, true-peak-aware normalization, living enhancement and linked look-ahead mastering with v3 manifest metadata.",
+      "evidence": [
+        "src/generator.hpp",
+        "src/generator.cpp",
+        "src/mastering.cpp",
+        "src/living_audio_enhancer.cpp",
+        "tests/test_generator.cpp",
+        "schemas/ventusample.pack.v3.schema.json"
+      ]
     }
   ],
   "interfaces": [
@@ -174,6 +187,12 @@
       "id": "cineforge.pack.v1",
       "transport": "json-file-plus-wav-assets",
       "schema": "schemas/cineforge.pack.v1.schema.json",
+      "status": "implemented"
+    },
+    {
+      "id": "ventusample.pack.v3",
+      "transport": "json-file-plus-wav-assets",
+      "schema": "schemas/ventusample.pack.v3.schema.json",
       "status": "implemented"
     }
   ],
