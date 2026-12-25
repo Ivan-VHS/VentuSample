@@ -1,0 +1,35 @@
+# Ventu Audio Script v1 — East Coast / Dipset heavyweight offline chain.
+# Quantum punch -> Audio Suite tape harmonics -> Live Humanizer micro-groove -> analysis.
+# All values are bounded by the owning native module catalogues.
+
+audio "East Coast Heavyweight / controlled punch and tape" {
+    chain {
+        plugin "quantum:pion-punch" {
+            amount = 0.72;
+            tone = 0.40;
+            rate = 0.18;
+            mix = 0.78;
+        }
+
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.46;
+            wet = 0.48;
+            rate = 0.22;
+            tone = 0.56;
+            width = 0.48;
+        }
+
+        # Audio-domain micro-delay groove texture; this does not move MIDI events.
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+
+        # Last in the chain: inspect the stereo result, do not widen blindly.
+        plugin "quantum:coherence-meter" {
+        }
+    }
+}
