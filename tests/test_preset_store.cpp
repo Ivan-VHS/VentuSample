@@ -39,6 +39,8 @@ int main(int argc, char** argv) {
     source.highPassHz = 38;
     source.lowPassHz = 15000;
     source.sampleRate = 48000;
+    source.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    source.masteringEnabled = false;
     source.stochasticIntensityPercent = 57;
     source.stochasticTriggerMode = 1;
     source.stochasticTopology = 2;
@@ -71,6 +73,9 @@ int main(int argc, char** argv) {
             "loading a portable preset must preserve the application-wide MIDI preference");
     require(restored.sourceChopSteps == source.sourceChopSteps,
             "source chop grid should round trip in a preset");
+    require(restored.exportSampleFormat == source.exportSampleFormat
+            && restored.masteringEnabled == source.masteringEnabled,
+            "WAV format and mastering mode should round trip in a preset");
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
