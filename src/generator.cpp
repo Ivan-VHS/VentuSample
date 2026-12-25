@@ -1801,7 +1801,7 @@ static BatchResult generatePackImpl(
         manifest << "  \"procedural_instrument\": " << profile.str() << ",\n";
     }
     manifest << "  \"measurement_basis\": \""
-             << (mastering.enabled ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
+             << ((mastering.enabled || p.normalizePeak) ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
     manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
