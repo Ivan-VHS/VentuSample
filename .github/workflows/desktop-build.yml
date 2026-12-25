@@ -83,6 +83,7 @@ jobs:
           Copy-Item LICENSE "$package\LICENSE"
           Copy-Item schemas\ventusample.pack.v1.schema.json "$package\schemas\"
           Copy-Item schemas\ventusample.pack.v2.schema.json "$package\schemas\"
+          Copy-Item schemas\ventusample.pack.v3.schema.json "$package\schemas\"
           Copy-Item schemas\ventusample.preset.v1.schema.json "$package\schemas\"
           if (Test-Path "examples\hip-hop-presets") { Copy-Item "examples\hip-hop-presets" "$package\examples\hip-hop-presets" -Recurse }
           Compress-Archive -Path "$package\*" -DestinationPath "VentuSample-windows-x64-preview.zip" -Force
