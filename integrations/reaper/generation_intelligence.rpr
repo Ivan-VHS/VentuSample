@@ -28,10 +28,11 @@ export craft generation_intelligence_admission(request) {
     when request[2] % 1 != 0 or request[2] < 0 or request[2] > 2147483640 {
         yield "REJECT_VARIATION_RANGE"
     }
-    when request[3] % 1 != 0 or request[3] < 8000 or request[3] > 192000 {
+    when request[3] % 1 != 0 or
+         (request[3] != 44100 and request[3] != 48000 and request[3] != 96000) {
         yield "REJECT_SAMPLE_RATE"
     }
-    when request[4] % 1 != 0 or request[4] < 1 or request[4] > 32 {
+    when request[4] % 1 != 0 or request[4] < 1 or request[4] > 16 {
         yield "REJECT_ARRANGEMENT_SIZE"
     }
     when request[5] != true {
@@ -77,6 +78,14 @@ make unapproved_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
     true, true, false, false
 ]
+make unsupported_sample_rate := [
+    GENERATION_SCHEMA, 4, 0, 192000, 4,
+    true, true, false, true
+]
+make excessive_bars := [
+    GENERATION_SCHEMA, 4, 0, 48000, 17,
+    true, true, false, true
+]
 
 assert(generation_intelligence_admission(valid_request) == "ADMIT_LOCAL_GENERATION_REVIEW",
        "bounded, approved local generation search must be admitted")
@@ -92,5 +101,9 @@ assert(generation_intelligence_admission(upload_request) == "REJECT_EXTERNAL_AUD
        "audio transfer must remain denied")
 assert(generation_intelligence_admission(unapproved_request) == "REJECT_USER_APPROVAL_REQUIRED",
        "generation search requires explicit user approval")
+assert(generation_intelligence_admission(unsupported_sample_rate) == "REJECT_SAMPLE_RATE",
+       "sample rates must match the native generator contract")
+assert(generation_intelligence_admission(excessive_bars) == "REJECT_ARRANGEMENT_SIZE",
+       "bar count must match the native generator limit")
 
 emit "VENTUSAMPLE_GENERATION_INTELLIGENCE_POLICY:PASS"
