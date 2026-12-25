@@ -169,6 +169,7 @@ std::string toString(Target value);
 std::string toString(Scale value);
 std::string toString(Sampler value);
 std::string toString(Timbre value);
+std::string toString(WavSampleFormat value);
 std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept;
 std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
