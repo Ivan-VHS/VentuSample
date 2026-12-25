@@ -19,6 +19,12 @@ void require(bool condition, const char* message) {
 }
 
 void testValidation() {
+    const ventu::Parameters defaults;
+    require(defaults.sampleRate == 96000, "new generation defaults should use 96 kHz rendering");
+    require(defaults.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
+            "generated packs should default to 24-bit PCM delivery");
+    require(defaults.tpdfDither, "24-bit pack export should default to deterministic TPDF dither");
+
     ventu::Parameters p;
     require(ventu::validate(p).empty(), "default parameters should validate");
     p.bpm = 40;
@@ -35,6 +41,17 @@ void testValidation() {
     require(ventu::render(p, 0).samples.empty(), "invalid parameters should not allocate an audio render");
     p.sampleRate = 96000; p.lowPassHz = 18000; p.bpm = 60; p.bars = 16; p.variations = 32;
     require(!ventu::validate(p).empty(), "oversized pack estimate should be rejected");
+
+    p.sampleRate = 192000;
+    p.lowPassHz = 18000;
+    p.bpm = 120;
+    p.bars = 1;
+    p.variations = 1;
+    require(ventu::validate(p).empty(), "192 kHz offline rendering should validate within pack limits");
+    p.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    require(!ventu::validate(p).empty(), "Float32 export must reject inapplicable TPDF dither");
+    p.tpdfDither = false;
+    require(ventu::validate(p).empty(), "Float32 export should validate when integer-PCM dither is disabled");
 }
 
 void testLivingInstrumentForgeFeedsTheMainRenderer() {
@@ -451,8 +468,47 @@ void testWaveAndPackExport() {
             "manifest should include the selected source chop grid");
     require(json.find("variations") != std::string::npos, "manifest should include the variation count");
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
-    require(json.find("audio_format") != std::string::npos, "manifest should declare its output format");
+    require(json.find("\\"audio_format\\": \\"wav_pcm24_stereo\\"") != std::string::npos,
+            "generated pack manifest should declare its 24-bit PCM output");
+    require(json.find("\\"export_sample_format\\": \\"PCM24\\"") != std::string::npos,
+            "generated pack manifest should record the selected bit-depth format");
+    {
+        std::ifstream exported(batch.files.front(), std::ios::binary);
+        std::array<unsigned char, 36> header{};
+        exported.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
+        const unsigned formatCode = static_cast<unsigned>(header[20]) |
+                                    (static_cast<unsigned>(header[21]) << 8u);
+        const unsigned bitDepth = static_cast<unsigned>(header[34]) |
+                                  (static_cast<unsigned>(header[35]) << 8u);
+        require(exported.good() && formatCode == 1u && bitDepth == 24u,
+                "generated pack should contain real 24-bit PCM samples");
+    }
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
+    auto floatParameters = p;
+    floatParameters.variations = 1;
+    floatParameters.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    floatParameters.tpdfDither = false;
+    const auto floatPack = ventu::generatePack(floatParameters, temp / "float-pack");
+    require(static_cast<bool>(floatPack), "Float32 working-format pack export should succeed");
+    std::ifstream floatManifestFile(temp / "float-pack" / "ventusample_manifest.json", std::ios::binary);
+    const std::string floatManifest((std::istreambuf_iterator<char>(floatManifestFile)),
+                                    std::istreambuf_iterator<char>());
+    require(floatManifest.find("\\"audio_format\\": \\"wav_float32_stereo\\"") != std::string::npos,
+            "Float32 packs should advertise the IEEE float WAV format");
+    require(floatManifest.find("\\"export_sample_format\\": \\"Float32\\"") != std::string::npos,
+            "Float32 packs should record their sample format in the parameter snapshot");
+    {
+        std::ifstream exported(floatPack.files.front(), std::ios::binary);
+        std::array<unsigned char, 36> header{};
+        exported.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
+        const unsigned formatCode = static_cast<unsigned>(header[20]) |
+                                    (static_cast<unsigned>(header[21]) << 8u);
+        const unsigned bitDepth = static_cast<unsigned>(header[34]) |
+                                  (static_cast<unsigned>(header[35]) << 8u);
+        require(exported.good() && formatCode == 3u && bitDepth == 32u,
+                "Float32 pack should contain IEEE float32 samples");
+    }
+
     auto stochasticParameters = p;
     stochasticParameters.variations = 1;
     stochasticParameters.stochasticEnabled = true;
@@ -528,6 +584,53 @@ void testWaveAndPackExport() {
             "major-key export filenames should include the major label");
     // Keep the deterministic pack fixture for the independent schema-shape test.
 }
+}
+
+void testSourceChopBandLimitedResampling() {
+    ventu::Parameters parameters;
+    parameters.target = ventu::Target::Melody;
+    parameters.sampleRate = 22050;
+    parameters.lowPassHz = 10000;
+    parameters.bpm = 120;
+    parameters.bars = 1;
+    parameters.variations = 1;
+    parameters.microHumanize = false;
+    parameters.stereoPercent = 0;
+    parameters.sourceMixPercent = 100;
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 48000;
+    source.channels = 2;
+    source.samples.resize(48000u * 2u);
+    for (std::size_t frame = 0u; frame < 48000u; ++frame) {
+        const float value = static_cast<float>(0.4 * std::sin(
+            2.0 * 3.14159265358979323846 * 15000.0 * static_cast<double>(frame) / 48000.0));
+        source.samples[frame * 2u] = value;
+        source.samples[frame * 2u + 1u] = value;
+    }
+
+    const auto dry = ventu::render(parameters, 0);
+    const auto resampled = ventu::render(parameters, 0, {}, &source);
+    require(!dry.samples.empty() && dry.samples.size() == resampled.samples.size(),
+            "source resampling should preserve generated loop dimensions");
+
+    constexpr std::size_t firstFrame = 512u;
+    constexpr std::size_t analyzedFrames = 4096u;
+    constexpr double aliasFrequency = 7050.0;
+    double sineProjection = 0.0;
+    double cosineProjection = 0.0;
+    for (std::size_t frame = firstFrame; frame < firstFrame + analyzedFrames; ++frame) {
+        const double sample = static_cast<double>(resampled.samples[frame * 2u])
+                            - static_cast<double>(dry.samples[frame * 2u]);
+        const double phase = 2.0 * 3.14159265358979323846 * aliasFrequency
+                           * static_cast<double>(frame) / parameters.sampleRate;
+        sineProjection += sample * std::sin(phase);
+        cosineProjection += sample * std::cos(phase);
+    }
+    const double aliasAmplitude = 2.0 * std::hypot(sineProjection, cosineProjection)
+                                / static_cast<double>(analyzedFrames);
+    require(aliasAmplitude < 0.05,
+            "downsampled source chops should suppress content above the destination Nyquist band");
 }
 
 void testMidiExport() {
@@ -785,6 +888,7 @@ int main() {
     testPeakNormalizationIsOptInAndRecorded();
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
+    testSourceChopBandLimitedResampling();
     testMidiExport();
     testBatchCancellationRemovesOnlyCurrentPackOutputs();
     std::cout << "VentuSample generator tests passed.\n";

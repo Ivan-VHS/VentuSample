@@ -21,6 +21,7 @@ enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class SeedDomain : std::uint32_t {
     Pattern = 0xA341316Cu,
@@ -52,14 +53,15 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{44100};
+    int sampleRate{96000};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
@@ -80,7 +82,6 @@ struct Parameters {
     int livingDeHarshPercent{30};
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -169,6 +170,7 @@ std::string toString(Target value);
 std::string toString(Scale value);
 std::string toString(Sampler value);
 std::string toString(Timbre value);
+std::string toString(WavSampleFormat value);
 std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept;
 std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
