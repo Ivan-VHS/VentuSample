@@ -17,6 +17,23 @@ void require(bool condition, const char* message) {
     }
 }
 
+double toneAmplitude(const ventu::AudioBuffer& audio, double frequencyHz,
+                     std::size_t channel = 0u) {
+    double real = 0.0;
+    double imaginary = 0.0;
+    for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
+        const double phase = 2.0 * 3.14159265358979323846 * frequencyHz
+            * static_cast<double>(frame) / static_cast<double>(audio.sampleRate);
+        const double sample = static_cast<double>(
+            audio.samples[frame * static_cast<std::size_t>(audio.channels) + channel]);
+        real += sample * std::cos(phase);
+        imaginary -= sample * std::sin(phase);
+    }
+    return audio.frames() > 0u
+        ? 2.0 * std::hypot(real, imaginary) / static_cast<double>(audio.frames())
+        : 0.0;
+}
+
 void testBypassIsReadOnly() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
@@ -59,6 +76,80 @@ void testLookaheadTruePeakLimiter() {
         require(audio.samples[frame * 2u] == audio.samples[frame * 2u + 1u],
                 "linked limiter must preserve identical stereo channels");
     }
+}
+
+void testAdaaSaturationAddsHarmonicsAndPreservesStereo() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples.resize(48000u * 2u);
+    for (std::size_t frame = 0; frame < 48000u; ++frame) {
+        const float value = static_cast<float>(0.60 * std::sin(
+            2.0 * 3.14159265358979323846 * 1000.0
+            * static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    ventu::MasteringOptions options;
+    options.enabled = true;
+    options.removeDc = false;
+    options.highPassHz = 0;
+    options.ceilingDbtp = -0.1;
+    options.oversampling = 8u;
+    options.saturationDrive = 3.0;
+    options.saturationMix = 1.0;
+
+    const auto report = ventu::masterAudio(audio, options);
+    require(report.valid && report.processed && report.saturationApplied,
+            "ADAA saturation should be included in a successful mastering pass");
+    require(report.saturationDrive == 3.0 && report.saturationMix == 1.0,
+            "mastering report should record the applied saturation settings");
+    require(toneAmplitude(audio, 3000.0) > 0.005,
+            "soft saturation should create measurable upper harmonics");
+    require(report.outputTruePeakDbtp <= -0.09,
+            "the final true-peak stage must still enforce its configured ceiling");
+    for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
+        require(audio.samples[frame * 2u] == audio.samples[frame * 2u + 1u],
+                "ADAA saturation must preserve identical stereo channels");
+    }
+}
+
+void testSaturationBypassAndValidationAreTransactional() {
+    ventu::AudioBuffer reference;
+    reference.sampleRate = 48000;
+    reference.channels = 2;
+    reference.samples.resize(4096u * 2u);
+    for (std::size_t frame = 0; frame < 4096u; ++frame) {
+        const float value = static_cast<float>(0.4 * std::sin(
+            2.0 * 3.14159265358979323846 * 440.0
+            * static_cast<double>(frame) / 48000.0));
+        reference.samples[frame * 2u] = value;
+        reference.samples[frame * 2u + 1u] = value;
+    }
+
+    auto untouched = reference;
+    ventu::MasteringOptions bypass;
+    bypass.enabled = true;
+    bypass.removeDc = false;
+    bypass.highPassHz = 0;
+    bypass.saturationMix = 0.0;
+    bypass.saturationDrive = 8.0;
+    const auto bypassReport = ventu::masterAudio(untouched, bypass);
+    require(bypassReport.valid && !bypassReport.saturationApplied,
+            "zero saturation mix must keep the waveshaper bypassed");
+    require(untouched.samples == reference.samples,
+            "zero-mix saturation must not alter the signal");
+
+    auto invalid = reference;
+    const auto original = invalid.samples;
+    ventu::MasteringOptions bad;
+    bad.enabled = true;
+    bad.saturationMix = 1.01;
+    const auto badReport = ventu::masterAudio(invalid, bad);
+    require(!badReport.valid, "out-of-range saturation mix must be rejected");
+    require(invalid.samples == original,
+            "invalid saturation settings must not mutate the input buffer");
 }
 
 void testDcAndHighPass() {
@@ -123,6 +214,10 @@ void testPackExportRecordsMastering() {
                                std::istreambuf_iterator<char>());
     require(manifest.find("linked-lookahead-true-peak-v1") != std::string::npos,
             "manifest should record the mastering algorithm");
+    require(manifest.find("adaa-tanh-first-order-v1") != std::string::npos,
+            "mastered pack manifest should record the ADAA saturation algorithm");
+    require(manifest.find("\"saturation_mix\"") != std::string::npos,
+            "mastered pack manifest should record its saturation mix");
     require(manifest.find("\"true_peak_dbtp\"") != std::string::npos,
             "each mastered output should include its estimated true peak");
     require(manifest.find("\"max_gain_reduction_db\"") != std::string::npos,
@@ -139,6 +234,8 @@ void testPackExportRecordsMastering() {
 int main() {
     testBypassIsReadOnly();
     testLookaheadTruePeakLimiter();
+    testAdaaSaturationAddsHarmonicsAndPreservesStereo();
+    testSaturationBypassAndValidationAreTransactional();
     testDcAndHighPass();
     testInvalidInputDoesNotMutate();
     testPackExportRecordsMastering();
