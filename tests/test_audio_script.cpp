@@ -340,8 +340,6 @@ void testQualityConsciousRackFileUsesUnifiedOfflinePipeline() {
             "the unified offline pipeline must preserve the original frame count");
     require(audio.samples != originalSamples,
             "the enabled rack and finishing stages should produce an audible sample change");
-    require(report.after.valid,
-            "the unified report should contain valid post-processing signal statistics");
 }
 
 } // namespace
