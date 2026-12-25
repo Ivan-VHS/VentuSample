@@ -129,6 +129,7 @@ void testOfflineRenderUsesCompRegions() {
 
     OfflineRenderOptions options;
     options.blockFrames = 128u;
+    options.mastering.enabled = false;
     const auto result = renderOffline(project, options);
     require(result.valid, "offline render should accept a comped project");
     require(result.audio.samples.size() == 256u * 2u,
@@ -144,6 +145,10 @@ void testProductionMasteringIsTheOfflineDefault() {
     const ventu::daw::OfflineRenderOptions options;
     require(options.mastering.enabled,
             "new offline DAW renders should enable linked true-peak mastering by default");
+    const auto exportOptions = ventu::daw::defaultDawWavExportOptions();
+    require(exportOptions.sampleFormat == ventu::WavSampleFormat::Pcm24
+            && exportOptions.tpdfDither,
+            "new DAW prints should default to deterministic-dithered PCM24");
 }
 
 void testEmptyProjectRejected() {
