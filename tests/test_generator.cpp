@@ -509,7 +509,7 @@ void testWaveAndPackExport() {
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
-    require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
+    require(json.find("ventusample.pack.v3") != std::string::npos, "manifest should use the v3 schema id");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
     require(json.find("\"mode_family\": \"minor\"") != std::string::npos,
