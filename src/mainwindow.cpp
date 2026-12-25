@@ -2484,10 +2484,22 @@ void MainWindow::startGeneration() {
         return;
     }
     const QString canonical = QDir::cleanPath(destination);
+    const bool useQualityAutopilot = generationIntelligenceCheck_->isChecked();
+    ventu::GenerationIntelligenceOptions intelligenceOptions;
+    intelligenceOptions.candidateCount = static_cast<std::size_t>(
+        generationCandidateCountSpin_->value());
+    intelligenceOptions.intent = static_cast<ventu::GenerationIntent>(
+        std::clamp(generationIntentBox_->currentData().toInt(), 0, 3));
+    QString confirmation = QString(
+        "Сгенерировать %1 вариаций профиля %2 и сохранить в:\\n%3 ?")
+        .arg(p.variations).arg(q(ventu::toString(p.style)), canonical);
+    if (useQualityAutopilot) {
+        confirmation += QString(
+            "\\n\\nПеред экспортом Quality Autopilot проверит до %1 вариантов и подберёт параметры.")
+            .arg(static_cast<qulonglong>(intelligenceOptions.candidateCount));
+    }
     const auto reply = QMessageBox::question(this, "Создать набор сэмплов",
-        QString("Сгенерировать %1 вариаций профиля %2 и сохранить в:\n%3 ?")
-            .arg(p.variations).arg(q(ventu::toString(p.style)), canonical),
-        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
+        confirmation, QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
     if (reply != QMessageBox::Yes) return;
 
     saveSettings();
@@ -2508,12 +2520,37 @@ void MainWindow::startGeneration() {
         .arg(keyBox_->currentText(), q(ventu::toString(p.scale))));
 
     try {
-        worker_ = std::thread([this, p, canonical] {
+        worker_ = std::thread([this, p, canonical, useQualityAutopilot, intelligenceOptions] {
             ventu::BatchResult result;
             try {
-                result = ventu::generatePack(
-                    p, pathFromQString(canonical), &cancelRequested_,
-                    [this](std::size_t completed, std::size_t total) {
+                auto exportParameters = p;
+                if (useQualityAutopilot) {
+                    const auto search = ventu::optimizeGeneration(
+                        p, intelligenceOptions, nullptr, &cancelRequested_);
+                    if (search.cancelled) {
+                        result.cancelled = true;
+                    } else if (!search.valid) {
+                        result.error = "Quality Autopilot: " + search.error;
+                    } else {
+                        exportParameters = search.selectedParameters;
+                        const auto& selected = search.candidates[search.selectedCandidateIndex];
+                        const QString searchSummary = QString(
+                            "QUALITY AUTOPILOT · %1/%2 · %3 · score %4/100 · technical %5/100")
+                            .arg(static_cast<qulonglong>(search.selectedCandidateIndex + 1u))
+                            .arg(static_cast<qulonglong>(search.candidates.size()))
+                            .arg(QString::fromStdString(selected.candidateId))
+                            .arg(search.selectedScore, 0, 'f', 1)
+                            .arg(search.quality.technicalScore);
+                        QMetaObject::invokeMethod(this, [this, searchSummary] {
+                            appendLog(searchSummary);
+                            if (statusLabel_) statusLabel_->setText(searchSummary);
+                        }, Qt::QueuedConnection);
+                    }
+                }
+                if (!result.cancelled && result.error.empty()) {
+                    result = ventu::generatePack(
+                        exportParameters, pathFromQString(canonical), &cancelRequested_,
+                        [this](std::size_t completed, std::size_t total) {
                         QMetaObject::invokeMethod(this, [this, completed, total] {
                             if (progress_) {
                                 progress_->setRange(0, static_cast<int>(total));
@@ -2525,8 +2562,9 @@ void MainWindow::startGeneration() {
                                     .arg(static_cast<qulonglong>(total)));
                             }
                         }, Qt::QueuedConnection);
-                    }
-                );
+                        }
+                    );
+                }
             } catch (const std::exception& exception) {
                 result.error = std::string("Необработанная ошибка рендеринга: ") + exception.what();
             } catch (...) {
