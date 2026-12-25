@@ -26,6 +26,18 @@ make offline_ai_profile := [
 ]
 make heuristic_ai := ["ventu.ai-assistance-request.v1", "local_signal_analysis", "deterministic_rules", false, false]
 make cloud_ai := ["ventu.ai-assistance-request.v1", "local_signal_analysis", "cloud_provider", false, true]
+make neural_model := [
+    "reaper.neural-network.v1",
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "inference", "offline_worker", "user_cpu",
+    32, 8, 1048576, 8192, false, false, true
+]
+make neural_model_with_network := [
+    "reaper.neural-network.v1",
+    "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "inference", "offline_worker", "user_cpu",
+    32, 8, 1048576, 8192, true, false, true
+]
 make trusted_vst3 := ["ventu.vst3-effect-descriptor.v1", "vendor.effect", "vst3", "audio_effect", "f32", "mono_stereo_main_bus", true, true]
 make untrusted_vst3 := ["ventu.vst3-effect-descriptor.v1", "unknown.effect", "vst3", "audio_effect", "f32", "mono_stereo_main_bus", false, false]
 make export := ["ventu.export-request.v1", "wav_pcm24", "local_destination", true, true, true]
@@ -45,6 +57,9 @@ assert(studio.local_assistant_recommendations(hot_quality)[1][0] == "preview_lin
 assert(studio.ai_assistance_disposition(heuristic_ai, offline_ai_profile) == "ADMIT_LOCAL_SIGNAL_ASSISTANCE", "local deterministic assistant admitted")
 assert(studio.ai_assistance_disposition(heuristic_ai, callback_ai_profile) == "REJECT_NEURAL_AUDIO_PROFILE", "AI cannot run in audio callback")
 assert(studio.ai_assistance_disposition(cloud_ai, offline_ai_profile) == "REJECT_AI_PRIVACY_OR_BACKEND", "cloud AI is rejected by local-only policy")
+assert(studio.local_neural_model_valid(neural_model), "SAM / DAK bounded local neural descriptor passes")
+assert(studio.local_neural_model_admission(neural_model, offline_ai_profile) == "MODEL_POLICY_VALID_RUNTIME_NOT_ENABLED", "verified model contract does not imply runtime availability")
+assert(not studio.local_neural_model_valid(neural_model_with_network), "network-capable neural model is rejected")
 assert(studio.vst3_effect_disposition(trusted_vst3) == "ELIGIBLE_FOR_EXPLICIT_USER_SELECTED_IN_PROCESS_LOAD", "trusted effect may be explicitly selected")
 assert(studio.vst3_effect_disposition(untrusted_vst3) == "QUARANTINE_UNTRUSTED_PLUGIN", "untrusted VST3 is quarantined")
 assert(studio.self_improvement_disposition(weak_quality, quality, false) == "PREVIEW_CANDIDATE_ONLY", "self-improvement proposes rather than overwrites")
