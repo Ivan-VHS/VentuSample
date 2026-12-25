@@ -8,7 +8,7 @@
 - [Mathematical traceability](../math/README.md)
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
 
-**Baseline:** C++20 multitrack DAW graph and deterministic generator · Qt 6 Widgets + Multimedia device adapter · optional Steinberg VST3 effect host · PCM16 WAV/manifest v2.
+**Baseline:** C++20 multitrack DAW graph and deterministic generator · Qt 6 Widgets + Multimedia device adapter · optional Steinberg VST3 effect host · PCM16 WAV/manifest v2 plus PCM24/Float32 WAV/manifest v3.
 
 ## Build-level module ownership
 
@@ -67,7 +67,7 @@ No continuous microphone/camera/screen/biometric/global-input capture, backgroun
 | Qt desktop | generator, DAW arrangement/mixer controls, device selection, transport, results/log and preferences |
 | Parameters | typed settings, validation, seed, limits |
 | Renderer | pattern scheduler, synthesis, stereo float buffers and bounded DAW block graph |
-| Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
+| Asset I/O | PCM16/PCM24/Float32 import, 4–32 slice chop, windowed-sinc pitch/sample-rate resampling, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
 | Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |
 | Plugin host | built-in workflow plugins plus optional Steinberg VST3 audio-effect adapter |
@@ -90,7 +90,7 @@ CRATE (Crate, Rhythm, Arrangement, Texture, Export) maps the existing audio core
 | Texture Rack | 133 typed DSP module identities over 21 reusable kernels |
 | Beat Router | Eight-effect deterministic offline routing |
 | Mix Booth | Filters, saturation, linked bus compression and peak/RMS/crest checks |
-| Pressing Plant | PCM16 WAV output and pack manifests v1/v2 |
+| Pressing Plant | PCM16/v2 compatibility, PCM24 and Float32 WAV output with manifest v3 |
 
 CRATE starter presets are stored in `examples/hip-hop-presets/` and use the existing `ventusample.preset.v1` loader. The desktop preset test loads each starter file through the native parser. The suite does not claim automatic BPM/key/transient detection, live recording, VST/AU hosting, LUFS targeting or EBU R128 programme compliance, or a multitrack song-arrangement timeline.
 
@@ -118,6 +118,9 @@ The offline DSP implementation is scalar and deterministic; its kernels do not r
 Low-pass must exceed high-pass and stay below 0.49× sample rate. Source transposition uses resampling, not time-stretch.
 
 ## Manifest and tonality
+
+Pack manifests v2 remain the stable PCM16 contract. High-resolution PCM24 and IEEE Float32 generator exports use v3, whose root `audio_format` enum must match the actual WAV encoding. The C++ Parameters API remains PCM16 by default for source compatibility; the desktop generator selects PCM24 for new sessions. Float32 output disables integer TPDF dither.
+
 
 | Asset | Key metadata |
 |---|---|
