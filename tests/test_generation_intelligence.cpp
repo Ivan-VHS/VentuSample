@@ -93,6 +93,9 @@ void testInvalidBudgetsAndUnsupportedKitAggregation() {
     const auto excessiveBudget = ventu::optimizeGeneration(
         parameters, ventu::GenerationIntelligenceOptions{9u, 75u});
     require(!excessiveBudget.valid, "candidate budget above eight must be rejected");
+    const auto zeroThreshold = ventu::optimizeGeneration(
+        parameters, ventu::GenerationIntelligenceOptions{1u, 0u});
+    require(!zeroThreshold.valid, "a zero technical threshold must be rejected");
 
     parameters.target = ventu::Target::OneShotKit;
     const auto kit = ventu::optimizeGeneration(parameters);
