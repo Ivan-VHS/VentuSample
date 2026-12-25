@@ -99,7 +99,7 @@ struct MidiNoteEvent {
 };
 
 struct AudioBuffer {
-    int sampleRate{44100};
+    int sampleRate{48000};
     int channels{2};
     std::vector<float> samples;
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
