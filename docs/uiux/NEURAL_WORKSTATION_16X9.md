@@ -27,7 +27,7 @@ The primary screen uses the same three-column hierarchy as the Studio v4.0 visua
 - **Centre — Arrangement / Multi-Track:** a four-lane arrangement design preview above the spectral / grain visual field, with direct access to the editable Ventu Live DAW.
 - **Right — Sample Library & Generation History:** the real generated-file list, session summary, searchable output names and generation log.
 
-A compact header holds the VentuSample identity, theme selection, tempo, time signature and open-sample action. A five-item workspace bar switches the left-side Profile, Rhythm, Process, Chop / Source and Render / Print pages. The primary application canvas remains 16:9; scrolling is restricted to the compact parameter pane when a page contains more controls than the available height.
+A compact header holds the VentuSample identity, Studio Home / Live DAW / DSP Rack navigation, theme selection, tempo, time signature and open-sample action. The five-item workspace bar switches the left-side Profile, Rhythm, Process, Chop / Source and Render / Print pages. The primary application canvas remains 16:9; scrolling is restricted to the compact parameter pane when a page contains more controls than the available height.
 
 The prompt is a creative note only; the current deterministic renderer is still controlled by explicit parameters. The central arrangement lanes and spectral field are visual design previews, not fabricated audio telemetry. Open Ventu Live DAW for editable clips, imported PCM audio, transport and actual waveform data.
 
