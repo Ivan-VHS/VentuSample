@@ -33,6 +33,8 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -60,6 +62,7 @@ struct Parameters {
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
@@ -79,8 +82,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
