@@ -34,6 +34,10 @@ struct MasteringReport {
     double maxGainReductionDb{0.0};
 };
 
+// Eight-times (default) windowed-sinc true-peak estimate in linear amplitude.
+// Returns NaN for invalid audio or unsupported oversampling.
+double estimateTruePeak(const AudioBuffer& audio, unsigned oversampling = 8u);
+
 // Offline, linked-channel mastering. The input buffer is changed only when
 // validation and processing both succeed. True peak uses windowed-sinc
 // interpolation at the requested oversampling factor.
