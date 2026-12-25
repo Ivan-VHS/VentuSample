@@ -106,7 +106,7 @@ jobs:
 
       - name: Validate and execute production quality fabric
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
           python -m json.tool schemas/ventusample.production-quality-profile.v1.schema.json > /dev/null
