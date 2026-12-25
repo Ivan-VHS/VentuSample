@@ -1,0 +1,73 @@
+name: VentuSample Reaper generation and quality integration
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "examples/audio-scripts/neo-dipset-heavyweight.vas"
+      - "src/audio_script.*"
+      - "src/audio_workstation.*"
+      - "src/audio_diagnostics.*"
+      - "src/audio_loudness.*"
+      - "src/mastering.*"
+      - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - ".github/workflows/reaper-generation-quality-integration.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "examples/audio-scripts/neo-dipset-heavyweight.vas"
+      - "src/audio_script.*"
+      - "src/audio_workstation.*"
+      - "src/audio_diagnostics.*"
+      - "src/audio_loudness.*"
+      - "src/mastering.*"
+      - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - ".github/workflows/reaper-generation-quality-integration.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-interop:
+    name: Verify Reaper policy adapter and Ventu DSP contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout VentuSample
+        uses: actions/checkout@v7
+      - name: Checkout pinned Reaper language runtime and policy
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: afbac05d019e9acff67ecb1da26f5db00882ffac
+          path: _deps/Reaper
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check the cross-repository Reaper adapter
+        working-directory: _deps/Reaper
+        run: python -m reaper --check ../../integrations/reaper/generation_quality_assistant_v1.rpr
+      - name: Execute the adapter through the reference interpreter
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-treewalk.txt
+          grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-treewalk.txt
+      - name: Execute the adapter through the bytecode VM
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-vm.txt
+          grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-vm.txt
+      - name: Configure the existing VentuSample audio core tests
+        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
+      - name: Build the existing Ventu Audio Script test executable
+        run: cmake --build build --target ventusample_audio_script_tests --parallel 2
+      - name: Run the Ventu Audio Script parser and engine regression suite
+        run: ctest --test-dir build -R ventusample-audio-script-v1 --output-on-failure
