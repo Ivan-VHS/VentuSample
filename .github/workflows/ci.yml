@@ -59,7 +59,7 @@ jobs:
           python -m unittest tests.test_media_preservation tests.test_lco_sonify -v
       - name: Parse versioned pack schema and project contract
         run: |
-          python -c "import json, pathlib; [json.loads(pathlib.Path(p).read_text(encoding='utf-8')) for p in ('project-contract.json', 'schemas/ventusample.pack.v1.schema.json', 'federation/octa-pyramid.v1.json')]"
+          python -c "import json, pathlib; [json.loads(pathlib.Path(p).read_text(encoding='utf-8')) for p in ('project-contract.json', 'schemas/ventusample.pack.v1.schema.json', 'schemas/ventusample.pack.v2.schema.json', 'schemas/ventusample.pack.v3.schema.json', 'federation/octa-pyramid.v1.json')]"
 
   native-engine:
     # Existing repository rules require this historical status context.
