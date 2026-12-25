@@ -305,7 +305,12 @@
           "musical_key",
           "scale",
           "mode_family",
-          "seed_streams"
+          "seed_streams",
+          "sample_rate",
+          "sample_format",
+          "bit_depth",
+          "true_peak_dbtp",
+          "dither"
         ],
         "properties": {
           "file": {
