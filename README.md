@@ -5,6 +5,10 @@
 <!-- /README_LANGUAGE_SWITCHER -->
 
 ![VentuSample — project visual preview](docs/uiux/hero.svg)
+
+![VentuSample Studio desktop screenshot](assets/screenshots/ventusample-studio.png)
+
+> Current Studio interface preview.
 ## Repository map
 
 Compact navigation by function; all source paths remain unchanged.
