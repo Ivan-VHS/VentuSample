@@ -274,6 +274,8 @@ internal static class Program
             Events =
             [
                 new CombatAudioEvent { Frame = 0, Type = CombatAudioEventType.RoundStarted },
+                new CombatAudioEvent { Frame = 1, Type = CombatAudioEventType.CellStarted },
+                new CombatAudioEvent { Frame = 1, Type = CombatAudioEventType.MicroMoveStarted },
                 new CombatAudioEvent
                 {
                     Frame = 60,
@@ -287,10 +289,12 @@ internal static class Program
         Validate(request);
         var plan = Schedule(request);
         var samples = Render(request, plan);
-        if (plan.Count != 3 || plan[1].SampleOffset != request.SampleRate ||
-            samples.Length <= request.SampleRate)
+        var repeatedSamples = Render(request, Schedule(request));
+        if (plan.Count != 5 || plan[3].SampleOffset != request.SampleRate ||
+            !plan[2].Tag.StartsWith("MICRO_TICK", StringComparison.Ordinal) ||
+            !samples.SequenceEqual(repeatedSamples) || samples.Length <= request.SampleRate)
         {
-            Console.Error.WriteLine("VPA-TEST-FAIL: frame-to-sample alignment is incorrect.");
+            Console.Error.WriteLine("VPA-TEST-FAIL: timing or deterministic render contract failed.");
             return 1;
         }
         Console.WriteLine("VENTU POTREBY AUDIO SELF-TEST: PASS");
