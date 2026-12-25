@@ -86,6 +86,7 @@ private:
     QComboBox* samplerBox_{};
     QComboBox* timbreBox_{};
     QComboBox* rateBox_{};
+    QComboBox* exportFormatBox_{};
     QSpinBox* bpmSpin_{};
     QSpinBox* barsSpin_{};
     QSpinBox* variationsSpin_{};
@@ -114,6 +115,20 @@ private:
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
     QDoubleSpinBox* targetPeakSpin_{};
+    QCheckBox* normalizeIntegratedLoudnessCheck_{};
+    QDoubleSpinBox* targetIntegratedLufsSpin_{};
+    QDoubleSpinBox* maxLoudnessGainSpin_{};
+    QDoubleSpinBox* truePeakCeilingSpin_{};
+    QCheckBox* masteringCheck_{};
+    QCheckBox* livingEnhancementCheck_{};
+    QSlider* livingWarmthSlider_{};
+    QSlider* livingTransientPunchSlider_{};
+    QSlider* livingStereoWidthSlider_{};
+    QSlider* livingDeHarshSlider_{};
+    QLabel* livingWarmthValue_{};
+    QLabel* livingTransientPunchValue_{};
+    QLabel* livingStereoWidthValue_{};
+    QLabel* livingDeHarshValue_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
     QComboBox* stochasticTriggerBox_{};
