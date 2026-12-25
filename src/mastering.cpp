@@ -1,4 +1,5 @@
 #include "mastering.hpp"
+#include "audio_loudness.hpp"
 
 #include <algorithm>
 #include <array>
@@ -158,6 +159,15 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "true-peak oversampling must be 2x, 4x or 8x";
         return false;
     }
+    if (!std::isfinite(options.targetIntegratedLufs) ||
+        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
+        !std::isfinite(options.maxIntegratedGainDb) ||
+        options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
+        !std::isfinite(options.maxIntegratedCutDb) ||
+        options.maxIntegratedCutDb < 0.0 || options.maxIntegratedCutDb > 24.0) {
+        error = "integrated loudness target or normalization limits are invalid";
+        return false;
+    }
     for (float sample : audio.samples) {
         if (!std::isfinite(sample)) {
             error = "audio buffer contains a non-finite sample";
@@ -272,7 +282,26 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     if (options.removeDc) removeDc(processed, frames, channels);
     applyHighPass(processed, frames, channels, audio.sampleRate, options.highPassHz);
 
-    const double inputGain = std::pow(10.0, options.inputGainDb / 20.0);
+    double totalInputGainDb = options.inputGainDb;
+    if (options.normalizeIntegratedLufs) {
+        AudioBuffer loudnessProbe;
+        loudnessProbe.sampleRate = audio.sampleRate;
+        loudnessProbe.channels = audio.channels;
+        loudnessProbe.samples = std::move(processed);
+        const auto loudness = analyzeIntegratedLoudness(loudnessProbe);
+        if (loudness.valid && loudness.integratedLufs.has_value()) {
+            report.inputIntegratedLufs = loudness.integratedLufs;
+            const double requestedGain = options.targetIntegratedLufs - *loudness.integratedLufs;
+            const double boundedGain = std::clamp(requestedGain,
+                -options.maxIntegratedCutDb, options.maxIntegratedGainDb);
+            totalInputGainDb = std::clamp(options.inputGainDb + boundedGain, -24.0, 24.0);
+            report.loudnessNormalizationGainDb = totalInputGainDb - options.inputGainDb;
+        } else {
+            report.loudnessNormalizationSkipped = true;
+        }
+        processed = std::move(loudnessProbe.samples);
+    }
+    const double inputGain = std::pow(10.0, totalInputGainDb / 20.0);
     if (std::abs(inputGain - 1.0) > 1.0e-12) {
         for (float& sample : processed)
             sample = static_cast<float>(static_cast<double>(sample) * inputGain);
@@ -342,6 +371,11 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
+    if (options.normalizeIntegratedLufs) {
+        const auto outputLoudness = analyzeIntegratedLoudness(audio);
+        if (outputLoudness.valid && outputLoudness.integratedLufs.has_value())
+            report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
     report.valid = true;
     report.processed = true;
     report.message = "ok";

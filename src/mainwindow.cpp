@@ -613,7 +613,7 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM16  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    auto* badge = new QLabel("ЛОКАЛЬНО  •  PCM24  •  TRUE-PEAK SAFE  •  ДЕТЕРМИНИРОВАННЫЙ РЕНДЕР");
     badge->setObjectName("statusPill");
     badge->setAlignment(Qt::AlignCenter);
     hero->addWidget(badge, 0, Qt::AlignVCenter);
@@ -700,11 +700,23 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при целочисленном WAV-экспорте");
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
+    maximumQualityCheck_ = new ventu::ui_materials::MaterialToggle(
+        "MAXIMUM STUDIO QUALITY · PCM24 / 8× TRUE PEAK / LUFS / QC");
+    maximumQualityCheck_->setChecked(true);
+    maximumQualityCheck_->setToolTip(
+        "Детерминированный Living Enhancer, цель -11 LUFS с ограничением gain, "
+        "связанный true-peak limiter 8× при -1 dBTP, PCM24 с TPDF и технический аудит. "
+        "Короткие one-shot без 400 мс окна не нормализуются по LUFS.");
+    QObject::connect(maximumQualityCheck_, &QCheckBox::toggled, badge, [badge](bool enabled) {
+        badge->setText(enabled
+            ? "ЛОКАЛЬНО  •  PCM24  •  TRUE-PEAK SAFE  •  ДЕТЕРМИНИРОВАННЫЙ РЕНДЕР"
+            : "ЛОКАЛЬНО  •  РУЧНОЙ DSP-ПРОФИЛЬ  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    });
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
@@ -744,6 +756,7 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
+    filterGrid->addWidget(maximumQualityCheck_, 13, 0, 1, 3);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -1554,6 +1567,7 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
+    maximumQualityCheck_->setChecked(settings.value("studio_maximum_quality", true).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
     stochasticIntensitySlider_->setValue(settings.value("stochastic_intensity", 45).toInt());
     stochasticTriggerBox_->setCurrentIndex(std::clamp(settings.value("stochastic_trigger", 0).toInt(), 0, 2));
@@ -1638,6 +1652,7 @@ void MainWindow::saveSettings() {
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
+    settings.setValue("studio_maximum_quality", maximumQualityCheck_->isChecked());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
     settings.setValue("stochastic_intensity", stochasticIntensitySlider_->value());
     settings.setValue("stochastic_trigger", stochasticTriggerBox_->currentIndex());
@@ -2120,6 +2135,7 @@ ventu::Parameters MainWindow::parameters() const {
     p.tpdfDither = tpdfDitherCheck_->isChecked();
     p.exportMidi = midiExportCheck_->isChecked();
     p.normalizePeak = normalizePeakCheck_->isChecked();
+    p.studioMaximumQualityEnabled = maximumQualityCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
     p.stochasticIntensityPercent = stochasticIntensitySlider_->value();
     p.stochasticTriggerMode = stochasticTriggerBox_->currentIndex();
@@ -2159,6 +2175,7 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     tpdfDitherCheck_->setChecked(p.tpdfDither);
     midiExportCheck_->setChecked(p.exportMidi);
     normalizePeakCheck_->setChecked(p.normalizePeak);
+    maximumQualityCheck_->setChecked(p.studioMaximumQualityEnabled);
     targetPeakSpin_->setValue(p.targetPeakDbfs);
     stochasticIntensitySlider_->setValue(p.stochasticIntensityPercent);
     stochasticTriggerBox_->setCurrentIndex(p.stochasticTriggerMode);
