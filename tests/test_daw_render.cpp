@@ -140,6 +140,12 @@ void testOfflineRenderUsesCompRegions() {
     require(std::fabs(result.audio.samples[128u * 2u] - 0.25f) < 0.0001f,
         "offline render should return to the base take after the comp region");
 }
+void testProductionMasteringIsTheOfflineDefault() {
+    const ventu::daw::OfflineRenderOptions options;
+    require(options.mastering.enabled,
+            "new offline DAW renders should enable linked true-peak mastering by default");
+}
+
 void testEmptyProjectRejected() {
     const auto result = ventu::daw::renderOffline(ventu::daw::Project{});
     require(!result.valid && !result.error.empty(), "empty project should not render a silent deliverable");
@@ -148,6 +154,7 @@ void testEmptyProjectRejected() {
 int main() {
     testOfflineMasteredBounce();
     testOfflineRenderUsesCompRegions();
+    testProductionMasteringIsTheOfflineDefault();
     testEmptyProjectRejected();
     std::cout << "Ventu DAW offline render tests passed\n";
     return EXIT_SUCCESS;
