@@ -1,0 +1,63 @@
+{
+  "Seed": 1347707458,
+  "SampleRate": 48000,
+  "TailMilliseconds": 180,
+  "Events": [
+    {
+      "Frame": 0,
+      "Type": "RoundStarted",
+      "Player": 0,
+      "Damage": 0,
+      "CounterDamage": 0,
+      "Combo": "COMBO_NONE"
+    },
+    {
+      "Frame": 72,
+      "Type": "CellStarted",
+      "Player": 0,
+      "Damage": 0,
+      "CounterDamage": 0,
+      "Combo": "COMBO_CRUSH_RIFT"
+    },
+    {
+      "Frame": 138,
+      "Type": "AttackConnected",
+      "Player": 0,
+      "Damage": 17,
+      "CounterDamage": 0,
+      "Combo": "COMBO_CRUSH_RIFT"
+    },
+    {
+      "Frame": 144,
+      "Type": "AttackBlocked",
+      "Player": 1,
+      "Damage": 2,
+      "CounterDamage": 0,
+      "Combo": "COMBO_IRON_COUNTER"
+    },
+    {
+      "Frame": 147,
+      "Type": "CounterConnected",
+      "Player": 1,
+      "Damage": 0,
+      "CounterDamage": 12,
+      "Combo": "COMBO_IRON_COUNTER"
+    },
+    {
+      "Frame": 540,
+      "Type": "CellFinished",
+      "Player": 0,
+      "Damage": 0,
+      "CounterDamage": 0,
+      "Combo": "COMBO_NONE"
+    },
+    {
+      "Frame": 4320,
+      "Type": "RoundFinished",
+      "Player": 0,
+      "Damage": 0,
+      "CounterDamage": 0,
+      "Combo": "COMBO_NONE"
+    }
+  ]
+}
