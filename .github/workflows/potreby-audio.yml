@@ -1,0 +1,56 @@
+name: Potreby combat audio
+
+on:
+  push:
+    branches:
+      - feat/potreby-procedural-combat-2027
+    paths:
+      - "engines/Ventu.PotrebyAudio/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/potreby-audio.yml"
+  pull_request:
+    paths:
+      - "engines/Ventu.PotrebyAudio/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/potreby-audio.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build renderer
+        run: dotnet build engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release
+      - name: Run deterministic self-test
+        run: dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- --self-test
+      - name: Render checked-in combat fixture
+        run: |
+          dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
+            --request engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json \
+            --output "$RUNNER_TEMP/potreby-round.wav"
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import wave
+
+          wave_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "potreby-round.wav"
+          manifest_path = wave_path.with_suffix(".audio.json")
+          assert wave_path.is_file() and wave_path.stat().st_size > 44
+          with wave.open(str(wave_path), "rb") as stream:
+              assert stream.getnchannels() == 1
+              assert stream.getsampwidth() == 2
+              assert stream.getframerate() == 48000
+              assert stream.getnframes() > 0
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["Format"] == "PCM16-MONO-WAV"
+          assert manifest["SourceFrameRate"] == 60
+          print("POTREBY WAV CONTRACT: PASS")
+          PY
