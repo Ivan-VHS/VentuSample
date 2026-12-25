@@ -135,3 +135,115 @@ Desktop-интерфейс VentuSample использует **MORA** — общ�
 ## Локальные многодорожечные проекты
 
 Офлайн-слой собирает независимые дорожки Drums, Bass и Melody, поддерживает дополнительные mono/stereo аудиодорожки и экспортирует отдельные WAV-стемы, общий master и Standard MIDI File type 1. Переносимый пакет .vsp сохраняет рецепт генерации, параметры микшера, позиции клипов, исходные клипы и MIDI-события. Создание проекта, рендеринг, сохранение, открытие и экспорт стемов выполняются локально — без облака, учётной записи и платных кредитов. Подробнее: docs/OFFLINE_MULTITRACK_PROJECTS_V1.md.
+
+## Ventu DAW v1: многодорожечный workflow
+
+Вкладка Ventu DAW добавляет к генератору workflow с подключёнными аудиоустройствами:
+
+- Создание audio tracks и buses; импорт ограниченных PCM16 WAV как timeline clips.
+- Несколько takes на одном clip и выбор активного take.
+- Воспроизведение arrangement через явно выбранное output device; input/output выбираются отдельно.
+- Arm аудиодорожки и запись нового take с выбранного input. Запись начинается только после явного запуска transport пользователем.
+- Управление channel gain, pan, mute, solo, record arm и output-bus routing; master gain и peak/RMS meters.
+- Печать общего project mix в PCM16 WAV через связанный true-peak offline mastering path.
+- Необязательные native VST3 audio effects и редактирование normalized parameters при включённом host с официальным Steinberg SDK.
+
+Портативный C++20 project graph также поддерживает pre/post-fader sends, gain/pan automation lanes, упорядоченные track/master insert chains и отчёты processor latency/tail. Текущий desktop mixer показывает основные channel controls; редакторы send и automation пока остаются будущей UI-работой.
+
+### Границы V1
+
+Это реальная, но ограниченная основа DAW, а не заявление о parity с существующими workstation. В текущем desktop UI ещё нет project save/load и crash recovery, undo/redo, waveform rendering/editing, drag/trim/fades для clips, grid/snap, loop/punch regions, MIDI playback/recording/instruments, piano roll, редакторов send/automation lanes, встраивания native VST3 editor, persistence plug-in state, automatic plug-in delay compensation, sidechain/multi-bus layouts или high-quality sample-rate conversion.
+
+DAW import использует существующий bounded PCM16 WAV loader; clips в одной session пока должны иметь общую sample rate. Audio-device adapter заранее выделяет фиксированные blocks и не выполняет файловую/UI работу в QIODevice methods, однако Qt и OS audio backends не сертифицированы как hard-real-time. Plug-ins выполняют native code in-process; загружать следует только доверенные модули.
+
+## Генерация и audio/file contracts
+
+Генератор сочетает seed, style profile и ограниченные параметры, создавая локальные audio files и versioned pack metadata. В рамках одной и той же поддерживаемой реализации одинаковые входные данные и seed предназначены для воспроизводимого результата.
+
+Production workflow включает вариации melody/drums/bass/phrases; Composition Rework на 4/8/16 bars; импорт PCM16 WAV и нарезку на четыре slices; semitone resampling; Music DNA analysis; перестройку источника на детерминированной MPC grid; offline filters/saturation/compression/seeded effects routing; level analysis и экспорт PCM16 WAV с manifest.
+
+| Область | Текущий контракт |
+|---|---|
+| Generator source WAV | PCM16, mono/stereo, 8–192 kHz, до 128 MiB и 20M frames |
+| DAW source clips | Ограниченный PCM16 WAV через существующий loader; clips одной session используют sample rate проекта |
+| Chopping | Четыре slices, semitone resampling от -12 до +12 |
+| Variation | Явный или производный seed; phrase turns каждые четыре bars |
+| Timing | Общий drum/melody swing, snare offset и ограниченный micro-humanization |
+| Processing | Offline generator DSP; DAW track/bus insert graph |
+| Export | PCM16 generator packs + manifest v2; DAW offline master print |
+| Analysis | Peak, RMS, crest, gated integrated LUFS; offline mastering report содержит interpolated true peak и limiter reduction |
+| Presets | Versioned JSON contract `ventusample.preset.v1` |
+
+Integrated LUFS рассчитывается для generator outputs длительностью не менее 400 ms. Offline DAW master print использует linked true-peak limiting, но пока не предоставляет configurable programme-loudness target workflow и не заявляет соответствие EBU R128 programme compliance. Procedural profiles — оригинальные patterns, а не имитация конкретного исполнителя или записи.
+
+## Стартовые пресеты
+
+CRATE workflow разделяет работу на Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix и Print. В комплект входят четыре starter preset:
+
+| Файл | Профиль |
+|---|---|
+| east-coast-pocket-93.json | 93 BPM, 58% swing |
+| boom-bap-crate-88.json | 88 BPM, 62% swing |
+| g-unit-knock-93.json | 93 BPM, 56% swing |
+| golden-era-chop-90.json | 90 BPM, 60% swing |
+
+Presets содержат parameter recipes, а не аудиофайлы или сторонние samples.
+
+## Архитектура и сборка
+
+```text
+Generator:
+seed + bounded parameters -> deterministic renderer -> offline DSP -> WAV + manifest
+
+DAW:
+WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device output
+                                                       -> offline bounce -> mastering -> PCM16 WAV
+```
+
+Портативный C++20 DAW graph не зависит от Qt. Desktop application владеет Qt Multimedia device adapter и UI. VST3 host — явно включаемая цель; он не является скрытой зависимостью, а Steinberg SDK не скачивается автоматически.
+
+Требования: CMake 3.21+, C11 и C++20 компиляторы; Qt 6 Widgets/Multimedia для desktop DAW; официальный Steinberg VST3 SDK нужен только для необязательного native host.
+
+Portable core:
+
+```sh
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
+```
+
+Qt workstation:
+
+```sh
+cmake --preset desktop-release
+cmake --build --preset desktop-release --parallel 2
+ctest --preset desktop-release
+```
+
+При отсутствии Qt Multimedia portable engine можно собрать, но DAW tab будет исключён из desktop target.
+
+Необязательный VST3 host требует локально установленный официальный SDK:
+
+```sh
+cmake -S . -B build-vst3 -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_VST3_HOST=ON -DVENTU_VST3_SDK_ROOT=/path/to/VST3_SDK
+cmake --build build-vst3 --parallel 2
+```
+
+Текущий VST3 adapter поддерживает audio-effect classes, одну основную mono/stereo audio bus, Float32 processing и normalized parameter updates. Он пока не поддерживает instruments, MIDI events, sidechain/multi-bus layouts, окна vendor editor или сохранение plug-in state. Плагины — native executable code, поэтому им нужно доверять.
+
+## Установка, релизы и документация
+
+Установка Workstation или отдельного компонента:
+
+```sh
+python .ivhs-package-manager/installer.py
+python .ivhs-package-manager/installer.py list
+python .ivhs-package-manager/installer.py install <package-id> --target ~/Applications/VentuSample
+python .ivhs-package-manager/installer.py verify --target ~/Applications/VentuSample
+```
+
+Отсутствующие зависимости CMake/Qt останавливают установку. Windows x64 release workflow требует точный tag `vX.Y.Z` и явное подтверждение; он собирает и проверяет `VentuSample-windows-x64.zip` вместе с `SHA256SUMS.txt`, затем создаёт draft release для ручной проверки. На 2026-12-22 Releases содержал только `preview-2026-12-04` без application assets; Windows ZIP не был доступен для скачивания.
+
+Документация: [DAW Engine v1](docs/DAW_ENGINE_V1.md), [VST3 host contract](docs/VST3_PLATFORM_V1.md), [feature matrix](docs/FEATURES.md), [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md), [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md), [DSP/MIDI/resampling](docs/MIDI_AND_RESAMPLING.md), [generation provider policy](docs/GENERATION_PROVIDER_POLICY.md), [documentation index](docs/README.md), [COMMAND_DECK.md](COMMAND_DECK.md).
+
+VentuSample распространяется по [Apache-2.0](LICENSE). Перед изменением генерации, DSP, preset schemas или pack formats прочитай [CONTRIBUTING.md](CONTRIBUTING.md).
