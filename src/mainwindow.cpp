@@ -78,6 +78,17 @@
 
 namespace {
 
+QSize fitLandscapeWindow(const QSize& preferred) {
+    const QScreen* screen = QApplication::primaryScreen();
+    if (!screen) return preferred;
+
+    const QRect available = screen->availableGeometry();
+    const QSize maximum(
+        std::max(1, static_cast<int>(available.width() * 0.94)),
+        std::max(1, static_cast<int>(available.height() * 0.90)));
+    return preferred.scaled(maximum, Qt::KeepAspectRatio);
+}
+
 class ParametersUndoCommand final : public QUndoCommand {
 public:
     using Apply = std::function<void(const ventu::Parameters&)>;
@@ -201,15 +212,7 @@ void applyMaterialPalette(QWidget* root,
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
     setMinimumSize(960, 540);
-    if (const QScreen* screen = QApplication::primaryScreen()) {
-        const QRect available = screen->availableGeometry();
-        const QSize maximum(
-            std::max(960, static_cast<int>(available.width() * 0.94)),
-            std::max(540, static_cast<int>(available.height() * 0.90)));
-        resize(QSize(1600, 900).scaled(maximum, Qt::KeepAspectRatio));
-    } else {
-        resize(1600, 900);
-    }
+    resize(fitLandscapeWindow(QSize(1600, 900)));
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
@@ -287,7 +290,7 @@ void MainWindow::buildUi() {
     dawMenu->addAction("Открыть Ventu Live DAW · UTKA Master Suite 5…", this, [this] {
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("Ventu Live DAW · UTKA Master Suite 5"));
-        dialog.resize(1540, 980);
+        dialog.resize(fitLandscapeWindow(QSize(1600, 900)));
         auto* layout = new QVBoxLayout(&dialog);
         auto* studio = new ventu::daw::DawStudioWidget(&dialog);
         layout->addWidget(studio);
@@ -1272,7 +1275,7 @@ void MainWindow::exportMidi() {
 void MainWindow::showPlugins(const QString& selected) {
     QDialog dialog(this);
     dialog.setWindowTitle("VentuSample — менеджер плагинов");
-    dialog.resize(920, 590);
+    dialog.resize(fitLandscapeWindow(QSize(960, 540)));
     auto* root = new QVBoxLayout(&dialog);
     auto* intro = new QLabel("19 общих внутренних модулей · встроенный C++ host · версионированный Plugin API");
     intro->setWordWrap(true);
@@ -1455,7 +1458,7 @@ void MainWindow::showCommandPalette() {
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("VentuSample · Командная палитра"));
         dialog.setModal(true);
-        dialog.resize(620, 460);
+        dialog.resize(fitLandscapeWindow(QSize(720, 405)));
         auto* layout = new QVBoxLayout(&dialog);
         auto* heading = new QLabel(QStringLiteral("БЫСТРЫЕ ДЕЙСТВИЯ"), &dialog);
         heading->setObjectName(QStringLiteral("paletteBadge"));
