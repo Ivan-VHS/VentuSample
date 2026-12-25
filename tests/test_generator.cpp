@@ -20,6 +20,9 @@ void require(bool condition, const char* message) {
 
 void testValidation() {
     ventu::Parameters p;
+    require(p.sampleRate == 48000, "new generator configurations should default to 48 kHz");
+    require(p.exportSampleFormat == ventu::WavSampleFormat::Pcm24 && p.tpdfDither,
+            "new generator configurations should default to dithered PCM24 pack export");
     require(ventu::validate(p).empty(), "default parameters should validate");
     p.bpm = 40;
     require(!ventu::validate(p).empty(), "out-of-range BPM should be rejected");
@@ -402,10 +405,19 @@ void testWaveAndPackExport() {
     require(waveWritten, "PCM16 WAV export should succeed");
 
     std::ifstream file(wav, std::ios::binary);
-    std::array<char, 4> signature{};
-    file.read(signature.data(), static_cast<std::streamsize>(signature.size()));
-    const std::array<char, 4> riff{'R', 'I', 'F', 'F'};
-    require(signature == riff, "exported WAV should have a RIFF signature");
+    std::array<unsigned char, 44> legacyHeader{};
+    file.read(reinterpret_cast<char*>(legacyHeader.data()),
+              static_cast<std::streamsize>(legacyHeader.size()));
+    require(file.gcount() == static_cast<std::streamsize>(legacyHeader.size()) &&
+            legacyHeader[0] == 'R' && legacyHeader[1] == 'I' &&
+            legacyHeader[2] == 'F' && legacyHeader[3] == 'F',
+            "exported WAV should have a valid RIFF header");
+    const unsigned legacyFormat = static_cast<unsigned>(legacyHeader[20]) |
+        (static_cast<unsigned>(legacyHeader[21]) << 8u);
+    const unsigned legacyBits = static_cast<unsigned>(legacyHeader[34]) |
+        (static_cast<unsigned>(legacyHeader[35]) << 8u);
+    require(legacyFormat == 1u && legacyBits == 16u,
+            "direct writeWave API should preserve its legacy PCM16 default");
     const auto imported = ventu::loadWave(wav, error);
     require(error.empty(), "exported WAV should import without errors");
     require(imported.channels == 2, "WAV importer should preserve stereo channels");
