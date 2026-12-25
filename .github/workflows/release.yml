@@ -96,6 +96,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path package/schemas | Out-Null
           Copy-Item schemas/ventusample.pack.v1.schema.json package/schemas/
           Copy-Item schemas/ventusample.pack.v2.schema.json package/schemas/
+          Copy-Item schemas/ventusample.pack.v3.schema.json package/schemas/
           Copy-Item schemas/ventusample.preset.v1.schema.json package/schemas/
 
       - name: Generate release provenance manifest
