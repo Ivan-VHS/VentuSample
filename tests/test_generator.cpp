@@ -470,6 +470,8 @@ void testWaveAndPackExport() {
     p.variations = 2;
     p.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
     p.tpdfDither = true;
+    p.sourceSamplePath = wav.string();
+    p.sourceMixPercent = 100;
     require(batch.files.front().filename().string().find("_C_Minor_") != std::string::npos,
             "tonal loop filenames should include the selected root and minor mode");
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
