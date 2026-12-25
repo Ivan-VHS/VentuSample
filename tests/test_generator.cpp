@@ -428,18 +428,56 @@ void testWaveAndPackExport() {
 
     const auto pack = temp / "pack";
     const auto batch = ventu::generatePack(p, pack);
+    std::ifstream packWave(batch.files.front(), std::ios::binary);
+    std::array<unsigned char, 44> packHeader{};
+    packWave.read(reinterpret_cast<char*>(packHeader.data()), static_cast<std::streamsize>(packHeader.size()));
+    const auto header16 = [](const std::array<unsigned char, 44>& bytes, std::size_t offset) {
+        return static_cast<unsigned>(bytes[offset]) |
+            (static_cast<unsigned>(bytes[offset + 1u]) << 8u);
+    };
+    require(packWave.gcount() == static_cast<std::streamsize>(packHeader.size()) &&
+            header16(packHeader, 20u) == 1u && header16(packHeader, 34u) == 24u,
+            "generated packs should default to 24-bit integer PCM");
+    require(p.tpdfDither && p.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
+            "new generator settings should select deterministic-dithered PCM24 by default");
     require(static_cast<bool>(batch), "sample pack generation should succeed");
     require(batch.cadence.size() == batch.files.size(), "every exported loop should carry a cadence report");
     require(batch.cadence.front().valid && batch.cadence.front().analyzed &&
             batch.cadence.front().gridAccuracyPercent >= 99.0,
             "generated loops should expose high-accuracy event-grid diagnostics");
     require(batch.files.size() == 2, "two variations should export two loop files");
+    p.target = ventu::Target::Drums;
+    p.variations = 1;
+    p.sourceSamplePath.clear();
+    p.sourceMixPercent = 0;
+    p.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    const auto floatPack = temp / "float32-pack";
+    const auto floatBatch = ventu::generatePack(p, floatPack);
+    require(static_cast<bool>(floatBatch), "Float32 generated pack should export");
+    std::ifstream floatWave(floatBatch.files.front(), std::ios::binary);
+    std::array<unsigned char, 44> floatHeader{};
+    floatWave.read(reinterpret_cast<char*>(floatHeader.data()), static_cast<std::streamsize>(floatHeader.size()));
+    require(floatWave.gcount() == static_cast<std::streamsize>(floatHeader.size()) &&
+            header16(floatHeader, 20u) == 3u && header16(floatHeader, 34u) == 32u,
+            "Float32 pack export should write IEEE Float32 WAV");
+    std::ifstream floatManifest(floatPack / "ventusample_manifest.json", std::ios::binary);
+    const std::string floatJson((std::istreambuf_iterator<char>(floatManifest)),
+                                std::istreambuf_iterator<char>());
+    require(floatJson.find("\\"sample_format\\": \\"Float32\\"") != std::string::npos &&
+            floatJson.find("\\"dither\\": \\"off\\"") != std::string::npos,
+            "Float32 pack manifest should record format and disabled TPDF dither");
     require(batch.files.front().filename().string().find("_C_Minor_") != std::string::npos,
             "tonal loop filenames should include the selected root and minor mode");
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
+    require(json.find("\\"sample_format\\": \\"PCM24\\"") != std::string::npos,
+            "pack manifest should record its exact 24-bit PCM export format");
+    require(json.find("\\"bit_depth\\": 24") != std::string::npos,
+            "pack manifest should record the exported bit depth");
+    require(json.find("\\"resampler\\": \\"blackman-windowed-sinc-32\\"") != std::string::npos,
+            "pack manifest should record the anti-aliased source resampler");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
     require(json.find("\"mode_family\": \"minor\"") != std::string::npos,
