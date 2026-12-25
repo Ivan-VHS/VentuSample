@@ -1,0 +1,38 @@
+# Ventu Audio Script v1
+# Heavyweight East Coast: centered low end, attack weight and controlled peaks.
+# Offline only. Apply to a bus or render copy; compare against the unprocessed source.
+
+audio "Ventu Heavyweight Punch v1" {
+    chain {
+        plugin "quark-confiner" {
+            amount = 0.58;
+            tone = 0.30;
+            rate = 0.18;
+            mix = 0.65;
+        }
+
+        plugin "top-quark-mass" {
+            amount = 0.55;
+            tone = 0.28;
+            rate = 0.18;
+            mix = 0.50;
+        }
+
+        plugin "pion-punch" {
+            amount = 0.62;
+            tone = 0.38;
+            rate = 0.15;
+            mix = 0.55;
+        }
+
+        plugin "bag-model-limiter" {
+            amount = 0.55;
+            tone = 0.52;
+            rate = 0.15;
+            mix = 0.65;
+        }
+
+        plugin "coherence-meter" {
+        }
+    }
+}
