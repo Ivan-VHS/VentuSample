@@ -59,6 +59,23 @@ if(VENTU_BUILD_CSHARP_MUSIC_ENGINE)
     endif()
 endif()
 
+option(VENTU_BUILD_POTREBY_AUDIO_ENGINE "Build the standalone Potreby combat-audio renderer when .NET 10 is available" ON)
+if(VENTU_BUILD_POTREBY_AUDIO_ENGINE)
+    find_program(VENTU_POTREBY_DOTNET_EXECUTABLE NAMES dotnet)
+    if(VENTU_POTREBY_DOTNET_EXECUTABLE)
+        add_custom_target(ventusample_potreby_audio_engine ALL
+            COMMAND "${VENTU_POTREBY_DOTNET_EXECUTABLE}" build
+                "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj"
+                --configuration Release
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            COMMENT "Building frame-locked Potreby combat-audio renderer"
+            VERBATIM
+        )
+    else()
+        message(STATUS "Potreby combat-audio renderer skipped: .NET 10 SDK not found")
+    endif()
+endif()
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -567,6 +584,21 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    if(TARGET ventusample_potreby_audio_engine)
+        add_test(NAME ventusample-potreby-audio-self-test
+            COMMAND "${VENTU_POTREBY_DOTNET_EXECUTABLE}" run --no-build
+                --project "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj"
+                --configuration Release -- --self-test
+        )
+        add_test(NAME ventusample-potreby-audio-render
+            COMMAND "${VENTU_POTREBY_DOTNET_EXECUTABLE}" run --no-build
+                --project "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj"
+                --configuration Release --
+                --request "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json"
+                --output "${CMAKE_BINARY_DIR}/potreby-combat-audio.wav"
+        )
+    endif()
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
