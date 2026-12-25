@@ -24,7 +24,7 @@ All thresholds are Qt logical pixels, not physical panel pixels. Qt 6 applies th
 | --- | --- |
 | 1180 px and wider | VTI instrument and export cards share the last row. |
 | 1120–1179 px | The instrument and export cards stack; core sound and rhythm rows remain side by side. |
-| 960–1119 px | Sound profile/structure and rhythm/processing stack; the source form uses its compact three-column arrangement. |
+| 960–1119 px | Sound profile/structure and rhythm/processing stack; the source form also switches to its compact three-column arrangement. |
 | 820–959 px | Source form stays compact; decorative signal artwork and secondary identity text are hidden. |
 | 760–819 px | Quick actions become a vertical action rail; the source form remains in its compact three-column arrangement. |
 | Below 760 px | Export path and export actions stack; page spacing and margins reduce while the scroll area retains access to all controls. |

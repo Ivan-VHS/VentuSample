@@ -38,6 +38,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QList>
 #include <QListWidget>
 #include <QMessageBox>
 #include <QMenuBar>
@@ -2851,6 +2852,7 @@ void MainWindow::updateResponsiveLayout() {
     const bool stackParameterCards = workspaceWidth < 1120;
     const bool stackBottomCards = workspaceWidth < 1180;
     const bool compactControls = workspaceWidth < 960;
+    const bool compactSourceForm = workspaceWidth < 1120;
     const bool narrowControls = workspaceWidth < 760;
     const bool compactToolbar = workspaceWidth < 820;
 
@@ -2903,7 +2905,7 @@ void MainWindow::updateResponsiveLayout() {
         for (QWidget* control : sourceControls)
             if (control) sourceGrid_->removeWidget(control);
 
-        if (compactControls) {
+        if (compactSourceForm) {
             sourceGrid_->addWidget(sourceSamplePath_, 0, 0, 1, 2);
             sourceGrid_->addWidget(sourceBrowseButton_, 0, 2);
             sourceGrid_->addWidget(sourceMixLabel_, 1, 0);
