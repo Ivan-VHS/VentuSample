@@ -72,25 +72,25 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 
 - Generate melody, drum, bass and phrase-level variations.
 - Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
-- Import bounded PCM16 WAV material and split a source into four slices.
+- Import bounded PCM16 / PCM24 / Float32 WAV material and split sources into 4–32 slices with deterministic band-limited sinc resampling.
 - Resample slices by semitone with explicit pitch/speed coupling.
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze output levels and export PCM16 WAV assets with a manifest.
+- Analyze output levels and export Float32 WAV assets by default for maximum render preservation; PCM24 is the recommended integer delivery format, while PCM16 + v2 remains available for compatibility.
 - Save generator presets and creative-session data for repeatable production passes.
 
 ## Audio and file contracts
 
 | Area | Current contract |
 |---|---|
-| Generator source WAV | PCM16, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
+| Generator source WAV | PCM16 / PCM24 / Float32, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
 | DAW source clips | Bounded PCM16 WAV through the existing loader; session clips currently share the project sample rate |
-| Chopping | Four slices with semitone resampling from -12 to +12 |
+| Chopping | 4/8/16/32 slices per bar, band-limited sinc sample-rate/pitch resampling from -12 to +12 semitones |
 | Variation | Explicit or derived seeds; phrase turns every four bars |
 | Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
 | Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
-| Export | PCM16 generator packs + manifest v2; DAW offline master print |
+| Export | PCM16 + manifest v2 for legacy compatibility; PCM24 / Float32 + manifest v3 for high-resolution packs; DAW master print remains PCM16 |
 | Analysis | Peak, RMS, crest and gated integrated LUFS; offline mastering report records interpolated true peak and limiter reduction |
 | Presets | Versioned ventusample.preset.v1 JSON contract |
 
@@ -113,7 +113,7 @@ Presets contain parameter recipes, not audio files or third-party samples.
 
 ~~~text
 Generator:
-seed + bounded parameters -> deterministic renderer -> offline DSP -> WAV + manifest
+seed + bounded parameters -> deterministic renderer -> band-limited source resampling -> offline DSP -> PCM16/24/Float32 WAV + versioned manifest
 
 DAW:
 WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device output

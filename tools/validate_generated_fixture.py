@@ -1,24 +1,39 @@
 #!/usr/bin/env python3
-"""Validate a pack emitted by the C++ integration test against the v1 schema shape."""
+"""Validate generated PCM16/v2 and high-resolution/v3 pack fixtures."""
 from __future__ import annotations
 
 import json
 import math
+import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
+FIXTURE_ROOT = Path(tempfile.gettempdir()) / "ventusample-tests"
+FIXTURES = {
+    "pcm16": ("pack", "ventusample.pack.v2.schema.json"),
+    "pcm24": ("pack24", "ventusample.pack.v3.schema.json"),
+    "float32": ("pack-float32", "ventusample.pack.v3.schema.json"),
+}
 
 
 def main() -> int:
-    schema = json.loads((ROOT / "schemas/ventusample.pack.v2.schema.json").read_text(encoding="utf-8"))
-    pack = json.loads((FIXTURE / "ventusample_manifest.json").read_text(encoding="utf-8"))
+    format_name = sys.argv[1] if len(sys.argv) > 1 else "pcm16"
+    if format_name not in FIXTURES:
+        raise ValueError(f"unsupported generated fixture format: {format_name}")
+    directory_name, schema_name = FIXTURES[format_name]
+    fixture = FIXTURE_ROOT / directory_name
+    schema = json.loads((ROOT / "schemas" / schema_name).read_text(encoding="utf-8"))
+    pack = json.loads((fixture / "ventusample_manifest.json").read_text(encoding="utf-8"))
     file_schema = schema["properties"]["files"]["items"]
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    audio_format_rule = schema["properties"]["audio_format"]
+    if "const" in audio_format_rule:
+        assert pack["audio_format"] == audio_format_rule["const"]
+    else:
+        assert pack["audio_format"] in audio_format_rule["enum"]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -56,7 +71,20 @@ def main() -> int:
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
-        assert (FIXTURE / entry["file"]).is_file()
+        wav_path = fixture / entry["file"]
+        assert wav_path.is_file()
+        with wav_path.open("rb") as wav_file:
+            header = wav_file.read(36)
+        assert len(header) == 36, "WAV format header must be complete"
+        read16 = lambda offset: header[offset] | (header[offset + 1] << 8)
+        expected_format = {
+            "wav_pcm16_stereo": (1, 16),
+            "wav_pcm24_stereo": (1, 24),
+            "wav_float32_stereo": (3, 32),
+        }[pack["audio_format"]]
+        assert (read16(20), read16(34)) == expected_format, (
+            "manifest audio_format must agree with the physical WAV encoding"
+        )
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
@@ -96,7 +124,7 @@ def main() -> int:
         assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
         assert entry["scale"] is None or isinstance(entry["scale"], str)
         assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")
-    print("Generated pack fixture matches ventusample.pack.v2 schema shape.")
+    print("Generated " + format_name + " pack fixture matches " + pack["schema"] + " schema and WAV header.")
     return 0
 
 

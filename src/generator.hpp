@@ -21,6 +21,7 @@ enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class SeedDomain : std::uint32_t {
     Pattern = 0xA341316Cu,
@@ -60,6 +61,7 @@ struct Parameters {
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{false};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
@@ -79,8 +81,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
