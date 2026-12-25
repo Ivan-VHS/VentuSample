@@ -54,7 +54,6 @@
         "vinyl_dust",
         "seed",
         "sample_rate",
-        "sample_format",
         "sampler",
         "timbre",
         "source_mix_percent",
