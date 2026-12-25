@@ -139,7 +139,7 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QWidget(parent
     mastering_ = new QCheckBox("Mastering", this);
     stochastic_->setToolTip("Детерминированный вариант маршрута из каталога Audio Suite.");
     living_->setToolTip("Oversampling, transient shaping, de-harsh и ceiling.");
-    mastering_->setToolTip("DC removal и linked true-peak lookahead limiter.");
+    mastering_->setToolTip("DC removal, ADAA warmth, 8x linked true-peak limiter with a -1 dBTP ceiling.");
     auto* stages = new QHBoxLayout();
     stages->setSpacing(10);
     stages->addWidget(stochastic_);
@@ -563,6 +563,11 @@ void AudioWorkstationDialog::renderExport() {
         std::string error = report.message;
         bool saved = report.success;
         ventu::WavExportMetadata exportMetadata;
+        if (saved && wavOptions.sampleFormat != ventu::WavSampleFormat::Float32
+            && report.diagnostics.peak > 1.0) {
+            saved = false;
+            error = "Integer PCM export would clip samples above full scale. Enable mastering or choose Float32 to preserve headroom.";
+        }
         if (saved) saved = ventu::writeWave(path, audio, error, wavOptions, &exportMetadata);
         QString details = saved
             ? QString("Готово: %1 · %2 · стадий: %3 · модулей: %4")
