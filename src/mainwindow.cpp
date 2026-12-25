@@ -613,7 +613,7 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM16  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24 / FLOAT32  •  ПОВТОРЯЕМОЕ ЗЕРНО");
     badge->setObjectName("statusPill");
     badge->setAlignment(Qt::AlignCenter);
     hero->addWidget(badge, 0, Qt::AlignVCenter);
@@ -924,7 +924,7 @@ void MainWindow::buildUi() {
     auto* aboutText = new QLabel(
         "<h2>VentuSample — локальная звуковая рабочая станция</h2>"
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
-        " Все вычисления выполняются локально, WAV экспортируется в PCM16.</p>"
+        " Все вычисления выполняются локально; генератор поддерживает WAV PCM16, PCM24 и Float32, а новые экспорты по умолчанию используют PCM24.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
