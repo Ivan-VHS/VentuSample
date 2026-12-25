@@ -1,12 +1,12 @@
 # VENTUSAMPLE — visual concept refresh
 
-**Status:** concept art and implementation direction only. The SVG is not evidence that the current application already renders this UI.
+**Status:** implementation direction updated by [NEURAL_WORKSTATION_16X9.md](NEURAL_WORKSTATION_16X9.md); native layout changes are in PR #618, with build and runtime verification pending. The SVG is not evidence that the current application already renders this UI.
 
 ## Direction
 
 A composed, premium workspace for **crategraph audio workstation**. Preserve the product's identity and task model. Use a compact navigation rail, clear hierarchy, a dominant work surface and a quiet contextual inspector.
 
-**Accent:** `#F06A66`. It is an identity signal, not a replacement for semantic status or domain-data colours.
+**Current native accent:** arctic cyan `#67D9E5`, with champagne `#E9BD86` for secondary emphasis. Status colours remain semantic.
 
 ## Interface contract
 
