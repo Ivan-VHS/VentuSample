@@ -134,8 +134,6 @@ endif()
 add_library(ventusample_daw STATIC
     src/daw_engine.cpp
     src/daw_engine.hpp
-    src/daw_render.cpp
-    src/daw_render.hpp
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
@@ -356,6 +354,8 @@ add_library(ventusample_core STATIC
     src/live_humanizer_catalog.inc
     src/daw_engine.cpp
     src/daw_engine.hpp
+    src/daw_render.cpp
+    src/daw_render.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
