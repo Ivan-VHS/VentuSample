@@ -82,14 +82,14 @@ int main(int argc, char** argv) {
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
+    require(restored.exportSampleFormat == source.exportSampleFormat
+            && restored.masteringEnabled == source.masteringEnabled,
+            "export format and mastering switch should round trip");
     require(restored.livingEnhancementEnabled == source.livingEnhancementEnabled
             && restored.livingWarmthPercent == source.livingWarmthPercent
             && restored.livingTransientPunchPercent == source.livingTransientPunchPercent
             && restored.livingStereoWidthPercent == source.livingStereoWidthPercent
             && restored.livingDeHarshPercent == source.livingDeHarshPercent,
-    require(restored.exportSampleFormat == source.exportSampleFormat
-            && restored.masteringEnabled == source.masteringEnabled,
-            "export format and mastering switch should round trip");
             "Living Audio Enhancement controls should round trip in preset v1");
 
     ventu::Parameters proceduralSource = source;
