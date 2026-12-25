@@ -1560,8 +1560,10 @@ void MainWindow::loadSettings() {
     humanizeCheck_->setChecked(settings.value("humanize", true).toBool());
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
-    tpdfDitherCheck_->setChecked(
-        formatBox_->currentIndex() != static_cast<int>(ventu::WavSampleFormat::Float32) &&
+    const bool integerPcm = formatBox_->currentIndex() !=
+        static_cast<int>(ventu::WavSampleFormat::Float32);
+    tpdfDitherCheck_->setEnabled(integerPcm);
+    tpdfDitherCheck_->setChecked(integerPcm &&
         settings.value("tpdf_dither", false).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
@@ -2170,8 +2172,9 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     humanizeCheck_->setChecked(p.microHumanize);
     dustCheck_->setChecked(p.vinylDust);
     stochasticCheck_->setChecked(p.stochasticEnabled);
-    tpdfDitherCheck_->setChecked(
-        p.tpdfDither && p.sampleFormat != ventu::WavSampleFormat::Float32);
+    const bool integerPcm = p.sampleFormat != ventu::WavSampleFormat::Float32;
+    tpdfDitherCheck_->setEnabled(integerPcm);
+    tpdfDitherCheck_->setChecked(p.tpdfDither && integerPcm);
     midiExportCheck_->setChecked(p.exportMidi);
     normalizePeakCheck_->setChecked(p.normalizePeak);
     targetPeakSpin_->setValue(p.targetPeakDbfs);
