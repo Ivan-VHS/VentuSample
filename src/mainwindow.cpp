@@ -621,7 +621,8 @@ void MainWindow::buildUi() {
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
-    studioLayout->setContentsMargins(4, 10, 4, 4);
+    studioLayout->setContentsMargins(8, 10, 8, 12);
+    studioLayout->setSpacing(14);
 
     auto* upper = new QHBoxLayout();
     responsiveUpperLayout_ = upper;
@@ -651,7 +652,9 @@ void MainWindow::buildUi() {
     addField(2, 1, "ТЕМБР МЕЛОДИИ", timbreBox_);
     addField(3, 0, "ЧАСТОТА ДИСКРЕТИЗАЦИИ", rateBox_);
 
-    upper->addWidget(makeCard("01  /  ЗВУКОВОЙ ПРОФИЛЬ", musicalGrid), 3);
+    auto* soundProfileCard = makeCard("01  /  ЗВУКОВОЙ ПРОФИЛЬ", musicalGrid);
+    soundProfileCard->setMinimumWidth(0);
+    upper->addWidget(soundProfileCard, 3);
 
     auto* structureGrid = new QGridLayout();
     structureGrid->setVerticalSpacing(10);
@@ -675,8 +678,9 @@ void MainWindow::buildUi() {
     addSpin(1, 1, "ЗЕРНО ВАРИАЦИИ", seedSpin_);
     addSpin(2, 0, "СМЕЩЕНИЕ МАЛОГО БАРАБАНА", snareOffsetSpin_);
     addSpin(2, 1, "КОЭФФИЦИЕНТ СЖАТИЯ ШИНЫ", ratioSpin_);
-    upper->addWidget(makeCard("02  /  СЕТКА И СТРУКТУРА", structureGrid), 2);
-    studioLayout->addLayout(upper);
+    auto* structureCard = makeCard("02  /  СЕТКА И СТРУКТУРА", structureGrid);
+    structureCard->setMinimumWidth(0);
+    upper->addWidget(structureCard, 2);
 
     auto* detailRow = new QHBoxLayout();
     responsiveDetailLayout_ = detailRow;
@@ -688,7 +692,9 @@ void MainWindow::buildUi() {
     gritSlider_ = addSliderRow(motionGrid, 2, "Зернистость сэмплера", 0, 100, 22, &gritValue_);
     saturationSlider_ = addSliderRow(motionGrid, 3, "Сатурация", 0, 100, 24, &saturationValue_);
     stereoSlider_ = addSliderRow(motionGrid, 4, "Стерео", 0, 100, 72, &stereoValue_);
-    detailRow->addWidget(makeCard("03  /  РИТМ И ФАКТУРА", motionGrid), 1);
+    auto* rhythmCard = makeCard("03  /  РИТМ И ФАКТУРА", motionGrid);
+    rhythmCard->setMinimumWidth(0);
+    detailRow->addWidget(rhythmCard, 1);
 
     auto* filterGrid = new QGridLayout();
     filterGrid->setVerticalSpacing(4);
@@ -744,10 +750,15 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
-    detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
-    studioLayout->addLayout(detailRow);
+    auto* processingCard = makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid);
+    processingCard->setMinimumWidth(0);
+    detailRow->addWidget(processingCard, 1);
 
-    auto* quickActions = new QHBoxLayout();
+    auto* commandBar = new QFrame(studio);
+    commandBar->setObjectName("studioCommandBar");
+    auto* quickActions = new QHBoxLayout(commandBar);
+    quickActions->setContentsMargins(10, 6, 10, 6);
+    quickActions->setSpacing(8);
     responsiveQuickActionsLayout_ = quickActions;
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
     auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
@@ -760,13 +771,15 @@ void MainWindow::buildUi() {
     quickActions->addWidget(loadProfileButton, 1);
     quickActions->addWidget(pluginsButton, 1);
     quickActions->addWidget(motionButton, 1);
-    studioLayout->addLayout(quickActions);
 
     auto* sourceGrid = new QGridLayout();
+    sourceGrid_ = sourceGrid;
+    sourceGrid->setHorizontalSpacing(12);
+    sourceGrid->setVerticalSpacing(8);
     sourceSamplePath_ = new QLineEdit();
     sourceSamplePath_->setPlaceholderText("Необязательно: исходный WAV для нарезки и анализа Music DNA");
     sourceSamplePath_->setAccessibleName("Исходный WAV");
-    auto* sourceBrowse = new QPushButton("Загрузить WAV…");
+    sourceBrowseButton_ = new QPushButton("Загрузить WAV…");
     sourceMixSlider_ = new QSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
@@ -793,31 +806,36 @@ void MainWindow::buildUi() {
     referenceAnalysisLabel_->setObjectName("mutedText");
     referenceAnalysisLabel_->setWordWrap(true);
     sourceGrid->addWidget(sourceSamplePath_, 0, 0, 1, 3);
-    sourceGrid->addWidget(sourceBrowse, 0, 3);
-    auto* sourceMixLabel = new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА");
-    sourceMixLabel->setBuddy(sourceMixSlider_);
+    sourceGrid->addWidget(sourceBrowseButton_, 0, 3);
+    sourceMixLabel_ = new QLabel("ДОЛЯ ИСХОДНОГО СЭМПЛА");
+    sourceMixLabel_->setBuddy(sourceMixSlider_);
     sourceMixSlider_->setAccessibleName("Доля исходного сэмпла");
-    sourceGrid->addWidget(sourceMixLabel, 1, 0);
+    sourceGrid->addWidget(sourceMixLabel_, 1, 0);
     sourceGrid->addWidget(sourceMixSlider_, 1, 1);
     sourceGrid->addWidget(sourceMixValue_, 1, 2);
-    auto* sourcePitchLabel = new QLabel("СДВИГ ВЫСОТЫ");
-    sourcePitchLabel->setBuddy(sourcePitchSpin_);
+    sourcePitchLabel_ = new QLabel("СДВИГ ВЫСОТЫ");
+    sourcePitchLabel_->setBuddy(sourcePitchSpin_);
     sourcePitchSpin_->setAccessibleName("Сдвиг высоты в полутонах");
-    sourceGrid->addWidget(sourcePitchLabel, 1, 3);
+    sourceGrid->addWidget(sourcePitchLabel_, 1, 3);
     sourceGrid->addWidget(sourcePitchSpin_, 1, 4);
-    auto* chopLabel = new QLabel("MPC CHOP GRID");
-    chopLabel->setBuddy(sourceChopGridBox_);
-    sourceGrid->addWidget(chopLabel, 2, 0);
+    sourceChopLabel_ = new QLabel("MPC CHOP GRID");
+    sourceChopLabel_->setBuddy(sourceChopGridBox_);
+    sourceGrid->addWidget(sourceChopLabel_, 2, 0);
     sourceGrid->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
     sourceGrid->addWidget(analyzeReferenceButton_, 2, 3);
     sourceGrid->addWidget(applyReferenceButton_, 2, 4);
-    auto* influenceLabel = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
-    influenceLabel->setBuddy(referenceInfluenceSlider_);
-    sourceGrid->addWidget(influenceLabel, 3, 0);
+    referenceInfluenceLabel_ = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
+    referenceInfluenceLabel_->setBuddy(referenceInfluenceSlider_);
+    sourceGrid->addWidget(referenceInfluenceLabel_, 3, 0);
     sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
     sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
-    studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
+    auto* sourceCard = makeCard("05  /  ИСХОДНЫЙ СЭМПЛ И MUSIC DNA", sourceGrid);
+    sourceCard->setMinimumWidth(0);
+
+    auto* bottomRow = new QHBoxLayout();
+    responsiveBottomLayout_ = bottomRow;
+    bottomRow->setSpacing(14);
 
     auto* instrumentGrid = new QGridLayout();
     proceduralInstrumentPath_ = new QLineEdit();
@@ -826,7 +844,9 @@ void MainWindow::buildUi() {
     auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
     instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
     instrumentGrid->addWidget(proceduralBrowse, 0, 3);
-    studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+    auto* instrumentCard = makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid);
+    instrumentCard->setMinimumWidth(0);
+    bottomRow->addWidget(instrumentCard, 1);
 
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
@@ -872,7 +892,16 @@ void MainWindow::buildUi() {
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
-    studioLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
+    auto* exportCard = makeCard("07  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout);
+    exportCard->setMinimumWidth(0);
+    bottomRow->addWidget(exportCard, 2);
+
+    // Page order: command bar, core sound controls, source analysis, then render.
+    studioLayout->insertWidget(0, commandBar);
+    studioLayout->insertLayout(1, upper);
+    studioLayout->insertLayout(2, detailRow);
+    studioLayout->insertWidget(3, sourceCard);
+    studioLayout->addLayout(bottomRow);
 
     auto* studioScroll = new QScrollArea();
     studioScroll->setWidgetResizable(true);
@@ -1005,7 +1034,7 @@ void MainWindow::buildUi() {
         const QString directory = QFileDialog::getExistingDirectory(this, "Папка экспорта", initial);
         if (!directory.isEmpty()) outputPath_->setText(directory);
     });
-    connect(sourceBrowse, &QPushButton::clicked, this, [this] {
+    connect(sourceBrowseButton_, &QPushButton::clicked, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, "Выбрать исходный WAV",
             QStandardPaths::writableLocation(QStandardPaths::MusicLocation),
             "WAV audio (*.wav *.WAV)");
@@ -2795,14 +2824,35 @@ void MainWindow::startCompositionRework() {
 }
 
 void MainWindow::updateResponsiveLayout() {
-    const int workspaceWidth = centralWidget()
+    const int windowWidth = centralWidget()
         ? centralWidget()->width()
         : width();
 
-    // Preserve navigation and controls; only rearrange their presentation.
-    const bool stackParameterCards = workspaceWidth < 1160;
-    const bool compactControls = workspaceWidth < 900;
+    const int activeTab = tabs_ ? tabs_->currentIndex() : -1;
+    const bool focusedWorkspace = activeTab == workstationTabIndex_
+#ifdef VENTU_HAS_DAW_STUDIO
+        || activeTab == dawTabIndex_
+#endif
+        ;
+
+    // The inspector is a wide-screen aid, not a permanent tax on laptop layouts.
+    const int inspectorWidth = std::clamp(windowWidth / 8, 220, 260);
+    const bool showInspector = windowWidth >= 1680 && !focusedWorkspace;
+    if (inspectorPanel_) inspectorPanel_->setVisible(showInspector);
+    if (workspaceSplitter_) {
+        workspaceSplitter_->setSizes({
+            std::max(1, windowWidth - (showInspector ? inspectorWidth : 0)),
+            showInspector ? inspectorWidth : 0
+        });
+    }
+
+    const int workspaceWidth = std::max(
+        1, windowWidth - (showInspector ? inspectorWidth : 0));
+    const bool stackParameterCards = workspaceWidth < 1120;
+    const bool stackBottomCards = workspaceWidth < 1180;
+    const bool compactControls = workspaceWidth < 960;
     const bool narrowControls = workspaceWidth < 760;
+    const bool compactToolbar = workspaceWidth < 820;
 
     const auto setDirection = [](QBoxLayout* layout, bool vertical) {
         if (!layout) return;
@@ -2812,42 +2862,94 @@ void MainWindow::updateResponsiveLayout() {
 
     setDirection(responsiveUpperLayout_, stackParameterCards);
     setDirection(responsiveDetailLayout_, stackParameterCards);
-    setDirection(responsiveQuickActionsLayout_, compactControls);
+    setDirection(responsiveBottomLayout_, stackBottomCards);
+    setDirection(responsiveQuickActionsLayout_, compactToolbar);
     setDirection(responsiveExportPathLayout_, narrowControls);
     setDirection(responsiveExportActionsLayout_, narrowControls);
+
+    if (responsiveUpperLayout_) {
+        responsiveUpperLayout_->setStretch(0, stackParameterCards ? 0 : 3);
+        responsiveUpperLayout_->setStretch(1, stackParameterCards ? 0 : 2);
+    }
+    if (responsiveDetailLayout_) {
+        responsiveDetailLayout_->setStretch(0, 1);
+        responsiveDetailLayout_->setStretch(1, 1);
+    }
+    if (responsiveBottomLayout_) {
+        responsiveBottomLayout_->setStretch(0, 1);
+        responsiveBottomLayout_->setStretch(1, stackBottomCards ? 0 : 2);
+    }
 
     if (responsiveRootLayout_) {
         const int inset = narrowControls ? 6 : compactControls ? 8 : 12;
         responsiveRootLayout_->setContentsMargins(inset, inset, inset, inset);
-        responsiveRootLayout_->setSpacing(compactControls ? 8 : 12);
+        responsiveRootLayout_->setSpacing(compactControls ? 9 : 14);
     }
+    if (responsiveQuickActionsLayout_)
+        responsiveQuickActionsLayout_->setSpacing(compactToolbar ? 6 : 8);
 
-    // On compact work areas, prioritize the sound controls over decoration.
-    if (brandSubtitle_) brandSubtitle_->setVisible(!compactControls);
-    if (signalGraphic_) signalGraphic_->setVisible(!compactControls);
-    if (draperyBanner_) draperyBanner_->setVisible(!narrowControls);
-    if (heroBadge_) heroBadge_->setVisible(!compactControls);
+    // Reflow the source form itself: a five-column desktop form becomes a
+    // readable three-column form on compact laptops instead of crushing sliders.
+    if (sourceGrid_) {
+        const QList<QWidget*> sourceControls{
+            sourceSamplePath_, sourceBrowseButton_,
+            sourceMixLabel_, sourceMixSlider_, sourceMixValue_,
+            sourcePitchLabel_, sourcePitchSpin_,
+            sourceChopLabel_, sourceChopGridBox_,
+            analyzeReferenceButton_, applyReferenceButton_,
+            referenceInfluenceLabel_, referenceInfluenceSlider_,
+            referenceInfluenceValue_, referenceAnalysisLabel_
+        };
+        for (QWidget* control : sourceControls)
+            if (control) sourceGrid_->removeWidget(control);
 
-    if (inspectorPanel_ && workspaceSplitter_) {
-        const int activeTab = tabs_ ? tabs_->currentIndex() : -1;
-        const bool focusedWorkspace = activeTab == workstationTabIndex_
-#ifdef VENTU_HAS_DAW_STUDIO
-            || activeTab == dawTabIndex_
-#endif
-            ;
-        const bool showInspector = workspaceWidth >= 1360 && !focusedWorkspace;
-        inspectorPanel_->setVisible(showInspector);
-
-        if (showInspector) {
-            const int inspectorWidth = std::clamp(workspaceWidth / 8, 220, 260);
-            workspaceSplitter_->setSizes({
-                std::max(1, workspaceWidth - inspectorWidth),
-                inspectorWidth
-            });
+        if (compactControls) {
+            sourceGrid_->addWidget(sourceSamplePath_, 0, 0, 1, 2);
+            sourceGrid_->addWidget(sourceBrowseButton_, 0, 2);
+            sourceGrid_->addWidget(sourceMixLabel_, 1, 0);
+            sourceGrid_->addWidget(sourceMixSlider_, 1, 1);
+            sourceGrid_->addWidget(sourceMixValue_, 1, 2);
+            sourceGrid_->addWidget(sourcePitchLabel_, 2, 0);
+            sourceGrid_->addWidget(sourcePitchSpin_, 2, 1, 1, 2);
+            sourceGrid_->addWidget(sourceChopLabel_, 3, 0);
+            sourceGrid_->addWidget(sourceChopGridBox_, 3, 1);
+            sourceGrid_->addWidget(analyzeReferenceButton_, 3, 2);
+            sourceGrid_->addWidget(referenceInfluenceLabel_, 4, 0);
+            sourceGrid_->addWidget(referenceInfluenceSlider_, 4, 1);
+            sourceGrid_->addWidget(referenceInfluenceValue_, 4, 2);
+            sourceGrid_->addWidget(applyReferenceButton_, 5, 0);
+            sourceGrid_->addWidget(referenceAnalysisLabel_, 5, 1, 1, 2);
+            sourceGrid_->setColumnStretch(0, 1);
+            sourceGrid_->setColumnStretch(1, 2);
+            sourceGrid_->setColumnStretch(2, 1);
+            sourceGrid_->setColumnStretch(3, 0);
+            sourceGrid_->setColumnStretch(4, 0);
         } else {
-            workspaceSplitter_->setSizes({std::max(1, workspaceWidth), 0});
+            sourceGrid_->addWidget(sourceSamplePath_, 0, 0, 1, 3);
+            sourceGrid_->addWidget(sourceBrowseButton_, 0, 3);
+            sourceGrid_->addWidget(sourceMixLabel_, 1, 0);
+            sourceGrid_->addWidget(sourceMixSlider_, 1, 1);
+            sourceGrid_->addWidget(sourceMixValue_, 1, 2);
+            sourceGrid_->addWidget(sourcePitchLabel_, 1, 3);
+            sourceGrid_->addWidget(sourcePitchSpin_, 1, 4);
+            sourceGrid_->addWidget(sourceChopLabel_, 2, 0);
+            sourceGrid_->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
+            sourceGrid_->addWidget(analyzeReferenceButton_, 2, 3);
+            sourceGrid_->addWidget(applyReferenceButton_, 2, 4);
+            sourceGrid_->addWidget(referenceInfluenceLabel_, 3, 0);
+            sourceGrid_->addWidget(referenceInfluenceSlider_, 3, 1);
+            sourceGrid_->addWidget(referenceInfluenceValue_, 3, 2);
+            sourceGrid_->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
+            for (int column = 0; column < 5; ++column)
+                sourceGrid_->setColumnStretch(column, column == 1 ? 2 : 1);
         }
     }
+
+    // Decorative identity yields space to useful controls on laptop displays.
+    if (brandSubtitle_) brandSubtitle_->setVisible(!compactControls);
+    if (signalGraphic_) signalGraphic_->setVisible(!compactControls);
+    if (draperyBanner_) draperyBanner_->setVisible(!compactControls);
+    if (heroBadge_) heroBadge_->setVisible(!compactControls);
 }
 
 void MainWindow::fitToScreen(QScreen* screen) {

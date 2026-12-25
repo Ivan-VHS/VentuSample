@@ -69,6 +69,11 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
             border: 1px solid %3;
             border-radius: 14px;
         }
+        QFrame#studioCommandBar {
+            background: %5;
+            border: 1px solid %3;
+            border-radius: 11px;
+        }
         QLabel#brandTitle {
             color: %7;
             font-family: "Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Noto Sans", "Ubuntu", sans-serif;
