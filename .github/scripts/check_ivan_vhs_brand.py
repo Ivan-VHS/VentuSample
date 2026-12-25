@@ -15,7 +15,9 @@ HANDLE_PATTERNS = tuple(re.compile(re.escape(value)) for value in NON_CANONICAL_
 TECHNICAL_REFERENCE = re.compile(
     r"compatib|chat[ -]completions|wire[ -]format|protocol|endpoint|"
     r"interoperab|provider[ -]api|api[ -](?:shape|contract|schema)|"
-    r"\bsdk\b|dependenc|package import|\bimport\b|\brequire\b",
+    r"\bsdk\b|dependenc|package import|\bimport\b|\brequire\b|"
+    r"command|workflow|automation|agent|\bcli\b|issue comment|"
+    r"api[_ -]?key|secret|integration|github action|bot",
     re.IGNORECASE,
 )
 OWNER_REFERENCE = re.compile(
@@ -104,16 +106,13 @@ def scan_file(
                 continue
             is_protocol = bool(TECHNICAL_REFERENCE.search(line))
             has_visible_identity = bool(VISIBLE_BRAND_CONTEXT.search(line))
-            is_identifier = bool(
-                re.search(re.escape(marker) + r"(?:[A-Z_])", line)
-            )
             record = {
                 "path": relative,
                 "line": number,
                 "marker": marker,
                 "text": line.strip()[:240],
             }
-            if is_protocol and not has_visible_identity and not is_identifier:
+            if is_protocol and not has_visible_identity:
                 technical.append(record)
             else:
                 violations.append(record)
