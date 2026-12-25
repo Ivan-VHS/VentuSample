@@ -46,6 +46,12 @@ int main(int argc, char** argv) {
     source.stochasticEnabled = true;
     source.exportMidi = true;
     source.sourceChopSteps = 16;
+    source.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    source.normalizeIntegratedLoudness = true;
+    source.targetIntegratedLufs = -16.0;
+    source.maxLoudnessGainDb = 9.0;
+    source.truePeakCeilingDbtp = -1.5;
+    source.masteringEnabled = true;
 
     QString error;
     QString name;
@@ -80,6 +86,13 @@ int main(int argc, char** argv) {
             && restored.livingStereoWidthPercent == source.livingStereoWidthPercent
             && restored.livingDeHarshPercent == source.livingDeHarshPercent,
             "Living Audio Enhancement controls should round trip in preset v1");
+    require(restored.exportSampleFormat == source.exportSampleFormat
+            && restored.normalizeIntegratedLoudness == source.normalizeIntegratedLoudness
+            && restored.targetIntegratedLufs == source.targetIntegratedLufs
+            && restored.maxLoudnessGainDb == source.maxLoudnessGainDb
+            && restored.truePeakCeilingDbtp == source.truePeakCeilingDbtp
+            && restored.masteringEnabled == source.masteringEnabled,
+            "high-resolution export and mastering controls should round trip in preset v1");
 
     ventu::Parameters proceduralSource = source;
     proceduralSource.timbre = ventu::Timbre::Procedural;
