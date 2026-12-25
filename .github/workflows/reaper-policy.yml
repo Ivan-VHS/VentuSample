@@ -86,6 +86,8 @@ jobs:
           python -m reaper --check tests/reaper_audio_intelligence_v1.rpr
           python -m reaper tests/reaper_audio_intelligence_v1.rpr | tee reaper-audio-intelligence.txt
           grep -qx "VENTUSAMPLE_AUDIO_INTELLIGENCE_V1:PASS" reaper-audio-intelligence.txt
+          python -m reaper --engine vm tests/reaper_audio_intelligence_v1.rpr | tee reaper-audio-intelligence-vm.txt
+          grep -qx "VENTUSAMPLE_AUDIO_INTELLIGENCE_V1:PASS" reaper-audio-intelligence-vm.txt
 
       - name: Validate Reaper application CLI entry point
         env:
