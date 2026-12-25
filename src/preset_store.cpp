@@ -169,6 +169,9 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"stochastic_trigger_mode", p.stochasticTriggerMode},
         {"stochastic_plugin_mask", static_cast<int>(p.stochasticPluginMask)},
         {"stochastic_topology", p.stochasticTopology},
+        {"mastering_normalize_integrated_loudness", p.masteringNormalizeIntegratedLoudness},
+        {"mastering_target_integrated_lufs", p.masteringTargetIntegratedLufs},
+        {"mastering_max_loudness_gain_db", p.masteringMaxLoudnessGainDb},
         {"living_enhancement_enabled", p.livingEnhancementEnabled},
         {"living_warmth_percent", p.livingWarmthPercent},
         {"living_transient_punch_percent", p.livingTransientPunchPercent},
@@ -212,6 +215,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
+        "mastering_normalize_integrated_loudness","mastering_target_integrated_lufs","mastering_max_loudness_gain_db",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
         "living_stereo_width_percent","living_de_harsh_percent"
     };
@@ -282,13 +286,16 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
 
     if (!readDecimal(values, "bus_compression_ratio", candidate.busCompressionRatio, 1.0, 12.0, error)
         || !readDecimal(values, "target_peak_dbfs", candidate.targetPeakDbfs, -24.0, -0.3, error)
+        || !readDecimal(values, "mastering_target_integrated_lufs", candidate.masteringTargetIntegratedLufs, -36.0, -8.0, error, true)
+        || !readDecimal(values, "mastering_max_loudness_gain_db", candidate.masteringMaxLoudnessGainDb, 0.0, 24.0, error, true)
         || !readBoolean(values, "tpdf_dither", candidate.tpdfDither, error)
         || !readBoolean(values, "normalize_peak", candidate.normalizePeak, error)
         || !readBoolean(values, "triplet_rolls", candidate.tripletRolls, error)
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
         || !readBoolean(values, "stochastic_enabled", candidate.stochasticEnabled, error)
-        || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)) return false;
+        || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)
+        || !readBoolean(values, "mastering_normalize_integrated_loudness", candidate.masteringNormalizeIntegratedLoudness, error, true)) return false;
 
     const std::string issue = ventu::validate(candidate);
     if (!issue.empty()) {
