@@ -660,6 +660,15 @@ std::string toString(Timbre value) {
     return "Keys";
 }
 
+std::string toString(WavSampleFormat value) {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "PCM16";
+    case WavSampleFormat::Pcm24: return "PCM24";
+    case WavSampleFormat::Float32: return "Float32";
+    }
+    return "PCM24";
+}
+
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
@@ -689,13 +698,27 @@ std::string validate(const Parameters& p) {
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
+    switch (p.sampleFormat) {
+    case WavSampleFormat::Pcm16:
+    case WavSampleFormat::Pcm24:
+        break;
+    case WavSampleFormat::Float32:
+        if (p.tpdfDither)
+            return "TPDF-дизеринг доступен только для целочисленного WAV PCM16/PCM24.";
+        break;
+    default:
+        return "Выбран неподдерживаемый формат WAV.";
+    }
     if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
         return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double bytesPerStereoFrame = p.sampleFormat == WavSampleFormat::Pcm16 ? 4.0
+        : p.sampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 8.0;
+    const double estimatedBytes = durationSeconds * p.sampleRate *
+        bytesPerStereoFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
@@ -1680,6 +1703,7 @@ static BatchResult generatePackImpl(
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.sampleFormat = p.sampleFormat;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
@@ -1707,8 +1731,12 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const char* audioFormat = p.sampleFormat == WavSampleFormat::Pcm16
+        ? "wav_pcm16_stereo"
+        : p.sampleFormat == WavSampleFormat::Pcm24
+            ? "wav_pcm24_stereo" : "wav_float32_stereo";
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormat << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1780,7 +1808,8 @@ static BatchResult generatePackImpl(
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
-             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
+             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate
+             << ", \"sample_format\": \"" << toString(p.sampleFormat) << "\", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";

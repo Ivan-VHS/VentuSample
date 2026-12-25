@@ -154,6 +154,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"low_pass_hz", p.lowPassHz},
         {"snare_offset_ms", p.snareOffsetMs},
         {"sample_rate", p.sampleRate},
+        {"sample_format", QString::fromStdString(ventu::toString(p.sampleFormat))},
         {"source_mix_percent", p.sourceMixPercent},
         {"source_pitch_semitones", p.sourcePitchSemitones},
         {"source_chop_steps", p.sourceChopSteps},
@@ -208,7 +209,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     const QStringList allowed{
         "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
-        "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
+        "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","sample_format","source_mix_percent",
         "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
@@ -237,6 +238,24 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
+    const auto sampleFormatValue = values.value("sample_format");
+    if (!sampleFormatValue.isUndefined()) {
+        if (!sampleFormatValue.isString()) {
+            error = QStringLiteral("Preset field sample_format must be a string.");
+            return false;
+        }
+        const QString sampleFormat = sampleFormatValue.toString();
+        if (sampleFormat == QStringLiteral("PCM16"))
+            candidate.sampleFormat = WavSampleFormat::Pcm16;
+        else if (sampleFormat == QStringLiteral("PCM24"))
+            candidate.sampleFormat = WavSampleFormat::Pcm24;
+        else if (sampleFormat == QStringLiteral("Float32"))
+            candidate.sampleFormat = WavSampleFormat::Float32;
+        else {
+            error = QStringLiteral("Preset sample_format must be PCM16, PCM24 or Float32.");
+            return false;
+        }
+    }
     candidate.proceduralInstrumentPath.clear();
     const auto instrumentPath = values.value("procedural_instrument_path");
     if (!instrumentPath.isUndefined()) {

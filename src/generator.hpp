@@ -12,6 +12,8 @@ namespace ventu {
 
 struct MasteringOptions;
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -52,7 +54,8 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{44100};
+    int sampleRate{96000};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
@@ -79,8 +82,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -123,7 +124,7 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
-    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     bool normalizeTruePeak{false};
 };
 
@@ -169,6 +170,7 @@ std::string toString(Target value);
 std::string toString(Scale value);
 std::string toString(Sampler value);
 std::string toString(Timbre value);
+std::string toString(WavSampleFormat value);
 std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept;
 std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);

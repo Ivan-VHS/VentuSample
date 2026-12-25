@@ -63,6 +63,9 @@ void testLivingInstrumentForgeFeedsTheMainRenderer() {
 
 void testDeterministicRender() {
     ventu::Parameters p;
+    require(p.sampleRate == 96000 &&
+            p.sampleFormat == ventu::WavSampleFormat::Pcm24,
+            "new projects should start with 96 kHz stereo PCM24 output");
     p.sampleRate = 22050;
     p.lowPassHz = 10000;
     p.bpm = 120;
@@ -584,6 +587,9 @@ void testMidiExport() {
                                std::istreambuf_iterator<char>());
     require(std::filesystem::is_regular_file(pack.midiFiles.front()),
             "pack export should create a MIDI sidecar next to the WAV");
+    require(manifest.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos &&
+            manifest.find("\"sample_format\": \"PCM24\"") != std::string::npos,
+            "pack manifest must record the actual high-resolution WAV format");
     require(manifest.find("\"export_midi\"") == std::string::npos,
             "MIDI sidecars must not change the published v2 manifest contract");
 
@@ -615,6 +621,67 @@ std::string readBinaryFile(const std::filesystem::path& path) {
                        std::istreambuf_iterator<char>());
 }
 
+std::uint16_t readLittleEndian16(const std::string& bytes, std::size_t offset) {
+    require(offset + 2u <= bytes.size(), "WAV header field must be present");
+    return static_cast<std::uint16_t>(
+        static_cast<unsigned char>(bytes[offset]) |
+        (static_cast<unsigned int>(static_cast<unsigned char>(bytes[offset + 1u])) << 8u));
+}
+
+void testHighResolutionWavFormatsRoundTrip() {
+    const auto directory = std::filesystem::temp_directory_path() /
+        "ventusample-high-resolution-export-tests";
+    std::error_code errorCode;
+    std::filesystem::remove_all(directory, errorCode);
+    std::filesystem::create_directories(directory, errorCode);
+    require(!errorCode, "high-resolution export test directory should be created");
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 96000;
+    source.channels = 2;
+    source.samples = {0.1234567f, -0.2345678f, 0.3141592f, -0.2718281f};
+
+    std::string error;
+    ventu::WavExportOptions options;
+    require(options.sampleFormat == ventu::WavSampleFormat::Pcm24,
+            "high-resolution PCM24 should be the default WAV export format");
+
+    const auto pcm24Path = directory / "studio-pcm24.wav";
+    options.sampleFormat = ventu::WavSampleFormat::Pcm24;
+    require(ventu::writeWave(pcm24Path, source, error, options),
+            "PCM24 export should succeed");
+    const auto pcm24Bytes = readBinaryFile(pcm24Path);
+    require(readLittleEndian16(pcm24Bytes, 34u) == 24u,
+            "PCM24 WAV header must declare 24-bit samples");
+    const auto pcm24RoundTrip = ventu::loadWave(pcm24Path, error);
+    require(error.empty() && pcm24RoundTrip.sampleRate == 96000,
+            "PCM24 import must preserve the 96 kHz sample rate");
+    for (std::size_t index = 0u; index < source.samples.size(); ++index) {
+        require(std::abs(source.samples[index] - pcm24RoundTrip.samples[index]) < 1.0e-6f,
+                "PCM24 round-trip must retain 24-bit precision");
+    }
+
+    const auto floatPath = directory / "master-float32.wav";
+    options.sampleFormat = ventu::WavSampleFormat::Float32;
+    options.tpdfDither = false;
+    require(ventu::writeWave(floatPath, source, error, options),
+            "Float32 export should succeed");
+    const auto floatBytes = readBinaryFile(floatPath);
+    require(readLittleEndian16(floatBytes, 20u) == 3u &&
+            readLittleEndian16(floatBytes, 34u) == 32u,
+            "Float32 WAV header must declare IEEE float encoding and 32-bit samples");
+    const auto floatRoundTrip = ventu::loadWave(floatPath, error);
+    require(error.empty() && floatRoundTrip.sampleRate == source.sampleRate &&
+            floatRoundTrip.samples == source.samples,
+            "Float32 round-trip must preserve source samples exactly");
+
+    options.tpdfDither = true;
+    require(!ventu::writeWave(directory / "invalid-float-dither.wav", source, error, options),
+            "Float32 export must reject integer-PCM dither");
+
+    std::filesystem::remove_all(directory, errorCode);
+}
+
 void testTpdfDitherIsDeterministic() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
     std::error_code errorCode;
@@ -642,7 +709,7 @@ void testTpdfDitherIsDeterministic() {
             "WAV metadata should preserve the selected deterministic dither seed");
     require(readBinaryFile(directory / "first.wav") ==
             readBinaryFile(directory / "repeated.wav"),
-            "the same TPDF seed should produce byte-identical PCM16 output");
+            "the same TPDF seed should produce byte-identical PCM24 output");
 
     options.ditherSeed += 1u;
     require(ventu::writeWave(directory / "alternate.wav", audio, message, options),
@@ -781,6 +848,7 @@ int main() {
     testCadenceGridAudit();
     testInterSamplePeakEstimate();
     testStereoMetering();
+    testHighResolutionWavFormatsRoundTrip();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
     testBillionaireGoldenEraProfile();
