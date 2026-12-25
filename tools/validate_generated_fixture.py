@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a pack emitted by the C++ integration test against the v1 schema shape."""
+"""Validate a pack emitted by the C++ integration test against the v2 schema."""
 from __future__ import annotations
 
 import json
@@ -18,7 +18,24 @@ def main() -> int:
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    audio_format_schema = schema["properties"]["audio_format"]
+    assert pack["audio_format"] in audio_format_schema.get("enum", [audio_format_schema.get("const")])
+    export_quality = pack["export_quality"]
+    export_quality_schema = schema["properties"]["export_quality"]
+    assert set(export_quality) == set(export_quality_schema["required"])
+    for key, value in export_quality.items():
+        rule = export_quality_schema["properties"][key]
+        if "const" in rule: assert value == rule["const"], (key, value)
+        if "enum" in rule: assert value in rule["enum"], (key, value)
+    expected_audio_format = {
+        "PCM16": "wav_pcm16_stereo",
+        "PCM24": "wav_pcm24_stereo",
+        "Float32": "wav_float32_stereo",
+    }
+    assert pack["audio_format"] == expected_audio_format[export_quality["sample_format"]]
+    assert export_quality["bit_depth"] == {
+        "PCM16": 16, "PCM24": 24, "Float32": 32
+    }[export_quality["sample_format"]]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -56,6 +73,10 @@ def main() -> int:
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
+        assert entry["sample_format"] in ("PCM16", "PCM24", "Float32")
+        assert entry["bit_depth"] == {"PCM16": 16, "PCM24": 24, "Float32": 32}[entry["sample_format"]]
+        assert entry["sample_format"] == export_quality["sample_format"]
+        assert entry["bit_depth"] == export_quality["bit_depth"]
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
