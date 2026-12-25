@@ -149,7 +149,8 @@ bool validateGenerationIntelligenceOptions(
 GenerationIntelligenceResult optimizeGeneration(
     const Parameters& parameters,
     const GenerationIntelligenceOptions& options,
-    const AudioBuffer* sourceSample) {
+    const AudioBuffer* sourceSample,
+    const std::atomic_bool* cancelRequested) {
     GenerationIntelligenceResult result;
 
     if (!validateGenerationIntelligenceOptions(options, result.error)) {
@@ -165,6 +166,15 @@ GenerationIntelligenceResult optimizeGeneration(
     result.candidates.reserve(options.candidateCount);
 
     for (std::size_t index = 0u; index < options.candidateCount; ++index) {
+        if (cancelRequested && cancelRequested->load(std::memory_order_relaxed)) {
+            result.valid = false;
+            result.cancelled = true;
+            result.audio = {};
+            result.selectedScore = -1.0;
+            result.error.clear();
+            return result;
+        }
+
         const auto& mutation = kMutations[index];
         GenerationCandidateAssessment assessment;
         assessment.candidateId = mutation.id;
