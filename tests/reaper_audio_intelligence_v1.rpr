@@ -115,4 +115,32 @@ assert(assist["candidate_review"](baseline, [
     29.0, 47.0, 24.0, 17.0, 0.78, 93.0, 0.91, 93093
 ]) == "reject-safety-gate", "hot candidate cannot pass self-improvement gate")
 
+
+make harlem_style := assist["generation_style_assist"]("harlem_dip_trap")
+make gunit_style := assist["generation_style_assist"]("g_unit")
+make reviewed_vst3 := ["vst3:reviewed-local-effect", true, true, true, false]
+make unsafe_vst3 := ["vst3:unreviewed-effect", false, true, true, false]
+make callback_safe := [false, false, false, false, 512, 5000]
+make callback_unsafe := [true, false, false, false, 512, 5000]
+
+assert(assist["generation_style_assist_valid"](harlem_style), "Harlem/Dipset style recommendation validates")
+assert(harlem_style[0] == 93 and harlem_style[1] == 58 and harlem_style[7] == 38,
+       "Harlem/Dipset keeps its measured tempo, swing and punch recommendation")
+assert(assist["generation_style_assist_valid"](gunit_style), "G-Unit style recommendation validates")
+assert(gunit_style[0] == 93 and gunit_style[4] == 36, "G-Unit recommendation retains its own density/drive balance")
+assert(assist["generation_style_assist"]("unsupported") == [], "unknown genre receives no guessed recommendation")
+assert(not assist["generation_style_assist_valid"]([93, 70, 72, 28, 34, 58, 56, 38, 44, 32]),
+       "out-of-range swing recommendation is rejected")
+
+assert(assist["plugin_chain_admission"]([reviewed_vst3]) == "admit-reviewed-local-plugin-chain",
+       "reviewed local VST3 descriptor passes shared plugin policy")
+assert(assist["plugin_chain_admission"]([unsafe_vst3]) == "deny-unreviewed-or-unsafe-plugin",
+       "unreviewed or unsafe plug-in descriptor is rejected")
+assert(assist["vst3_plugin_admission"](reviewed_vst3, callback_safe) == "admit-realtime-safe-callback",
+       "reviewed VST3 descriptor with real-time-safe callback passes")
+assert(assist["vst3_plugin_admission"](reviewed_vst3, callback_unsafe) == "deny-allocation-in-callback",
+       "allocation inside a VST3 callback is rejected")
+assert(assist["vst3_plugin_admission"](unsafe_vst3, callback_safe) == "deny-unverified-plugin",
+       "unsafe plug-in is rejected before callback admission")
+
 emit "VENTUSAMPLE_AUDIO_INTELLIGENCE_V1:PASS"
