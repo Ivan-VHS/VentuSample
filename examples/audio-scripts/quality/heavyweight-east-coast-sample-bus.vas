@@ -1,0 +1,50 @@
+# Ventu Audio Script v1 — heavyweight East Coast sample-bus reference.
+# Offline DSP chain for an existing mono/stereo sample or rendered stem.
+# This is not a neural generator, a DAW session, or a real-time insert chain.
+
+audio "Heavyweight East Coast / Soul Sample Bus" {
+    chain {
+        # Keep the transient body forward before harmonic thickening.
+        plugin "quantum:pion-punch" {
+            amount = 0.64;
+            tone = 0.42;
+            rate = 0.18;
+            mix = 0.72;
+        }
+
+        # Restrained upper-partial density; do not chase loudness with clipping.
+        plugin "quantum:strange-quark" {
+            amount = 0.42;
+            tone = 0.64;
+            rate = 0.22;
+            mix = 0.40;
+        }
+
+        # Three-band tape coloration with a centered low end.
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.48;
+            wet = 0.34;
+            rate = 0.25;
+            tone = 0.58;
+            width = 0.50;
+        }
+
+        # Linked-stereo glue; leave the final true-peak ceiling to mastering.
+        plugin "suite:glue-bus-titan" {
+            amount = 0.46;
+            wet = 0.52;
+            rate = 0.21;
+            tone = 0.55;
+            width = 0.50;
+        }
+
+        # Preserve a pocket without altering the deterministic audio seed.
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+    }
+}
