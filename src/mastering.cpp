@@ -1,5 +1,7 @@
 #include "mastering.hpp"
 
+#include "dsp.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -222,52 +224,6 @@ void applyHighPass(std::vector<float>& samples, std::size_t frames,
     }
 }
 
-double stableLogCosh(double value) noexcept {
-    const double magnitude = std::abs(value);
-    return magnitude + std::log1p(std::exp(-2.0 * magnitude))
-        - 0.69314718055994530942;
-}
-
-double tanhAntiderivative(double value, double drive) noexcept {
-    return stableLogCosh(drive * value) / (drive * drive);
-}
-
-// First-order antiderivative antialiasing (ADAA) evaluates the average of
-// tanh() over the interval between adjacent input samples. It reduces the
-// high-frequency alias products of a memoryless waveshaper without requiring
-// an oversampled audio buffer or a new runtime dependency.
-void applyAdaaSaturation(std::vector<float>& samples, std::size_t frames,
-                         std::size_t channels, double drive, double mix) {
-    if (mix <= 0.0) return;
-
-    std::vector<double> previousInput(channels, 0.0);
-    for (std::size_t frame = 0; frame < frames; ++frame) {
-        for (std::size_t channel = 0; channel < channels; ++channel) {
-            const auto index = frame * channels + channel;
-            const double input = static_cast<double>(samples[index]);
-            double shaped = 0.0;
-
-            if (frame == 0u) {
-                shaped = std::tanh(drive * input) / drive;
-            } else {
-                const double previous = previousInput[channel];
-                const double delta = input - previous;
-                const double scale = std::max({1.0, std::abs(input), std::abs(previous)});
-                if (std::abs(delta) <= 1.0e-9 * scale) {
-                    shaped = std::tanh(drive * (input + previous) * 0.5) / drive;
-                } else {
-                    shaped = (tanhAntiderivative(input, drive)
-                              - tanhAntiderivative(previous, drive)) / delta;
-                }
-            }
-
-            const double output = input + (shaped - input) * mix;
-            samples[index] = static_cast<float>(output);
-            previousInput[channel] = input;
-        }
-    }
-}
-
 std::vector<double> makeFramePeaks(const std::vector<float>& samples,
                                    std::size_t frames,
                                    std::size_t channels,
@@ -338,8 +294,13 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         audio.samples, frames, channels, options.oversampling);
     report.inputTruePeakDbtp = toDb(inputTruePeak);
 
-    applyAdaaSaturation(processed, frames, channels,
-                        options.saturationDrive, options.saturationMix);
+    if (options.saturationMix > 0.0 &&
+        pl_audio_apply_adaa_saturation_interleaved(
+            processed.data(), frames, static_cast<unsigned>(channels),
+            options.saturationDrive, options.saturationMix) != 0) {
+        report.message = "Pytyliki C11 ADAA saturation rejected the working audio buffer.";
+        return report;
+    }
 
     const auto framePeaks = makeFramePeaks(
         processed, frames, channels, options.oversampling);
