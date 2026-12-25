@@ -158,7 +158,9 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
-    const auto theme = themeId == QStringLiteral("moss")
+    const auto theme = themeId == QStringLiteral("studio")
+        ? mora::ui::Theme::Studio
+        : themeId == QStringLiteral("moss")
         ? mora::ui::Theme::Mosscore
         : themeId == QStringLiteral("lobster")
             ? mora::ui::Theme::LobsterNoir
@@ -287,7 +289,7 @@ void MainWindow::buildUi() {
     dawMenu->addAction("Открыть Ventu Live DAW · UTKA Master Suite 5…", this, [this] {
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("Ventu Live DAW · UTKA Master Suite 5"));
-        dialog.resize(1540, 980);
+        dialog.resize(1600, 900);
         auto* layout = new QVBoxLayout(&dialog);
         auto* studio = new ventu::daw::DawStudioWidget(&dialog);
         layout->addWidget(studio);
@@ -543,8 +545,8 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(12, 10, 12, 10);
-    root->setSpacing(12);
+    root->setContentsMargins(12, 8, 12, 8);
+    root->setSpacing(8);
 
     auto* brandStripe = new QWidget(central);
     brandStripe->setObjectName("brandStripe");
@@ -580,6 +582,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
+    themeBox_->addItem("Ventu Studio · graphite / cyan / champagne", "studio");
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
     themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
     themeBox_->addItem("Lobster Noir · винил / янтарь", "lobster");
@@ -597,6 +600,7 @@ void MainWindow::buildUi() {
     root->addWidget(new VentuSignalGraphic(central));
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
+    draperyBanner_->setMaximumHeight(64);
     root->addWidget(draperyBanner_);
 
     auto* hero = new QHBoxLayout();
@@ -620,7 +624,22 @@ void MainWindow::buildUi() {
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
-    studioLayout->setContentsMargins(4, 10, 4, 4);
+    studioLayout->setContentsMargins(4, 6, 4, 4);
+    studioLayout->setSpacing(8);
+    auto* generatorPages = new QTabWidget(studio);
+    generatorPages->setObjectName(QStringLiteral("generatorPages"));
+    auto* setupPage = new QWidget(generatorPages);
+    auto* setupLayout = new QVBoxLayout(setupPage);
+    setupLayout->setContentsMargins(8, 8, 8, 8);
+    setupLayout->setSpacing(8);
+    auto* sourcePage = new QWidget(generatorPages);
+    auto* sourceLayout = new QVBoxLayout(sourcePage);
+    sourceLayout->setContentsMargins(8, 8, 8, 8);
+    sourceLayout->setSpacing(10);
+    auto* renderPage = new QWidget(generatorPages);
+    auto* renderLayout = new QVBoxLayout(renderPage);
+    renderLayout->setContentsMargins(8, 8, 8, 8);
+    renderLayout->setSpacing(10);
 
     auto* upper = new QHBoxLayout();
     upper->setSpacing(12);
@@ -674,7 +693,7 @@ void MainWindow::buildUi() {
     addSpin(2, 0, "СМЕЩЕНИЕ МАЛОГО БАРАБАНА", snareOffsetSpin_);
     addSpin(2, 1, "КОЭФФИЦИЕНТ СЖАТИЯ ШИНЫ", ratioSpin_);
     upper->addWidget(makeCard("02  /  СЕТКА И СТРУКТУРА", structureGrid), 2);
-    studioLayout->addLayout(upper);
+    setupLayout->addLayout(upper);
 
     auto* detailRow = new QHBoxLayout();
     detailRow->setSpacing(12);
@@ -742,7 +761,8 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
-    studioLayout->addLayout(detailRow);
+    setupLayout->addLayout(detailRow);
+    setupLayout->addStretch(1);
 
     auto* quickActions = new QHBoxLayout();
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
@@ -813,7 +833,7 @@ void MainWindow::buildUi() {
     sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
     sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
-    studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
+    sourceLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
     auto* instrumentGrid = new QGridLayout();
     proceduralInstrumentPath_ = new QLineEdit();
@@ -822,7 +842,8 @@ void MainWindow::buildUi() {
     auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
     instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
     instrumentGrid->addWidget(proceduralBrowse, 0, 3);
-    studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+    sourceLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+    sourceLayout->addStretch(1);
 
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
@@ -866,11 +887,18 @@ void MainWindow::buildUi() {
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
-    studioLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
+    renderLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
+    renderLayout->addStretch(1);
+    generatorPages->addTab(setupPage, QStringLiteral("01  SOUND DESIGN"));
+    generatorPages->addTab(sourcePage, QStringLiteral("02  CHOP / SOURCE"));
+    generatorPages->addTab(renderPage, QStringLiteral("03  RENDER / PRINT"));
+    studioLayout->addWidget(generatorPages, 1);
 
     auto* studioScroll = new QScrollArea();
     studioScroll->setWidgetResizable(true);
     studioScroll->setFrameShape(QFrame::NoFrame);
+    studioScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    studioScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     studioScroll->setWidget(studio);
     tabs->addTab(studioScroll, "Генератор");
 #ifdef VENTU_HAS_DAW_STUDIO
@@ -1562,7 +1590,9 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "moss"
+        const QString canonicalTheme = savedTheme == "studio"
+            ? QStringLiteral("studio")
+            : savedTheme == "moss"
             ? QStringLiteral("moss")
             : savedTheme == "light"
                 ? QStringLiteral("light")
@@ -1570,7 +1600,7 @@ void MainWindow::loadSettings() {
                     ? QStringLiteral("dark")
                     : settings.contains("dark")
                         ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
-                        : QStringLiteral("dark");
+                        : QStringLiteral("studio");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
@@ -1762,7 +1792,9 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("moss")
+    const auto theme = selectedTheme == QStringLiteral("studio")
+        ? mora::ui::Theme::Studio
+        : selectedTheme == QStringLiteral("moss")
         ? mora::ui::Theme::Mosscore
         : selectedTheme == QStringLiteral("lobster")
             ? mora::ui::Theme::LobsterNoir
