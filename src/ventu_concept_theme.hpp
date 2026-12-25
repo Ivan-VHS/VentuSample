@@ -22,7 +22,6 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
     const QString onAccent = QString::fromLatin1(colors.onAccent);
     const QString selection = QString::fromLatin1(colors.selection);
     const QString focus = QString::fromLatin1(colors.focus);
-    const QString secondary = QString::fromLatin1(colors.secondary);
 
     return QStringLiteral(R"QSS(
         QWidget {
@@ -326,8 +325,17 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
         }
         *:focus { outline: none; }
     )QSS")
-        .arg(ink, page, border, selection, surface, muted, accent, onAccent,
-             selection, focus, accentHover, secondary);
+        .arg(ink)
+        .arg(page)
+        .arg(border)
+        .arg(selection)
+        .arg(surface)
+        .arg(muted)
+        .arg(accent)
+        .arg(onAccent)
+        .arg(selection)
+        .arg(focus)
+        .arg(accentHover);
 }
 
 } // namespace ventu::ui_theme
