@@ -3,6 +3,7 @@
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
+#include "ventu_concept_theme.hpp"
 #include "midi_export.hpp"
 #include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
@@ -2065,6 +2066,26 @@ void MainWindow::applyTheme() {
     QString scalableStyle = style;
     scalableStyle.replace(QStringLiteral("font-size: 12pt"),
                           QString("font-size: %1pt").arg(interfaceFontSize_));
+    scalableStyle += QStringLiteral("\n") + ventu::ui_theme::conceptStyleSheet(palette);
+
+    QPalette appPalette = qApp->palette();
+    appPalette.setColor(QPalette::Window, QColor(page));
+    appPalette.setColor(QPalette::WindowText, QColor(ink));
+    appPalette.setColor(QPalette::Base, QColor(surface));
+    appPalette.setColor(QPalette::AlternateBase, QColor(page));
+    appPalette.setColor(QPalette::Text, QColor(ink));
+    appPalette.setColor(QPalette::Button, QColor(surface));
+    appPalette.setColor(QPalette::ButtonText, QColor(ink));
+    appPalette.setColor(QPalette::Highlight, QColor(accent));
+    appPalette.setColor(QPalette::HighlightedText, QColor(onAccent));
+    appPalette.setColor(QPalette::Mid, QColor(border));
+    appPalette.setColor(QPalette::Midlight, QColor(border));
+    appPalette.setColor(QPalette::PlaceholderText, QColor(muted));
+    appPalette.setColor(QPalette::Link, QColor(accent));
+    appPalette.setColor(QPalette::BrightText, QColor(accentHover));
+    qApp->setPalette(appPalette);
+    qApp->setStyleSheet(ventu::ui_theme::conceptStyleSheet(palette));
+
     setStyleSheet(scalableStyle);
 
     applyMaterialPalette(this,
