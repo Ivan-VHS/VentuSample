@@ -808,6 +808,13 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
+
+    add_executable(ventusample_generation_intelligence_tests
+        tests/test_generation_intelligence.cpp)
+    target_link_libraries(ventusample_generation_intelligence_tests PRIVATE
+        ventusample_core)
+    add_test(NAME ventusample-generation-intelligence
+        COMMAND ventusample_generation_intelligence_tests)
 endif()
 
 # Trill Drill Will: deterministic phrase maps and arrangement sections.
