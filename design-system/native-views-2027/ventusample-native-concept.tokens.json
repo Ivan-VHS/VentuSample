@@ -2,7 +2,7 @@
   "schema": "ivhs.native-visual-concept.v1",
   "version": "2027.1",
   "product": "VentuSample",
-  "status": "native-ui-implemented-on-feature-branch; compile-and-visual-verification-pending",
+  "status": "three-column native Studio shell implemented on feature branch; compile/runtime screenshot verification pending",
   "figma_sources": [
     {
       "name": "Reaper Application Windows",
@@ -92,8 +92,12 @@
     "Meters bind to actual engine data only; illustrative values must be labelled preview.",
     "Waveform overview reads samples from the active clip take and is a read-only overview; detailed selection remains in Track / Take.",
     "Do not put glass overlays over waveforms or plots.",
-    "The primary desktop canvas is 16:9 at 1600x900; supported layouts include 1280x720 and 1920x1080.",
-    "Every generator stage is a separate compact screen so unrelated controls do not create a long vertical form."
+    "Every generator stage is a separate compact screen so unrelated controls do not create a long vertical form.",
+    "The 16:9 Studio home screen must preserve the reference composition: compact transport/header, five-item workspace navigation, left generator lab, central arrangement plus spectral field, and right sample library/history.",
+    "The prompt field is a creative brief only until a real prompt-to-parameters feature is implemented; do not imply it controls the render.",
+    "The central arrangement lanes and spectral visual field are visual previews only; do not present them as measured waveform/telemetry.",
+    "The right file library and generation log must be bound to actual generated output and diagnostics.",
+    "Generate Sample remains visible without switching to the Render / Print page."
   ],
   "asset_policy": "Use repository-owned or properly licensed imagery only. Domain logic and authenticated action boundaries remain authoritative.",
   "preview_svg": "ventusample-native-concept.svg",
@@ -119,6 +123,44 @@
       "Comp editor",
       "Mixer and master"
     ],
-    "vertical_overflow": "workspace-local only; do not stack every production section into one scrolling page"
+    "vertical_overflow": "workspace-local only; do not stack every production section into one scrolling page",
+    "primary_screen_composition": {
+      "header": [
+        "VENTUSAMPLE brand lockup",
+        "tempo / 4-4 signature",
+        "theme selector",
+        "open selected sample"
+      ],
+      "navigation": [
+        "Profile / Sound",
+        "Rhythm / Groove",
+        "Process / FX",
+        "Chop / Source",
+        "Render / Print"
+      ],
+      "columns": [
+        {
+          "id": "left",
+          "title": "Neural Prompt & Timbre Lab",
+          "purpose": "creative brief, generator controls, persistent Generate Sample action",
+          "width_px": "286-350"
+        },
+        {
+          "id": "center",
+          "title": "Arrangement / Multi-Track + Spectral Waveform",
+          "purpose": "4-lane visual arrangement preview, spectral design field, Open Live DAW action",
+          "width_px": "flex"
+        },
+        {
+          "id": "right",
+          "title": "Sample Library & Generation History",
+          "purpose": "actual generated-file list, session summary, generation log",
+          "width_px": "260-330"
+        }
+      ]
+    },
+    "prompt_contract": "creative brief only; explicit native parameters remain authoritative for deterministic render",
+    "preview_contract": "timeline lanes and spectral field are clearly labelled visual design previews; actual waveform editing/playback is in Ventu Live DAW",
+    "primary_action": "Generate Sample remains visible in the left panel on every workspace"
   }
 }
