@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 18b8842ba64c38d5d6dc529ddf3ca9b9a297a76f
+          ref: 9fdf3a90e997076964f5804f6fe5c5dcc58f8bab
           path: _deps/Reaper
       - uses: actions/setup-python@v5
         with:
@@ -80,3 +80,15 @@ jobs:
           python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
           python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
           grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
+
+      - name: Check and execute Reaper pack parameter migration slice
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/pack_parameter_guards.rpr
+          python -m reaper --check automation/reaper/pack_parameter_guards_tests.rpr
+          python -m reaper automation/reaper/pack_parameter_guards_tests.rpr | tee pack-parameter-guards-treewalk.txt
+          grep -qx "VENTUSAMPLE_PACK_PARAMETER_GUARDS_V1:PASS" pack-parameter-guards-treewalk.txt
+          python -m reaper --engine vm automation/reaper/pack_parameter_guards_tests.rpr | tee pack-parameter-guards-vm.txt
+          grep -qx "VENTUSAMPLE_PACK_PARAMETER_GUARDS_V1:PASS" pack-parameter-guards-vm.txt
