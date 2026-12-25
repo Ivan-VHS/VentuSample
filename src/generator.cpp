@@ -2,6 +2,7 @@
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "sample_quality.hpp"
 #include "living_audio_enhancer.hpp"
 #include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
@@ -1803,6 +1804,51 @@ static BatchResult generatePackImpl(
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
+    const auto appendSignalQuality = [](std::ostringstream& stream,
+                                        const SampleQualityReport& quality) {
+        stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
+               << ", \"valid\": " << (quality.valid ? "true" : "false")
+               << ", \"passed\": " << (quality.passed ? "true" : "false")
+               << ", \"converged\": " << (quality.converged ? "true" : "false")
+               << ", \"rounds_executed\": " << quality.roundsExecuted
+               << ", \"technical_score\": " << quality.technicalScore
+               << ", \"grade\": \"" << toString(quality.grade) << "\""
+               << ", \"sample_peak_dbfs\": " << quality.samplePeakDbfs
+               << ", \"true_peak_dbtp\": " << quality.truePeakDbtp
+               << ", \"rms_dbfs\": " << quality.rmsDbfs
+               << ", \"crest_db\": " << quality.crestDb
+               << ", \"dc_offset\": " << quality.dcOffset
+               << ", \"clipping_ratio\": " << quality.clippingRatio
+               << ", \"attack_to_body_ratio\": " << quality.attackToBodyRatio
+               << ", \"stereo_correlation\": " << quality.stereoCorrelation
+               << ", \"stereo_correlation_valid\": " << (quality.stereoCorrelationValid ? "true" : "false")
+               << ", \"mono_fold_down_rms_ratio\": " << quality.monoFoldDownRmsRatio
+               << ", \"mono_fold_down_available\": " << (quality.monoFoldDownAvailable ? "true" : "false")
+               << ", \"integrated_lufs\": ";
+        if (quality.integratedLufs.has_value()) stream << *quality.integratedLufs;
+        else stream << "null";
+        stream << ", \"spectrum\": {\"valid\": "
+               << (quality.spectrum.valid ? "true" : "false")
+               << ", \"centroid_hz\": " << quality.spectrum.centroidHz
+               << ", \"flatness\": " << quality.spectrum.flatness
+               << ", \"band_energy_ratio\": [";
+        for (std::size_t band = 0u; band < quality.spectrum.bandEnergyRatio.size(); ++band) {
+            if (band != 0u) stream << ", ";
+            stream << quality.spectrum.bandEnergyRatio[band];
+        }
+        stream << "]}, \"issues\": [";
+        for (std::size_t index = 0u; index < quality.issues.size(); ++index) {
+            if (index != 0u) stream << ", ";
+            const auto& issue = quality.issues[index];
+            stream << "{\"code\": \"" << jsonEscape(issue.code)
+                   << "\", \"severity\": \"" << toString(issue.severity)
+                   << "\", \"dimension\": \"" << jsonEscape(issue.dimension)
+                   << "\", \"message\": \"" << jsonEscape(issue.message)
+                   << "\", \"recommendation\": \"" << jsonEscape(issue.recommendation)
+                   << "\"}";
+        }
+        stream << "]}";
+    };
     bool first = true;
     for (int variation = 0; variation < p.variations; ++variation) {
         if (cancellationRequested()) {
@@ -1832,6 +1878,7 @@ static BatchResult generatePackImpl(
                 }
                 const auto stats = measure(audio);
                 const auto loudness = analyzeIntegratedLoudness(audio);
+                const auto quality = analyzeSampleQuality(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (!first) manifest << ",\n";
@@ -1851,6 +1898,7 @@ static BatchResult generatePackImpl(
                          << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+                appendSignalQuality(manifest, quality);
                 if (exportMetadata.mastered) {
                     manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                              << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
@@ -1912,6 +1960,7 @@ static BatchResult generatePackImpl(
                      << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+            appendSignalQuality(manifest, quality);
             if (exportMetadata.mastered) {
                                 manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                          << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
