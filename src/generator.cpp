@@ -8,6 +8,7 @@
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
 #include "genre_contract.hpp"
+#include "resample.h"
 
 #include <algorithm>
 #include <array>
@@ -868,6 +869,33 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     AudioBuffer audio;
     if (!validate(p).empty()) return audio;
     audio.sampleRate = p.sampleRate;
+    AudioBuffer resampledSourceSample;
+    const AudioBuffer* renderSourceSample = sourceSample;
+    if (sourceSample != nullptr && p.sourceMixPercent > 0 &&
+        !sourceSample->samples.empty() && sourceSample->sampleRate != p.sampleRate) {
+        pl_audio_buffer sourceView{};
+        sourceView.samples = const_cast<float*>(sourceSample->samples.data());
+        sourceView.frames = sourceSample->frames();
+        sourceView.sample_rate = static_cast<unsigned>(sourceSample->sampleRate);
+        sourceView.channels = static_cast<unsigned>(sourceSample->channels);
+        pl_audio_buffer converted{};
+        const int conversion = ventu_audio_resample_sinc(
+            &sourceView, static_cast<unsigned>(p.sampleRate), &converted);
+        if (conversion != 0) return {};
+        resampledSourceSample.sampleRate = static_cast<int>(converted.sample_rate);
+        resampledSourceSample.channels = static_cast<int>(converted.channels);
+        const std::size_t convertedSamples =
+            converted.frames * static_cast<std::size_t>(converted.channels);
+        try {
+            resampledSourceSample.samples.assign(
+                converted.samples, converted.samples + convertedSamples);
+        } catch (...) {
+            pl_audio_free(&converted);
+            throw;
+        }
+        pl_audio_free(&converted);
+        renderSourceSample = &resampledSourceSample;
+    }
     const bool kitHit = !oneShot.empty();
     const double duration = kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const auto frameCount = static_cast<std::size_t>(std::max(1.0, std::ceil(duration * p.sampleRate)));
@@ -1020,7 +1048,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 }
             }
         }
-        if (sourceSample && p.sourceMixPercent > 0) mixSourceChops(audio, *sourceSample, p, variation);
+        if (renderSourceSample && p.sourceMixPercent > 0)
+            mixSourceChops(audio, *renderSourceSample, p, variation);
         if (p.vinylDust && p.gritPercent > 0) {
             const auto specks = static_cast<int>(audio.frames() / static_cast<std::size_t>(p.sampleRate / 8));
             for (int i = 0; i < specks; ++i) {

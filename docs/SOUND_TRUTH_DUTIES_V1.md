@@ -1,6 +1,6 @@
 # Sound Truth Duties v1
 
-**Status:** implemented C11 offline-audio contract  
+**Status:** compiled, CTest-registered C11 offline-audio contract  
 **DSP owner:** VentuSample (ventusample_pytyliki_dsp)  
 **Control contract:** Reaper integrations/reaper/sound_truth_duties.rpr  
 **C API:** src/compat/pytyliki-dsp/sound_truth.h
@@ -32,7 +32,7 @@ Sound Truth turns the twenty named duties into explicit buffer operations and pr
 | 19 | Waveform Unambiguous Application | Explicit linear fade-in/fade-out envelope | pl_sound_apply_fade |
 | 20 | Audio Output Unwavering Activity Scope | Final sample-peak ceiling and output measurement | pl_sound_finalize_output |
 
-The machine-readable Reaper catalog carries these exact names, stable ordinals, API names, duty classes and the required offline_worker context. Its sound_profile_valid function validates the 19-field control profile, including target-rate filter limits and the frame count after resampling. sound_build_offline_plan returns a versioned ventusample.sound-truth-plan.v1 record with the effective output rate, output frame count and ordered DSP stage names. The native host maps that validated plan to pl_sound_profile and pl_sound_step; this is an explicit integration boundary, not an implicit general-purpose Reaper-to-DSP FFI. The C test checks the corresponding C11 duty catalog and API mapping.
+The machine-readable Reaper catalog carries these exact names, stable ordinals, API names, duty classes and the required offline_worker context. Its sound_profile_valid function validates the 19-field control profile, including target-rate filter limits and the frame count after resampling. sound_build_offline_plan returns a versioned ventusample.sound-truth-plan.v1 record with the effective output rate, output frame count and ordered DSP stage names. The native host maps that validated plan to pl_sound_profile and pl_sound_step; this is an explicit integration boundary, not an implicit general-purpose Reaper-to-DSP FFI. The registered `ventusample-sound-truth-v1` CTest target checks the C11 duty catalog, API mapping, sinc conversion, ordered stage validation and transactional failure behavior.
 
 ## Buffer and format contract
 
@@ -71,7 +71,7 @@ Both pipeline functions copy the source and dry reference into bounded working b
 - Rendering is offline only. There is no audio callback, device playback, live recording, VST/AU hosting or hardware control.
 - Stereo alignment is integer-sample alignment, not fractional-delay or phase-response estimation.
 - The vocal mode is a simple high-pass and peak compressor. It is not a de-esser, speech detector, LUFS targeter or mastering chain.
-- The finalizer enforces a sample-peak ceiling, not a true-peak or loudness certification.
+- The finalizer enforces a sample-peak ceiling, not a true-peak or loudness certification. For production rate conversion, `pl_sound_resample_sinc` delegates to the 64-tap, 1,024-phase windowed-sinc implementation; the separate linear API is retained for preview only.
 - A/B audition selects one supplied buffer. It does not start playback.
 - Tone generation is a sine reference tone, not a complete oscillator/synthesizer.
 - No operation interprets arbitrary Reaper source, arbitrary Iron syntax, plugin code or an untrusted processing graph.
