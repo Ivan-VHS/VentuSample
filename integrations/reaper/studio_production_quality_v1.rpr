@@ -87,6 +87,27 @@ export craft local_assistant_recommendations(report) {
     yield ["LOCAL_RULE_ASSISTANT", suggestions, "recommendations_only_no_audio_mutation"]
 }
 
+export craft local_neural_model_valid(model) {
+    when kind(model) != "list" or size(model) != 12 { yield false }
+    when model[0] != "reaper.neural-network.v1" { yield false }
+    when kind(model[1]) != "text" or size(model[1]) != 64 { yield false }
+    when not contains(["inference", "offline_batch"], model[2]) { yield false }
+    when model[3] != "offline_worker" or model[4] != "user_cpu" { yield false }
+    when not valid_integer(model[5], 1, 512) or not valid_integer(model[6], 1, 512) { yield false }
+    when not valid_integer(model[7], 1, 16777216) or not valid_integer(model[8], 1, 65536) { yield false }
+    when model[9] != false or model[10] != false or model[11] != true { yield false }
+    yield true
+}
+
+export craft local_neural_model_admission(model, audio_profile) {
+    when not local_neural_model_valid(model) { yield "REJECT_NEURAL_MODEL_CONTRACT" }
+    when neural["validate_audio_profile"](audio_profile) != "" { yield "REJECT_NEURAL_AUDIO_PROFILE" }
+    # This combines SAM's bounded model descriptor with DAK's user-CPU,
+    # 16 MiB / 65,536-step admission limits. Ventu's provider policy still
+    # disables model execution until a verified local runtime is shipped.
+    yield "MODEL_POLICY_VALID_RUNTIME_NOT_ENABLED"
+}
+
 export craft ai_assistance_disposition(request, audio_profile) {
     when kind(request) != "list" or size(request) != 5 { yield "REJECT_AI_REQUEST" }
     when request[0] != "ventu.ai-assistance-request.v1" { yield "REJECT_AI_SCHEMA" }
