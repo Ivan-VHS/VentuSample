@@ -112,6 +112,14 @@ int main() {
     assert(afterLearning.valid);
     assert(afterLearning.modelGeneration == assistant.generation());
 
+    const auto assisted = assistant.generateAssisted(before, &audio, 35u, 2);
+    assert(assisted.valid);
+    assert(assisted.assistant.valid);
+    assert(assisted.quality.valid);
+    assert(!assisted.audio.samples.empty());
+    assert(assisted.parameters.densityPercent >= 0 &&
+           assisted.parameters.densityPercent <= 100);
+
     const auto checkpoint = std::filesystem::temp_directory_path() /
         "ventusample-audio-production-ai-test.vai";
     std::error_code ec;
@@ -128,6 +136,8 @@ int main() {
     assert(restoredReport.valid);
     assert(sameRecommendation(afterLearning.recommendation,
                               restoredReport.recommendation));
+    assert(restored.saveCheckpoint(checkpoint, error));
+    assert(error.empty());
 
     const auto generationBeforeRejectedLearning = restored.generation();
     assert(!restored.learnFromAcceptedResult(
