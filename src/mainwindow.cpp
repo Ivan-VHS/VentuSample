@@ -706,7 +706,7 @@ void MainWindow::buildUi() {
     exportFormatBox_->addItem("PCM16 · 16 бит", static_cast<int>(ventu::WavSampleFormat::Pcm16));
     exportFormatBox_->addItem("PCM24 · 24 бит — high quality", static_cast<int>(ventu::WavSampleFormat::Pcm24));
     exportFormatBox_->addItem("Float32 · 32 бит — максимум точности / headroom", static_cast<int>(ventu::WavSampleFormat::Float32));
-    exportFormatBox_->setCurrentIndex(1);
+    exportFormatBox_->setCurrentIndex(2);
     exportFormatBox_->setAccessibleName("Формат экспорта WAV");
     exportFormatBox_->setToolTip("PCM24 — высококачественный совместимый формат сэмпл-пака. Float32 сохраняет точность внутреннего рендера и запас уровня для дальнейшей обработки.");
     QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
@@ -715,6 +715,7 @@ void MainWindow::buildUi() {
             tpdfDitherCheck_->setEnabled(integerPcm);
             if (!integerPcm) tpdfDitherCheck_->setChecked(false);
         });
+    tpdfDitherCheck_->setEnabled(false);
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
@@ -1567,9 +1568,11 @@ void MainWindow::loadSettings() {
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
     exportFormatBox_->setCurrentIndex(std::clamp(
-        exportFormatBox_->findData(settings.value("export_format", static_cast<int>(ventu::WavSampleFormat::Pcm24)).toInt()), 0, 2));
-    tpdfDitherCheck_->setChecked(
-        exportFormatBox_->currentData().toInt() != static_cast<int>(ventu::WavSampleFormat::Float32)
+        exportFormatBox_->findData(settings.value("export_format", static_cast<int>(ventu::WavSampleFormat::Float32)).toInt()), 0, 2));
+    const bool integerPcmExport = exportFormatBox_->currentData().toInt()
+        != static_cast<int>(ventu::WavSampleFormat::Float32);
+    tpdfDitherCheck_->setEnabled(integerPcmExport);
+    tpdfDitherCheck_->setChecked(integerPcmExport
         && settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
