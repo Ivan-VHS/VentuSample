@@ -33,6 +33,8 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
  
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -80,8 +82,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
