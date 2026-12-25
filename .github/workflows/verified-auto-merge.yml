@@ -1,8 +1,6 @@
 name: Verified Mainline Auto-Merge
 
 on:
-  schedule:
-    - cron: "*/5 * * * *"
   workflow_dispatch:
   pull_request_review:
     types: [submitted, edited, dismissed]
