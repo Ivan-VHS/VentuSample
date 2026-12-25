@@ -63,6 +63,9 @@ void testLivingInstrumentForgeFeedsTheMainRenderer() {
 
 void testDeterministicRender() {
     ventu::Parameters p;
+    require(p.sampleRate == 96000 &&
+            p.sampleFormat == ventu::WavSampleFormat::Pcm24,
+            "new projects should start with 96 kHz stereo PCM24 output");
     p.sampleRate = 22050;
     p.lowPassHz = 10000;
     p.bpm = 120;
