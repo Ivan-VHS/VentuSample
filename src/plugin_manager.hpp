@@ -41,6 +41,8 @@ struct PluginContext {
     std::filesystem::path outputDirectory;
     std::string correlationId;
     PluginExecutionPolicy executionPolicy;
+    // Optional local production brief consumed by deterministic creative helpers.
+    std::string creativeBrief;
 };
 
 struct PluginResult {
