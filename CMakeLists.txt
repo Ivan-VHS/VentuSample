@@ -386,6 +386,9 @@ add_library(ventusample_core STATIC
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
+    src/sample_quality.cpp
+    src/generation_intelligence.cpp
+    src/generation_intelligence.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
