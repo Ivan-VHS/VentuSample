@@ -21,7 +21,15 @@ A precision sample workstation in a deep graphite shell, with arctic cyan for se
 
 The primary desktop reference is **1600 × 900 (16:9)**. The interface is designed to scale to 1280 × 720 and 1920 × 1080 while retaining the same panel hierarchy. The native window opens at 1600 × 900 when the available desktop area permits it.
 
-The main application avoids one continuous vertical generator form. Each production stage has its own workspace page, so profile, rhythm, processing, source/chop and print controls are not all stacked into one viewport. Device controls and the DAW transport remain in compact horizontal strips.
+The primary screen uses the same three-column hierarchy as the Studio v4.0 visual target:
+
+- **Left — Neural Prompt & Timbre Lab:** a creative brief, five parameter workspaces, and a persistent Generate Sample action.
+- **Centre — Arrangement / Multi-Track:** a four-lane arrangement design preview above the spectral / grain visual field, with direct access to the editable Ventu Live DAW.
+- **Right — Sample Library & Generation History:** the real generated-file list, session summary, searchable output names and generation log.
+
+A compact header holds the VentuSample identity, theme selection, tempo, time signature and open-sample action. A five-item workspace bar switches the left-side Profile, Rhythm, Process, Chop / Source and Render / Print pages. The primary application canvas remains 16:9; scrolling is restricted to the compact parameter pane when a page contains more controls than the available height.
+
+The prompt is a creative note only; the current deterministic renderer is still controlled by explicit parameters. The central arrangement lanes and spectral field are visual design previews, not fabricated audio telemetry. Open Ventu Live DAW for editable clips, imported PCM audio, transport and actual waveform data.
 
 ## Generator workspaces
 
@@ -35,7 +43,7 @@ These pages reuse the existing generator model and controls. The layout change d
 
 ## DAW workspace
 
-The DAW keeps device input/output selection, track/bus/import actions, transport and print controls, plus the UTKA insert strip at the top.
+The embedded DAW entry point opens the full native DAW surface, which keeps device input/output selection, track/bus/import actions, transport and print controls, plus the UTKA insert strip at the top.
 
 The central area has two surfaces:
 
@@ -55,4 +63,4 @@ Take-comp range controls, track gain/pan/mute/solo/record-arm/output routing, ma
 
 ## Verification status
 
-The native UI and its waveform overview have been added on the `feat/ventusample-neural-studio-16x9` branch. A successful compile, automated test run, and screenshot comparison are still required before calling the redesign fully verified.
+The three-column Studio shell, native theme, generator navigation and visual arrangement / spectral preview have been added on the `feat/ventusample-neural-studio-16x9` branch. The right-hand file list and log are bound to actual generator output. A successful compile, automated test run, and live screenshot comparison are still required before calling the redesign fully verified.
