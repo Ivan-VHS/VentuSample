@@ -1,7 +1,9 @@
 # VentuSample
 
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 <p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample visual concept board" width="100%"></p>
 <p align="center"><sub>Product concept preview — see the repository for current implementation status.</sub></p>

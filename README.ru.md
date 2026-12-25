@@ -1,7 +1,9 @@
 # VentuSample
 
 <p align="center"><strong>Детерминированное создание сэмплов и многодорожечное аудиопроизводство.</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 <p align="center"><img src="docs/uiux/concept-board.svg" alt="Визуальная концепция VentuSample" width="100%"></p>
 <p align="center"><sub>Концепт-превью продукта; актуальный статус реализации указан в документации репозитория.</sub></p>
