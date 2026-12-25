@@ -613,7 +613,7 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM16  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24 DEFAULT  •  ПОВТОРЯЕМОЕ ЗЕРНО");
     badge->setObjectName("statusPill");
     badge->setAlignment(Qt::AlignCenter);
     hero->addWidget(badge, 0, Qt::AlignVCenter);
@@ -715,13 +715,21 @@ void MainWindow::buildUi() {
     exportFormatBox_ = new QComboBox();
     addChoice(exportFormatBox_, {"PCM 16-bit", "PCM 24-bit · Recommended", "Float32"}, 1,
               "Формат WAV-экспорта");
+    using ComboIndexSignal = void (QComboBox::*)(int);
+    QObject::connect(exportFormatBox_,
+        static_cast<ComboIndexSignal>(&QComboBox::currentIndexChanged), this,
+        [this](int index) {
+            const bool integerPcm = index != static_cast<int>(ventu::WavSampleFormat::Float32);
+            tpdfDitherCheck_->setEnabled(integerPcm);
+            if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+        });
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
     targetPeakSpin_->setSingleStep(0.5);
     targetPeakSpin_->setValue(-1.0);
     targetPeakSpin_->setSuffix(" dBTP");
-    targetPeakSpin_->setAccessibleName("Целевой пиковый уровень dBFS");
+    targetPeakSpin_->setAccessibleName("Целевой True Peak dBTP");
     targetPeakSpin_->setEnabled(false);
     QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
                      targetPeakSpin_, &QDoubleSpinBox::setEnabled);
@@ -923,7 +931,7 @@ void MainWindow::buildUi() {
     auto* aboutText = new QLabel(
         "<h2>VentuSample — локальная звуковая рабочая станция</h2>"
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
-        " Все вычисления выполняются локально, WAV экспортируется в PCM16.</p>"
+        " Все вычисления выполняются локально; pack по умолчанию печатается в PCM24 с True-Peak-нормализацией.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
