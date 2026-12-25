@@ -61,6 +61,58 @@ void testLivingInstrumentForgeFeedsTheMainRenderer() {
     require(ventu::measure(strings).rms > 0.0, "living string render must not be silent");
 }
 
+void testSourceChopsUseBandLimitedResampling() {
+    ventu::Parameters parameters;
+    parameters.target = ventu::Target::Drums;
+    parameters.sampleRate = 22050;
+    parameters.lowPassHz = 9000;
+    parameters.bpm = 120;
+    parameters.bars = 4;
+    parameters.variations = 1;
+    parameters.sourceMixPercent = 100;
+    parameters.sourceChopSteps = 4;
+    parameters.sampler = ventu::Sampler::Clean;
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 48000;
+    source.channels = 2;
+    constexpr std::size_t frames = 48000u * 8u;
+    source.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const float sample = 0.12F * std::sin(
+            2.0 * 3.14159265358979323846 * 18000.0 *
+            static_cast<double>(frame) / static_cast<double>(source.sampleRate));
+        source.samples[frame * 2u] = sample;
+        source.samples[frame * 2u + 1u] = sample;
+    }
+
+    const auto withSource = ventu::render(parameters, 0, {}, &source);
+    parameters.sourceMixPercent = 0;
+    const auto withoutSource = ventu::render(parameters, 0, {}, &source);
+    require(withSource.samples.size() == withoutSource.samples.size() &&
+            !withSource.samples.empty(),
+            "source resampling regression renders should have matching output lengths");
+
+    constexpr double aliasFrequency = 4050.0;
+    double real = 0.0;
+    double imaginary = 0.0;
+    for (std::size_t frame = 0u; frame < withSource.frames(); ++frame) {
+        const double sample =
+            (static_cast<double>(withSource.samples[frame * 2u] -
+                                 withoutSource.samples[frame * 2u]) +
+             static_cast<double>(withSource.samples[frame * 2u + 1u] -
+                                 withoutSource.samples[frame * 2u + 1u])) * 0.5;
+        const double phase = 2.0 * 3.14159265358979323846 * aliasFrequency *
+            static_cast<double>(frame) / static_cast<double>(withSource.sampleRate);
+        real += sample * std::cos(phase);
+        imaginary -= sample * std::sin(phase);
+    }
+    const double aliasAmplitude = 2.0 * std::hypot(real, imaginary) /
+        static_cast<double>(withSource.frames());
+    require(aliasAmplitude < 0.012,
+        "band-limited source chops should suppress 18 kHz fold-back at 4.05 kHz");
+}
+
 void testDeterministicRender() {
     ventu::Parameters p;
     p.sampleRate = 22050;
@@ -815,6 +867,7 @@ void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
 int main() {
     testValidation();
     testLivingInstrumentForgeFeedsTheMainRenderer();
+    testSourceChopsUseBandLimitedResampling();
     testDeterministicRender();
     testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();
