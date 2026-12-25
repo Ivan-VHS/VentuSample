@@ -113,6 +113,9 @@ private:
     QCheckBox* tpdfDitherCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
+    QCheckBox* generationIntelligenceCheck_{};
+    QComboBox* generationIntentBox_{};
+    QSpinBox* generationCandidateCountSpin_{};
     QDoubleSpinBox* targetPeakSpin_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
