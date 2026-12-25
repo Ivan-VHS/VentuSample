@@ -18,7 +18,11 @@ def main() -> int:
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    audio_format_schema = schema["properties"]["audio_format"]
+    if "enum" in audio_format_schema:
+        assert pack["audio_format"] in audio_format_schema["enum"]
+    else:
+        assert pack["audio_format"] == audio_format_schema["const"]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
