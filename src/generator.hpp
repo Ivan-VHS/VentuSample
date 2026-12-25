@@ -32,7 +32,7 @@ enum class SeedDomain : std::uint32_t {
     AudioEnhancement = 0x6A09E667u,
     Instrument = 0x94D049BBu,
 };
-
+ 
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -52,14 +52,15 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{44100};
+    int sampleRate{48000};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
