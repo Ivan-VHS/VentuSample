@@ -2,7 +2,7 @@
 
 **Status:** implemented in the native C++20 offline render path  
 **Scope:** band-limited tone shaping, note-edge behavior and primary WAV import/export  
-**Compatibility:** PCM16 remains the default export format
+**Defaults:** generated packs and offline DAW bounces use Float32; direct legacy `writeWave()` calls remain PCM16
 
 ## What changed
 
@@ -30,9 +30,11 @@ The parser validates physical file size and declared RIFF extent before consumin
 ### WAV output
 
 The primary C++20 `writeWave` API supports:
-- PCM16 — existing default, retained for existing callers;
+- PCM16 — legacy direct-call default, retained for existing callers;
 - PCM24 — signed 24-bit little-endian integer PCM with optional deterministic TPDF dither;
-- Float32 — IEEE 754 little-endian float with a frame-count fact chunk, preserving values above full scale for downstream mastering.
+- Float32 — IEEE 754 little-endian float with a frame-count fact chunk, preserving the renderer's float samples and values above full scale for downstream mastering.
+
+New sample packs default to Float32, so generated WAV files no longer lose precision or clip headroom during an implicit PCM16 conversion. The generator UI exposes Float32, PCM24 and PCM16; its choice is saved in settings and copied into the pack manifest. PCM24 is intended for finished distribution, while Float32 is the lossless working/interchange file for further processing. Integer pack exports default to deterministic TPDF dither; Float32 correctly disables it. The offline DAW bounce also defaults to Float32. The older `writeWave()` call signature still defaults to PCM16, preserving source compatibility.
 
 Example:
 
@@ -49,7 +51,7 @@ if (!ventu::writeWave("loop-24bit.wav", audio, error, options, &metadata)) {
 }
 ~~~
 
-For Float32, set `sampleFormat = WavSampleFormat::Float32`; TPDF dither is not applicable and is rejected.
+For Float32, set `sampleFormat = WavSampleFormat::Float32`; TPDF dither is not applicable and is rejected. Use `maximumFidelityWavExportOptions()` for a ready-made Float32 profile.
 
 The `normalizeTruePeak` option requires `normalizePeak` and uses VentuSample's existing 4× windowed-sinc inter-sample peak estimate. This is a useful export estimate, not an ITU-R BS.1770 compliance certificate or an infinitely accurate true-peak measurement.
 
