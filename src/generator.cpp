@@ -689,8 +689,16 @@ std::string validate(const Parameters& p) {
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
+    switch (p.exportFormat) {
+    case WavSampleFormat::Pcm16:
+    case WavSampleFormat::Pcm24:
+    case WavSampleFormat::Float32:
+        break;
+    default:
+        return "Неподдерживаемый формат WAV-экспорта.";
+    }
     if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
-        return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
+        return "Целевой True Peak должен находиться в диапазоне от -36 до 0 dBTP.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
