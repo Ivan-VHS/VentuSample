@@ -1,0 +1,34 @@
+{
+  "schema": "ivhs.free-sdk-adoption.v1",
+  "repository": "Ivan-VHS/VentuSample",
+  "project_role": "Audio sample generation, DSP, plug-in and media workflows",
+  "canonical_policy": "https://github.com/Ivan-VHS/Reaper/blob/main/applications/toolforge/free_sdk_registry.rpr",
+  "adoption_status": "inventory_only_unlinked",
+  "selected_dependencies": [],
+  "candidates": [
+    {
+      "id": "clap",
+      "purpose": "Open plug-in ABI for future host/plugin interoperability",
+      "status": "candidate_not_installed",
+      "gate": "CLAP conformance, host lifecycle, parameter automation and state round-trip tests"
+    },
+    {
+      "id": "miniaudio",
+      "purpose": "Optional cross-platform audio device/backend abstraction",
+      "status": "candidate_not_installed",
+      "gate": "WASAPI/ALSA/CoreAudio device tests, latency, callback safety and device-loss recovery"
+    },
+    {
+      "id": "sdl3",
+      "purpose": "Optional desktop input/window and auxiliary multimedia host",
+      "status": "candidate_not_installed",
+      "gate": "keep audio callback isolated from UI; qualify device and focus transitions"
+    }
+  ],
+  "constraints": [
+    "VentuSample remains the audio-domain owner; do not distribute audio product modules into unrelated repositories.",
+    "Keep real-time audio callbacks allocation-free and bounded.",
+    "Do not equate a plug-in ABI SDK with a complete DSP engine or audio host.",
+    "Preserve exact upstream license and notice files."
+  ]
+}
