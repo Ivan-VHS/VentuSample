@@ -1,7 +1,9 @@
 # VentuSample
 
 <p align="center"><strong>确定性采样创作与多轨音频制作。</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 <p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample 视觉概念板" width="100%"></p>
 <p align="center"><sub>产品概念预览；当前实现状态请以仓库文档为准。</sub></p>
