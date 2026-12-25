@@ -123,7 +123,7 @@ make multichannel_plan := legacy_game_audio_plan(
 make eax_plan := legacy_game_audio_plan(
     "eax", 48000, 16, 2, true, [48000], 2, false)
 make tie_plan := legacy_game_audio_plan(
-    "openal", 32000, 24, 2, false, [44100, 22050], 2, true)
+    "openal", 32000, 24, 2, false, [48000, 16000], 2, true)
 make invalid_api := legacy_game_audio_plan(
     "unknown", 44100, 16, 2, false, [44100], 2, false)
 make invalid_rates := legacy_game_audio_plan(
