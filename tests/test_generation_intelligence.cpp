@@ -1,6 +1,7 @@
 #include "generation_intelligence.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -21,7 +22,7 @@ ventu::Parameters shortLoopParameters() {
     parameters.bpm = 110;
     parameters.bars = 1;
     parameters.variations = 1;
-    parameters.lowPassHz = 10000;
+    parameters.lowPassHz = 9000;
     parameters.seed = 0x13579BDF;
     return parameters;
 }
