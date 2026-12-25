@@ -553,9 +553,9 @@ void testWaveAndPackExport() {
     const std::string pcm24Manifest((std::istreambuf_iterator<char>(pcm24ManifestFile)),
                                     std::istreambuf_iterator<char>());
     require(pcm24Manifest.find("ventusample.pack.v3") != std::string::npos
-            && pcm24Manifest.find("\\"audio_format\\": \\"wav_pcm24_stereo\\"") != std::string::npos,
+            && pcm24Manifest.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos,
             "PCM24 exports should declare manifest v3 and the matching audio format");
-    require(pcm24Manifest.find("\\"dither\\": \\"tpdf\\"") != std::string::npos,
+    require(pcm24Manifest.find("\"dither\": \"tpdf\"") != std::string::npos,
             "PCM24 pack metadata should record TPDF dither");
 
     auto float32Parameters = p;
@@ -570,9 +570,9 @@ void testWaveAndPackExport() {
     const std::string float32Manifest((std::istreambuf_iterator<char>(float32ManifestFile)),
                                       std::istreambuf_iterator<char>());
     require(float32Manifest.find("ventusample.pack.v3") != std::string::npos
-            && float32Manifest.find("\\"audio_format\\": \\"wav_float32_stereo\\"") != std::string::npos,
+            && float32Manifest.find("\"audio_format\": \"wav_float32_stereo\"") != std::string::npos,
             "Float32 exports should declare manifest v3 and the matching audio format");
-    require(!ventu::validate(float32Parameters).size(),
+    require(ventu::validate(float32Parameters).empty(),
             "Float32 export without integer dither should pass parameter validation");
 
     auto invalidFloat32 = float32Parameters;
