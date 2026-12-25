@@ -2,7 +2,7 @@
 
 **Status:** implemented in the native C++20 offline render path  
 **Scope:** band-limited oscillator and source resampling, note-edge behavior and primary WAV import/export  
-**Compatibility:** the C++ API retains PCM16 by default; the desktop generator defaults to PCM24 and offers Float32
+**Compatibility:** the C++ API retains PCM16 by default; the desktop generator defaults to Float32 for render preservation and offers PCM24 as the recommended integer delivery format
 
 ## What changed
 
@@ -40,7 +40,7 @@ The primary C++20 `writeWave` API supports:
 - PCM24 — signed 24-bit little-endian integer PCM with optional deterministic TPDF dither;
 - Float32 — IEEE 754 little-endian float with a frame-count fact chunk, preserving the internal float render for downstream mastering;
 
-The desktop generator offers all three formats and defaults to PCM24. PCM16 packs remain manifest v2; PCM24 and Float32 packs use manifest v3 with the physical encoding declared at the pack root.
+The desktop generator offers all three formats and defaults to Float32 for maximum render preservation. PCM24 is the recommended integer delivery format. PCM16 packs remain manifest v2; PCM24 and Float32 packs use manifest v3 with the physical encoding declared at the pack root.
 
 Example:
 
