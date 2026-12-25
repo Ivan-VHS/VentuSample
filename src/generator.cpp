@@ -1622,7 +1622,15 @@ static BatchResult generatePackImpl(
     }
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
-    if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
+    if (suppliedMastering == nullptr) {
+        mastering.enabled = p.masteringEnabled;
+        if (mastering.enabled) {
+            const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
+            mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
+            mastering.saturationMix = 0.30 * saturationAmount;
+            mastering.oversampling = 8u;
+        }
+    }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1753,7 +1761,11 @@ static BatchResult generatePackImpl(
                  << ", \"ceiling_dbtp\": " << mastering.ceilingDbtp
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
-                 << ", \"oversampling\": " << mastering.oversampling << "},\n";
+                 << ", \"oversampling\": " << mastering.oversampling
+                 << ", \"saturation_algorithm\": \""
+                 << (mastering.saturationMix > 0.0 ? "adaa-tanh-first-order-v1" : "off")
+                 << "\", \"saturation_drive\": " << mastering.saturationDrive
+                 << ", \"saturation_mix\": " << mastering.saturationMix << "},\n";
     }
     if (p.livingEnhancementEnabled) {
         manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
