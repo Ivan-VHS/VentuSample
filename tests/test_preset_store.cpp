@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 
+#include <cmath>
 #include <cstdlib>
 #include <iostream>
 
@@ -46,6 +47,9 @@ int main(int argc, char** argv) {
     source.stochasticEnabled = true;
     source.exportMidi = true;
     source.sourceChopSteps = 16;
+    source.masteringNormalizeIntegratedLoudness = true;
+    source.masteringTargetIntegratedLufs = -16.0;
+    source.masteringMaxLoudnessGainDb = 7.5;
 
     QString error;
     QString name;
@@ -71,6 +75,10 @@ int main(int argc, char** argv) {
             "loading a portable preset must preserve the application-wide MIDI preference");
     require(restored.sourceChopSteps == source.sourceChopSteps,
             "source chop grid should round trip in a preset");
+    require(restored.masteringNormalizeIntegratedLoudness &&
+            std::abs(restored.masteringTargetIntegratedLufs + 16.0) < 1.0e-9 &&
+            std::abs(restored.masteringMaxLoudnessGainDb - 7.5) < 1.0e-9,
+            "integrated loudness mastering settings should round trip in a preset");
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
