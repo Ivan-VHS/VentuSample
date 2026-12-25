@@ -1680,7 +1680,9 @@ static BatchResult generatePackImpl(
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
-        exportOptions.tpdfDither = p.tpdfDither;
+        exportOptions.sampleFormat = p.exportSampleFormat;
+        exportOptions.tpdfDither = p.tpdfDither &&
+            p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1707,8 +1709,16 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const char* audioFormatName =
+        p.exportSampleFormat == WavSampleFormat::Float32 ? "wav_ieee_float32_stereo" :
+        p.exportSampleFormat == WavSampleFormat::Pcm24 ? "wav_pcm24_stereo" :
+                                                        "wav_pcm16_stereo";
+    const char* exportSampleFormatName =
+        p.exportSampleFormat == WavSampleFormat::Float32 ? "float32" :
+        p.exportSampleFormat == WavSampleFormat::Pcm24 ? "pcm24" : "pcm16";
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \""
+             << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1780,7 +1790,8 @@ static BatchResult generatePackImpl(
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
-             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
+             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"export_sample_format\": \"" << exportSampleFormatName
+             << "\", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
@@ -1828,8 +1839,8 @@ static BatchResult generatePackImpl(
                 manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                         << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                         << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"dither\": " << (exportOptions.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
@@ -1889,8 +1900,8 @@ static BatchResult generatePackImpl(
             manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                     << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                     << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                     << ", \"dither\": " << (exportOptions.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                     << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
             if (exportMetadata.mastered) {
