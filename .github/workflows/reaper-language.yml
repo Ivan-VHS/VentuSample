@@ -48,19 +48,19 @@ jobs:
         run: python automation/reaper/prepare_fixture.py
       - name: Parse Reaper program
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper --check automation/reaper/pack_audit.rpr
       - name: Execute in Reaper tree-walk reference runtime
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper automation/reaper/pack_audit.rpr
       - name: Execute in Reaper bytecode VM
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: python -m reaper --engine vm automation/reaper/pack_audit.rpr
       - name: Check and execute offline asset workbench policy
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
           python -m reaper --check automation/reaper/asset_workbench.rpr
@@ -74,7 +74,7 @@ jobs:
 
       - name: Execute offline Reaper audio-domain contract
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
           python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
@@ -83,7 +83,7 @@ jobs:
 
       - name: Verify the Reaper-owned VentuSample integration in both engines
         env:
-          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
           python -m reaper --check automation/reaper/offline_pipeline_adapter_v1.rpr
