@@ -1,0 +1,40 @@
+# Ventu Audio Script v1 — Neo-Dipset heavyweight generation rack.
+# Static offline DSP plan. The Reaper advisor proposes starting controls;
+# these explicit parameters remain reviewable and editable by the producer.
+
+audio "Neo-Dipset / Heavyweight Punch and Motion" {
+    chain {
+        plugin "quantum:strange-quark" {
+            amount = 0.58;
+            tone = 0.42;
+            rate = 0.22;
+            mix = 0.72;
+        }
+
+        plugin "quantum:pion-punch" {
+            amount = 0.78;
+            tone = 0.38;
+            rate = 0.15;
+            mix = 0.82;
+        }
+
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.68;
+            wet = 0.55;
+            rate = 0.31;
+            tone = 0.62;
+            width = 0.50;
+        }
+
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+
+        plugin "quantum:coherence-meter" {
+        }
+    }
+}
