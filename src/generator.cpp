@@ -1699,14 +1699,52 @@ static BatchResult generatePackImpl(
             return false;
         }
 
-        exportOptions.normalizePeak = p.normalizePeak;
-        exportOptions.normalizeTruePeak = p.normalizePeak;
+        exportMetadata.normalized = false;
+        exportMetadata.normalizationSkipped = false;
+        if (p.normalizePeak) {
+            const double measuredTruePeak = estimateTruePeak(audio, 8u);
+            if (!std::isfinite(measuredTruePeak) || measuredTruePeak < 0.0) {
+                error = "True-peak normalization could not measure the rendered audio.";
+                return false;
+            }
+            if (measuredTruePeak <= 1.0e-12) {
+                exportMetadata.normalizationSkipped = true;
+            } else {
+                const double target = std::pow(10.0, p.targetPeakDbfs / 20.0);
+                const double normalizationGain = target / measuredTruePeak;
+                if (!std::isfinite(normalizationGain) || normalizationGain <= 0.0) {
+                    error = "True-peak normalization calculated an invalid gain.";
+                    return false;
+                }
+                for (float& sample : audio.samples) {
+                    const double normalized = static_cast<double>(sample) * normalizationGain;
+                    if (!std::isfinite(normalized) ||
+                        std::abs(normalized) > static_cast<double>(std::numeric_limits<float>::max())) {
+                        error = "True-peak normalization exceeded the finite audio range.";
+                        return false;
+                    }
+                    sample = static_cast<float>(normalized);
+                }
+                exportMetadata.normalized = std::abs(normalizationGain - 1.0) > 1.0e-12;
+                masteringReport.outputSamplePeak *= normalizationGain;
+                masteringReport.outputRms *= normalizationGain;
+                masteringReport.outputDcOffset *= normalizationGain;
+                masteringReport.outputTruePeakDbtp = 20.0 * std::log10(
+                    std::max(measuredTruePeak * normalizationGain, 1.0e-12));
+            }
+        }
+
+        // The pack buffer is now finalized before metrics and loudness are
+        // measured. The WAV writer only performs the final encoding/dither.
+        exportOptions.normalizePeak = false;
+        exportOptions.normalizeTruePeak = false;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
         exportOptions.sampleFormat = p.exportFormat;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
+        exportMetadata.ditherSeed = p.tpdfDither ? exportOptions.ditherSeed : 0u;
         exportMetadata.mastered = masteringReport.processed;
         exportMetadata.inputTruePeakDbtp = masteringReport.inputTruePeakDbtp;
         exportMetadata.outputTruePeakDbtp = masteringReport.outputTruePeakDbtp;
@@ -1834,7 +1872,7 @@ static BatchResult generatePackImpl(
                 WavExportOptions exportOptions;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
-                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                    !writeWave(path, audio, error, exportOptions, nullptr)) {
                     result.error = error;
                     return result;
                 }
@@ -1886,7 +1924,7 @@ static BatchResult generatePackImpl(
             WavExportOptions exportOptions;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
-                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                !writeWave(path, audio, error, exportOptions, nullptr)) {
                 result.error = error;
                 return result;
             }
