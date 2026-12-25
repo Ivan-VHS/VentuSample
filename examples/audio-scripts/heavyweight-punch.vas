@@ -1,38 +1,68 @@
 # Ventu Audio Script v1
-# Heavyweight East Coast: centered low end, attack weight and controlled peaks.
-# Offline only. Apply to a bus or render copy; compare against the unprocessed source.
+# Heavyweight East Coast / Harlem-Dipset: centered low end, attack weight and controlled peaks.
+# Offline only. Apply to a bus or render copy, then compare with the dry source.
 
 audio "Ventu Heavyweight Punch v1" {
     chain {
-        plugin "quark-confiner" {
+        plugin "quantum:quark-confiner" {
             amount = 0.58;
             tone = 0.30;
             rate = 0.18;
             mix = 0.65;
         }
 
-        plugin "top-quark-mass" {
+        plugin "quantum:gluon-glue" {
+            amount = 0.46;
+            tone = 0.34;
+            rate = 0.20;
+            mix = 0.54;
+        }
+
+        plugin "quantum:top-quark-mass" {
             amount = 0.55;
             tone = 0.28;
             rate = 0.18;
             mix = 0.50;
         }
 
-        plugin "pion-punch" {
+        plugin "quantum:pion-punch" {
             amount = 0.62;
             tone = 0.38;
             rate = 0.15;
             mix = 0.55;
         }
 
-        plugin "bag-model-limiter" {
-            amount = 0.55;
-            tone = 0.52;
-            rate = 0.15;
-            mix = 0.65;
+        plugin "quantum:strange-quark" {
+            amount = 0.42;
+            tone = 0.58;
+            rate = 0.22;
+            mix = 0.48;
         }
 
-        plugin "coherence-meter" {
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.52;
+            wet = 0.46;
+            rate = 0.28;
+            tone = 0.60;
+            width = 0.44;
+        }
+
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+
+        plugin "quantum:bag-model-limiter" {
+            amount = 0.48;
+            tone = 0.52;
+            rate = 0.15;
+            mix = 0.42;
+        }
+
+        plugin "quantum:coherence-meter" {
         }
     }
 }
