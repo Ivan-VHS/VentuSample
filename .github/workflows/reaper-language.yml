@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "automation/reaper/**"
+      - "tools/legacy_game_audio_reaper.py"
+      - "tests/test_legacy_game_audio_reaper.py"
       - "reaper_ecosystem/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
