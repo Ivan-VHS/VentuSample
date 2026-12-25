@@ -463,7 +463,8 @@ void testWaveAndPackExport() {
     std::ifstream floatManifest(floatPack / "ventusample_manifest.json", std::ios::binary);
     const std::string floatJson((std::istreambuf_iterator<char>(floatManifest)),
                                 std::istreambuf_iterator<char>());
-    require(floatJson.find("\"sample_format\": \"Float32\"") != std::string::npos &&
+    require(floatJson.find("\"audio_format\": \"wav_float32_stereo\"") != std::string::npos &&
+            floatJson.find("\"sample_format\": \"Float32\"") != std::string::npos &&
             floatJson.find("\"dither\": \"off\"") != std::string::npos,
             "Float32 pack manifest should record format and disabled TPDF dither");
     p.target = ventu::Target::FullLoop;
@@ -478,6 +479,10 @@ void testWaveAndPackExport() {
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
+    require(json.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos,
+            "pack audio_format must match the actual PCM24 WAV encoding");
+    require(json.find("\"export_quality\"") != std::string::npos,
+            "pack manifest should expose its export quality contract");
     require(json.find("\"sample_format\": \"PCM24\"") != std::string::npos,
             "pack manifest should record its exact 24-bit PCM export format");
     require(json.find("\"bit_depth\": 24") != std::string::npos,
