@@ -156,4 +156,62 @@ int pl_audio_apply_gain(pl_audio_buffer*a,double db){if(!audio_valid(a)||!isfini
 int pl_audio_apply_lowpass(pl_audio_buffer*a,double cutoff){if(!audio_valid(a)||!isfinite(cutoff)||cutoff<10.0||cutoff>=a->sample_rate*0.49)return -1;double alpha=1.0-exp(-2.0*PL_PI*cutoff/(double)a->sample_rate);for(unsigned c=0;c<a->channels;c++){double y=0.0;for(size_t i=0;i<a->frames;i++){size_t k=i*a->channels+c;y+=alpha*((double)a->samples[k]-y);a->samples[k]=(float)y;}}return 0;}
 int pl_audio_apply_compressor(pl_audio_buffer*a,double db,double ratio){if(!audio_valid(a)||!isfinite(db)||!isfinite(ratio)||db< -60.0||db>0.0||ratio<1.0||ratio>20.0)return -1;double threshold=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>threshold){double compressed=threshold*pow(ax/threshold,1.0/ratio);a->samples[i]=(float)copysign(compressed,x);}}return 0;}
 int pl_audio_apply_saturation(pl_audio_buffer*a,double drive){if(!audio_valid(a)||!isfinite(drive)||drive<0.1||drive>12.0)return -1;double norm=tanh(drive);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++)a->samples[i]=(float)(tanh((double)a->samples[i]*drive)/norm);return 0;}
+static double pl_stable_log_cosh(double value) {
+    const double magnitude = fabs(value);
+    return magnitude + log1p(exp(-2.0 * magnitude))
+        - 0.69314718055994530942;
+}
+
+int pl_audio_apply_adaa_saturation_interleaved(float *samples, size_t frames,
+                                                unsigned channels, double drive,
+                                                double mix) {
+    double previous[8] = {0.0};
+    size_t frame;
+    size_t channel;
+    size_t sample_count;
+
+    if (samples == NULL || frames == 0u || frames > PL_AUDIO_MAX_FRAMES ||
+        channels == 0u || channels > 8u ||
+        frames > SIZE_MAX / (size_t)channels ||
+        !isfinite(drive) || drive < 1.0 || drive > 8.0 ||
+        !isfinite(mix) || mix < 0.0 || mix > 1.0) {
+        return -1;
+    }
+
+    sample_count = frames * (size_t)channels;
+    for (size_t index = 0u; index < sample_count; ++index) {
+        if (!isfinite((double)samples[index])) return -1;
+    }
+    if (mix == 0.0) return 0;
+
+    for (frame = 0u; frame < frames; ++frame) {
+        for (channel = 0u; channel < (size_t)channels; ++channel) {
+            const size_t index = frame * (size_t)channels + channel;
+            const double input = (double)samples[index];
+            double shaped;
+
+            if (frame == 0u) {
+                shaped = tanh(drive * input) / drive;
+            } else {
+                const double prior = previous[channel];
+                const double delta = input - prior;
+                const double scale = fmax(1.0, fmax(fabs(input), fabs(prior)));
+                if (fabs(delta) <= 1.0e-9 * scale) {
+                    shaped = tanh(drive * (input + prior) * 0.5) / drive;
+                } else {
+                    const double current_primitive =
+                        pl_stable_log_cosh(drive * input) / (drive * drive);
+                    const double previous_primitive =
+                        pl_stable_log_cosh(drive * prior) / (drive * drive);
+                    shaped = (current_primitive - previous_primitive) / delta;
+                }
+            }
+
+            samples[index] = (float)(input + (shaped - input) * mix);
+            previous[channel] = input;
+        }
+    }
+    return 0;
+}
+
 int pl_audio_measure(const pl_audio_buffer*a,pl_audio_stats*s){if(!audio_valid(a)||!s)return -1;memset(s,0,sizeof(*s));size_t n=a->frames*a->channels;double sum=0.0,squares=0.0;for(size_t i=0;i<n;i++){double x=a->samples[i],ax=fabs(x);if(ax>s->peak)s->peak=ax;if(ax>=1.0)s->clipped_samples++;sum+=x;squares+=x*x;}s->dc=sum/(double)n;s->rms=sqrt(squares/(double)n);s->crest_db=s->rms>0.0?20.0*log10(s->peak/s->rms):0.0;return 0;}
