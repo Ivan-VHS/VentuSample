@@ -1,4 +1,5 @@
 #include "plugin_manager.hpp"
+#include "generation_advisor.hpp"
 #include "stochastic_router.hpp"
 
 #include <algorithm>
@@ -134,6 +135,40 @@ PluginDescriptor descriptor(std::string id, std::string name, std::string domain
 PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
     const auto& p = context.parameters;
     const auto validation = validate(p);
+
+    if (id == "ventu-creative-advisor") {
+        if (context.creativeBrief.empty())
+            return fail("Ventu Creative Advisor needs a creative brief in PluginContext::creativeBrief.");
+        const auto advice = adviseGeneration(context.creativeBrief, p);
+        if (!advice.valid) return fail(advice.summary);
+        std::vector<std::string> details{
+            "Engine: deterministic local production rules; no remote model or network call.",
+            "Style: " + toString(advice.parameters.style),
+            "Target: " + toString(advice.parameters.target),
+            "Tempo: " + std::to_string(advice.parameters.bpm) + " BPM",
+            "Timbre: " + toString(advice.parameters.timbre),
+            "Seed: " + std::to_string(advice.parameters.seed)
+        };
+        details.insert(details.end(), advice.recommendations.begin(),
+                       advice.recommendations.end());
+        return ok(advice.summary, std::move(details));
+    }
+    if (id == "ventu-self-improve") {
+        const auto result = improveGeneration(p);
+        if (!result.valid) return fail(result.message);
+        std::vector<std::string> details{
+            "Search: bounded local render/measure/compare; no source file is overwritten.",
+            "Candidates measured: " + std::to_string(result.candidatesEvaluated),
+            "Baseline score: " + std::to_string(result.baselineScore) + "/100",
+            "Selected score: " + std::to_string(result.bestScore) + "/100",
+            "Technical grade: " + std::string(toString(result.bestQuality.grade)),
+            "True peak: " + std::to_string(result.bestQuality.truePeakDbtp) + " dBTP",
+            "RMS: " + std::to_string(result.bestQuality.rmsDbfs) + " dBFS",
+            "Crest factor: " + std::to_string(result.bestQuality.crestDb) + " dB"
+        };
+        details.insert(details.end(), result.changes.begin(), result.changes.end());
+        return ok(result.message, std::move(details));
+    }
 
     if (id == "code-wellbeing") {
         if (context.workspaceRoot.empty())
@@ -459,7 +494,7 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
 } // namespace
 
 void registerBuiltinPlugins(PluginManager& manager) {
-    const std::array<PluginDescriptor, 20> specs{{
+    const std::array<PluginDescriptor, 22> specs{{
         descriptor("operandu", "Operandu", "Data & logic", "Typed generator values and parameter inspection.", "inspect_parameters", {"typed parameters", "validation report"}),
         descriptor("dropaul", "Dropaul", "Actions & workflows", "Deterministic export planning and dry-run sequencing.", "plan_export", {"DAG-like workflow", "dry-run", "export stages"}),
         descriptor("zdoro", "Zdoro", "Integrity & diagnostics", "Read-only workspace, output and settings health checks.", "inspect_workspace", {"workspace status", "output status", "settings baseline"}),
@@ -479,7 +514,9 @@ void registerBuiltinPlugins(PluginManager& manager) {
         descriptor("professiya", "Professiya", "Learning", "Contributor learning paths for the native workstation.", "learning_paths", {"learning sequence", "developer onboarding"}),
         descriptor("profevo", "Profevo", "Evolution", "Compatibility-aware manifest and plugin migration planning.", "plan_evolution", {"manifest compatibility", "versioned plugins"}),
         descriptor("stochastic-router", "Stochastic Router", "Audio processing", "Seeded weighted effect-chain generation, safe parameter mutation, offline routing and peak protection.", "stochastic_route_preview", {"weighted plugin pool", "serial and parallel routes", "deterministic trigger mutation", "bounded feedback and wet", "RMS matching", "sample peak guard"}),
-        descriptor("code-wellbeing", "Code Wellbeing", "Engineering sustainability", "Read-only repository maintenance inventory with evidence limits and non-blaming review cues.", "inspect_codebase_wellbeing", {"source and test inventory", "documentation and CI evidence", "maintainer support signals", "read-only bounded scan"})
+        descriptor("code-wellbeing", "Code Wellbeing", "Engineering sustainability", "Read-only repository maintenance inventory with evidence limits and non-blaming review cues.", "inspect_codebase_wellbeing", {"source and test inventory", "documentation and CI evidence", "maintainer support signals", "read-only bounded scan"}),
+        descriptor("ventu-creative-advisor", "Ventu Creative Advisor", "Creative intelligence", "Deterministic local production-brief analysis and parameter recommendations.", "advise_generation", {"style and BPM intent", "instrument and role selection", "mix-intent recommendations", "local-only deterministic rules"}),
+        descriptor("ventu-self-improve", "Ventu Self-Improve", "Audio quality", "Bounded best-of render search guided by technical and target-aware signal analysis.", "improve_generation", {"bounded candidate search", "sample-quality evidence", "deterministic comparisons", "baseline-preserving selection"})
     }};
     for (const auto& spec : specs) {
         const auto id = spec.id;
