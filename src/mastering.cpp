@@ -154,6 +154,16 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "release must be between 1 and 1000 ms";
         return false;
     }
+    if (!std::isfinite(options.saturationDrive) ||
+        options.saturationDrive < 1.0 || options.saturationDrive > 8.0) {
+        error = "saturation drive must be finite and between 1 and 8";
+        return false;
+    }
+    if (!std::isfinite(options.saturationMix) ||
+        options.saturationMix < 0.0 || options.saturationMix > 1.0) {
+        error = "saturation mix must be finite and between 0 and 1";
+        return false;
+    }
     if (options.oversampling != 2u && options.oversampling != 4u && options.oversampling != 8u) {
         error = "true-peak oversampling must be 2x, 4x or 8x";
         return false;
@@ -208,6 +218,52 @@ void applyHighPass(std::vector<float>& samples, std::size_t frames,
             state1[channel] = b1 * input - a1 * output + state2[channel];
             state2[channel] = b2 * input - a2 * output;
             samples[index] = static_cast<float>(output);
+        }
+    }
+}
+
+double stableLogCosh(double value) noexcept {
+    const double magnitude = std::abs(value);
+    return magnitude + std::log1p(std::exp(-2.0 * magnitude))
+        - 0.69314718055994530942;
+}
+
+double tanhAntiderivative(double value, double drive) noexcept {
+    return stableLogCosh(drive * value) / (drive * drive);
+}
+
+// First-order antiderivative antialiasing (ADAA) evaluates the average of
+// tanh() over the interval between adjacent input samples. It reduces the
+// high-frequency alias products of a memoryless waveshaper without requiring
+// an oversampled audio buffer or a new runtime dependency.
+void applyAdaaSaturation(std::vector<float>& samples, std::size_t frames,
+                         std::size_t channels, double drive, double mix) {
+    if (mix <= 0.0) return;
+
+    std::vector<double> previousInput(channels, 0.0);
+    for (std::size_t frame = 0; frame < frames; ++frame) {
+        for (std::size_t channel = 0; channel < channels; ++channel) {
+            const auto index = frame * channels + channel;
+            const double input = static_cast<double>(samples[index]);
+            double shaped = 0.0;
+
+            if (frame == 0u) {
+                shaped = std::tanh(drive * input) / drive;
+            } else {
+                const double previous = previousInput[channel];
+                const double delta = input - previous;
+                const double scale = std::max({1.0, std::abs(input), std::abs(previous)});
+                if (std::abs(delta) <= 1.0e-9 * scale) {
+                    shaped = std::tanh(drive * (input + previous) * 0.5) / drive;
+                } else {
+                    shaped = (tanhAntiderivative(input, drive)
+                              - tanhAntiderivative(previous, drive)) / delta;
+                }
+            }
+
+            const double output = input + (shaped - input) * mix;
+            samples[index] = static_cast<float>(output);
+            previousInput[channel] = input;
         }
     }
 }
@@ -282,6 +338,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         audio.samples, frames, channels, options.oversampling);
     report.inputTruePeakDbtp = toDb(inputTruePeak);
 
+    applyAdaaSaturation(processed, frames, channels,
+                        options.saturationDrive, options.saturationMix);
+
     const auto framePeaks = makeFramePeaks(
         processed, frames, channels, options.oversampling);
     const std::size_t lookaheadFrames = static_cast<std::size_t>(std::ceil(
@@ -342,6 +401,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
+    report.saturationApplied = options.saturationMix > 0.0;
+    report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
+    report.saturationMix = report.saturationApplied ? options.saturationMix : 0.0;
     report.valid = true;
     report.processed = true;
     report.message = "ok";
