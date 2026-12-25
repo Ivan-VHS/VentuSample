@@ -83,7 +83,6 @@ struct Parameters {
     int livingDeHarshPercent{30};
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
