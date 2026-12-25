@@ -1,0 +1,59 @@
+# Ventu Audio Script v1 — offline Neo-Dipset / Heavyweight Studio chain.
+# Keep the sub-centre and the transient envelope; add weight in stages, not by clipping.
+audio "Neo-Dipset Heavyweight / Studio Quality v1" {
+    chain {
+        # Low-frequency focus: restrained amount, narrow wet blend.
+        plugin "quantum:quark-confiner" {
+            amount = 0.36;
+            tone = 0.52;
+            rate = 0.25;
+            mix = 0.32;
+        }
+
+        # Harmonic body without turning the bass into a flat block.
+        plugin "quantum:strange-quark" {
+            amount = 0.42;
+            tone = 0.72;
+            rate = 0.22;
+            mix = 0.34;
+        }
+
+        # Recover kick/snare definition before tape colour.
+        plugin "quantum:pion-punch" {
+            amount = 0.63;
+            tone = 0.40;
+            rate = 0.15;
+            mix = 0.42;
+        }
+
+        # Tape colour is deliberately blended, not driven to the ceiling.
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.46;
+            wet = 0.22;
+            rate = 0.25;
+            tone = 0.60;
+            width = 0.50;
+        }
+
+        # Small timing/texture variation for a less rigid rendered loop.
+        plugin "humanizer:microswing" {
+            p1 = 12;
+            p2 = 18;
+            p3 = 8;
+            p4 = 4;
+            p5 = -0.45;
+        }
+
+        # Restore a little upper detail after low/mid weight is established.
+        plugin "quantum:charm-exciter" {
+            amount = 0.28;
+            tone = 0.72;
+            rate = 0.16;
+            mix = 0.20;
+        }
+
+        # Measurement stage; it is not a loudness normalizer or a limiter.
+        plugin "quantum:coherence-meter" {
+        }
+    }
+}
