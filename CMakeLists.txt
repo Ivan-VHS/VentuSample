@@ -386,6 +386,9 @@ add_library(ventusample_core STATIC
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
+    src/sample_quality.cpp
+    src/generation_intelligence.hpp
+    src/generation_intelligence.cpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
@@ -701,6 +704,13 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
     add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
 
+    add_executable(ventusample_generation_intelligence_tests
+        tests/test_generation_intelligence.cpp
+    )
+    target_link_libraries(ventusample_generation_intelligence_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-generation-intelligence
+        COMMAND ventusample_generation_intelligence_tests
+    )
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
