@@ -12,9 +12,11 @@
 
 VentuSample uses a restrained PolyBLEP component in the Organ and Brass tone colors. Their existing additive character remains in place, while partials at or above 0.48 × sample rate are omitted rather than folded back into the audible band. This is a focused improvement to the existing generator, not a new synth host or a claim that every source in the engine is fully band-limited.
 
-### Note release
+### Note release and source resampling
 
 Generated tonal and bass voices receive a short smooth release at the end of their available voice window. This avoids ending a bounded buffer on an arbitrary non-zero sample. The release is deterministic and uses no random state.
+
+Imported source chops are pitch-shifted and rate-converted with a 24-tap Blackman-windowed sinc interpolator. Its cutoff follows the source-to-output rate ratio, suppressing out-of-band fold-back when a source is downsampled or pitched upward. Filter taps are clamped inside each active chop so a slice cannot read audio from its neighbour; the existing chop fades handle the slice edges.
 
 ### WAV input
 
