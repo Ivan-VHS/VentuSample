@@ -1,5 +1,9 @@
 #include "creative_pack.hpp"
 
+#include "living_audio_enhancer.hpp"
+#include "mastering.hpp"
+#include "stochastic_router.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -94,6 +98,10 @@ void randomizeParameters(Parameters& parameters, std::uint32_t seed) {
     parameters.tripletRolls = randomValue(random, 0, 1) != 0;
     parameters.vinylDust = randomValue(random, 0, 1) != 0;
     parameters.masteringEnabled = true;
+    parameters.masteringNormalizeIntegratedLoudness = true;
+    parameters.masteringTargetIntegratedLufs = -14.0;
+    parameters.masteringMaxLoudnessGainDb = 9.0;
+    parameters.livingEnhancementEnabled = true;
 }
 
 bool makeDirectory(const std::filesystem::path& path, std::string& error) {
@@ -105,9 +113,89 @@ bool makeDirectory(const std::filesystem::path& path, std::string& error) {
     return true;
 }
 
-bool writeAudio(const std::filesystem::path& path, const AudioBuffer& audio,
+bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
+                const Parameters& parameters, int variation,
+                std::size_t exportOrdinal,
                 std::vector<std::filesystem::path>& files, std::string& error) {
-    if (!writeWave(path, audio, error)) return false;
+    if (audio.samples.empty()) {
+        error = "Creative pack renderer returned an empty audio buffer.";
+        return false;
+    }
+
+    if (parameters.stochasticEnabled) {
+        StochasticConfig config{};
+        config.seed = deriveSeed(static_cast<std::uint32_t>(parameters.seed),
+                                 variation, SeedDomain::Modulation);
+        config.intensity = static_cast<double>(parameters.stochasticIntensityPercent) / 100.0;
+        config.blockFrames = std::max<std::size_t>(1u,
+            static_cast<std::size_t>(audio.sampleRate));
+        switch (parameters.stochasticTriggerMode) {
+        case 0: config.triggerMode = StochasticTriggerMode::SinglePass; break;
+        case 1: config.triggerMode = StochasticTriggerMode::FixedBlocks; break;
+        case 2: config.triggerMode = StochasticTriggerMode::ScheduledOnsets; break;
+        default:
+            error = "Creative pack has an unsupported stochastic trigger mode.";
+            return false;
+        }
+        switch (parameters.stochasticTopology) {
+        case 0: config.topology = StochasticTopology::Serial; break;
+        case 1: config.topology = StochasticTopology::Parallel; break;
+        case 2: config.topology = StochasticTopology::Hybrid; break;
+        default:
+            error = "Creative pack has an unsupported stochastic topology.";
+            return false;
+        }
+        const auto stochastic = processStochastic(audio, config);
+        if (!stochastic.success) {
+            error = stochastic.error.empty()
+                ? "Creative pack stochastic processing failed." : stochastic.error;
+            return false;
+        }
+    }
+
+    if (parameters.livingEnhancementEnabled) {
+        LivingAudioOptions enhancement{};
+        enhancement.enabled = true;
+        enhancement.warmth = static_cast<float>(parameters.livingWarmthPercent) / 100.0F;
+        enhancement.transientPunch =
+            static_cast<float>(parameters.livingTransientPunchPercent) / 100.0F;
+        enhancement.stereoWidth =
+            static_cast<float>(parameters.livingStereoWidthPercent) / 100.0F;
+        enhancement.deHarsh = static_cast<float>(parameters.livingDeHarshPercent) / 100.0F;
+        enhancement.seed = deriveSeed(static_cast<std::uint32_t>(parameters.seed),
+                                      variation, SeedDomain::AudioEnhancement);
+        const auto report = enhanceAudio(audio, enhancement, 2.0, 80.0, 4u);
+        if (!report.valid) {
+            error = report.message.empty()
+                ? "Creative pack Living Audio Enhancement failed." : report.message;
+            return false;
+        }
+    }
+
+    MasteringOptions mastering{};
+    mastering.enabled = parameters.masteringEnabled;
+    mastering.normalizeIntegratedLoudness =
+        parameters.masteringNormalizeIntegratedLoudness &&
+        parameters.target == Target::FullLoop;
+    mastering.targetIntegratedLufs = parameters.masteringTargetIntegratedLufs;
+    mastering.maxLoudnessGainDb = parameters.masteringMaxLoudnessGainDb;
+    const auto masteringReport = masterAudio(audio, mastering);
+    if (!masteringReport.valid) {
+        error = masteringReport.message.empty()
+            ? "Creative pack true-peak mastering failed." : masteringReport.message;
+        return false;
+    }
+
+    WavExportOptions exportOptions{};
+    exportOptions.sampleFormat = WavSampleFormat::Pcm24;
+    exportOptions.normalizePeak = parameters.normalizePeak;
+    exportOptions.normalizeTruePeak = parameters.normalizePeak;
+    exportOptions.targetPeakDbfs = parameters.targetPeakDbfs;
+    exportOptions.tpdfDither = parameters.tpdfDither;
+    exportOptions.ditherSeed = deriveSeed(
+        static_cast<std::uint32_t>(parameters.seed),
+        static_cast<int>(exportOrdinal), SeedDomain::Noise);
+    if (!writeWave(path, audio, error, exportOptions)) return false;
     files.push_back(path);
     return true;
 }
@@ -139,6 +227,16 @@ bool writeManifest(const CreativePackSettings& settings,
              << "  \"asset_domain\": \"" << domainName(settings.domain) << "\",\n"
              << "  \"generation_mode\": \"" << modeName(settings.mode) << "\",\n"
              << "  \"seed\": " << result.seed << ",\n"
+             << "  \"audio_quality\": {\n"
+             << "    \"audio_format\": \"wav_pcm24_stereo\",\n"
+             << "    \"dither\": " << (parameters.tpdfDither ? "\"tpdf\"" : "\"off\"") << ",\n"
+             << "    \"living_enhancement\": " << (parameters.livingEnhancementEnabled ? "true" : "false") << ",\n"
+             << "    \"true_peak_mastering\": " << (parameters.masteringEnabled ? "true" : "false") << ",\n"
+             << "    \"integrated_loudness_normalization\": " << (parameters.masteringNormalizeIntegratedLoudness ? "true" : "false") << ",\n"
+             << "    \"target_integrated_lufs\": " << parameters.masteringTargetIntegratedLufs << ",\n"
+             << "    \"true_peak_ceiling_dbtp\": -1.0,\n"
+             << "    \"oversampling\": 4\n"
+             << "  },\n"
              << "  \"music\": {\n"
              << "    \"style\": \"" << jsonEscape(toString(parameters.style)) << "\",\n"
              << "    \"bpm\": " << parameters.bpm << ",\n"
@@ -294,11 +392,12 @@ bool generateCreativePack(const CreativePackSettings& settings,
         !makeDirectory(oneShotsDirectory, result.error) ||
         !makeDirectory(soundEffectsDirectory, result.error)) return false;
 
+    std::size_t exportOrdinal = 0u;
     for (int variation = 0; variation < settings.musicVariations && settings.includeMusic; ++variation) {
         Parameters current = parameters;
         current.seed = static_cast<int>(deriveSeed(result.seed, variation, SeedDomain::Pattern)
             & 0x7fffffffu);
-        const auto fullMix = render(current, variation, {}, referencePtr);
+        auto fullMix = render(current, variation, {}, referencePtr);
         if (fullMix.samples.empty()) {
             result.error = "Музыкальный движок вернул пустой full-mix.";
             return false;
@@ -307,7 +406,8 @@ bool generateCreativePack(const CreativePackSettings& settings,
         std::ostringstream filename;
         filename << "Music_" << std::setw(2) << std::setfill('0') << (variation + 1) << ".wav";
         const auto mixPath = musicDirectory / filename.str();
-        if (!writeAudio(mixPath, fullMix, result.files, result.error)) return false;
+        if (!writeAudio(mixPath, fullMix, current, variation, exportOrdinal++,
+                        result.files, result.error)) return false;
 
         if (settings.includeMidi) {
             auto midiPath = mixPath;
@@ -341,6 +441,7 @@ bool generateCreativePack(const CreativePackSettings& settings,
                 stemFilename << stemName << "_" << std::setw(2) << std::setfill('0')
                              << (variation + 1) << ".wav";
                 if (!writeAudio(stemsDirectory / stemFilename.str(), stem,
+                                stemParameters, variation, exportOrdinal++,
                                 result.files, result.error)) return false;
             }
         }
@@ -355,7 +456,7 @@ bool generateCreativePack(const CreativePackSettings& settings,
         };
         for (int variation = 0; variation < settings.musicVariations; ++variation) {
             for (const char* hit : hitNames) {
-                const auto audio = render(kitParameters, variation, hit);
+                auto audio = render(kitParameters, variation, hit);
                 if (audio.samples.empty()) {
                     result.error = std::string("Не удалось создать one-shot: ") + hit;
                     return false;
@@ -364,6 +465,7 @@ bool generateCreativePack(const CreativePackSettings& settings,
                 filename << hit << "_" << std::setw(2) << std::setfill('0')
                          << (variation + 1) << ".wav";
                 if (!writeAudio(oneShotsDirectory / filename.str(), audio,
+                                kitParameters, variation, exportOrdinal++,
                                 result.files, result.error)) return false;
             }
         }
