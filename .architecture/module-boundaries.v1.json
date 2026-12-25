@@ -77,15 +77,21 @@
         "src/runtime_transaction.hpp",
         "src/octa8.hpp",
         "src/verse_product_catalog.cpp",
-        "src/verse_product_catalog.hpp"
+        "src/verse_product_catalog.hpp",
+        "src/sample_quality.cpp",
+        "src/generation_intelligence.hpp",
+        "src/generation_intelligence.cpp"
       ],
-      "role": "Aggregate offline generator and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
+      "role": "Aggregate offline generator, local generation-intelligence and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
       "depends_on": [
         "pytyliki-compat-dsp",
         "stochastic-router",
         "atomic-quantum",
         "careguard",
         "audio-evidence"
+      ],
+      "tests": [
+        "tests/test_generation_intelligence.cpp"
       ]
     },
     {

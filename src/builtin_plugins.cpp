@@ -1,4 +1,5 @@
 #include "plugin_manager.hpp"
+#include "generation_intelligence.hpp"
 #include "stochastic_router.hpp"
 
 #include <algorithm>
@@ -454,12 +455,55 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
                    "Plugin descriptors carry stable IDs and semantic versions.",
                    "No project settings or exported files were migrated."});
     }
+
+    if (id == "generation-intelligence") {
+        if (!validation.empty())
+            return fail("Generation Intelligence rejected invalid settings: " + validation);
+
+        GenerationIntelligenceOptions options;
+        options.candidateBudget = static_cast<unsigned>(
+            std::min(p.variations, 4));
+        const auto report = optimizeGeneration(p, options);
+        if (!report.valid)
+            return fail("Generation Intelligence could not complete the local comparison.",
+                        {report.message});
+
+        std::vector<std::string> details;
+        details.push_back("Candidates compared: " + std::to_string(report.candidates.size()));
+        details.push_back("Selected candidate: " +
+                          std::to_string(report.selectedCandidate + 1u));
+        details.push_back("Technical score: " +
+                          std::to_string(report.quality.technicalScore) + "/100");
+        details.push_back(std::string("Technical gate: ") +
+                          (report.qualityGatePassed ? "passed" : "not passed"));
+        details.push_back("Recommended density / grit / saturation / stereo: " +
+            std::to_string(report.recommendedParameters.densityPercent) + " / " +
+            std::to_string(report.recommendedParameters.gritPercent) + " / " +
+            std::to_string(report.recommendedParameters.saturationPercent) + " / " +
+            std::to_string(report.recommendedParameters.stereoPercent));
+        for (const auto& candidate : report.candidates) {
+            if (!candidate.error.empty()) {
+                details.push_back("Candidate " + std::to_string(candidate.ordinal) +
+                                  " skipped: " + candidate.error);
+            } else {
+                details.push_back("Candidate " + std::to_string(candidate.ordinal) +
+                    " (" + candidate.profile + "): " +
+                    std::to_string(candidate.technicalScore) + "/100");
+            }
+        }
+        for (const auto& recommendation : report.recommendations)
+            details.push_back(recommendation);
+        details.push_back("No file was exported; review the recommendation and export explicitly.");
+        return ok("Generation Intelligence completed a deterministic local candidate comparison.",
+                  std::move(details));
+    }
+
     return fail("No built-in handler is defined for plugin: " + id);
 }
 } // namespace
 
 void registerBuiltinPlugins(PluginManager& manager) {
-    const std::array<PluginDescriptor, 20> specs{{
+    const std::array<PluginDescriptor, 21> specs{{
         descriptor("operandu", "Operandu", "Data & logic", "Typed generator values and parameter inspection.", "inspect_parameters", {"typed parameters", "validation report"}),
         descriptor("dropaul", "Dropaul", "Actions & workflows", "Deterministic export planning and dry-run sequencing.", "plan_export", {"DAG-like workflow", "dry-run", "export stages"}),
         descriptor("zdoro", "Zdoro", "Integrity & diagnostics", "Read-only workspace, output and settings health checks.", "inspect_workspace", {"workspace status", "output status", "settings baseline"}),
@@ -479,7 +523,8 @@ void registerBuiltinPlugins(PluginManager& manager) {
         descriptor("professiya", "Professiya", "Learning", "Contributor learning paths for the native workstation.", "learning_paths", {"learning sequence", "developer onboarding"}),
         descriptor("profevo", "Profevo", "Evolution", "Compatibility-aware manifest and plugin migration planning.", "plan_evolution", {"manifest compatibility", "versioned plugins"}),
         descriptor("stochastic-router", "Stochastic Router", "Audio processing", "Seeded weighted effect-chain generation, safe parameter mutation, offline routing and peak protection.", "stochastic_route_preview", {"weighted plugin pool", "serial and parallel routes", "deterministic trigger mutation", "bounded feedback and wet", "RMS matching", "sample peak guard"}),
-        descriptor("code-wellbeing", "Code Wellbeing", "Engineering sustainability", "Read-only repository maintenance inventory with evidence limits and non-blaming review cues.", "inspect_codebase_wellbeing", {"source and test inventory", "documentation and CI evidence", "maintainer support signals", "read-only bounded scan"})
+        descriptor("code-wellbeing", "Code Wellbeing", "Engineering sustainability", "Read-only repository maintenance inventory with evidence limits and non-blaming review cues.", "inspect_codebase_wellbeing", {"source and test inventory", "documentation and CI evidence", "maintainer support signals", "read-only bounded scan"}),
+        descriptor("generation-intelligence", "Generation Intelligence", "Audio & generation", "Bounded deterministic local candidate search scored by the Sample Quality Gate and cadence analysis.", "optimize_generation", {"offline candidate comparison", "signal quality evidence", "cadence analysis", "explicit export review"})
     }};
     for (const auto& spec : specs) {
         const auto id = spec.id;
