@@ -2,7 +2,7 @@
   "schema": "ivhs.native-visual-concept.v1",
   "version": "2027.1",
   "product": "VentuSample",
-  "status": "visual-concept-not-runtime-verified",
+  "status": "native-ui-implemented-on-feature-branch; compile-and-visual-verification-pending",
   "figma_sources": [
     {
       "name": "Reaper Application Windows",
@@ -14,16 +14,16 @@
     }
   ],
   "palette": {
-    "bg": "#080A0D",
-    "surface": "#11171D",
-    "raised": "#1B252F",
-    "line": "#31414F",
-    "text": "#F4F5F4",
-    "muted": "#9BAAB5",
-    "accent": "#FFE600",
-    "second": "#56A7E8",
+    "bg": "#0B1118",
+    "surface": "#121C26",
+    "raised": "#1B2A36",
+    "line": "#2D414F",
+    "text": "#F1F6F8",
+    "muted": "#93A6B3",
+    "accent": "#67D9E5",
+    "second": "#E9BD86",
     "good": "#42D59A",
-    "warn": "#AA81E8"
+    "warn": "#B69CEB"
   },
   "geometry": {
     "base_grid_px": 8,
@@ -43,10 +43,11 @@
       48
     ],
     "reference_canvas": {
-      "width": 1920,
-      "height": 1200
+      "width": 1600,
+      "height": 900
     },
-    "navigation_rail_px": 252
+    "navigation_rail_px": 236,
+    "aspect_ratio": "16:9"
   },
   "typography": {
     "family": "Inter, Segoe UI, system-ui, sans-serif",
@@ -74,21 +75,50 @@
   },
   "native_stack": "Native workstation and Android surfaces; track, device and session concepts.",
   "application_surfaces": [
-    "Session",
-    "Tracks",
-    "Chop desk",
-    "Pocket editor",
-    "Tone lab",
-    "Export",
-    "SESSION",
-    "TEMPO",
-    "TRACKS",
-    "MASTER"
+    "Studio Shell",
+    "Generator Profile",
+    "Rhythm & Texture",
+    "Processing Rack",
+    "Chop Desk",
+    "Render / Print",
+    "Arrangement / Waveform",
+    "Track / Take",
+    "Comp Editor",
+    "Mixer / Master",
+    "Session Results",
+    "System / About"
   ],
   "constraints": [
-    "Meters bind to actual engine data only; current visualization is illustrative.",
-    "Do not put glass overlays over waveforms or plots."
+    "Meters bind to actual engine data only; illustrative values must be labelled preview.",
+    "Waveform overview reads samples from the active clip take and is a read-only overview; detailed selection remains in Track / Take.",
+    "Do not put glass overlays over waveforms or plots.",
+    "The primary desktop canvas is 16:9 at 1600x900; supported layouts include 1280x720 and 1920x1080.",
+    "Every generator stage is a separate compact screen so unrelated controls do not create a long vertical form."
   ],
   "asset_policy": "Use repository-owned or properly licensed imagery only. Domain logic and authenticated action boundaries remain authoritative.",
-  "preview_svg": "ventusample-native-concept.svg"
+  "preview_svg": "ventusample-native-concept.svg",
+  "layout_contract": {
+    "primary_canvas": "1600x900",
+    "supported_design_sizes": [
+      "1280x720",
+      "1600x900",
+      "1920x1080"
+    ],
+    "keep_primary_controls_visible": true,
+    "generator_workspaces": [
+      "Profile",
+      "Rhythm",
+      "Process",
+      "Chop / Source",
+      "Render / Print"
+    ],
+    "daw_surfaces": [
+      "Transport and device strip",
+      "Arrangement / Waveform",
+      "Track / Take",
+      "Comp editor",
+      "Mixer and master"
+    ],
+    "vertical_overflow": "workspace-local only; do not stack every production section into one scrolling page"
+  }
 }

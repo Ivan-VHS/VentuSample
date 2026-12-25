@@ -20,6 +20,12 @@
 #include <QLabel>
 #include <QMediaDevices>
 #include <QMessageBox>
+#include <QPainter>
+#include <QPaintEvent>
+#include <QHeaderView>
+#include <QTabWidget>
+#include <QSizePolicy>
+#include <QFrame>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
@@ -37,6 +43,184 @@
 
 namespace ventu::daw {
 namespace {
+
+class TimelineOverview final : public QWidget {
+public:
+    TimelineOverview(const Project* project, const TrackId* selectedTrack, QWidget* parent = nullptr)
+        : QWidget(parent), project_(project), selectedTrack_(selectedTrack) {
+        setMinimumHeight(220);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
+        setAccessibleName(QStringLiteral("Multitrack waveform overview"));
+        setAccessibleDescription(QStringLiteral(
+            "Read-only overview of the current project. Select clips in the Track and Take tab to edit them."));
+    }
+
+    QSize sizeHint() const override { return {980, 280}; }
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter painter(this);
+        painter.setRenderHint(QPainter::Antialiasing, true);
+        const QColor background = palette().base().color();
+        const QColor surface = palette().alternateBase().color();
+        const QColor text = palette().text().color();
+        const QColor muted(text.red(), text.green(), text.blue(), 150);
+        const QColor border(QStringLiteral("#304553"));
+        const QColor cyan(QStringLiteral("#67D9E5"));
+        const QColor blue(QStringLiteral("#78AEEB"));
+        const QColor amber(QStringLiteral("#E9BD86"));
+        const QColor violet(QStringLiteral("#B69CEB"));
+        painter.fillRect(rect(), background);
+
+        constexpr int labelWidth = 142;
+        constexpr int rulerHeight = 30;
+        const int contentWidth = std::max(1, width() - labelWidth - 18);
+        const int availableHeight = std::max(1, height() - rulerHeight - 28);
+        const int trackCount = project_ ? static_cast<int>(project_->tracks.size()) : 0;
+        const int visibleTracks = std::min(trackCount, std::max(1, availableHeight / 22));
+        const int laneHeight = visibleTracks > 0
+            ? std::max(22, availableHeight / visibleTracks) : 36;
+
+        double endSeconds = 8.0;
+        if (project_ && project_->sampleRate > 0u) {
+            for (const auto& track : project_->tracks) {
+                for (const auto& clip : track.clips) {
+                    const auto endFrame = clip.positionFrames
+                        + static_cast<std::uint64_t>(clip.lengthFrames);
+                    endSeconds = std::max(endSeconds,
+                        static_cast<double>(endFrame) / project_->sampleRate);
+                }
+            }
+        }
+        endSeconds = std::max(8.0, endSeconds * 1.05);
+        const double secondsPerBar = project_ && project_->tempo > 0.0
+            ? 240.0 / project_->tempo : 2.58;
+        painter.fillRect(QRect(0, 0, width(), rulerHeight), surface);
+        painter.setPen(QPen(border, 1.0));
+        painter.drawLine(0, rulerHeight, width(), rulerHeight);
+        painter.setPen(muted);
+        painter.drawText(QRect(12, 0, labelWidth - 18, rulerHeight),
+                         Qt::AlignVCenter | Qt::AlignLeft,
+                         QStringLiteral("TRACK / WAVEFORM"));
+
+        const int gridCount = std::max(1, static_cast<int>(std::ceil(endSeconds / secondsPerBar)));
+        for (int bar = 0; bar <= gridCount; ++bar) {
+            const int x = labelWidth + static_cast<int>(
+                (static_cast<double>(bar) * secondsPerBar / endSeconds) * contentWidth);
+            painter.setPen(QPen(border, 1.0, bar % 4 == 0 ? Qt::SolidLine : Qt::DotLine));
+            painter.drawLine(x, rulerHeight, x, height());
+            if (bar < gridCount) {
+                painter.setPen(muted);
+                painter.drawText(QRect(x + 5, 5, 58, 18), Qt::AlignLeft | Qt::AlignVCenter,
+                    QStringLiteral("%1").arg(bar + 1, 2, 10, QLatin1Char('0')));
+            }
+        }
+
+        if (!project_ || project_->tracks.empty()) {
+            painter.setPen(muted);
+            painter.drawText(rect().adjusted(20, 40, -20, -20), Qt::AlignCenter,
+                QStringLiteral("Create an audio track and import a PCM16 WAV to populate the timeline."));
+            return;
+        }
+
+        for (int index = 0; index < visibleTracks; ++index) {
+            const auto& track = project_->tracks[static_cast<std::size_t>(index)];
+            const int top = rulerHeight + index * laneHeight;
+            painter.fillRect(QRect(0, top, width(), laneHeight - 1),
+                             index % 2 == 0 ? background : surface);
+            painter.setPen(QPen(border, 0.8));
+            painter.drawLine(0, top + laneHeight - 1, width(), top + laneHeight - 1);
+
+            const QString trackName = QString::fromStdString(track.name);
+            painter.setPen(track.id == (selectedTrack_ ? *selectedTrack_ : 0u) ? cyan : text);
+            painter.drawText(QRect(12, top, labelWidth - 22, laneHeight - 1),
+                Qt::AlignVCenter | Qt::AlignLeft,
+                QFontMetrics(font()).elidedText(trackName, Qt::ElideRight, labelWidth - 30));
+
+            const QColor clipColor = index % 4 == 0 ? cyan
+                : index % 4 == 1 ? blue : index % 4 == 2 ? violet : amber;
+            for (const auto& clip : track.clips) {
+                if (project_->sampleRate == 0u) continue;
+                const double startSeconds =
+                    static_cast<double>(clip.positionFrames) / project_->sampleRate;
+                const double lengthSeconds =
+                    static_cast<double>(clip.lengthFrames) / project_->sampleRate;
+                const int left = labelWidth + static_cast<int>(
+                    (startSeconds / endSeconds) * contentWidth);
+                const int clipWidth = std::max(4, static_cast<int>(
+                    (lengthSeconds / endSeconds) * contentWidth));
+                QRect clipRect(left, top + 5, clipWidth, std::max(12, laneHeight - 11));
+                painter.setPen(QPen(clipColor.darker(145), 1.0));
+                painter.setBrush(QColor(clipColor.red(), clipColor.green(), clipColor.blue(), 48));
+                painter.drawRoundedRect(clipRect, 5.0, 5.0);
+
+                if (clip.takes.empty()) {
+                    painter.setPen(clipColor);
+                    painter.drawText(clipRect.adjusted(5, 1, -4, -1),
+                        Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("CLIP"));
+                    continue;
+                }
+                const auto takeIndex = std::min(clip.activeTake, clip.takes.size() - 1u);
+                const auto& take = clip.takes[takeIndex];
+                if (!take.source || take.source->samples.empty() || take.source->channels == 0u) {
+                    painter.setPen(clipColor);
+                    painter.drawText(clipRect.adjusted(5, 1, -4, -1),
+                        Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("TAKE"));
+                    continue;
+                }
+
+                const auto& samples = take.source->samples;
+                const std::size_t channels = take.source->channels;
+                const std::size_t sourceFrames = take.source->frameCount();
+                const std::size_t firstFrame = std::min(take.sourceOffsetFrames, sourceFrames);
+                const std::size_t frameCount = std::min(take.lengthFrames, sourceFrames - firstFrame);
+                const int innerLeft = clipRect.left() + 4;
+                const int innerWidth = std::max(1, clipRect.width() - 8);
+                const qreal centerY = clipRect.center().y();
+                const qreal amplitude = std::max(3.0, clipRect.height() * 0.42);
+                painter.setPen(QPen(clipColor.lighter(118), 1.0));
+                for (int pixel = 0; pixel < innerWidth; ++pixel) {
+                    const std::size_t relativeStart =
+                        static_cast<std::size_t>(pixel) * frameCount / static_cast<std::size_t>(innerWidth);
+                    const std::size_t relativeEnd = std::max(relativeStart + 1u,
+                        static_cast<std::size_t>(pixel + 1) * frameCount / static_cast<std::size_t>(innerWidth));
+                    const std::size_t sampleStart = firstFrame + std::min(relativeStart, frameCount);
+                    const std::size_t sampleEnd = firstFrame + std::min(relativeEnd, frameCount);
+                    float peak = 0.0f;
+                    const std::size_t count = sampleEnd > sampleStart ? sampleEnd - sampleStart : 0u;
+                    const std::size_t stride = std::max<std::size_t>(1u, count / 48u);
+                    std::size_t inspected = 0u;
+                    for (std::size_t frame = sampleStart;
+                         frame < sampleEnd && inspected < 48u; frame += stride, ++inspected) {
+                        const std::size_t offset = frame * channels;
+                        if (offset < samples.size()) peak = std::max(peak, std::abs(samples[offset]));
+                        if (channels > 1u && offset + 1u < samples.size())
+                            peak = std::max(peak, std::abs(samples[offset + 1u]));
+                    }
+                    const qreal half = std::clamp(static_cast<qreal>(peak), 0.03, 1.0) * amplitude;
+                    const qreal x = innerLeft + pixel;
+                    painter.drawLine(QPointF(x, centerY - half), QPointF(x, centerY + half));
+                }
+            }
+        }
+
+        if (trackCount > visibleTracks) {
+            painter.setPen(muted);
+            painter.drawText(QRect(12, rulerHeight + visibleTracks * laneHeight + 2,
+                                   width() - 24, 18),
+                Qt::AlignLeft | Qt::AlignVCenter,
+                QStringLiteral("+ %1 more tracks · open TRACK / TAKE to inspect the full session")
+                    .arg(trackCount - visibleTracks));
+        }
+        painter.setPen(QPen(border, 1.0));
+        painter.drawRect(rect().adjusted(0, 0, -1, -1));
+    }
+
+private:
+    const Project* project_{};
+    const TrackId* selectedTrack_{};
+};
+
 constexpr std::size_t kBlockFrames = 1024u;
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray utf8 = value.toUtf8();
@@ -80,8 +264,8 @@ DawStudioWidget::~DawStudioWidget() {
 
 void DawStudioWidget::buildUi() {
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(12, 12, 12, 12);
-    root->setSpacing(9);
+    root->setContentsMargins(12, 10, 12, 10);
+    root->setSpacing(7);
     auto* title = new QLabel(QStringLiteral("VENTU STUDIO  /  MULTITRACK DAW"));
     title->setObjectName(QStringLiteral("brandSubtitle"));
     root->addWidget(title);
@@ -89,8 +273,8 @@ void DawStudioWidget::buildUi() {
     auto* devices = new QHBoxLayout();
     outputDeviceBox_ = new QComboBox(this);
     inputDeviceBox_ = new QComboBox(this);
-    outputDeviceBox_->setMinimumWidth(220);
-    inputDeviceBox_->setMinimumWidth(220);
+    outputDeviceBox_->setMinimumWidth(180);
+    inputDeviceBox_->setMinimumWidth(180);
     devices->addWidget(new QLabel(QStringLiteral("OUTPUT")));
     devices->addWidget(outputDeviceBox_, 1);
     devices->addWidget(new QLabel(QStringLiteral("INPUT")));
@@ -165,8 +349,30 @@ void DawStudioWidget::buildUi() {
         QStringLiteral("POSITION"), QStringLiteral("LENGTH"),
         QStringLiteral("SOURCE"), QStringLiteral("STATUS")});
     arrangement_->setAlternatingRowColors(true);
-    arrangement_->setMinimumHeight(260);
-    root->addWidget(arrangement_, 1);
+    arrangement_->setMinimumHeight(180);
+    arrangement_->setRootIsDecorated(true);
+    arrangement_->setUniformRowHeights(true);
+    arrangement_->header()->setStretchLastSection(false);
+    arrangement_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
+    arrangement_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
+    arrangement_->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
+    arrangement_->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
+    arrangement_->header()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
+
+    auto* arrangementTabs = new QTabWidget(this);
+    arrangementTabs->setObjectName(QStringLiteral("arrangementTabs"));
+    auto* timelinePage = new QWidget(arrangementTabs);
+    auto* timelineLayout = new QVBoxLayout(timelinePage);
+    timelineLayout->setContentsMargins(4, 4, 4, 4);
+    timelineOverview_ = new TimelineOverview(&project_, &selectedTrackId_, timelinePage);
+    timelineLayout->addWidget(timelineOverview_, 1);
+    auto* timelineNote = new QLabel(QStringLiteral(
+        "LIVE SOURCE WAVEFORM  ·  active takes  ·  select a clip in TRACK / TAKE to edit comp regions"));
+    timelineNote->setObjectName(QStringLiteral("brandSubtitle"));
+    timelineLayout->addWidget(timelineNote);
+    arrangementTabs->addTab(timelinePage, QStringLiteral("ARRANGEMENT / WAVEFORM"));
+    arrangementTabs->addTab(arrangement_, QStringLiteral("TRACK / TAKE"));
+    root->addWidget(arrangementTabs, 1);
     connect(arrangement_, &QTreeWidget::currentItemChanged, this,
         [this](QTreeWidgetItem*, QTreeWidgetItem*) { updateSelection(); });
 
@@ -186,7 +392,10 @@ void DawStudioWidget::buildUi() {
     compTools->addWidget(compApplyButton_);
     compTools->addWidget(compClearButton_);
     compTools->addWidget(compStatusLabel_, 1);
-    root->addLayout(compTools);
+    auto* compPanel = new QFrame(this);
+    compPanel->setObjectName(QStringLiteral("studioPanel"));
+    compPanel->setLayout(compTools);
+    root->addWidget(compPanel);
     connect(compApplyButton_, &QPushButton::clicked, this, [this] { applyCompRegion(); });
     connect(compClearButton_, &QPushButton::clicked, this, [this] { clearComping(); });
 
@@ -229,14 +438,20 @@ void DawStudioWidget::buildUi() {
     masterGainSlider_->setValue(0);
     masterBox->addWidget(masterGainSlider_);
     mixer->addLayout(masterBox, 2);
-    root->addLayout(mixer);
+    auto* mixerPanel = new QFrame(this);
+    mixerPanel->setObjectName(QStringLiteral("studioPanel"));
+    mixerPanel->setLayout(mixer);
+    root->addWidget(mixerPanel);
 
     auto* status = new QHBoxLayout();
     transportLabel_ = new QLabel(QStringLiteral("STOPPED  ·  00:00.000"));
     meterLabel_ = new QLabel(QStringLiteral("MASTER  ·  PEAK −∞ dBFS  ·  RMS −∞ dBFS"));
     status->addWidget(transportLabel_, 1);
     status->addWidget(meterLabel_, 2);
-    root->addLayout(status);
+    auto* statusPanel = new QFrame(this);
+    statusPanel->setObjectName(QStringLiteral("studioStatus"));
+    statusPanel->setLayout(status);
+    root->addWidget(statusPanel);
 
     connect(trackGainSlider_, &QSlider::sliderReleased, this, [this] { applyTrackControls(); });
     connect(trackPanSlider_, &QSlider::sliderReleased, this, [this] { applyTrackControls(); });
@@ -421,6 +636,7 @@ void DawStudioWidget::refreshArrangement() {
     }
     if (select) arrangement_->setCurrentItem(select);
     rebuilding_ = false;
+    if (timelineOverview_) timelineOverview_->update();
     refreshMixer();
 }
 void DawStudioWidget::refreshMixer() {
