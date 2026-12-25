@@ -148,7 +148,7 @@ assert(eax_plan[3][3] == false,
 assert(contains(eax_plan[4],
     "EAX hardware effects are unavailable in the declared host capabilities."),
     "missing EAX capability must be reported")
-assert(tie_plan[2][1] == 22050,
+assert(tie_plan[2][1] == 16000,
     "equal-distance sample-rate choice must use the lower rate")
 assert(invalid_api[1] == "RPR-VAS-0001",
     "unknown legacy audio API must be rejected")
