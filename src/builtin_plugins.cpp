@@ -149,7 +149,7 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
         const AudioBuffer* sourcePtr = nullptr;
         if (!p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
             std::string sourceError;
-            sourceAudio = loadWave(fs::path(p.sourceSamplePath), sourceError);
+            sourceAudio = loadWave(fs::u8path(p.sourceSamplePath), sourceError);
             if (!sourceError.empty() || sourceAudio.samples.empty()) {
                 return fail("Generation Intelligence could not read the selected local reference.",
                             {sourceError.empty() ? "The source WAV contains no audio." : sourceError});
