@@ -1,4 +1,5 @@
 #include "stochastic_dialog.hpp"
+#include <QPalette>
 
 #include "audio_suite.hpp"
 
@@ -203,7 +204,7 @@ void StochasticDialog::updatePlanView() {
                 .arg(static_cast<int>(slot.effect.parameters.rate * 100.0f))
                 .arg(slot.locked ? "LOCKED" : "MUTABLE"), slots_);
         item->setData(Qt::UserRole, static_cast<int>(i));
-        if (slot.locked) item->setForeground(QColor("#E95D5B"));
+        if (slot.locked) item->setForeground(palette().color(QPalette::Highlight));
     }
     const bool serial = !plan.serial.empty();
     lockButton_->setEnabled(serial && !plan.serial.empty());
