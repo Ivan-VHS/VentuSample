@@ -744,6 +744,14 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ФОРМАТ ЭКСПОРТА"), 13, 0);
+    exportFormatBox_ = new QComboBox();
+    exportFormatBox_->addItem("WAV PCM24 · 24-bit", static_cast<int>(ventu::WavSampleFormat::Pcm24));
+    exportFormatBox_->addItem("WAV Float32 · 32-bit", static_cast<int>(ventu::WavSampleFormat::Float32));
+    exportFormatBox_->addItem("WAV PCM16 · legacy", static_cast<int>(ventu::WavSampleFormat::Pcm16));
+    exportFormatBox_->setCurrentIndex(0);
+    exportFormatBox_->setToolTip("PCM24 сохраняет больше тихих деталей. Float32 сохраняет внутренний запас уровня без integer-клиппинга.");
+    filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -2118,6 +2126,7 @@ ventu::Parameters MainWindow::parameters() const {
     p.vinylDust = dustCheck_->isChecked();
     p.stochasticEnabled = stochasticCheck_->isChecked();
     p.tpdfDither = tpdfDitherCheck_->isChecked();
+    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentData().toInt());
     p.exportMidi = midiExportCheck_->isChecked();
     p.normalizePeak = normalizePeakCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
@@ -2157,6 +2166,8 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     dustCheck_->setChecked(p.vinylDust);
     stochasticCheck_->setChecked(p.stochasticEnabled);
     tpdfDitherCheck_->setChecked(p.tpdfDither);
+    const int exportFormatIndex = exportFormatBox_->findData(static_cast<int>(p.exportSampleFormat));
+    exportFormatBox_->setCurrentIndex(exportFormatIndex >= 0 ? exportFormatIndex : 0);
     midiExportCheck_->setChecked(p.exportMidi);
     normalizePeakCheck_->setChecked(p.normalizePeak);
     targetPeakSpin_->setValue(p.targetPeakDbfs);
