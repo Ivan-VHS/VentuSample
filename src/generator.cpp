@@ -1271,8 +1271,15 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         samplePeak = std::max(samplePeak, std::abs(static_cast<double>(sample)));
     }
     double normalizationPeak = samplePeak;
-    if (options.normalizeTruePeak && samplePeak > 0.0)
-        normalizationPeak = measure(audio).interSamplePeakEstimate;
+    if (options.normalizeTruePeak && samplePeak > 0.0) {
+        // Use the same 8x windowed-sinc estimator as offline mastering rather
+        // than the lighter 4x display meter used by the UI.
+        normalizationPeak = estimateTruePeak(audio, 8u);
+        if (!std::isfinite(normalizationPeak) || normalizationPeak <= 0.0) {
+            error = "True-peak normalization could not measure the input signal.";
+            return false;
+        }
+    }
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
@@ -1679,7 +1686,9 @@ static BatchResult generatePackImpl(
         }
 
         exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.sampleFormat = p.exportFormat;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
@@ -1707,8 +1716,12 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const char* audioFormatName = p.exportFormat == WavSampleFormat::Pcm16
+        ? "wav_pcm16_stereo"
+        : (p.exportFormat == WavSampleFormat::Pcm24
+            ? "wav_pcm24_stereo" : "wav_float32_stereo");
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
