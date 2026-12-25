@@ -24,10 +24,12 @@ void require(bool condition, const char* message) {
 void testBuiltinRegistry() {
     ventu::PluginManager manager;
     const auto plugins = manager.plugins();
-    require(plugins.size() == 20u, "all twenty built-in products must be registered as plugins");
+    require(plugins.size() == 21u, "all twenty-one built-in products must be registered as plugins");
     require(manager.find("Dropaul") != nullptr, "display names should resolve");
     require(manager.find("keel-koh") != nullptr, "stable plugin IDs should resolve");
     require(manager.find("stochastic-router") != nullptr, "Stochastic Router must be registered as a built-in plugin");
+    require(manager.find("generation-intelligence") != nullptr,
+            "Generation Intelligence must be registered as a built-in plugin");
     require(manager.find("patakee") == nullptr, "retired workflow names must not be accepted");
     for (const auto& plugin : plugins) {
         require(manager.isEnabled(plugin.id), "built-in plugins should be enabled by default");
@@ -77,6 +79,17 @@ void testEnableDisableAndDispatch() {
     require(wellbeing.details[9].find("No aggregate wellbeing score") != std::string::npos,
             "Code Wellbeing must not generate a pseudo-clinical or aggregate score");
     fs::remove_all(workspace, workspaceError);
+    auto intelligenceContext = context;
+    intelligenceContext.parameters.bars = 1;
+    intelligenceContext.parameters.variations = 2;
+    const auto intelligence = manager.execute("generation-intelligence", intelligenceContext);
+    require(intelligence.success &&
+            intelligence.summary.find("Generation Intelligence") != std::string::npos,
+            "Generation Intelligence should execute through the built-in plugin manager");
+    require(intelligence.details.size() >= 7u &&
+            intelligence.details.front().find("Recommended variation:") != std::string::npos,
+            "Generation Intelligence should return a recommended variation and evidence");
+
     const auto stochastic = manager.execute("stochastic-router", context);
     require(stochastic.success && stochastic.summary.find("preview route") != std::string::npos,
             "Stochastic Router should produce a bounded in-memory preview");
