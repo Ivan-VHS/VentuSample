@@ -16,6 +16,7 @@
 #endif
 
 #include <QApplication>
+#include <QBoxLayout>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
 #include <QDialog>
@@ -48,6 +49,9 @@
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QProcess>
+#include <QResizeEvent>
+#include <QShowEvent>
+#include <QWindow>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
@@ -80,8 +84,8 @@
 
 namespace {
 
-QSize fitLandscapeWindow(const QSize& preferred) {
-    const QScreen* screen = QApplication::primaryScreen();
+QSize fitLandscapeWindow(const QSize& preferred, const QScreen* targetScreen = nullptr) {
+    const QScreen* screen = targetScreen ? targetScreen : QApplication::primaryScreen();
     if (!screen) return preferred;
 
     const QRect available = screen->availableGeometry();
@@ -146,19 +150,6 @@ QStringList timbreNames() { return {"Keys", "Bell", "Pluck", "Organ", "Brass", "
 QStringList keyNames() { return {"C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"}; }
 QStringList rateNames() { return {"22050", "44100", "48000", "96000"}; }
 
-QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
-    const QFontDatabase database;
-    const QStringList installed = database.families();
-    for (const QString& candidate : preferred) {
-        for (const QString& family : installed) {
-            if (family.compare(candidate, Qt::CaseInsensitive) == 0) {
-                return family;
-            }
-        }
-    }
-    return fallback;
-}
-
 void setCombo(QComboBox* combo, const QString& value) {
     const int index = combo->findText(value, Qt::MatchFixedString);
     if (index >= 0) combo->setCurrentIndex(index);
@@ -213,8 +204,8 @@ void applyMaterialPalette(QWidget* root,
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(fitLandscapeWindow(QSize(960, 540)));
-    resize(fitLandscapeWindow(QSize(1600, 900)));
+    setMinimumSize(fitLandscapeWindow(QSize(680, 460)));
+    resize(fitLandscapeWindow(QSize(1480, 880)));
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
@@ -548,6 +539,7 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
+    responsiveRootLayout_ = root;
     root->setContentsMargins(12, 10, 12, 10);
     root->setSpacing(12);
 
@@ -572,16 +564,19 @@ void MainWindow::buildUi() {
     auto* header = new QHBoxLayout();
     auto* brand = new QVBoxLayout();
     const QString brandFont = preferredInstalledFont(
-        {QStringLiteral("Segoe UI Variable"), QStringLiteral("Segoe UI Semibold"), QStringLiteral("Segoe UI")},
-        QStringLiteral("Arial"));
+        {QStringLiteral("Inter"), QStringLiteral("SF Pro Display"),
+         QStringLiteral("Segoe UI Variable"), QStringLiteral("Segoe UI"),
+         QStringLiteral("Noto Sans"), QStringLiteral("Ubuntu"),
+         QStringLiteral("DejaVu Sans")},
+        QApplication::font().family());
     const QString sectionFont = brandFont;
     auto* title = new QLabel("VENTUSAMPLE");
     title->setFont(QFont(brandFont, 18, QFont::DemiBold));
     title->setObjectName("brandTitle");
-    auto* subtitle = new QLabel("SAMPLE GENERATION  /  MULTITRACK DAW  /  MIX + MASTER");
-    subtitle->setObjectName("brandSubtitle");
+    brandSubtitle_ = new QLabel("SAMPLE GENERATION  /  MULTITRACK DAW  /  MIX + MASTER");
+    brandSubtitle_->setObjectName("brandSubtitle");
     brand->addWidget(title);
-    brand->addWidget(subtitle);
+    brand->addWidget(brandSubtitle_);
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
@@ -599,7 +594,8 @@ void MainWindow::buildUi() {
     beatIndicator_->setVisible(false);
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
-    root->addWidget(new VentuSignalGraphic(central));
+    signalGraphic_ = new VentuSignalGraphic(central);
+    root->addWidget(signalGraphic_);
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
     root->addWidget(draperyBanner_);
@@ -615,10 +611,10 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM16  •  ПОВТОРЯЕМОЕ ЗЕРНО");
-    badge->setObjectName("statusPill");
-    badge->setAlignment(Qt::AlignCenter);
-    hero->addWidget(badge, 0, Qt::AlignVCenter);
+    heroBadge_ = new QLabel("ЛОКАЛЬНО  •  WAV PCM16  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    heroBadge_->setObjectName("statusPill");
+    heroBadge_->setAlignment(Qt::AlignCenter);
+    hero->addWidget(heroBadge_, 0, Qt::AlignVCenter);
     root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
@@ -628,6 +624,7 @@ void MainWindow::buildUi() {
     studioLayout->setContentsMargins(4, 10, 4, 4);
 
     auto* upper = new QHBoxLayout();
+    responsiveUpperLayout_ = upper;
     upper->setSpacing(12);
     auto* musicalGrid = new QGridLayout();
     musicalGrid->setHorizontalSpacing(14);
@@ -682,6 +679,7 @@ void MainWindow::buildUi() {
     studioLayout->addLayout(upper);
 
     auto* detailRow = new QHBoxLayout();
+    responsiveDetailLayout_ = detailRow;
     detailRow->setSpacing(12);
     auto* motionGrid = new QGridLayout();
     motionGrid->setVerticalSpacing(4);
@@ -750,6 +748,7 @@ void MainWindow::buildUi() {
     studioLayout->addLayout(detailRow);
 
     auto* quickActions = new QHBoxLayout();
+    responsiveQuickActionsLayout_ = quickActions;
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
     auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
     auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
@@ -831,6 +830,7 @@ void MainWindow::buildUi() {
 
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
+    responsiveExportPathLayout_ = pathRow;
     outputPath_ = new QLineEdit();
     outputPath_->setPlaceholderText("Папка экспорта WAV + manifest.json");
     outputPath_->setAccessibleName("Папка экспорта WAV и manifest");
@@ -847,6 +847,7 @@ void MainWindow::buildUi() {
     reworkHint->setWordWrap(true);
     exportCardLayout->addWidget(reworkHint);
     auto* actionRow = new QHBoxLayout();
+    responsiveExportActionsLayout_ = actionRow;
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
@@ -931,6 +932,7 @@ void MainWindow::buildUi() {
     tabs_ = tabs;
 
     auto* inspector = new QFrame(central);
+    inspectorPanel_ = inspector;
     inspector->setObjectName("shellInspector");
     inspector->setMinimumWidth(190);
     inspector->setMaximumWidth(250);
@@ -963,6 +965,7 @@ void MainWindow::buildUi() {
     inspectorLayout->addWidget(safetyHint);
 
     auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
+    workspaceSplitter_ = shellSplitter;
     shellSplitter->setObjectName("moraWorkspaceSplitter");
     shellSplitter->setHandleWidth(3);
     shellSplitter->addWidget(tabs_);
@@ -975,21 +978,11 @@ void MainWindow::buildUi() {
     root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
 
-    const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
-        const bool focused = index == workstationTabIndex_
-#ifdef VENTU_HAS_DAW_STUDIO
-            || index == dawTabIndex_
-#endif
-            ;
-        inspector->setVisible(!focused);
-        shellSplitter->setSizes(focused ? QList<int>{1, 0}
-                                        : QList<int>{1300, 230});
-    };
-    connect(tabs_, &QTabWidget::currentChanged, this, [this, updateWorkspaceDensity](int index) {
-        updateWorkspaceDensity(index);
+    connect(tabs_, &QTabWidget::currentChanged, this, [this](int) {
+        updateResponsiveLayout();
         refreshWorkspaceInspector();
     });
-    updateWorkspaceDensity(tabs_->currentIndex());
+    updateResponsiveLayout();
     const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
     connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
     connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
@@ -2799,6 +2792,104 @@ void MainWindow::startCompositionRework() {
         appendLog("COMPOSITION REWORK THREAD ERROR  " + message);
         QMessageBox::critical(this, "Не удалось запустить Composition Rework", message);
     }
+}
+
+void MainWindow::updateResponsiveLayout() {
+    const int workspaceWidth = centralWidget()
+        ? centralWidget()->width()
+        : width();
+
+    // Preserve navigation and controls; only rearrange their presentation.
+    const bool stackParameterCards = workspaceWidth < 1160;
+    const bool compactControls = workspaceWidth < 900;
+    const bool narrowControls = workspaceWidth < 760;
+
+    const auto setDirection = [](QBoxLayout* layout, bool vertical) {
+        if (!layout) return;
+        layout->setDirection(vertical ? QBoxLayout::TopToBottom
+                                      : QBoxLayout::LeftToRight);
+    };
+
+    setDirection(responsiveUpperLayout_, stackParameterCards);
+    setDirection(responsiveDetailLayout_, stackParameterCards);
+    setDirection(responsiveQuickActionsLayout_, compactControls);
+    setDirection(responsiveExportPathLayout_, narrowControls);
+    setDirection(responsiveExportActionsLayout_, narrowControls);
+
+    if (responsiveRootLayout_) {
+        const int inset = narrowControls ? 6 : compactControls ? 8 : 12;
+        responsiveRootLayout_->setContentsMargins(inset, inset, inset, inset);
+        responsiveRootLayout_->setSpacing(compactControls ? 8 : 12);
+    }
+
+    // On compact work areas, prioritize the sound controls over decoration.
+    if (brandSubtitle_) brandSubtitle_->setVisible(!compactControls);
+    if (signalGraphic_) signalGraphic_->setVisible(!compactControls);
+    if (draperyBanner_) draperyBanner_->setVisible(!narrowControls);
+    if (heroBadge_) heroBadge_->setVisible(!compactControls);
+
+    if (inspectorPanel_ && workspaceSplitter_) {
+        const int activeTab = tabs_ ? tabs_->currentIndex() : -1;
+        const bool focusedWorkspace = activeTab == workstationTabIndex_
+#ifdef VENTU_HAS_DAW_STUDIO
+            || activeTab == dawTabIndex_
+#endif
+            ;
+        const bool showInspector = workspaceWidth >= 1360 && !focusedWorkspace;
+        inspectorPanel_->setVisible(showInspector);
+
+        if (showInspector) {
+            const int inspectorWidth = std::clamp(workspaceWidth / 8, 220, 260);
+            workspaceSplitter_->setSizes({
+                std::max(1, workspaceWidth - inspectorWidth),
+                inspectorWidth
+            });
+        } else {
+            workspaceSplitter_->setSizes({std::max(1, workspaceWidth), 0});
+        }
+    }
+}
+
+void MainWindow::fitToScreen(QScreen* screen) {
+    if (!screen) return;
+
+    const QRect available = screen->availableGeometry();
+    if (available.width() <= 0 || available.height() <= 0) return;
+
+    const QRect currentFrame = frameGeometry();
+    if (currentFrame.width() > available.width()
+        || currentFrame.height() > available.height()) {
+        resize(fitLandscapeWindow(size(), screen));
+    }
+
+    const QRect resizedFrame = frameGeometry();
+    if (!available.contains(resizedFrame)) {
+        const int maxX = std::max(available.left(),
+            available.right() - resizedFrame.width() + 1);
+        const int maxY = std::max(available.top(),
+            available.bottom() - resizedFrame.height() + 1);
+        move(std::clamp(resizedFrame.left(), available.left(), maxX),
+             std::clamp(resizedFrame.top(), available.top(), maxY));
+    }
+
+    updateResponsiveLayout();
+}
+
+void MainWindow::resizeEvent(QResizeEvent* event) {
+    QMainWindow::resizeEvent(event);
+    updateResponsiveLayout();
+}
+
+void MainWindow::showEvent(QShowEvent* event) {
+    QMainWindow::showEvent(event);
+
+    if (!screenChangeConnected_ && windowHandle()) {
+        connect(windowHandle(), &QWindow::screenChanged,
+                this, &MainWindow::fitToScreen);
+        screenChangeConnected_ = true;
+    }
+
+    updateResponsiveLayout();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {

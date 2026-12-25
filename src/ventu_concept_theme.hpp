@@ -26,7 +26,7 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
     return QStringLiteral(R"QSS(
         QWidget {
             color: %1;
-            font-family: "Inter", "Segoe UI Variable", "Segoe UI", Arial, sans-serif;
+            font-family: "Inter", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "Noto Sans", "Ubuntu", Arial, sans-serif;
         }
         QMainWindow, QDialog {
             background: %2;
@@ -71,14 +71,14 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
         }
         QLabel#brandTitle {
             color: %7;
-            font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif;
+            font-family: "Inter", "SF Pro Display", "Segoe UI Variable", "Segoe UI", "Noto Sans", "Ubuntu", sans-serif;
             font-size: 22pt;
             font-weight: 800;
             letter-spacing: -0.5px;
         }
         QLabel#brandSubtitle, QLabel#fieldLabel {
             color: %6;
-            font-family: "IBM Plex Mono", "Cascadia Mono", Consolas, monospace;
+            font-family: "IBM Plex Mono", "SF Mono", "Cascadia Code", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
             font-size: 9pt;
             font-weight: 700;
             letter-spacing: 0.7px;
@@ -91,7 +91,7 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
             border: 1px solid %3;
             border-radius: 9px;
             padding: 4px 8px;
-            font-family: "Cascadia Mono", Consolas, monospace;
+            font-family: "SF Mono", "Cascadia Code", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
             font-size: 10pt;
             font-weight: 750;
         }

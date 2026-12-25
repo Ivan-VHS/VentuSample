@@ -17,8 +17,15 @@
 #include <vector>
 
 class QAction;
+class QBoxLayout;
 class QCloseEvent;
+class QFrame;
+class QResizeEvent;
+class QScreen;
+class QShowEvent;
+class QSplitter;
 class QUndoStack;
+class QWidget;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -40,6 +47,8 @@ public:
 
 protected:
     void closeEvent(QCloseEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
+    void showEvent(QShowEvent* event) override;
 
 private:
     struct ViewSnapshot {
@@ -49,6 +58,8 @@ private:
     };
 
     void buildUi();
+    void updateResponsiveLayout();
+    void fitToScreen(QScreen* screen);
     void showControlCenter();
     void loadSettings();
     void saveSettings();
@@ -162,4 +173,17 @@ private:
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
     QUndoStack* undoStack_{};
+
+    QBoxLayout* responsiveRootLayout_{};
+    QBoxLayout* responsiveUpperLayout_{};
+    QBoxLayout* responsiveDetailLayout_{};
+    QBoxLayout* responsiveQuickActionsLayout_{};
+    QBoxLayout* responsiveExportPathLayout_{};
+    QBoxLayout* responsiveExportActionsLayout_{};
+    QFrame* inspectorPanel_{};
+    QSplitter* workspaceSplitter_{};
+    QWidget* signalGraphic_{};
+    QLabel* brandSubtitle_{};
+    QLabel* heroBadge_{};
+    bool screenChangeConnected_{false};
 };
