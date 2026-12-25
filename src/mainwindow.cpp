@@ -800,7 +800,7 @@ void MainWindow::buildUi() {
 
     auto* tabs = new QTabWidget();
     tabs->setDocumentMode(true);
-    tabs->setMovable(false);
+    tabs->tabBar()->setMovable(false);
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
@@ -2447,7 +2447,7 @@ void MainWindow::applyTheme() {
             background: %8; border-left: 3px solid %6;
         }
         QScrollArea#studioSettingsScroll { background: transparent; border: 0; }
-        QTabBar#studioWorkspaceNav { background: transparent; qproperty-drawBase: 0; }
+        QTabBar#studioWorkspaceNav { background: transparent; }
         QTabBar#studioWorkspaceNav::tab {
             background: %3; color: %5; border: 1px solid %4;
             padding: 10px 16px; min-height: 30px; margin-right: 5px;
