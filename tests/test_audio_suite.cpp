@@ -1,8 +1,10 @@
 #include "audio_suite.hpp"
 
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <set>
 #include <string>
@@ -116,6 +118,7 @@ int main() {
     testEveryDspProcessor();
     testChainAndValidation();
     testWavRoundTrip();
+    testFloat32WavPreservesHeadroom();
     std::cout << "Ventu Audio Suite tests passed (66 DSP processors).\n";
     return 0;
 }
