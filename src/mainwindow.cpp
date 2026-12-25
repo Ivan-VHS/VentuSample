@@ -55,6 +55,7 @@
 #include <QLinearGradient>
 #include <QStackedWidget>
 #include <QPolygonF>
+#include <QStatusBar>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
@@ -798,6 +799,8 @@ void MainWindow::buildUi() {
     root->addLayout(header);
 
     auto* tabs = new QTabWidget();
+    tabs->setDocumentMode(true);
+    tabs->setMovable(false);
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
@@ -1356,6 +1359,11 @@ void MainWindow::buildUi() {
     shellSplitter->setSizes({1300, 230});
     root->addWidget(shellSplitter, 1);
     setCentralWidget(central);
+    auto* footer = statusBar();
+    footer->setObjectName(QStringLiteral("studioFooter"));
+    footer->setSizeGripEnabled(false);
+    footer->showMessage(QStringLiteral(
+        "●  VENTUSAMPLE STUDIO 4.0     LOCAL RENDER     PCM16 WAV     DETERMINISTIC SESSION"));
 
     const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
         const bool focused = index == 0
