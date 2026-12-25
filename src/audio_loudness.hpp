@@ -20,5 +20,7 @@ struct LoudnessAnalysis {
 };
 
 LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio);
+// Measures a virtual gain without changing the source buffer.
+LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio, double gainDb);
 
 } // namespace ventu
