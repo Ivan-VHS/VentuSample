@@ -700,7 +700,7 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double estimatedBytes = durationSeconds * p.sampleRate * 6.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
@@ -1729,7 +1729,7 @@ static BatchResult generatePackImpl(
     }
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm24_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1774,7 +1774,10 @@ static BatchResult generatePackImpl(
                  << ", \"ceiling_dbtp\": " << mastering.ceilingDbtp
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
-                 << ", \"oversampling\": " << mastering.oversampling << "},\n";
+                 << ", \"oversampling\": " << mastering.oversampling
+                 << ", \"normalize_integrated_loudness\": " << (mastering.normalizeIntegratedLoudness ? "true" : "false")
+                 << ", \"target_integrated_lufs\": " << mastering.targetIntegratedLufs
+                 << ", \"max_loudness_gain_db\": " << mastering.maxLoudnessGainDb << "},\n";
     }
     if (p.livingEnhancementEnabled) {
         manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
@@ -1858,7 +1861,14 @@ static BatchResult generatePackImpl(
                              << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
                              << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                              << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
-                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset << "}";
+                             << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
+                             << ", \"input_integrated_lufs\": "
+                             << (exportMetadata.hasInputIntegratedLufs ? std::to_string(exportMetadata.inputIntegratedLufs) : "null")
+                             << ", \"output_integrated_lufs\": "
+                             << (exportMetadata.hasOutputIntegratedLufs ? std::to_string(exportMetadata.outputIntegratedLufs) : "null")
+                             << ", \"applied_loudness_gain_db\": " << exportMetadata.appliedLoudnessGainDb
+                             << ", \"loudness_normalization_skipped\": "
+                             << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false") << "}";
                 }
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
