@@ -10,6 +10,10 @@ on:
       - "tests/fixtures/genref/**"
       - "tests/genreflow/**"
       - "docs/GENREFLOW_INTEROP_V1.md"
+      - "schemas/ventusample.production-quality-profile.v1.schema.json"
+      - "examples/production-profiles/**"
+      - "examples/audio-scripts/**"
+      - "docs/STUDIO_PRODUCTION_QUALITY_FABRIC_V1.md"
   push:
     branches: [main]
   workflow_dispatch:
@@ -99,6 +103,18 @@ jobs:
           python -m reaper --check integrations/reaper/audio_shell_tests.rpr
           python -m reaper integrations/reaper/audio_shell_tests.rpr | tee audio-shell.txt
           grep -qx "VENTUSAMPLE_REAPER_AUDIO_SHELL:PASS" audio-shell.txt
+
+      - name: Validate and execute production quality fabric
+        env:
+          PYTHONPATH: \${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m json.tool schemas/ventusample.production-quality-profile.v1.schema.json > /dev/null
+          python -m json.tool examples/production-profiles/east-coast-heavyweight.v1.json > /dev/null
+          python -m reaper --check integrations/reaper/studio_production_quality_v1.rpr
+          python -m reaper --check integrations/reaper/studio_production_quality_tests.rpr
+          python -m reaper integrations/reaper/studio_production_quality_tests.rpr | tee production-quality-fabric.txt
+          grep -qx "VENTUSAMPLE_REAPER_PRODUCTION_QUALITY_FABRIC:PASS" production-quality-fabric.txt
 
       - name: Configure linked C++20 + C17 build
         run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DREAPER_SOURCE_DIR="$GITHUB_WORKSPACE/_deps/Reaper" -DCMAKE_BUILD_TYPE=Release
