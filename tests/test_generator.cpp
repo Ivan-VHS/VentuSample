@@ -307,6 +307,78 @@ void testPeakNormalizationIsOptInAndRecorded() {
     std::filesystem::remove_all(directory, ec);
 }
 
+void testPackExportQualityFormats() {
+    struct FormatCase {
+        ventu::WavSampleFormat format;
+        unsigned formatCode;
+        unsigned bitsPerSample;
+        const char* label;
+    };
+    const std::array<FormatCase, 3> formats{{
+        {ventu::WavSampleFormat::Pcm16, 1u, 16u, "pcm16"},
+        {ventu::WavSampleFormat::Pcm24, 1u, 24u, "pcm24"},
+        {ventu::WavSampleFormat::Float32, 3u, 32u, "float32"}
+    }};
+    const auto root = std::filesystem::temp_directory_path() / "ventusample-export-quality-tests";
+    std::error_code ec;
+    std::filesystem::remove_all(root, ec);
+
+    for (const auto& format : formats) {
+        ventu::Parameters parameters;
+        parameters.target = ventu::Target::Drums;
+        parameters.sampleRate = 22050;
+        parameters.lowPassHz = 10000;
+        parameters.bpm = 120;
+        parameters.bars = 1;
+        parameters.variations = 1;
+        parameters.seed = 4281;
+        parameters.exportSampleFormat = format.format;
+        parameters.tpdfDither = format.format != ventu::WavSampleFormat::Float32;
+        parameters.normalizePeak = true;
+        parameters.targetPeakDbfs = -1.0;
+        parameters.masteringEnabled = true;
+        parameters.livingEnhancementEnabled = true;
+
+        const auto output = root / format.label;
+        const auto result = ventu::generatePack(parameters, output);
+        require(static_cast<bool>(result), "quality-enabled pack export should succeed for every supported encoding");
+        require(result.files.size() == 1u, "quality format test should export one drum loop");
+
+        std::ifstream wave(result.files.front(), std::ios::binary);
+        std::array<unsigned char, 36> header{};
+        wave.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
+        require(wave.gcount() == static_cast<std::streamsize>(header.size()), "WAV header should be readable");
+        const unsigned formatCode = static_cast<unsigned>(header[20])
+            | (static_cast<unsigned>(header[21]) << 8u);
+        const unsigned bitsPerSample = static_cast<unsigned>(header[34])
+            | (static_cast<unsigned>(header[35]) << 8u);
+        require(formatCode == format.formatCode, "WAV codec tag should match the selected export format");
+        require(bitsPerSample == format.bitsPerSample, "WAV bit depth should match the selected export format");
+
+        std::string error;
+        const auto decoded = ventu::loadWave(result.files.front(), error);
+        require(error.empty() && decoded.channels == 2 && decoded.sampleRate == parameters.sampleRate,
+                "all exported formats should round-trip through the native WAV importer");
+        require(decoded.frames() == ventu::render(parameters, 0).frames(),
+                "format conversion must preserve the rendered frame count");
+
+        std::ifstream manifestFile(output / "ventusample_manifest.json", std::ios::binary);
+        const std::string manifest((std::istreambuf_iterator<char>(manifestFile)),
+                                   std::istreambuf_iterator<char>());
+        require(manifest.find("ventusample.pack.v3") != std::string::npos,
+                "format-aware exports should declare pack v3");
+        require(manifest.find(std::string("wav_") + format.label + "_stereo") != std::string::npos,
+                "manifest audio format should match the actual WAV encoding");
+        require(manifest.find("\\\"mastering_algorithm\\\": \\\"linked-lookahead-true-peak-v1\\\"") != std::string::npos,
+                "quality pack should record linked true-peak mastering");
+        require(manifest.find("\\\"living_enhancement\\\"") != std::string::npos,
+                "quality pack should record the living audio enhancement stage");
+        require(manifest.find("\\\"true_peak_dbtp\\\"") != std::string::npos,
+                "quality pack should record the measured output true peak");
+    }
+    std::filesystem::remove_all(root, ec);
+}
+
 void testBillionaireGoldenEraProfile() {
     ventu::Parameters p;
     p.style = ventu::Style::BillionaireGoldenEra;
@@ -439,7 +511,10 @@ void testWaveAndPackExport() {
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
-    require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
+    require(json.find("ventusample.pack.v3") != std::string::npos, "manifest should use the v3 schema id");
+    require(json.find("wav_pcm24_stereo") != std::string::npos, "default pack export should use PCM24 stereo");
+    require(json.find("\\\"export_sample_format\\\": \\\"pcm24\\\"") != std::string::npos,
+            "manifest should record the requested sample encoding");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
     require(json.find("\"mode_family\": \"minor\"") != std::string::npos,
@@ -783,6 +858,7 @@ int main() {
     testStereoMetering();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
+    testPackExportQualityFormats();
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
     testMidiExport();
