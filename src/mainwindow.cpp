@@ -781,6 +781,29 @@ void MainWindow::buildUi() {
     brand->addWidget(subtitle);
     header->addLayout(brand);
     header->addStretch();
+    auto* homeButton = new ventu::ui_materials::MaterialButton(
+        QStringLiteral("STUDIO HOME"), central);
+    auto* liveDawButton = new ventu::ui_materials::MaterialButton(
+        QStringLiteral("LIVE DAW"), central);
+    auto* dspRackButton = new ventu::ui_materials::MaterialButton(
+        QStringLiteral("DSP RACK"), central);
+    for (auto* button : {homeButton, liveDawButton, dspRackButton}) {
+        button->setObjectName(QStringLiteral("studioHeaderAction"));
+        button->setMinimumHeight(36);
+        button->setMaximumHeight(40);
+    }
+    header->addWidget(homeButton);
+    header->addWidget(liveDawButton);
+    header->addWidget(dspRackButton);
+    connect(homeButton, &QPushButton::clicked, this, [this] {
+        if (tabs_) tabs_->setCurrentIndex(0);
+    });
+    connect(liveDawButton, &QPushButton::clicked, this, [this] {
+        if (tabs_ && dawTabIndex_ >= 0) tabs_->setCurrentIndex(dawTabIndex_);
+    });
+    connect(dspRackButton, &QPushButton::clicked, this, [this] {
+        if (tabs_ && workstationTabIndex_ >= 0) tabs_->setCurrentIndex(workstationTabIndex_);
+    });
     themeBox_ = new QComboBox();
     themeBox_->addItem("Ventu Studio · graphite / cyan / champagne", "studio");
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
@@ -1312,6 +1335,7 @@ void MainWindow::buildUi() {
     aboutScroll->setFrameShape(QFrame::NoFrame);
     aboutScroll->setWidget(about);
     tabs->addTab(aboutScroll, "О приложении");
+    tabs->tabBar()->hide();
 
     tabs_ = tabs;
 
@@ -2403,6 +2427,14 @@ void MainWindow::applyTheme() {
 
         QDialog { background: %1; color: %2; }
         QFrame { border-color: %4; }
+        QPushButton#studioHeaderAction {
+            background: %3; color: %5; border: 1px solid %4;
+            border-radius: 7px; padding: 6px 11px;
+            min-height: 30px; font-size: 8pt; font-weight: 800;
+        }
+        QPushButton#studioHeaderAction:hover {
+            background: %8; color: %6; border-color: %6;
+        }
         QFrame#studioPanel, QFrame#studioStatus,
         QFrame#studioSidePanel, QFrame#studioCenterPanel {
             background: %3; border: 1px solid %4; border-radius: 11px;
