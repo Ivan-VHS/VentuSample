@@ -36,6 +36,10 @@ internal static class Program
     {
         var valid = new GenerationRequest { OutputDirectory = Path.GetTempPath() };
         Require(valid.Validate().Count == 0, "default request must validate");
+        Require(valid.SampleRate == 48000,
+            "default music generation should render at 48 kHz");
+        Require(valid.ExportPcm24,
+            "default music generation should export its master and stems as PCM24");
 
         var invalid = valid with { TempoBpm = 20, DurationSeconds = 600, SampleRate = 22050 };
         Require(invalid.Validate().Count == 3, "invalid tempo, duration and sample rate must be rejected");
@@ -137,6 +141,9 @@ internal static class Program
                 "audio rendering must be deterministic on the same runtime");
             Require(first.Peak > 0.0 && first.Peak <= 1.0,
                 "master render must be non-silent and bounded");
+            var truePeakCeiling = Math.Pow(10.0, request.MasterCeilingDbfs / 20.0);
+            Require(first.TruePeak <= truePeakCeiling * 1.001,
+                "master render must respect its linked 8x true-peak ceiling");
 
             var pcm16Request = request with
             {
