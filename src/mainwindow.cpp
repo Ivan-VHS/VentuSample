@@ -700,8 +700,21 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
-    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг для PCM16 / PCM24");
+    tpdfDitherCheck_->setToolTip("Детерминированный TPDF-дизеринг на финальном целочисленном квантовании. Seed записывается в manifest.");
+    exportFormatBox_ = new QComboBox();
+    exportFormatBox_->addItem("PCM16 · 16 бит", static_cast<int>(ventu::WavSampleFormat::Pcm16));
+    exportFormatBox_->addItem("PCM24 · 24 бит — high quality", static_cast<int>(ventu::WavSampleFormat::Pcm24));
+    exportFormatBox_->addItem("Float32 · 32 бит — максимум точности / headroom", static_cast<int>(ventu::WavSampleFormat::Float32));
+    exportFormatBox_->setCurrentIndex(1);
+    exportFormatBox_->setAccessibleName("Формат экспорта WAV");
+    exportFormatBox_->setToolTip("PCM24 — высококачественный совместимый формат сэмпл-пака. Float32 сохраняет точность внутреннего рендера и запас уровня для дальнейшей обработки.");
+    QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this,
+        [this](int index) {
+            const bool integerPcm = index != static_cast<int>(ventu::WavSampleFormat::Float32);
+            tpdfDitherCheck_->setEnabled(integerPcm);
+            if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+        });
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
@@ -744,6 +757,8 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ФОРМАТ ВЫХОДНОГО WAV"), 13, 0);
+    filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -1551,7 +1566,9 @@ void MainWindow::loadSettings() {
     humanizeCheck_->setChecked(settings.value("humanize", true).toBool());
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
-    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
+    exportFormatBox_->setCurrentIndex(std::clamp(
+        exportFormatBox_->findData(settings.value("export_format", static_cast<int>(ventu::WavSampleFormat::Pcm24)).toInt()), 0, 2));
+    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
@@ -1636,6 +1653,7 @@ void MainWindow::saveSettings() {
     settings.setValue("dust", dustCheck_->isChecked());
     settings.setValue("stochastic_enabled", stochasticCheck_->isChecked());
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
+    settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
@@ -2118,6 +2136,7 @@ ventu::Parameters MainWindow::parameters() const {
     p.vinylDust = dustCheck_->isChecked();
     p.stochasticEnabled = stochasticCheck_->isChecked();
     p.tpdfDither = tpdfDitherCheck_->isChecked();
+    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentData().toInt());
     p.exportMidi = midiExportCheck_->isChecked();
     p.normalizePeak = normalizePeakCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
@@ -2156,6 +2175,7 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     humanizeCheck_->setChecked(p.microHumanize);
     dustCheck_->setChecked(p.vinylDust);
     stochasticCheck_->setChecked(p.stochasticEnabled);
+    exportFormatBox_->setCurrentIndex(exportFormatBox_->findData(static_cast<int>(p.exportSampleFormat)));
     tpdfDitherCheck_->setChecked(p.tpdfDither);
     midiExportCheck_->setChecked(p.exportMidi);
     normalizePeakCheck_->setChecked(p.normalizePeak);
@@ -2457,8 +2477,14 @@ void MainWindow::startGeneration() {
     appendLog(QString("PROFILE  %1 / %2 / %3 / %4 Hz")
         .arg(q(ventu::toString(p.style)), q(ventu::toString(p.target)), q(ventu::toString(p.sampler)))
         .arg(p.sampleRate));
+    const QString exportFormat = p.exportSampleFormat == ventu::WavSampleFormat::Pcm16
+        ? QStringLiteral("PCM16")
+        : p.exportSampleFormat == ventu::WavSampleFormat::Pcm24
+            ? QStringLiteral("PCM24") : QStringLiteral("Float32");
     appendLog(QString("KEY  %1 · scale: %2")
         .arg(keyBox_->currentText(), q(ventu::toString(p.scale))));
+    appendLog(QString("WAV EXPORT  %1 · TPDF %2")
+        .arg(exportFormat, p.tpdfDither ? QStringLiteral("on") : QStringLiteral("off")));
 
     try {
         worker_ = std::thread([this, p, canonical] {
@@ -2535,9 +2561,13 @@ void MainWindow::startGeneration() {
             const QString cadenceLabel = cadenceCount > 0
                 ? QString("grid %1%").arg(cadenceTotal / cadenceCount, 0, 'f', 1)
                 : QString("grid n/a");
-            summaryLabel_->setText(QString("Создано файлов: %1 WAV + %2 MIDI + manifest · %3 BPM · %4 · %5 / %6 · seed %7 · %8 · предел пика −0,3 dBFS")
+            const QString formatLabel = p.exportSampleFormat == ventu::WavSampleFormat::Pcm16
+                ? QStringLiteral("PCM16")
+                : p.exportSampleFormat == ventu::WavSampleFormat::Pcm24
+                    ? QStringLiteral("PCM24") : QStringLiteral("Float32");
+            summaryLabel_->setText(QString("Создано файлов: %1 WAV + %2 MIDI + manifest · %3 BPM · %4 · %5 / %6 · seed %7 · %8 · %9")
                 .arg(files.size()).arg(midiFiles.size()).arg(p.bpm).arg(q(ventu::toString(p.style)))
-                .arg(keyBox_->currentText(), q(ventu::toString(p.scale))).arg(p.seed).arg(cadenceLabel));
+                .arg(keyBox_->currentText(), q(ventu::toString(p.scale))).arg(p.seed).arg(cadenceLabel).arg(formatLabel));
             appendLog(QString("QMR CADENCE  %1 analyzed loop exports · %2")
                 .arg(cadenceCount).arg(cadenceLabel));
             statusLabel_->setText(QString("Готово · %1 WAV и %2 MIDI сохранено локально.")
