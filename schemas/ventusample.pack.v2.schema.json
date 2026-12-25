@@ -10,7 +10,8 @@
     "audio_format",
     "parameters",
     "source_sample",
-    "files"
+    "files",
+    "export_quality"
   ],
   "properties": {
     "schema": {
@@ -22,7 +23,12 @@
       "maxLength": 128
     },
     "audio_format": {
-      "const": "wav_pcm16_stereo"
+      "type": "string",
+      "enum": [
+        "wav_pcm16_stereo",
+        "wav_pcm24_stereo",
+        "wav_float32_stereo"
+      ]
     },
     "parameters": {
       "type": "object",
@@ -230,7 +236,12 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [4, 8, 16, 32],
+          "enum": [
+            4,
+            8,
+            16,
+            32
+          ],
           "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
@@ -268,7 +279,9 @@
           "musical_key",
           "scale",
           "mode_family",
-          "seed_streams"
+          "seed_streams",
+          "sample_format",
+          "bit_depth"
         ],
         "properties": {
           "file": {
@@ -339,15 +352,49 @@
           "seed_streams": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["algorithm", "pattern", "pitch", "envelope", "noise", "modulation", "jitter"],
+            "required": [
+              "algorithm",
+              "pattern",
+              "pitch",
+              "envelope",
+              "noise",
+              "modulation",
+              "jitter"
+            ],
             "properties": {
-              "algorithm": {"type": "string", "const": "vhs-domain-mix32-mt19937-v1"},
-              "pattern": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "pitch": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "envelope": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "noise": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "modulation": {"type": "integer", "minimum": 0, "maximum": 4294967295},
-              "jitter": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+              "algorithm": {
+                "const": "vhs-domain-mix32-mt19937-v1"
+              },
+              "pattern": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "pitch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "envelope": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "noise": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "modulation": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              },
+              "jitter": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4294967295
+              }
             }
           },
           "stochastic_routes": {
@@ -439,53 +486,21 @@
               }
             }
           },
-          "seed_streams": {
-            "type": "object",
-            "additionalProperties": false,
-            "required": [
-              "algorithm",
-              "pattern",
-              "pitch",
-              "envelope",
-              "noise",
-              "modulation",
-              "jitter"
-            ],
-            "properties": {
-              "algorithm": {
-                "const": "vhs-domain-mix32-mt19937-v1"
-              },
-              "pattern": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "pitch": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "envelope": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "noise": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "modulation": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              },
-              "jitter": {
-                "type": "integer",
-                "minimum": 0,
-                "maximum": 4294967295
-              }
-            }
+          "sample_format": {
+            "type": "string",
+            "enum": [
+              "PCM16",
+              "PCM24",
+              "Float32"
+            ]
+          },
+          "bit_depth": {
+            "type": "integer",
+            "enum": [
+              16,
+              24,
+              32
+            ]
           }
         }
       }
@@ -496,7 +511,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated loudness values are measured in the floating-point sample domain before integer PCM quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",
@@ -789,6 +804,45 @@
           "type": "number",
           "minimum": 0,
           "maximum": 1
+        }
+      }
+    },
+    "export_quality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sample_format",
+        "bit_depth",
+        "dither",
+        "resampler"
+      ],
+      "properties": {
+        "sample_format": {
+          "type": "string",
+          "enum": [
+            "PCM16",
+            "PCM24",
+            "Float32"
+          ]
+        },
+        "bit_depth": {
+          "type": "integer",
+          "enum": [
+            16,
+            24,
+            32
+          ]
+        },
+        "dither": {
+          "type": "string",
+          "enum": [
+            "off",
+            "tpdf"
+          ]
+        },
+        "resampler": {
+          "type": "string",
+          "const": "blackman-windowed-sinc-32"
         }
       }
     }

@@ -86,6 +86,7 @@ private:
     QComboBox* samplerBox_{};
     QComboBox* timbreBox_{};
     QComboBox* rateBox_{};
+    QComboBox* exportFormatBox_{};
     QSpinBox* bpmSpin_{};
     QSpinBox* barsSpin_{};
     QSpinBox* variationsSpin_{};
@@ -110,6 +111,8 @@ private:
     QCheckBox* humanizeCheck_{};
     QCheckBox* dustCheck_{};
     QCheckBox* stochasticCheck_{};
+    QCheckBox* masteringEnabledCheck_{};
+    QCheckBox* livingEnhancementCheck_{};
     QCheckBox* tpdfDitherCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};

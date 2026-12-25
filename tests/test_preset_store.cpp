@@ -39,6 +39,9 @@ int main(int argc, char** argv) {
     source.highPassHz = 38;
     source.lowPassHz = 15000;
     source.sampleRate = 48000;
+    source.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    source.masteringEnabled = true;
+    source.livingEnhancementEnabled = true;
     source.stochasticIntensityPercent = 57;
     source.stochasticTriggerMode = 1;
     source.stochasticTopology = 2;
@@ -53,6 +56,11 @@ int main(int argc, char** argv) {
     restored.seed = 1234;
     restored.exportMidi = true;
     const auto portable = ventu::presets::toJson(source, "Harlem 150", false);
+    const auto portableParameters = portable.value("parameters").toObject();
+    require(portableParameters.value("export_sample_format").toString() == "Float32",
+            "preset should persist the selected WAV sample format");
+    require(portableParameters.value("mastering_enabled").toBool(),
+            "preset should persist the mastering switch");
     require(!portable.value("parameters").toObject().contains("seed"),
             "seed must be omitted by default");
     require(ventu::presets::fromJson(portable, restored, restored, name, error),
@@ -74,6 +82,9 @@ int main(int argc, char** argv) {
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");
+    require(restored.exportSampleFormat == source.exportSampleFormat
+            && restored.masteringEnabled == source.masteringEnabled,
+            "export format and mastering switch should round trip");
     require(restored.livingEnhancementEnabled == source.livingEnhancementEnabled
             && restored.livingWarmthPercent == source.livingWarmthPercent
             && restored.livingTransientPunchPercent == source.livingTransientPunchPercent

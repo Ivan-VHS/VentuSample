@@ -340,6 +340,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/sample_resampler.cpp
+    src/sample_resampler.hpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp
@@ -701,6 +703,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
     add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
 
+    add_executable(ventusample_sample_resampler_tests tests/test_sample_resampler.cpp)
+    target_link_libraries(ventusample_sample_resampler_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-source-resampler-quality COMMAND ventusample_sample_resampler_tests)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
