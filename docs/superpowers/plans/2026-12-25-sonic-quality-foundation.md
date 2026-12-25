@@ -42,9 +42,9 @@
 - Produces: `int ventu_audio_resample_sinc(const pl_audio_buffer*, unsigned, pl_audio_buffer*)`.
 - Reuses: existing `pl_audio_buffer`, `pl_sound_process_offline`, and Sound Truth profile/step types.
 
-- [ ] Add pass-band, anti-alias, DC-preservation and transactional-failure tests and register the previously unbuilt Sound Truth implementation/test.
-- [ ] Implement a deterministic windowed-sinc kernel with a fixed coefficient/phase table, anti-alias cutoff when reducing sample rate, bounded allocation and publish-on-success semantics.
-- [ ] Keep the linear preview converter unchanged.
+- [x] Add pass-band, anti-alias, DC-preservation and transactional-failure tests and register the previously unbuilt Sound Truth implementation/test.
+- [x] Implement a deterministic windowed-sinc kernel with a fixed coefficient/phase table, anti-alias cutoff when reducing sample rate, bounded allocation and publish-on-success semantics.
+- [x] Keep the linear preview converter unchanged.
 - [ ] Run the resampling and Sound Truth CTest targets, then the complete portable-release test preset.
 
 ### Task 2: Public contract and evidence
@@ -54,5 +54,5 @@
 - Modify: `docs/SOUND_TRUTH_DUTIES_V1.md`
 - Add tests only where the implementation exposes a new measurable guarantee.
 
-- [ ] Document the production sinc path separately from linear preview conversion.
+- [x] Document the production sinc path separately from linear preview conversion.
 - [ ] Record exact limitations, bounds and test evidence; do not imply that the existing DAW transport already supports automatic cross-rate clip mixing.

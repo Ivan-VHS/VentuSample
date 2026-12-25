@@ -8,6 +8,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 static double signal_rms(const float *samples, size_t frames) {
     double energy = 0.0;
