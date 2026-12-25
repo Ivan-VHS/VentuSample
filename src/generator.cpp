@@ -1843,11 +1843,11 @@ static BatchResult generatePackImpl(
                 first = false;
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
                          << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
-                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                         << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
                          << ", \"sample_format\": \"" << sampleFormat
                          << "\", \"bit_depth\": " << sampleBitDepth
-                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp
+                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
                 manifest << ", \"integrated_lufs\": ";
                 if (loudness.integratedLufs.has_value())
                     manifest << *loudness.integratedLufs;
@@ -1908,11 +1908,11 @@ static BatchResult generatePackImpl(
             first = false;
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
                      << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
-                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                     << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
                          << ", \"sample_format\": \"" << sampleFormat
                          << "\", \"bit_depth\": " << sampleBitDepth
-                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp
+                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
             manifest << ", \"integrated_lufs\": ";
             if (loudness.integratedLufs.has_value())
                 manifest << *loudness.integratedLufs;
