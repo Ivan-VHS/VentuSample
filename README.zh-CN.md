@@ -1,5 +1,8 @@
 # VentuSample — 离线音频与采样工作站
 
+<!-- README_LANGUAGE_SWITCHER -->
+**语言：** [English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+<!-- /README_LANGUAGE_SWITCHER -->
 > 项目总览：[Ivan-VHS 项目组合索引](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
 
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
