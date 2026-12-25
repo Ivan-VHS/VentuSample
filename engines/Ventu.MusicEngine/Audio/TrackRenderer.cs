@@ -380,5 +380,4 @@ public static class TrackRenderer
         }
         return peak;
     }
-    }
 }
