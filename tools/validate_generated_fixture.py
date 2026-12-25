@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Validate generated PCM16/v3 high-resolution pack fixtures against their schemas."""
+"""Validate generated PCM16/v2 and high-resolution/v3 pack fixtures."""
 from __future__ import annotations
 
 import json
 import math
-import tempfile
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
