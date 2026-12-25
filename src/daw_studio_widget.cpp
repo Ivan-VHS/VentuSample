@@ -75,9 +75,9 @@ protected:
         constexpr int labelWidth = 142;
         constexpr int rulerHeight = 30;
         const int contentWidth = std::max(1, width() - labelWidth - 18);
-        const int availableHeight = std::max(1, height() - rulerHeight - 10);
+        const int availableHeight = std::max(1, height() - rulerHeight - 28);
         const int trackCount = project_ ? static_cast<int>(project_->tracks.size()) : 0;
-        const int visibleTracks = std::min(trackCount, 12);
+        const int visibleTracks = std::min(trackCount, std::max(1, availableHeight / 22));
         const int laneHeight = visibleTracks > 0
             ? std::max(22, availableHeight / visibleTracks) : 36;
 
