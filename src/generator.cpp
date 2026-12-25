@@ -339,8 +339,9 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
 bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                      int variation) {
     if (source.samples.empty() || source.sampleRate < 8000 || source.sampleRate > 192000 ||
-        source.frames() < 4u || (source.channels != 1 && source.channels != 2) ||
-        source.samples.size() % static_cast<std::size_t>(source.channels) != 0u) {
+        (source.channels != 1 && source.channels != 2) ||
+        source.samples.size() % static_cast<std::size_t>(source.channels) != 0u ||
+        source.frames() < 4u) {
         return false;
     }
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
@@ -387,9 +388,9 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 if (sourcePosition >= static_cast<double>(sourceLength)) break;
-                const double left = resampler.sample(
+                double left = resampler.sample(
                     source, sourceStart, sourceLength, sourcePosition, 0u);
-                const double right = source.channels == 2
+                double right = source.channels == 2
                     ? resampler.sample(source, sourceStart, sourceLength, sourcePosition, 1u)
                     : left;
                 const double attack = std::min(1.0,
@@ -1230,6 +1231,22 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "Target peak must be finite and between -36 and 0 dBFS.";
         return false;
     }
+    if (options.normalizeIntegratedLoudness) {
+        if (options.normalizePeak || options.normalizeTruePeak) {
+            error = "Integrated-LUFS normalization cannot be combined with peak normalization.";
+            return false;
+        }
+        if (!std::isfinite(options.targetIntegratedLufs) ||
+            options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > 0.0) {
+            error = "Target integrated loudness must be finite and between -36 and 0 LUFS.";
+            return false;
+        }
+        if (!std::isfinite(options.truePeakCeilingDbtp) ||
+            options.truePeakCeilingDbtp < -12.0 || options.truePeakCeilingDbtp > -0.1) {
+            error = "True-peak ceiling must be finite and between -12 and -0.1 dBTP.";
+            return false;
+        }
+    }
 
     unsigned formatCode = 1u;
     unsigned bitsPerSample = 16u;
@@ -1281,11 +1298,52 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
+    bool loudnessNormalizationApplied = false;
+    bool loudnessNormalizationSkipped = options.normalizeIntegratedLoudness;
+    bool loudnessCeilingLimited = false;
+    bool loudnessMeasurementAvailable = false;
+    double inputIntegratedLufs = -120.0;
+    double outputIntegratedLufs = -120.0;
+    double loudnessGainDb = 0.0;
+    double loudnessInputTruePeakDbtp = -240.0;
+    double loudnessOutputTruePeakDbtp = -240.0;
+
     if (options.normalizePeak && !normalizationSkipped) {
         gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / normalizationPeak;
         if (!std::isfinite(gain) || gain <= 0.0) {
             error = "Peak-normalization gain is not finite.";
             return false;
+        }
+    } else if (options.normalizeIntegratedLoudness) {
+        const auto loudness = analyzeIntegratedLoudness(audio);
+        if (loudness.valid && loudness.integratedLufs.has_value() &&
+            std::isfinite(*loudness.integratedLufs)) {
+            const auto signalStats = measure(audio);
+            const double inputTruePeak = signalStats.interSamplePeakEstimate;
+            if (!std::isfinite(inputTruePeak) || inputTruePeak < 0.0) {
+                error = "Integrated-loudness export received an invalid true-peak estimate.";
+                return false;
+            }
+
+            inputIntegratedLufs = *loudness.integratedLufs;
+            loudnessInputTruePeakDbtp = inputTruePeak > 1.0e-12
+                ? 20.0 * std::log10(inputTruePeak) : -240.0;
+            const double targetGainDb = options.targetIntegratedLufs - inputIntegratedLufs;
+            const double availableGainDb =
+                options.truePeakCeilingDbtp - loudnessInputTruePeakDbtp;
+            loudnessGainDb = std::min(targetGainDb, availableGainDb);
+            gain = std::pow(10.0, loudnessGainDb / 20.0);
+            if (!std::isfinite(gain) || gain <= 0.0 || !std::isfinite(loudnessGainDb)) {
+                error = "Integrated-loudness normalization gain is not finite.";
+                return false;
+            }
+
+            loudnessMeasurementAvailable = true;
+            loudnessNormalizationApplied = true;
+            loudnessNormalizationSkipped = false;
+            loudnessCeilingLimited = loudnessGainDb + 1.0e-9 < targetGainDb;
+            outputIntegratedLufs = inputIntegratedLufs + loudnessGainDb;
+            loudnessOutputTruePeakDbtp = loudnessInputTruePeakDbtp + loudnessGainDb;
         }
     }
 
@@ -1389,6 +1447,16 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
+        metadata->loudnessNormalizationApplied = loudnessNormalizationApplied;
+        metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
+        metadata->loudnessCeilingLimited = loudnessCeilingLimited;
+        metadata->loudnessMeasurementAvailable = loudnessMeasurementAvailable;
+        metadata->requestedIntegratedLufs = options.targetIntegratedLufs;
+        metadata->inputIntegratedLufs = inputIntegratedLufs;
+        metadata->outputIntegratedLufs = outputIntegratedLufs;
+        metadata->loudnessGainDb = loudnessGainDb;
+        metadata->loudnessInputTruePeakDbtp = loudnessInputTruePeakDbtp;
+        metadata->loudnessOutputTruePeakDbtp = loudnessOutputTruePeakDbtp;
         metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
     }
     return true;
