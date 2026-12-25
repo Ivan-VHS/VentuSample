@@ -102,6 +102,8 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/audio_genre.c
     src/compat/pytyliki-dsp/audio_genre.h
     src/compat/pytyliki-dsp/audio_loudness.c
+    src/compat/pytyliki-dsp/sound_truth.c
+    src/compat/pytyliki-dsp/sound_truth.h
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -675,6 +677,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_resample_tests tests/compat/test_resample.c)
     target_link_libraries(ventusample_resample_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-resample COMMAND ventusample_resample_tests)
+    add_executable(ventusample_sound_truth_tests tests/compat/test_sound_truth.c)
+    target_link_libraries(ventusample_sound_truth_tests PRIVATE ventusample_pytyliki_dsp)
+    add_test(NAME ventusample-sound-truth-v1 COMMAND ventusample_sound_truth_tests)
     add_executable(ventusample_midi_file_tests tests/compat/test_midi_file.c)
     target_link_libraries(ventusample_midi_file_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-midi-file COMMAND ventusample_midi_file_tests)
