@@ -318,6 +318,24 @@ foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_oc
     endif()
 endforeach()
 
+add_library(ventusample_neuro_runtime STATIC
+    src/ai/pytyliki_neuro_suite.c
+    src/ai/pytyliki_neuro_suite.h
+)
+target_include_directories(ventusample_neuro_runtime PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/ai)
+set_target_properties(ventusample_neuro_runtime PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+if(UNIX)
+    target_link_libraries(ventusample_neuro_runtime PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_neuro_runtime PRIVATE /W4)
+else()
+    target_compile_options(ventusample_neuro_runtime PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_library(ventusample_signal_analysis STATIC
     src/analysis/signal_analysis_v1.c
     src/analysis/signal_analysis_v1.h
@@ -386,6 +404,8 @@ add_library(ventusample_core STATIC
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
+    src/ai/audio_production_ai.cpp
+    src/ai/audio_production_ai.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
@@ -406,7 +426,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -746,6 +766,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
     target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-workstation-332 COMMAND ventusample_audio_workstation_tests)
+
+    add_executable(ventusample_audio_production_ai_tests
+        tests/test_audio_production_ai.cpp)
+    target_link_libraries(ventusample_audio_production_ai_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-production-ai COMMAND ventusample_audio_production_ai_tests)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
