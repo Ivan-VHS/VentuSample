@@ -2,6 +2,8 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <iostream>
 #include <string>
 
@@ -133,6 +135,46 @@ void testSpatialFieldVasPresetCompilesAndExecutesOffline() {
     const auto report = ventu::executeAudioScript(program, audio);
     require(report.success && report.completedSteps == 3u,
             "the spatial-field .vas chain should execute transactionally offline");
+}
+
+
+void testHeavyweightEastCoastPresetCompilesAndRendersDeterministically() {
+    std::ifstream preset("examples/audio-scripts/heavyweight-east-coast.vas",
+                         std::ios::binary);
+    require(preset.good(), "the heavyweight East Coast .vas preset should be available");
+    const std::string source((std::istreambuf_iterator<char>(preset)),
+                             std::istreambuf_iterator<char>());
+
+    ventu::AudioScriptProgram program;
+    ventu::AudioScriptDiagnostic diagnostic;
+    require(ventu::compileAudioScript(source, program, diagnostic),
+            "the heavyweight East Coast .vas preset should compile");
+    require(program.chain.size() == 8u,
+            "the preset should contain seven processors and a final coherence meter");
+    require(program.chain[0].pluginId == "quark-confiner" &&
+            program.chain[1].pluginId == "color-charge-eq" &&
+            program.chain[2].pluginId == "top-quark-mass" &&
+            program.chain[3].pluginId == "strange-quark" &&
+            program.chain[4].pluginId == "pion-punch" &&
+            program.chain[5].pluginId == "gluon-glue" &&
+            program.chain[6].pluginId == "charm-exciter" &&
+            program.chain[7].pluginId == "coherence-meter",
+            "the preset must preserve its reviewed low-to-high processing order");
+
+    auto first = fixture();
+    auto replay = first;
+    const std::size_t originalSamples = first.samples.size();
+    const auto firstReport = ventu::executeAudioScript(program, first);
+    const auto replayReport = ventu::executeAudioScript(program, replay);
+    require(firstReport.success && firstReport.completedSteps == 8u,
+            "the full preset should execute through the offline Quantum chain");
+    require(replayReport.success && replay.samples == first.samples,
+            "identical source audio and preset must produce an identical replay");
+    require(first.samples.size() == originalSamples,
+            "the preset must preserve the original audio buffer shape");
+    for (float sample : first.samples) {
+        require(std::isfinite(sample), "the preset must not emit non-finite samples");
+    }
 }
 
 void testInvalidPrograms() {
@@ -282,6 +324,7 @@ int main() {
     testCompileAndDefaultParameters();
     testOfflineTransactionalExecution();
     testSpatialFieldVasPresetCompilesAndExecutesOffline();
+    testHeavyweightEastCoastPresetCompilesAndRendersDeterministically();
     testInvalidPrograms();
     testSourceBoundsAndEncoding();
     testStepLimit();
