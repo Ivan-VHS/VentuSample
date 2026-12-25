@@ -46,13 +46,13 @@ craft legacy_game_audio_plan(api, sample_rate, bits, channels,
     }
 
     vary target_rate := host_rates[0]
-    make first_delta := target_rate - sample_rate
+    vary first_delta := target_rate - sample_rate
     when first_delta < 0 {
         change first_delta := 0 - first_delta
     }
     vary best_delta := first_delta
     each rate in host_rates {
-        make signed_delta := rate - sample_rate
+        vary signed_delta := rate - sample_rate
         when signed_delta < 0 {
             change signed_delta := 0 - signed_delta
         }
@@ -66,7 +66,7 @@ craft legacy_game_audio_plan(api, sample_rate, bits, channels,
     make resampling_required := target_rate != sample_rate
     make sample_format_conversion_required := bits != 32
     make downmix_required := channels > host_max_channels
-    make target_channels := channels
+    vary target_channels := channels
     when downmix_required {
         change target_channels := host_max_channels
     }
@@ -97,7 +97,7 @@ craft legacy_game_audio_plan(api, sample_rate, bits, channels,
             "OpenAL device/context creation is outside this format planner.")
     }
 
-    make status := "format_compatible"
+    vary status := "format_compatible"
     when size(warnings) > 0 {
         change status := "attention_required"
     }
