@@ -159,6 +159,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     auto* note = new QLabel(
         "Референс используется для оценки темпа, тонального центра, спектрального баланса и плотности транзиентов. "
         "По нему создаётся новая композиция; исходная запись не переписывается. "
+        "Музыкальный экспорт: PCM24, 4× oversampling, живое усиление, true-peak mastering и LUFS-контроль full mix. "
         "Текущий renderer — процедурный офлайн-генератор, а не нейросетевой text-to-audio.");
     note->setWordWrap(true);
     note->setStyleSheet("padding:10px;border:1px solid palette(mid);border-radius:6px;");
@@ -248,7 +249,17 @@ void CreativePackDialog::generate() {
     settings.music.bars = bars_->value();
     settings.musicVariations = variations_->value();
     settings.music.sampleRate = sampleRate_->currentText().toInt();
-    settings.music.lowPassHz = std::min(18000, static_cast<int>(settings.music.sampleRate * 0.45));
+    settings.music.lowPassHz = std::min(42000, static_cast<int>(settings.music.sampleRate * 0.45));
+    settings.music.masteringEnabled = true;
+    settings.music.masteringNormalizeIntegratedLoudness = true;
+    settings.music.masteringTargetIntegratedLufs = -14.0;
+    settings.music.masteringMaxLoudnessGainDb = 9.0;
+    settings.music.livingEnhancementEnabled = true;
+    settings.music.livingWarmthPercent = 36;
+    settings.music.livingTransientPunchPercent = 30;
+    settings.music.livingStereoWidthPercent = 38;
+    settings.music.livingDeHarshPercent = 28;
+    settings.music.tpdfDither = true;
     settings.music.seed = seed_->value();
     settings.seed = static_cast<std::uint32_t>(seed_->value());
     settings.includeMusic = includeMusic_->isChecked();
