@@ -80,3 +80,12 @@ jobs:
           python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
           python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
           grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
+
+      - name: Validate and execute Reaper legacy game-audio planner
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/legacy_game_audio_plan.rpr
+          python -m reaper automation/reaper/legacy_game_audio_plan.rpr | tee build/reaper-legacy-game-audio.txt
+          grep -qx "VENTUSAMPLE_REAPER_LEGACY_GAME_AUDIO:PASS" build/reaper-legacy-game-audio.txt
