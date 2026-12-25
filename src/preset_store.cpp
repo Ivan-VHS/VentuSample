@@ -49,6 +49,11 @@ const QStringList& timbres() {
     return values;
 }
 
+const QStringList& sampleFormats() {
+    static const QStringList values{"PCM16", "PCM24", "Float32"};
+    return values;
+}
+
 bool readEnum(const QJsonObject& object, const char* key, const QStringList& choices,
               int& result, QString& error) {
     const auto value = object.value(QLatin1String(key));
@@ -161,6 +166,12 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
         {"target_peak_dbfs", p.targetPeakDbfs},
+        {"normalize_integrated_loudness", p.normalizeIntegratedLoudness},
+        {"target_integrated_lufs", p.targetIntegratedLufs},
+        {"max_loudness_gain_db", p.maxLoudnessGainDb},
+        {"true_peak_ceiling_dbtp", p.truePeakCeilingDbtp},
+        {"export_sample_format", QString::fromStdString(ventu::toString(p.exportSampleFormat))},
+        {"mastering_enabled", p.masteringEnabled},
         {"triplet_rolls", p.tripletRolls},
         {"micro_humanize", p.microHumanize},
         {"vinyl_dust", p.vinylDust},
@@ -210,7 +221,9 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
         "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
-        "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
+        "target_peak_dbfs","normalize_integrated_loudness","target_integrated_lufs",
+        "max_loudness_gain_db","true_peak_ceiling_dbtp","export_sample_format","mastering_enabled",
+        "triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
         "living_stereo_width_percent","living_de_harsh_percent"
@@ -237,6 +250,10 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
+    if (values.contains("export_sample_format")) {
+        if (!readEnum(values, "export_sample_format", sampleFormats(), value, error)) return false;
+        candidate.exportSampleFormat = static_cast<WavSampleFormat>(value);
+    }
     candidate.proceduralInstrumentPath.clear();
     const auto instrumentPath = values.value("procedural_instrument_path");
     if (!instrumentPath.isUndefined()) {
@@ -282,8 +299,17 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
 
     if (!readDecimal(values, "bus_compression_ratio", candidate.busCompressionRatio, 1.0, 12.0, error)
         || !readDecimal(values, "target_peak_dbfs", candidate.targetPeakDbfs, -24.0, -0.3, error)
+        || (values.contains("target_integrated_lufs") &&
+            !readDecimal(values, "target_integrated_lufs", candidate.targetIntegratedLufs, -36.0, 0.0, error))
+        || (values.contains("max_loudness_gain_db") &&
+            !readDecimal(values, "max_loudness_gain_db", candidate.maxLoudnessGainDb, 0.0, 24.0, error))
+        || (values.contains("true_peak_ceiling_dbtp") &&
+            !readDecimal(values, "true_peak_ceiling_dbtp", candidate.truePeakCeilingDbtp, -12.0, -0.1, error))
         || !readBoolean(values, "tpdf_dither", candidate.tpdfDither, error)
         || !readBoolean(values, "normalize_peak", candidate.normalizePeak, error)
+        || !readBoolean(values, "normalize_integrated_loudness",
+                        candidate.normalizeIntegratedLoudness, error, true)
+        || !readBoolean(values, "mastering_enabled", candidate.masteringEnabled, error, true)
         || !readBoolean(values, "triplet_rolls", candidate.tripletRolls, error)
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
