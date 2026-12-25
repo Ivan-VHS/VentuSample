@@ -369,11 +369,11 @@ void testPackExportQualityFormats() {
                 "format-aware exports should declare pack v3");
         require(manifest.find(std::string("wav_") + format.label + "_stereo") != std::string::npos,
                 "manifest audio format should match the actual WAV encoding");
-        require(manifest.find("\\\"mastering_algorithm\\\": \\\"linked-lookahead-true-peak-v1\\\"") != std::string::npos,
+        require(manifest.find("\"mastering_algorithm\": \"linked-lookahead-true-peak-v1\"") != std::string::npos,
                 "quality pack should record linked true-peak mastering");
-        require(manifest.find("\\\"living_enhancement\\\"") != std::string::npos,
+        require(manifest.find("\"living_enhancement\"") != std::string::npos,
                 "quality pack should record the living audio enhancement stage");
-        require(manifest.find("\\\"true_peak_dbtp\\\"") != std::string::npos,
+        require(manifest.find("\"true_peak_dbtp\"") != std::string::npos,
                 "quality pack should record the measured output true peak");
     }
     std::filesystem::remove_all(root, ec);
@@ -513,7 +513,7 @@ void testWaveAndPackExport() {
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
     require(json.find("ventusample.pack.v3") != std::string::npos, "manifest should use the v3 schema id");
     require(json.find("wav_pcm24_stereo") != std::string::npos, "default pack export should use PCM24 stereo");
-    require(json.find("\\\"export_sample_format\\\": \\\"pcm24\\\"") != std::string::npos,
+    require(json.find("\"export_sample_format\": \"pcm24\"") != std::string::npos,
             "manifest should record the requested sample encoding");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
