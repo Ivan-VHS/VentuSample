@@ -827,6 +827,43 @@ void MainWindow::buildUi() {
     instrumentGrid->addWidget(proceduralBrowse, 0, 3);
     studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
 
+    auto* intelligenceGrid = new QGridLayout();
+    generationIntelligenceCheck_ = new ventu::ui_materials::MaterialToggle(
+        "Включить Quality Autopilot");
+    generationIntelligenceCheck_->setChecked(false);
+    generationIntelligenceCheck_->setAccessibleName("Автоматический подбор качества генерации");
+    generationIntelligenceCheck_->setToolTip(
+        "Локально рендерит несколько контролируемых вариантов и выбирает лучший "
+        "по техническому качеству сигнала и выбранной творческой цели.");
+    generationIntentBox_ = new QComboBox();
+    generationIntentBox_->addItem("Balanced · сбалансированный", static_cast<int>(ventu::GenerationIntent::Balanced));
+    generationIntentBox_->addItem("Punch · панч и атака", static_cast<int>(ventu::GenerationIntent::Punch));
+    generationIntentBox_->addItem("Warm · тёплый тон", static_cast<int>(ventu::GenerationIntent::Warm));
+    generationIntentBox_->addItem("Wide · стереопространство", static_cast<int>(ventu::GenerationIntent::Wide));
+    generationIntentBox_->setAccessibleName("Цель автоматического поиска генерации");
+    generationCandidateCountSpin_ = new QSpinBox();
+    generationCandidateCountSpin_->setRange(1, static_cast<int>(ventu::kMaximumGenerationCandidates));
+    generationCandidateCountSpin_->setValue(6);
+    generationCandidateCountSpin_->setSuffix(" вариантов");
+    generationCandidateCountSpin_->setAccessibleName("Количество вариантов для Quality Autopilot");
+    auto* intentLabel = new QLabel("ЦЕЛЬ ЗВУЧАНИЯ");
+    intentLabel->setBuddy(generationIntentBox_);
+    auto* candidatesLabel = new QLabel("ГЛУБИНА ПОИСКА");
+    candidatesLabel->setBuddy(generationCandidateCountSpin_);
+    auto* intelligenceHint = new QLabel(
+        "Проверяет пиковый уровень, RMS, crest, DC, клиппинг, фазу, моносовместимость "
+        "и спектральный баланс. Лучший набор параметров применяется к следующему экспорту. "
+        "Обработка локальная; исходный звук не перезаписывается.");
+    intelligenceHint->setObjectName("mutedText");
+    intelligenceHint->setWordWrap(true);
+    intelligenceGrid->addWidget(generationIntelligenceCheck_, 0, 0, 1, 3);
+    intelligenceGrid->addWidget(intentLabel, 1, 0);
+    intelligenceGrid->addWidget(generationIntentBox_, 1, 1, 1, 2);
+    intelligenceGrid->addWidget(candidatesLabel, 2, 0);
+    intelligenceGrid->addWidget(generationCandidateCountSpin_, 2, 1, 1, 2);
+    intelligenceGrid->addWidget(intelligenceHint, 3, 0, 1, 3);
+    studioLayout->addWidget(makeCard("07  /  SMART GENERATION · QUALITY AUTOPILOT", intelligenceGrid));
+
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
     outputPath_ = new QLineEdit();
@@ -869,7 +906,7 @@ void MainWindow::buildUi() {
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
-    studioLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
+    studioLayout->addWidget(makeCard("08  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
 
     auto* studioScroll = new QScrollArea();
     studioScroll->setWidgetResizable(true);
