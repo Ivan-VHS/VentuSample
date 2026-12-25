@@ -410,7 +410,9 @@ void AudioPlayerDialog::buildUi() {
         }
     )").arg(playerPage, playerText, playerSurface, playerMuted,
             playerBorder, playerAccent, playerOnAccent, playerAccent,
-            playerSelection));    auto* root = new QVBoxLayout(this);
+            playerSelection));
+
+    auto* root = new QVBoxLayout(this);
     root->setContentsMargins(22, 20, 22, 20);
     root->setSpacing(14);
 
