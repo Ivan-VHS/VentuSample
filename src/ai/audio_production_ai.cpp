@@ -13,6 +13,7 @@
 #include <locale>
 #include <sstream>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace ventu::ai {
@@ -181,6 +182,11 @@ bool ProductionAssistant::extractFeatures(
         error = "VAI-E0003: generation context is outside supported bounds.";
         return false;
     }
+    const std::string contextValidation = validate(context);
+    if (!contextValidation.empty()) {
+        error = "VAI-E0009: invalid generator context: " + contextValidation;
+        return false;
+    }
 
     ventusample_audio_buffer_view_v1 view{};
     view.samples = audio.samples.data();
@@ -327,6 +333,12 @@ bool ProductionAssistant::learnFromAcceptedResult(
     }
     if (!validContext(accepted)) {
         error = "VAI-E0022: accepted generation settings are outside supported bounds.";
+        return false;
+    }
+    const std::string acceptedValidation = validate(accepted);
+    if (!acceptedValidation.empty()) {
+        error = "VAI-E0027: accepted generation settings failed validation: " +
+            acceptedValidation;
         return false;
     }
 
