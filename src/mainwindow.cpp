@@ -695,8 +695,9 @@ void MainWindow::buildUi() {
     upper->addWidget(makeCard("02  /  СЕТКА И СТРУКТУРА", structureGrid), 2);
     setupLayout->addLayout(upper);
 
-    auto* detailRow = new QHBoxLayout();
-    detailRow->setSpacing(12);
+    auto* rhythmPage = new QWidget(generatorPages);
+    auto* rhythmLayout = new QVBoxLayout(rhythmPage);
+    rhythmLayout->setContentsMargins(8, 8, 8, 8);
     auto* motionGrid = new QGridLayout();
     motionGrid->setVerticalSpacing(4);
     swingSlider_ = addSliderRow(motionGrid, 0, "Свинг", 50, 68, 58, &swingValue_);
@@ -704,10 +705,14 @@ void MainWindow::buildUi() {
     gritSlider_ = addSliderRow(motionGrid, 2, "Зернистость сэмплера", 0, 100, 22, &gritValue_);
     saturationSlider_ = addSliderRow(motionGrid, 3, "Сатурация", 0, 100, 24, &saturationValue_);
     stereoSlider_ = addSliderRow(motionGrid, 4, "Стерео", 0, 100, 72, &stereoValue_);
-    detailRow->addWidget(makeCard("03  /  РИТМ И ФАКТУРА", motionGrid), 1);
+    rhythmLayout->addWidget(makeCard("03  /  РИТМ И ФАКТУРА", motionGrid));
+    rhythmLayout->addStretch(1);
 
+    auto* processingPage = new QWidget(generatorPages);
+    auto* processingLayout = new QVBoxLayout(processingPage);
+    processingLayout->setContentsMargins(8, 8, 8, 8);
     auto* filterGrid = new QGridLayout();
-    filterGrid->setVerticalSpacing(4);
+    filterGrid->setVerticalSpacing(2);
     hpSlider_ = addSliderRow(filterGrid, 0, "Верхний фильтр", 20, 300, 32, &hpValue_);
     lpSlider_ = addSliderRow(filterGrid, 1, "Нижний фильтр", 2000, 20000, 18000, &lpValue_);
     tripletCheck_ = new ventu::ui_materials::MaterialToggle("Тройные роллы хэтов"); tripletCheck_->setChecked(true);
@@ -715,7 +720,7 @@ void MainWindow::buildUi() {
     dustCheck_ = new ventu::ui_materials::MaterialToggle("Виниловая фактура / шум транзиентов"); dustCheck_->setChecked(false);
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
-    stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
+    stochasticIntensitySlider_ = addSliderRow(filterGrid, 4, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
     tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
@@ -746,23 +751,23 @@ void MainWindow::buildUi() {
         stochasticPoolChecks_[effect] = new ventu::ui_materials::MaterialToggle(stochasticEffectNames[effect]);
         stochasticPoolChecks_[effect]->setChecked(true);
         stochasticPoolLayout->addWidget(stochasticPoolChecks_[effect],
-            static_cast<int>(effect / 2u), static_cast<int>(effect % 2u));
+            static_cast<int>(effect / 4u), static_cast<int>(effect % 4u));
     }
-    filterGrid->addWidget(tripletCheck_, 2, 0, 1, 2);
-    filterGrid->addWidget(humanizeCheck_, 3, 0, 1, 2);
-    filterGrid->addWidget(dustCheck_, 4, 0, 1, 2);
-    filterGrid->addWidget(stochasticCheck_, 5, 0, 1, 2);
-    filterGrid->addWidget(new QLabel("ТРИГГЕР МУТАЦИИ"), 8, 0);
-    filterGrid->addWidget(stochasticTriggerBox_, 8, 1, 1, 2);
-    filterGrid->addWidget(stochasticPoolGroup, 9, 0, 1, 3);
-    filterGrid->addWidget(new QLabel("ТОПОЛОГИЯ ЦЕПИ"), 10, 0);
-    filterGrid->addWidget(stochasticTopologyBox_, 10, 1, 1, 2);
-    filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
-    filterGrid->addWidget(targetPeakSpin_, 11, 2);
-    filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
-    detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
-    setupLayout->addLayout(detailRow);
-    setupLayout->addStretch(1);
+    filterGrid->addWidget(tripletCheck_, 2, 0, 1, 1);
+    filterGrid->addWidget(humanizeCheck_, 2, 1, 1, 2);
+    filterGrid->addWidget(dustCheck_, 3, 0, 1, 1);
+    filterGrid->addWidget(stochasticCheck_, 3, 1, 1, 2);
+    filterGrid->addWidget(new QLabel("ТРИГГЕР МУТАЦИИ"), 5, 0);
+    filterGrid->addWidget(stochasticTriggerBox_, 5, 1, 1, 2);
+    filterGrid->addWidget(stochasticPoolGroup, 6, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ТОПОЛОГИЯ ЦЕПИ"), 7, 0);
+    filterGrid->addWidget(stochasticTopologyBox_, 7, 1, 1, 2);
+    filterGrid->addWidget(normalizePeakCheck_, 8, 0, 1, 2);
+    filterGrid->addWidget(targetPeakSpin_, 8, 2);
+    filterGrid->addWidget(tpdfDitherCheck_, 9, 0, 1, 2);
+    filterGrid->addWidget(midiExportCheck_, 9, 2);
+    processingLayout->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid));
+    processingLayout->addStretch(1);
 
     auto* quickActions = new QHBoxLayout();
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
@@ -889,9 +894,11 @@ void MainWindow::buildUi() {
     exportCardLayout->addWidget(statusLabel_);
     renderLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
     renderLayout->addStretch(1);
-    generatorPages->addTab(setupPage, QStringLiteral("01  SOUND DESIGN"));
-    generatorPages->addTab(sourcePage, QStringLiteral("02  CHOP / SOURCE"));
-    generatorPages->addTab(renderPage, QStringLiteral("03  RENDER / PRINT"));
+    generatorPages->addTab(setupPage, QStringLiteral("01  PROFILE"));
+    generatorPages->addTab(rhythmPage, QStringLiteral("02  RHYTHM"));
+    generatorPages->addTab(processingPage, QStringLiteral("03  PROCESS"));
+    generatorPages->addTab(sourcePage, QStringLiteral("04  CHOP / SOURCE"));
+    generatorPages->addTab(renderPage, QStringLiteral("05  RENDER / PRINT"));
     studioLayout->addWidget(generatorPages, 1);
 
     auto* studioScroll = new QScrollArea();
