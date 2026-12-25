@@ -62,6 +62,19 @@ class AudioHandoffTests(unittest.TestCase):
             with self.assertRaisesRegex(HandoffError, "sample rate"):
                 create_handoff(audio, root)
 
+    def test_sidecar_output_cannot_overwrite_the_master_or_escape_project(self) -> None:
+        from export_audio_handoff import validate_output_path
+
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            audio = root / "master.wav"
+            make_wav(audio)
+            with self.assertRaisesRegex(HandoffError, "must not overwrite"):
+                validate_output_path(audio, audio, root)
+            outside = root.parent / "outside.json"
+            with self.assertRaisesRegex(HandoffError, "must stay inside"):
+                validate_output_path(outside, audio, root)
+
     def test_rejects_more_than_two_channels(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

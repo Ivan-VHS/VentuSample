@@ -104,6 +104,19 @@ def create_handoff(audio_path: Path, asset_root: Path) -> dict[str, Any]:
     }
 
 
+def validate_output_path(destination: Path, audio_path: Path, asset_root: Path) -> Path:
+    resolved_output = destination.resolve(strict=False)
+    resolved_audio = audio_path.resolve(strict=True)
+    resolved_root = asset_root.resolve(strict=True)
+    if resolved_output == resolved_audio:
+        raise HandoffError("sidecar output must not overwrite the audio asset")
+    try:
+        resolved_output.relative_to(resolved_root)
+    except ValueError as exc:
+        raise HandoffError("sidecar output must stay inside the selected asset root") from exc
+    return resolved_output
+
+
 def write_handoff(payload: dict[str, Any], destination: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(destination.name + ".tmp")
@@ -132,8 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         root = args.asset_root or args.audio.resolve().parent
         manifest = create_handoff(args.audio, root)
         destination = args.output or Path(str(args.audio) + ".dind-audio-handoff.json")
-        # Keep the sidecar under the selected project/asset root as well.
-        destination.resolve(strict=False).relative_to(root.resolve(strict=True))
+        destination = validate_output_path(destination, args.audio, root)
         write_handoff(manifest, destination)
     except (OSError, ValueError) as exc:
         print(f"dind-audio-handoff: {exc}", file=sys.stderr)
