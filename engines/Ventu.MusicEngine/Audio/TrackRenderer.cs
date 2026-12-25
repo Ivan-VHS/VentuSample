@@ -10,6 +10,7 @@ public sealed class RenderedSong
     public required IReadOnlyDictionary<string, float[]> Stems { get; init; }
     public required float[] MasterInterleaved { get; init; }
     public required double Peak { get; init; }
+    public required double TruePeak { get; init; }
     public double DurationSeconds => (double)Frames / SampleRate;
 }
 
@@ -43,6 +44,7 @@ public static class TrackRenderer
         var peak = 0.0;
         foreach (var sample in master)
             peak = Math.Max(peak, Math.Abs((double)sample));
+        var truePeak = MeasureTruePeak(master, 2, 8);
 
         return new RenderedSong
         {
@@ -50,7 +52,8 @@ public static class TrackRenderer
             Frames = frames,
             Stems = stems,
             MasterInterleaved = master,
-            Peak = peak
+            Peak = peak,
+            TruePeak = truePeak
         };
     }
 
@@ -312,21 +315,70 @@ public static class TrackRenderer
             right[frame] += delayed * 0.13f;
         }
 
-        var peak = 0.0;
-        for (var frame = 0; frame < frames; frame++)
-            peak = Math.Max(peak, Math.Max(Math.Abs(left[frame]), Math.Abs(right[frame])));
-        if (peak < 1.0e-9) throw new InvalidOperationException("The composition rendered silence.");
-
-        var ceiling = Math.Pow(10.0, ceilingDbfs / 20.0);
-        var gainToCeiling = Math.Min(4.0, ceiling / peak);
         var result = new float[frames * 2];
         for (var frame = 0; frame < frames; frame++)
         {
-            var l = left[frame] * gainToCeiling;
-            var r = right[frame] * gainToCeiling;
-            result[frame * 2] = (float)Math.Tanh(l * 1.04) ;
-            result[frame * 2 + 1] = (float)Math.Tanh(r * 1.04);
+            result[frame * 2] = left[frame];
+            result[frame * 2 + 1] = right[frame];
+        }
+
+        // Limit the stereo-linked signal only when its reconstructed waveform
+        // exceeds the requested ceiling. This preserves quiet dynamics and
+        // avoids the fixed tanh curve used by the earlier renderer.
+        var ceiling = Math.Pow(10.0, ceilingDbfs / 20.0);
+        var preLimitTruePeak = MeasureTruePeak(result, 2, 8);
+        if (preLimitTruePeak < 1.0e-12)
+            throw new InvalidOperationException("The composition rendered silence.");
+        var gainToCeiling = Math.Min(1.0, ceiling / preLimitTruePeak);
+        if (gainToCeiling < 1.0)
+        {
+            for (var index = 0; index < result.Length; index++)
+                result[index] = (float)(result[index] * gainToCeiling);
         }
         return result;
+    }
+
+    private static double MeasureTruePeak(float[] interleaved, int channels, int oversampling)
+    {
+        var frames = interleaved.Length / channels;
+        if (frames == 0) return 0.0;
+
+        const int leftTaps = 5;
+        const int rightTaps = 6;
+        const double pi = Math.PI;
+        var peak = 0.0;
+
+        for (var frame = 0; frame < frames; frame++)
+        {
+            for (var channel = 0; channel < channels; channel++)
+            {
+                peak = Math.Max(peak, Math.Abs((double)interleaved[frame * channels + channel]));
+                for (var phase = 1; phase < oversampling; phase++)
+                {
+                    var fraction = (double)phase / oversampling;
+                    var sum = 0.0;
+                    var weightSum = 0.0;
+                    for (var tap = -leftTaps; tap <= rightTaps; tap++)
+                    {
+                        var distance = fraction - tap;
+                        var absoluteDistance = Math.Abs(distance);
+                        if (absoluteDistance > 6.0) continue;
+                        var sinc = absoluteDistance < 1.0e-12
+                            ? 1.0
+                            : Math.Sin(pi * distance) / (pi * distance);
+                        var window = 0.42 + 0.5 * Math.Cos(pi * distance / 6.0)
+                                         + 0.08 * Math.Cos(2.0 * pi * distance / 6.0);
+                        var coefficient = sinc * window;
+                        var sourceFrame = Math.Clamp(frame + tap, 0, frames - 1);
+                        sum += interleaved[sourceFrame * channels + channel] * coefficient;
+                        weightSum += coefficient;
+                    }
+                    if (Math.Abs(weightSum) > 1.0e-12)
+                        peak = Math.Max(peak, Math.Abs(sum / weightSum));
+                }
+            }
+        }
+        return peak;
+    }
     }
 }
