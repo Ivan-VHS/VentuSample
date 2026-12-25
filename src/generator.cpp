@@ -660,6 +660,15 @@ std::string toString(Timbre value) {
     return "Keys";
 }
 
+std::string toString(WavSampleFormat value) {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "pcm16";
+    case WavSampleFormat::Pcm24: return "pcm24";
+    case WavSampleFormat::Float32: return "float32";
+    }
+    return "pcm24";
+}
+
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
@@ -681,6 +690,10 @@ std::string validate(const Parameters& p) {
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
     if (p.sampleRate != 22050 && p.sampleRate != 44100 && p.sampleRate != 48000 && p.sampleRate != 96000)
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
+    if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Float32)
+        return "Поддерживаются форматы WAV PCM16, PCM24 и Float32.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
     if (p.sourceChopSteps != 4 && p.sourceChopSteps != 8
@@ -1679,8 +1692,11 @@ static BatchResult generatePackImpl(
         }
 
         exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
-        exportOptions.tpdfDither = p.tpdfDither;
+        exportOptions.sampleFormat = p.exportSampleFormat;
+        exportOptions.tpdfDither = p.tpdfDither &&
+                                   p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1707,8 +1723,12 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
+    const std::string sampleFormat = toString(p.exportSampleFormat);
+    const std::string audioFormat = "wav_" + sampleFormat + "_stereo";
+    const int sampleBitDepth = p.exportSampleFormat == WavSampleFormat::Pcm16 ? 16
+        : (p.exportSampleFormat == WavSampleFormat::Pcm24 ? 24 : 32);
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v3\",\n  \"generator\": \"VentuSample native DSP 0.3.0\",\n  \"audio_format\": \"" << audioFormat << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1782,6 +1802,10 @@ static BatchResult generatePackImpl(
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
+             << ", \"export_sample_format\": \"" << sampleFormat
+             << "\", \"tpdf_dither\": " << (p.tpdfDither ? "true" : "false")
+             << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
+             << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
     bool first = true;
@@ -1820,6 +1844,10 @@ static BatchResult generatePackImpl(
                 manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
                          << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                          << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                         << ", \"sample_rate\": " << audio.sampleRate
+                         << ", \"sample_format\": \"" << sampleFormat
+                         << "\", \"bit_depth\": " << sampleBitDepth
+                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp
                 manifest << ", \"integrated_lufs\": ";
                 if (loudness.integratedLufs.has_value())
                     manifest << *loudness.integratedLufs;
@@ -1828,8 +1856,8 @@ static BatchResult generatePackImpl(
                 manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                         << ", \"dither\": " << (p.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                         << ", \"dither_seed\": " << (p.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"dither\": " << (exportOptions.tpdfDither ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                 if (exportMetadata.mastered) {
@@ -1881,6 +1909,10 @@ static BatchResult generatePackImpl(
             manifest << "    {\"file\": \"" << jsonEscape(path.filename().string()) << "\", \"peak\": " << std::fixed << std::setprecision(6) << stats.peak
                      << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                      << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb;
+                         << ", \"sample_rate\": " << audio.sampleRate
+                         << ", \"sample_format\": \"" << sampleFormat
+                         << "\", \"bit_depth\": " << sampleBitDepth
+                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp
             manifest << ", \"integrated_lufs\": ";
             if (loudness.integratedLufs.has_value())
                 manifest << *loudness.integratedLufs;
