@@ -12,13 +12,13 @@ FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
-    schema = json.loads((ROOT / "schemas/ventusample.pack.v2.schema.json").read_text(encoding="utf-8"))
+    schema = json.loads((ROOT / "schemas/ventusample.pack.v3.schema.json").read_text(encoding="utf-8"))
     pack = json.loads((FIXTURE / "ventusample_manifest.json").read_text(encoding="utf-8"))
     file_schema = schema["properties"]["files"]["items"]
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    assert pack["audio_format"] in schema["properties"]["audio_format"]["enum"]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -96,7 +96,7 @@ def main() -> int:
         assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
         assert entry["scale"] is None or isinstance(entry["scale"], str)
         assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")
-    print("Generated pack fixture matches ventusample.pack.v2 schema shape.")
+    print("Generated pack fixture matches ventusample.pack.v3 schema shape.")
     return 0
 
 

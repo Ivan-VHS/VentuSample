@@ -212,6 +212,15 @@
           "minimum": 1,
           "maximum": 12
         },
+        "export_sample_format": {
+          "type": "integer",
+          "enum": [0, 1, 2],
+          "description": "0=PCM16, 1=PCM24, 2=Float32. Optional for legacy preset compatibility."
+        },
+        "mastering_enabled": {
+          "type": "boolean",
+          "description": "Optional linked true-peak mastering toggle."
+        },
         "tpdf_dither": {
           "type": "boolean"
         },
