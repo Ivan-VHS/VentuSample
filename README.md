@@ -30,6 +30,12 @@ V1 is a real, limited DAW foundation, not a claim of feature parity with establi
 
 DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
 
+## Smart generation and quality autopilot
+
+The optional **SMART GENERATION · QUALITY AUTOPILOT** block tests up to 12 deterministic parameter candidates before the normal pack export. It ranks the candidates using the existing Sample Quality Gate plus a transparent Balanced, Punch, Warm or Wide intent fit. The selected parameters are reused for the pack render, and the chosen candidate plus both scores are recorded in the session log.
+
+This is a bounded, local heuristic search—not a trained neural network. It leaves the source sample and preset files unchanged. See [Generation Intelligence & Quality Autopilot](docs/GENERATION_INTELLIGENCE.md) for limits, scoring and API details.
+
 ## What the generator produces
 
 The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
