@@ -9,7 +9,7 @@ public sealed record GenerationRequest
     public string Key { get; init; } = "D minor";
     public int TempoBpm { get; init; } = 93;
     public int DurationSeconds { get; init; } = 45;
-    public int SampleRate { get; init; } = 44100;
+    public int SampleRate { get; init; } = 48000;
     public int Seed { get; init; } = 2500;
     public bool GenerateVocals { get; init; } = true;
     public bool ExportStems { get; init; } = true;
