@@ -21,6 +21,11 @@ export craft ventusample_parameter_real(value, name, minimum, maximum) {
     yield value
 }
 
+export craft ventusample_boolean_metric(value) {
+    when value { yield 1.0 }
+    yield 0.0
+}
+
 export craft ventusample_validate_pack_parameters(parameters) {
     assert(kind(parameters) == "map",
         "VENTU-PACK-E005: parameters must be an object")
@@ -89,7 +94,8 @@ export craft ventusample_validate_pack_parameters(parameters) {
 
     assert(contains([22050, 44100, 48000, 96000], sample_rate),
         "VENTU-PACK-E013: unsupported sample_rate")
-    assert(high_pass < low_pass and low_pass < 0.49 * sample_rate,
+    assert(high_pass < low_pass and
+        low_pass < 0.49 * sample_rate,
         "VENTU-PACK-E014: filter bounds must satisfy high_pass_hz < low_pass_hz < 0.49 * sample_rate")
     each field in ["triplet_rolls", "micro_humanize", "vinyl_dust"] {
         assert(kind(parameters[field]) == "boolean",
@@ -115,9 +121,9 @@ export craft ventusample_validate_pack_parameters(parameters) {
             "low_pass_normalized": (low_pass - 2000.0) / 18000.0,
             "snare_offset_normalized": (snare_offset + 30.0) / 60.0,
             "compression_normalized": (compression - 1.0) / 11.0,
-            "triplet_rolls_enabled": 1.0 if triplet_rolls else 0.0,
-            "micro_humanize_enabled": 1.0 if micro_humanize else 0.0,
-            "vinyl_dust_enabled": 1.0 if vinyl_dust else 0.0,
+            "triplet_rolls_enabled": ventusample_boolean_metric(triplet_rolls),
+            "micro_humanize_enabled": ventusample_boolean_metric(micro_humanize),
+            "vinyl_dust_enabled": ventusample_boolean_metric(vinyl_dust),
             "sample_rate_normalized": sample_rate / 96000.0,
             "source_mix_normalized": source_mix / 100.0,
             "source_pitch_normalized": (source_pitch + 12.0) / 24.0
@@ -134,7 +140,6 @@ export craft ventusample_validate_pack_parameters(parameters) {
             "sample_rate": sample_rate,
             "sampler": sampler,
             "timbre": timbre,
-            "source_sample_present": false
         }
     }
 }
