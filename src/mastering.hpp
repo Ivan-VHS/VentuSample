@@ -16,6 +16,10 @@ struct MasteringOptions {
     double lookaheadMs{5.0};
     double releaseMs{80.0};
     unsigned oversampling{4u};
+    // Optional first-order ADAA soft saturation. A zero mix preserves the
+    // original transparent mastering path.
+    double saturationDrive{1.5};
+    double saturationMix{0.0};
 };
 
 struct MasteringReport {
@@ -32,6 +36,9 @@ struct MasteringReport {
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
     double maxGainReductionDb{0.0};
+    bool saturationApplied{false};
+    double saturationDrive{0.0};
+    double saturationMix{0.0};
 };
 
 // Offline, linked-channel mastering. The input buffer is changed only when
