@@ -161,7 +161,7 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
                      QPointF(area.right(), area.center().y()));
 
     if (minimum_.empty() || minimum_.size() != maximum_.size()) {
-        painter.setPen(palette().placeholderText().color());
+        painter.setPen(palette().color(QPalette::PlaceholderText));
         painter.drawText(area, Qt::AlignCenter,
                          QStringLiteral("WAVEFORM PREVIEW  /  PCM16 WAV"));
     } else {
