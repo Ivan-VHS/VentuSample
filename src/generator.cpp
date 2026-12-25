@@ -13,6 +13,7 @@
 #include <array>
 #include <cmath>
 #include <cctype>
+#include <cstddef>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
@@ -282,7 +283,6 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         std::max(0.02, seconds) * static_cast<double>(rate));
     const auto length = std::min(requestedLength, audio.frames() - start);
     const auto releaseSamples = std::min(length, static_cast<std::size_t>(rate / 250));
-    PolyBlepOscillator coloredOscillator(static_cast<double>(rate));
     const double attack = 0.008;
 
     for (std::size_t i = 0; i < length; ++i) {
@@ -290,16 +290,33 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         const double env = std::min(1.0, t / attack) *
                            std::exp(-t / std::max(0.04, seconds * 0.62));
         const double phase = 2.0 * kPi * frequency * t;
-        const double fundamental = std::sin(phase);
-        double wave = fundamental;
+        const auto partial = [phase, frequency, rate](double ratio, double amplitude) {
+            return safeSinePartial(phase, frequency, ratio, static_cast<double>(rate), amplitude);
+        };
+        double wave = partial(1.0, 1.0);
         switch (timbre) {
-        case Timbre::Keys:    wave = 0.72 * std::sin(phase) + 0.20 * std::sin(phase * 2.01) + 0.08 * std::sin(phase * 3.98); break;
-        case Timbre::Bell:    wave = 0.58 * std::sin(phase) + 0.28 * std::sin(phase * 2.76) + 0.14 * std::sin(phase * 5.41); break;
-        case Timbre::Pluck:   wave = 0.72 * std::sin(phase) + 0.28 * std::sin(phase * 2.0); break;
-        case Timbre::Organ:   wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
-        case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
-        case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
-        case Timbre::Procedural: wave = 0.0; break; // Recipe voices bypass the legacy oscillator.
+        case Timbre::Keys:
+            wave = partial(1.0, 0.72) + partial(2.01, 0.20) + partial(3.98, 0.08);
+            break;
+        case Timbre::Bell:
+            wave = partial(1.0, 0.58) + partial(2.76, 0.28) + partial(5.41, 0.14);
+            break;
+        case Timbre::Pluck:
+            wave = partial(1.0, 0.72) + partial(2.0, 0.28);
+            break;
+        case Timbre::Organ:
+            wave = partial(1.0, 1.0) + partial(2.0, 0.28) + partial(3.0, 0.12);
+            break;
+        case Timbre::Brass:
+            wave = partial(1.0, 1.0) + partial(2.0, 0.24) + partial(3.0, 0.15);
+            wave = std::tanh(wave * 0.72);
+            break;
+        case Timbre::Strings:
+            wave = partial(1.0, 0.7) + partial(2.0, 0.2) + partial(4.0, 0.1);
+            break;
+        case Timbre::Procedural:
+            wave = 0.0; // Recipe voices bypass the legacy oscillator.
+            break;
         }
         const double noise = grit > 0.0
             ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
@@ -348,6 +365,41 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
+    const double resampleCutoff = std::min(1.0, 0.94 / std::max(1.0, rateRatio));
+    const auto resampleRadius = static_cast<std::ptrdiff_t>(std::clamp(
+        std::ceil(16.0 * std::max(1.0, rateRatio)), 16.0, 128.0));
+    const auto resampleSourceChannel = [resampleCutoff, resampleRadius](
+        const AudioBuffer& input, std::size_t sliceStart, std::size_t sliceLength,
+        double position, std::size_t channel) {
+        const auto channels = static_cast<std::size_t>(input.channels);
+        const auto center = static_cast<std::ptrdiff_t>(std::floor(position));
+        double weightedSample = 0.0;
+        double coefficientSum = 0.0;
+        for (std::ptrdiff_t tap = -resampleRadius; tap <= resampleRadius; ++tap) {
+            const auto relativeFrame = center + tap;
+            const double distance = static_cast<double>(relativeFrame) - position;
+            const double windowPosition = distance / static_cast<double>(resampleRadius);
+            if (std::abs(windowPosition) >= 1.0) continue;
+            const double window = 0.42 + 0.5 * std::cos(kPi * windowPosition)
+                                + 0.08 * std::cos(2.0 * kPi * windowPosition);
+            const double scaledDistance = resampleCutoff * distance;
+            const double kernel = std::abs(distance) < 1.0e-12
+                ? resampleCutoff
+                : std::sin(kPi * scaledDistance) / (kPi * distance);
+            const double coefficient = kernel * window;
+            const auto boundedFrame = static_cast<std::size_t>(std::clamp(
+                relativeFrame, std::ptrdiff_t{0},
+                static_cast<std::ptrdiff_t>(sliceLength - 1u)));
+            const auto sampleIndex = (sliceStart + boundedFrame) * channels + channel;
+            weightedSample += static_cast<double>(input.samples[sampleIndex]) * coefficient;
+            coefficientSum += coefficient;
+        }
+        if (std::abs(coefficientSum) > 1.0e-12)
+            return weightedSample / coefficientSum;
+        const auto nearest = static_cast<std::size_t>(std::clamp(
+            center, std::ptrdiff_t{0}, static_cast<std::ptrdiff_t>(sliceLength - 1u)));
+        return static_cast<double>(input.samples[(sliceStart + nearest) * channels + channel]);
+    };
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     constexpr std::array<std::size_t, 4> goldenEraOrder{0u, 2u, 1u, 3u};
 
@@ -377,18 +429,13 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sourceLength) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
-                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
-                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
-                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
-                const double leftA = source.samples[baseA];
-                const double leftB = source.samples[baseB];
-                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
-                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
-                double left = leftA + (leftB - leftA) * fraction;
-                double right = rightA + (rightB - rightA) * fraction;
+                if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                const double left = resampleSourceChannel(source, sourceStart, sourceLength,
+                                                           sourcePosition, 0u);
+                const double right = source.channels == 2
+                    ? resampleSourceChannel(source, sourceStart, sourceLength,
+                                            sourcePosition, 1u)
+                    : left;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -695,7 +742,7 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double estimatedBytes = durationSeconds * p.sampleRate * 6.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
@@ -1111,10 +1158,10 @@ AudioStats measure(const AudioBuffer& audio) {
         const auto channelCount = static_cast<std::size_t>(audio.channels);
         if (audio.samples.size() % channelCount == 0u && stats.peak > 0.0) {
             const auto frameCount = audio.samples.size() / channelCount;
-            constexpr int oversample = 4;
-            constexpr int tapStart = -3;
-            constexpr int tapCount = 8;
-            constexpr int radius = 4;
+            constexpr int oversample = 8;
+            constexpr int tapStart = -5;
+            constexpr int tapCount = 12;
+            constexpr int radius = 6;
             constexpr double pi = 3.14159265358979323846;
             std::array<std::array<double, tapCount>, oversample - 1> weights{};
             for (int phase = 1; phase < oversample; ++phase) {
@@ -1708,7 +1755,7 @@ static BatchResult generatePackImpl(
     }
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm24_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
