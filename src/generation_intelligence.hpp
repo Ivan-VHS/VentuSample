@@ -21,7 +21,6 @@ enum class GenerationIntent : std::uint8_t {
 
 struct GenerationIntelligenceOptions {
     std::size_t candidateCount{9u};
-    int variationOffset{0};
     int mutationStepPercent{8};
     GenerationIntent intent{GenerationIntent::Balanced};
     SampleQualityProfile qualityProfile{};
