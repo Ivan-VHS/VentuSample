@@ -50,7 +50,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     const QString suiteAccent = suitePalette.color(QPalette::Highlight).name();
     const QString suiteOnAccent = suitePalette.color(QPalette::HighlightedText).name();
     const QString suiteSelection = suitePalette.color(QPalette::Highlight).darker(145).name();
-    const QString suiteHover = suitePalette.color(QPalette::Highlight).lighter(112).name();
+    const QString suiteHover = suitePalette.color(QPalette::Base).lighter(112).name();
     setStyleSheet(QStringLiteral(R"QSS(
         QDialog {
             background: %1;
@@ -149,8 +149,8 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
         }
         QPushButton#primaryButton:hover {
             color: %7;
-            background: %8;
-            border-color: %8;
+            background: %6;
+            border-color: %6;
         }
         QPushButton#primaryButton:disabled {
             color: %4;
@@ -170,7 +170,7 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
             border-radius: 8px;
             background: %6;
         }
-        QSlider::handle:horizontal:hover { background: %8; }
+        QSlider::handle:horizontal:hover { background: %6; }
         QScrollBar:vertical {
             width: 10px;
             margin: 2px;
