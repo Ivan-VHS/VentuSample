@@ -2,8 +2,15 @@
 
 #include <cmath>
 #include <cstdlib>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <string>
+
+#ifndef VENTU_SOURCE_DIR
+#define VENTU_SOURCE_DIR "."
+#endif
 
 namespace {
 
@@ -276,6 +283,67 @@ void testSuiteAndHumanizerScriptParameterRanges() {
             "native parameter range failure should have a stable diagnostic");
 }
 
+
+void testQualityConsciousRackFileUsesUnifiedOfflinePipeline() {
+    const auto scriptPath = std::filesystem::path(VENTU_SOURCE_DIR) /
+        "examples" / "audio-scripts" / "quality-conscious-heavyweight.vas";
+    std::ifstream scriptFile(scriptPath, std::ios::binary);
+    require(scriptFile.good(), "quality-conscious .vas example should be readable");
+    const std::string script((std::istreambuf_iterator<char>(scriptFile)),
+                             std::istreambuf_iterator<char>());
+
+    ventu::AudioScriptProgram program;
+    ventu::AudioScriptDiagnostic diagnostic;
+    require(ventu::compileAudioScript(script, program, diagnostic),
+            "quality-conscious .vas rack should compile");
+    require(program.workstationChain.size() == 3u,
+            "rack should retain all three explicitly namespaced stages");
+    require(program.workstationChain[0].engine == ventu::AudioWorkstationEngine::Quantum,
+            "first rack stage should resolve to Quantum");
+    require(program.workstationChain[1].engine == ventu::AudioWorkstationEngine::AudioSuite,
+            "second rack stage should resolve to Audio Suite");
+    require(program.workstationChain[2].engine == ventu::AudioWorkstationEngine::Quantum,
+            "final coherence stage should resolve to Quantum");
+
+    auto audio = fixture();
+    const auto originalFrames = audio.frames();
+    const auto originalSamples = audio.samples;
+
+    ventu::AudioWorkstationOptions options;
+    options.enableLivingEnhancer = true;
+    options.living.enabled = true;
+    options.living.seed = 0x51A7E123u;
+    options.living.warmth = 0.18F;
+    options.living.transientPunch = 0.15F;
+    options.living.stereoWidth = 0.06F;
+    options.living.deHarsh = 0.14F;
+    options.living.noiseAmount = 0.0F;
+    options.living.outputCeiling = 0.95F;
+    options.enableMastering = true;
+    options.mastering.enabled = true;
+    options.mastering.removeDc = true;
+    options.mastering.highPassHz = 25;
+    options.mastering.inputGainDb = 0.0;
+    options.mastering.ceilingDbtp = -1.0;
+    options.mastering.lookaheadMs = 5.0;
+    options.mastering.releaseMs = 80.0;
+    options.mastering.oversampling = 4u;
+
+    const auto report = ventu::executeUnifiedAudioScript(program, audio, options);
+    require(report.success && report.completedSteps == 3u,
+            "rack modules should run before the optional enhancer and mastering stages");
+    require(report.living.valid && report.living.processed,
+            "Living Audio Enhancer should contribute a verified processing report");
+    require(report.mastering.valid && report.mastering.processed,
+            "linked-channel mastering should contribute a verified processing report");
+    require(audio.frames() == originalFrames,
+            "the unified offline pipeline must preserve the original frame count");
+    require(audio.samples != originalSamples,
+            "the enabled rack and finishing stages should produce an audible sample change");
+    require(report.after.valid,
+            "the unified report should contain valid post-processing signal statistics");
+}
+
 } // namespace
 
 int main() {
@@ -289,6 +357,7 @@ int main() {
     testInvalidExecutionPlanFailsClosed();
     testMixedEngineUnifiedScript();
     testSuiteAndHumanizerScriptParameterRanges();
+    testQualityConsciousRackFileUsesUnifiedOfflinePipeline();
     std::cout << "Ventu Audio Script v1 tests passed\n";
     return 0;
 }
