@@ -2,6 +2,7 @@
 
 #include "sample_quality.hpp"
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -46,6 +47,7 @@ struct GenerationIntelligenceResult {
     AudioBuffer audio;
     SampleQualityReport quality;
     std::vector<GenerationCandidateAssessment> candidates;
+    bool cancelled{false};
     std::string error;
 };
 
@@ -56,6 +58,7 @@ bool validateGenerationIntelligenceOptions(
 GenerationIntelligenceResult optimizeGeneration(
     const Parameters& parameters,
     const GenerationIntelligenceOptions& options = {},
-    const AudioBuffer* sourceSample = nullptr);
+    const AudioBuffer* sourceSample = nullptr,
+    const std::atomic_bool* cancelRequested = nullptr);
 
 } // namespace ventu
