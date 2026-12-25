@@ -357,9 +357,9 @@ bool generateCreativePack(const CreativePackSettings& settings,
         ? static_cast<double>(settings.musicVariations) * 8.0
         : 0.0;
     const double musicBytes = musicDurationSeconds * parameters.sampleRate
-        * 4.0 * musicOutputCount;
+        * 6.0 * musicOutputCount;
     const double oneShotBytes = 1.35 * parameters.sampleRate
-        * 4.0 * oneShotOutputCount;
+        * 6.0 * oneShotOutputCount;
     const int cineForgeRate = parameters.sampleRate == 96000 ? 96000 : 48000;
     const double cineForgeEstimate = settings.includeCineForge
         ? 140.0 * 1024.0 * 1024.0 * static_cast<double>(cineForgeRate) / 96000.0
