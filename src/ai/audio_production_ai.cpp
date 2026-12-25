@@ -37,11 +37,6 @@ double randomSigned(std::uint32_t& state) noexcept {
     return static_cast<double>(value) * (2.0 / 16777215.0) - 1.0;
 }
 
-double decibels(double value) noexcept {
-    if (!std::isfinite(value) || value <= 1.0e-12) return -120.0;
-    return std::clamp(20.0 * std::log10(value), -120.0, 0.0);
-}
-
 double normalizeDb(double value) noexcept {
     return std::clamp((value + 80.0) / 80.0, 0.0, 1.0);
 }
@@ -68,8 +63,7 @@ bool validContext(const Parameters& parameters) noexcept {
            parameters.stereoPercent >= 0 && parameters.stereoPercent <= 100 &&
            parameters.livingWarmthPercent >= 0 && parameters.livingWarmthPercent <= 100 &&
            parameters.livingTransientPunchPercent >= 0 &&
-           parameters.livingTransientPunchPercent <= 100 &&
-           parameters.energyPercent >= 0 && parameters.energyPercent <= 100;
+           parameters.livingTransientPunchPercent <= 100;
 }
 
 int blendPercent(int current, int target, unsigned influence) noexcept {
@@ -244,7 +238,12 @@ bool ProductionAssistant::extractFeatures(
     f[9] = std::clamp((bpm - 20.0) / 380.0, 0.0, 1.0);
     f[10] = std::clamp(swing / 100.0, 0.0, 1.0);
     f[11] = static_cast<double>(context.densityPercent) / 100.0;
-    f[12] = static_cast<double>(context.energyPercent) / 100.0;
+    // Impact proxy from controls available in the generator contract.
+    f[12] = std::clamp(
+        0.65 * static_cast<double>(context.densityPercent) / 100.0 +
+        0.15 * static_cast<double>(context.gritPercent) / 100.0 +
+        0.20 * static_cast<double>(context.saturationPercent) / 100.0,
+        0.0, 1.0);
 
     for (const double value : f) {
         if (!std::isfinite(value) || value < 0.0 || value > 1.0) {
