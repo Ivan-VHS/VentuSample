@@ -479,6 +479,11 @@ void testWaveAndPackExport() {
             floatJson.find("\"sample_format\": \"Float32\"") != std::string::npos &&
             floatJson.find("\"dither\": \"off\"") != std::string::npos,
             "Float32 pack manifest should record format and disabled TPDF dither");
+    std::string floatImportError;
+    const auto floatImported = ventu::loadWave(floatBatch.files.front(), floatImportError);
+    require(floatImportError.empty() && floatImported.channels == 2 &&
+            floatImported.sampleRate == p.sampleRate,
+            "Float32 WAV export should round-trip through the bounded source loader");
     p.target = ventu::Target::FullLoop;
     p.variations = 2;
     p.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
