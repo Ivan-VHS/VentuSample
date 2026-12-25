@@ -54,6 +54,7 @@
 #include <QSizePolicy>
 #include <QLinearGradient>
 #include <QStackedWidget>
+#include <QPolygonF>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
@@ -769,7 +770,6 @@ void MainWindow::buildUi() {
     const QString brandFont = preferredInstalledFont(
         {QStringLiteral("Segoe UI Variable"), QStringLiteral("Segoe UI Semibold"), QStringLiteral("Segoe UI")},
         QStringLiteral("Arial"));
-    const QString sectionFont = brandFont;
     auto* title = new QLabel("VENTUSAMPLE");
     title->setFont(QFont(brandFont, 18, QFont::DemiBold));
     title->setObjectName("brandTitle");
@@ -817,8 +817,6 @@ void MainWindow::buildUi() {
     renderLayout->setContentsMargins(8, 8, 8, 8);
     renderLayout->setSpacing(10);
 
-    auto* upper = new QVBoxLayout();
-    upper->setSpacing(8);
     auto* musicalGrid = new QGridLayout();
     musicalGrid->setHorizontalSpacing(14);
     musicalGrid->setVerticalSpacing(10);
@@ -844,7 +842,6 @@ void MainWindow::buildUi() {
     addField(2, 1, "ТЕМБР МЕЛОДИИ", timbreBox_);
     addField(3, 0, "ЧАСТОТА ДИСКРЕТИЗАЦИИ", rateBox_);
 
-    upper->addWidget(makeCard("01  /  SOUND PROFILE", musicalGrid));
 
     auto* structureGrid = new QGridLayout();
     structureGrid->setVerticalSpacing(10);
@@ -862,12 +859,11 @@ void MainWindow::buildUi() {
         structureGrid->addWidget(text, row * 2, col);
         structureGrid->addWidget(field, row * 2 + 1, col);
     };
-    addSpin(0, 0, "ТЕМП", bpmSpin_);
-    addSpin(0, 1, "ДЛИНА", barsSpin_);
-    addSpin(1, 0, "ВАРИАЦИИ", variationsSpin_);
-    addSpin(1, 1, "ЗЕРНО ВАРИАЦИИ", seedSpin_);
-    addSpin(2, 0, "СМЕЩЕНИЕ МАЛОГО БАРАБАНА", snareOffsetSpin_);
-    addSpin(2, 1, "КОЭФФИЦИЕНТ СЖАТИЯ ШИНЫ", ratioSpin_);
+    addSpin(0, 0, "ДЛИНА", barsSpin_);
+    addSpin(0, 1, "ВАРИАЦИИ", variationsSpin_);
+    addSpin(1, 0, "ЗЕРНО ВАРИАЦИИ", seedSpin_);
+    addSpin(1, 1, "СМЕЩЕНИЕ МАЛОГО БАРАБАНА", snareOffsetSpin_);
+    addSpin(2, 0, "КОЭФФИЦИЕНТ СЖАТИЯ ШИНЫ", ratioSpin_);
     setupLayout->addWidget(makeCard("01  /  SOUND PROFILE", musicalGrid));
     setupLayout->addStretch(1);
 
@@ -2399,9 +2395,61 @@ void MainWindow::applyTheme() {
 
         QDialog { background: %1; color: %2; }
         QFrame { border-color: %4; }
-        QFrame#studioPanel, QFrame#studioStatus {
-            background: %3; border: 1px solid %4; border-radius: 10px;
+        QFrame#studioPanel, QFrame#studioStatus,
+        QFrame#studioSidePanel, QFrame#studioCenterPanel {
+            background: %3; border: 1px solid %4; border-radius: 11px;
         }
+        QWidget#ventuStudioShell { background: %1; }
+        QFrame#studioSidePanel { background: %3; }
+        QFrame#studioCenterPanel { background: %3; }
+        QLabel#studioPanelTitle {
+            color: %2; font-size: 10pt; font-weight: 800;
+            padding: 2px 0;
+        }
+        QLabel#studioEyebrow {
+            color: %5; font-family: "Cascadia Mono", "Consolas", monospace;
+            font-size: 8pt; font-weight: 700;
+        }
+        QLabel#studioTagStrip {
+            color: %6; background: %1; border: 1px solid %4;
+            border-radius: 7px; padding: 7px 8px; font-size: 8pt; font-weight: 700;
+        }
+        QLabel#studioTransportChip {
+            color: %2; background: %3; border: 1px solid %4;
+            border-radius: 7px; padding: 8px 13px; font-weight: 800;
+        }
+        QPlainTextEdit#studioPrompt, QPlainTextEdit#studioHistoryLog {
+            background: %1; color: %2; border: 1px solid %4;
+            border-radius: 8px; padding: 9px;
+            selection-background-color: %8; selection-color: %2;
+        }
+        QLineEdit#studioLibrarySearch {
+            background: %1; color: %2; border: 1px solid %4;
+            border-radius: 8px; padding: 8px 10px; min-height: 34px;
+        }
+        QListWidget#studioSampleLibrary {
+            background: %1; color: %2; alternate-background-color: %3;
+            border: 1px solid %4; border-radius: 8px;
+            selection-background-color: %8; selection-color: %2;
+        }
+        QListWidget#studioSampleLibrary::item {
+            padding: 10px 8px; border-bottom: 1px solid %4; min-height: 30px;
+        }
+        QListWidget#studioSampleLibrary::item:selected {
+            background: %8; border-left: 3px solid %6;
+        }
+        QScrollArea#studioSettingsScroll { background: transparent; border: 0; }
+        QTabBar#studioWorkspaceNav { background: transparent; qproperty-drawBase: 0; }
+        QTabBar#studioWorkspaceNav::tab {
+            background: %3; color: %5; border: 1px solid %4;
+            padding: 10px 16px; min-height: 30px; margin-right: 5px;
+            border-radius: 8px; font-size: 9pt; font-weight: 750;
+        }
+        QTabBar#studioWorkspaceNav::tab:hover { color: %2; border-color: %10; }
+        QTabBar#studioWorkspaceNav::tab:selected {
+            background: %8; color: %6; border: 1px solid %6;
+        }
+        QTabWidget#generatorPages::pane { border: 0; padding: 0; background: transparent; }
         QFrame#studioDivider { color: %4; background: %4; border: 0; }
         QTabWidget#generatorPages::pane,
         QTabWidget#arrangementTabs::pane {
