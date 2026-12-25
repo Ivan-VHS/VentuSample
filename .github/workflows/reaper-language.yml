@@ -5,6 +5,9 @@ on:
     paths:
       - "automation/reaper/**"
       - "reaper_ecosystem/**"
+      - "integrations/reaper/**"
+      - "tests/reaper_creative_quality_engine_v1.rpr"
+      - "examples/audio-scripts/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -14,7 +17,10 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "automation/reaper/**"
+      - "reaper_ecosystem/**"
       - "integrations/reaper/**"
+      - "tests/reaper_creative_quality_engine_v1.rpr"
+      - "examples/audio-scripts/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -40,10 +46,10 @@ jobs:
           python-version: "3.12"
       - name: Configure native VentuSample generator
         run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
-      - name: Build native generator test
-        run: cmake --build build --parallel --target ventusample_tests
-      - name: Generate the actual v2 pack manifest
-        run: ctest --test-dir build --output-on-failure -R '^ventusample-generator$'
+      - name: Build native generator and audio-workstation tests
+        run: cmake --build build --parallel --target ventusample_tests ventusample_audio_script_tests ventusample_audio_workstation_tests
+      - name: Verify generation, VAS compiler and unified workstation catalogue
+        run: ctest --test-dir build --output-on-failure -R '^(ventusample-generator|ventusample-audio-script-v1|ventusample-audio-workstation-332)$'
       - name: Prepare bounded v2 fixture for Reaper
         run: python automation/reaper/prepare_fixture.py
       - name: Parse Reaper program
@@ -71,7 +77,6 @@ jobs:
       - name: Verify both Reaper engines emitted the versioned report
         run: |
           python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
-
       - name: Execute offline Reaper audio-domain contract
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
@@ -80,3 +85,14 @@ jobs:
           python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
           python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
           grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
+      - name: Execute creative quality engine in Reaper reference runtime and VM
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check integrations/reaper/creative_quality_engine_v1.rpr
+          python -m reaper --check tests/reaper_creative_quality_engine_v1.rpr
+          python -m reaper tests/reaper_creative_quality_engine_v1.rpr | tee build/reaper-creative-quality-tree.txt
+          grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" build/reaper-creative-quality-tree.txt
+          python -m reaper --engine vm tests/reaper_creative_quality_engine_v1.rpr | tee build/reaper-creative-quality-vm.txt
+          grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" build/reaper-creative-quality-vm.txt
