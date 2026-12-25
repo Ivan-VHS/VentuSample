@@ -79,6 +79,47 @@ class VentuSamplePackAuditTests(unittest.TestCase):
         self.assertAlmostEqual(metrics["mean_rms"], 0.19)
         self.assertEqual(len(metrics), 22)
 
+    def test_metrics_validate_v3_pcm24_and_float32_exports(self) -> None:
+        pack = make_pack()
+        pack["schema"] = ventusample_adapter.VENTUSAMPLE_PACK_V3_SCHEMA
+        pack["audio_format"] = "wav_pcm24_stereo"
+        parameters = pack["parameters"]
+        parameters.update({
+            "source_chop_steps": 4,
+            "musical_key": "C Minor",
+            "mode_family": "minor",
+            "export_sample_format": "pcm24",
+            "tpdf_dither": True,
+            "mastering_enabled": True,
+            "mastering_oversampling": 8,
+        })
+        pack["files"][0].update({
+            "musical_key": "C Minor",
+            "scale": "Natural Minor",
+            "mode_family": "minor",
+            "seed_streams": {},
+            "sample_rate": 44100,
+            "sample_format": "pcm24",
+            "bit_depth": 24,
+            "true_peak_dbtp": -1.2,
+            "dither": "tpdf",
+        })
+        self.assertAlmostEqual(ventusample_metrics(pack)["mean_peak"], 0.65)
+
+        float_pack = json.loads(json.dumps(pack))
+        float_pack["audio_format"] = "wav_float32_stereo"
+        float_pack["parameters"]["export_sample_format"] = "float32"
+        float_pack["parameters"]["tpdf_dither"] = False
+        float_pack["files"][0]["sample_format"] = "float32"
+        float_pack["files"][0]["bit_depth"] = 32
+        float_pack["files"][0]["dither"] = "off"
+        self.assertAlmostEqual(ventusample_metrics(float_pack)["mean_rms"], 0.19)
+
+        bad = json.loads(json.dumps(float_pack))
+        bad["files"][0]["dither"] = "tpdf"
+        with self.assertRaisesRegex(ValueError, "must not apply integer PCM dither"):
+            ventusample_metrics(bad)
+
     def test_identical_packs_have_zero_distance_and_deterministic_hash(self) -> None:
         pack = make_pack()
         first = compare_ventusample_packs(pack, pack)
