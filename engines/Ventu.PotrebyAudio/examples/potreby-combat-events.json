@@ -20,6 +20,14 @@
       "Combo": "COMBO_CRUSH_RIFT"
     },
     {
+      "Frame": 72,
+      "Type": "MicroMoveStarted",
+      "Player": 0,
+      "Damage": 0,
+      "CounterDamage": 0,
+      "Combo": "COMBO_CRUSH_RIFT"
+    },
+    {
       "Frame": 138,
       "Type": "AttackConnected",
       "Player": 0,
