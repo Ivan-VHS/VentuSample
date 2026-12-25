@@ -6,6 +6,8 @@ Generation Intelligence is a deterministic, local-first candidate-search and evi
 
 A request can evaluate between one and eight seeded variations. Each candidate is rendered through the existing Ventu generator, analysed with the sample-quality gate, scored against an explicit production profile, and released from memory. The result retains measurements and the selected variation, not eight full PCM buffers. The selected variation can be re-rendered exactly with renderRecommendedCandidate.
 
+The feature is also registered as a built-in Generation Intelligence module in VentuSample's plugin manager. It appears alongside the existing native modules and can be run against the active generator settings. When a local source WAV is configured, the plugin uses it for reference analysis and source-chop rendering without changing or uploading the source.
+
 The score is explainable and configurable:
 
 - technical score from the existing sample-quality gate;
