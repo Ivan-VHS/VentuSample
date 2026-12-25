@@ -1568,7 +1568,9 @@ void MainWindow::loadSettings() {
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
     exportFormatBox_->setCurrentIndex(std::clamp(
         exportFormatBox_->findData(settings.value("export_format", static_cast<int>(ventu::WavSampleFormat::Pcm24)).toInt()), 0, 2));
-    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
+    tpdfDitherCheck_->setChecked(
+        exportFormatBox_->currentData().toInt() != static_cast<int>(ventu::WavSampleFormat::Float32)
+        && settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
