@@ -122,13 +122,6 @@ bool validateGenerationIntelligenceOptions(
         error = "candidate count must be between 1 and 12.";
         return false;
     }
-    if (options.variationOffset < 0 ||
-        options.variationOffset >
-            std::numeric_limits<int>::max() -
-                static_cast<int>(options.candidateCount - 1u)) {
-        error = "variation offset is outside the supported integer range.";
-        return false;
-    }
     if (options.mutationStepPercent < 1 ||
         options.mutationStepPercent > 20) {
         error = "mutation step must be between 1 and 20 percent.";
@@ -178,7 +171,9 @@ GenerationIntelligenceResult optimizeGeneration(
         const auto& mutation = kMutations[index];
         GenerationCandidateAssessment assessment;
         assessment.candidateId = mutation.id;
-        assessment.variation = options.variationOffset + static_cast<int>(index);
+        // Every parameter candidate uses variation zero so the selected render
+        // is byte-for-byte reproducible as the first pack variation.
+        assessment.variation = 0;
         assessment.parameters = makeCandidate(
             parameters, mutation, options.mutationStepPercent);
 
