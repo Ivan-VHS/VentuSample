@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include <QPalette>
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
