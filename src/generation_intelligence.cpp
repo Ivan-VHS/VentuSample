@@ -67,8 +67,8 @@ GenerationIntelligenceReport optimizeGeneration(
         report.message = "Candidate budget must be between 1 and 8.";
         return report;
     }
-    if (options.minimumTechnicalScore > 100u) {
-        report.message = "Minimum technical score must be between 0 and 100.";
+    if (options.minimumTechnicalScore < 1u || options.minimumTechnicalScore > 100u) {
+        report.message = "Minimum technical score must be between 1 and 100.";
         return report;
     }
     if (const auto validation = validate(parameters); !validation.empty()) {
@@ -81,14 +81,17 @@ GenerationIntelligenceReport optimizeGeneration(
             "a multi-file one-shot kit needs a kit-level aggregate report.";
         return report;
     }
+    SampleQualityProfile qualityProfile;
+    qualityProfile.passingScore = options.minimumTechnicalScore;
+    const SampleQualityOptions analysisOptions{654u, 2u};
+
     if (sourceSample != nullptr) {
         if (sourceSample->sampleRate != parameters.sampleRate) {
             report.message =
                 "Source sample rate must match the generation rate; resampling is not implicit.";
             return report;
         }
-        const auto sourceQuality = analyzeSampleQuality(
-            *sourceSample, SampleQualityProfile{}, SampleQualityOptions{654u, 1u});
+        const auto sourceQuality = analyzeSampleQuality(*sourceSample, qualityProfile, analysisOptions);
         if (!sourceQuality.valid) {
             report.message = "Source sample cannot be analyzed: " + sourceQuality.message;
             return report;
@@ -132,8 +135,7 @@ GenerationIntelligenceReport optimizeGeneration(
             continue;
         }
 
-        auto quality = analyzeSampleQuality(
-            audio, SampleQualityProfile{}, SampleQualityOptions{654u, 1u});
+        auto quality = analyzeSampleQuality(audio, qualityProfile, analysisOptions);
         if (!quality.valid) {
             candidate.error = quality.message.empty()
                 ? "Rendered audio did not pass structural analysis."
