@@ -1,0 +1,307 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Ventu.PotrebyAudio;
+
+internal enum CombatAudioEventType
+{
+    AttackConnected,
+    AttackBlocked,
+    CounterConnected,
+    RoundStarted,
+    CellStarted,
+    CellFinished,
+    RoundFinished
+}
+
+internal sealed class CombatAudioRequest
+{
+    public uint Seed { get; init; } = 0x50545242;
+    public int SampleRate { get; init; } = 48000;
+    public int TailMilliseconds { get; init; } = 180;
+    public List<CombatAudioEvent> Events { get; init; } = [];
+}
+
+internal sealed class CombatAudioEvent
+{
+    public ulong Frame { get; init; }
+    public CombatAudioEventType Type { get; init; }
+    public int Player { get; init; }
+    public int Damage { get; init; }
+    public int CounterDamage { get; init; }
+    public string Combo { get; init; } = "COMBO_NONE";
+}
+
+internal sealed record ScheduledTransient(
+    ulong Frame,
+    long SampleOffset,
+    string Tag,
+    float Gain,
+    int DurationMilliseconds,
+    int Player);
+
+internal sealed record AudioRenderManifest(
+    string Format,
+    int SampleRate,
+    int Channels,
+    int BitsPerSample,
+    ulong SourceFrameRate,
+    int EventCount,
+    string TimingPolicy,
+    string[] Tags);
+
+internal static class Program
+{
+    private const int SourceFrameRate = 60;
+    private const int MaximumTimelineSeconds = 120;
+    private const int MaximumOutputSeconds = 123;
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    public static int Main(string[] args)
+    {
+        if (args.Length == 0 || args.Contains("--help", StringComparer.Ordinal))
+        {
+            PrintUsage();
+            return 0;
+        }
+
+        if (args.Contains("--self-test", StringComparer.Ordinal))
+            return RunSelfTest();
+
+        var requestIndex = Array.IndexOf(args, "--request");
+        var outputIndex = Array.IndexOf(args, "--output");
+        if (requestIndex < 0 || requestIndex + 1 >= args.Length)
+        {
+            Console.Error.WriteLine("VPA-E0001: expected --request <combat-events.json>.");
+            return 2;
+        }
+
+        var requestPath = Path.GetFullPath(args[requestIndex + 1]);
+        if (!File.Exists(requestPath))
+        {
+            Console.Error.WriteLine($"VPA-E0002: request file not found: {requestPath}");
+            return 2;
+        }
+
+        try
+        {
+            using var input = File.OpenRead(requestPath);
+            var request = JsonSerializer.Deserialize<CombatAudioRequest>(input, JsonOptions)
+                ?? throw new ArgumentException("request JSON is empty");
+            Validate(request);
+
+            var outputPath = outputIndex >= 0 && outputIndex + 1 < args.Length
+                ? Path.GetFullPath(args[outputIndex + 1])
+                : Path.ChangeExtension(requestPath, ".wav");
+            var transients = Schedule(request);
+            var samples = Render(request, transients);
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
+            WriteWave(outputPath, request.SampleRate, samples);
+
+            var manifest = new AudioRenderManifest(
+                "PCM16-MONO-WAV", request.SampleRate, 1, 16, SourceFrameRate,
+                transients.Count,
+                "sampleOffset = round(sourceFrame * sampleRate / 60); frame-locked, no look-ahead",
+                transients.Select(item => item.Tag).ToArray());
+            var manifestPath = Path.ChangeExtension(outputPath, ".audio.json");
+            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
+            Console.WriteLine(JsonSerializer.Serialize(new
+            {
+                Status = "rendered",
+                Wave = outputPath,
+                Manifest = manifestPath,
+                Samples = samples.Length,
+                Transients = transients.Count
+            }, JsonOptions));
+            return 0;
+        }
+        catch (JsonException exception)
+        {
+            Console.Error.WriteLine($"VPA-E0003: invalid JSON: {exception.Message}");
+            return 2;
+        }
+        catch (ArgumentException exception)
+        {
+            Console.Error.WriteLine($"VPA-E0004: invalid request: {exception.Message}");
+            return 2;
+        }
+        catch (IOException exception)
+        {
+            Console.Error.WriteLine($"VPA-E0005: file operation failed: {exception.Message}");
+            return 1;
+        }
+        catch (OverflowException exception)
+        {
+            Console.Error.WriteLine($"VPA-E0006: numeric bound exceeded: {exception.Message}");
+            return 2;
+        }
+    }
+
+    private static void Validate(CombatAudioRequest request)
+    {
+        if (request.SampleRate is < 8000 or > 192000)
+            throw new ArgumentException("SampleRate must be between 8000 and 192000");
+        if (request.TailMilliseconds is < 20 or > 2000)
+            throw new ArgumentException("TailMilliseconds must be between 20 and 2000");
+        if (request.Events is null)
+            throw new ArgumentException("Events must be a non-null array");
+        if (request.Events.Count > 10_000)
+            throw new ArgumentException("Events cannot exceed 10000 entries");
+        if (request.Events.Any(item => item is null || item.Player is < 0 or > 1 ||
+                                       item.Damage is < 0 or > 10000 ||
+                                       item.CounterDamage is < 0 or > 10000))
+            throw new ArgumentException("event player and damage fields are outside their bounds");
+        if (request.Events.Any(item => !Enum.IsDefined(item.Type)))
+            throw new ArgumentException("event type is not supported");
+        var maximumFrame = (ulong)(SourceFrameRate * MaximumTimelineSeconds);
+        if (request.Events.Any(item => item.Frame > maximumFrame))
+            throw new ArgumentException("event timeline cannot exceed 120 seconds");
+    }
+
+    private static List<ScheduledTransient> Schedule(CombatAudioRequest request)
+    {
+        var result = new List<ScheduledTransient>(request.Events.Count);
+        foreach (var item in request.Events.OrderBy(item => item.Frame))
+        {
+            var sampleNumerator = checked((long)item.Frame * request.SampleRate);
+            var sampleOffset = (sampleNumerator + SourceFrameRate / 2) / SourceFrameRate;
+            var (tag, gain, duration) = item.Type switch
+            {
+                CombatAudioEventType.AttackConnected => ("HIT_IMPACT", 0.82f, 72),
+                CombatAudioEventType.AttackBlocked => ("GUARD_CLACK", 0.58f, 58),
+                CombatAudioEventType.CounterConnected => ("COUNTER_SNAP", 0.74f, 64),
+                CombatAudioEventType.RoundStarted => ("ROUND_MARK", 0.46f, 110),
+                CombatAudioEventType.CellStarted => ("CELL_TICK", 0.24f, 42),
+                CombatAudioEventType.CellFinished => ("CELL_RELEASE", 0.20f, 48),
+                CombatAudioEventType.RoundFinished => ("ROUND_END", 0.62f, 140),
+                _ => throw new ArgumentOutOfRangeException(nameof(item.Type))
+            };
+            var damageBoost = Math.Clamp(item.Damage / 80f, 0f, 0.16f);
+            var comboBoost = item.Combo == "COMBO_NONE" ? 0f : 0.08f;
+            result.Add(new ScheduledTransient(item.Frame, sampleOffset,
+                $"{tag}_{item.Combo}", Math.Min(0.98f, gain + damageBoost + comboBoost),
+                duration, item.Player));
+        }
+        return result;
+    }
+
+    private static short[] Render(
+        CombatAudioRequest request,
+        IReadOnlyList<ScheduledTransient> transients)
+    {
+        var lastOffset = transients.Count == 0 ? 0L : transients.Max(item => item.SampleOffset);
+        var longestTransientSamples = (long)request.SampleRate * 140L / 1000L;
+        var tailSamples = (long)request.SampleRate * request.TailMilliseconds / 1000L;
+        var sampleCountLong = checked(lastOffset + longestTransientSamples + tailSamples + 1L);
+        if (sampleCountLong > (long)request.SampleRate * MaximumOutputSeconds)
+            throw new ArgumentException("rendered audio exceeds the 123-second output budget");
+
+        var output = new float[checked((int)sampleCountLong)];
+        var random = request.Seed == 0 ? 0x6d2b79f5u : request.Seed;
+        foreach (var transient in transients)
+        {
+            var length = Math.Max(1, request.SampleRate * transient.DurationMilliseconds / 1000);
+            var start = checked((int)transient.SampleOffset);
+            var end = Math.Min(output.Length, checked(start + length));
+            for (var sample = start; sample < end; sample++)
+            {
+                random ^= random << 13;
+                random ^= random >> 17;
+                random ^= random << 5;
+                var local = sample - start;
+                var phase = (double)local / request.SampleRate;
+                var envelope = Math.Exp(-local / Math.Max(1.0, request.SampleRate * 0.012));
+                var frequency = transient.Tag.StartsWith("GUARD", StringComparison.Ordinal)
+                    ? 1180.0
+                    : 82.0;
+                var tonal = Math.Sin(2.0 * Math.PI * frequency * phase);
+                var noise = ((random & 0xffffu) / 32767.5) - 1.0;
+                var blend = transient.Tag.StartsWith("HIT", StringComparison.Ordinal) ? 0.68 : 0.42;
+                output[sample] += (float)((tonal * blend + noise * (1.0 - blend)) *
+                                          envelope * transient.Gain);
+            }
+        }
+
+        var pcm = new short[output.Length];
+        for (var index = 0; index < output.Length; index++)
+        {
+            var value = output[index];
+            var limited = Math.Clamp(value / (1.0f + Math.Abs(value) * 0.18f), -1.0f, 1.0f);
+            pcm[index] = (short)Math.Round(limited * short.MaxValue);
+        }
+        return pcm;
+    }
+
+    private static void WriteWave(string path, int sampleRate, short[] samples)
+    {
+        const int headerSize = 44;
+        var dataBytes = checked(samples.Length * sizeof(short));
+        using var stream = File.Create(path);
+        using var writer = new BinaryWriter(stream);
+        writer.Write("RIFF"u8);
+        writer.Write(checked(dataBytes + headerSize - 8));
+        writer.Write("WAVE"u8);
+        writer.Write("fmt "u8);
+        writer.Write(16);
+        writer.Write((short)1);
+        writer.Write((short)1);
+        writer.Write(sampleRate);
+        writer.Write(sampleRate * sizeof(short));
+        writer.Write((short)sizeof(short));
+        writer.Write((short)16);
+        writer.Write("data"u8);
+        writer.Write(dataBytes);
+        foreach (var sample in samples)
+            writer.Write(sample);
+    }
+
+    private static int RunSelfTest()
+    {
+        var request = new CombatAudioRequest
+        {
+            Seed = 1234,
+            Events =
+            [
+                new CombatAudioEvent { Frame = 0, Type = CombatAudioEventType.RoundStarted },
+                new CombatAudioEvent
+                {
+                    Frame = 60,
+                    Type = CombatAudioEventType.AttackConnected,
+                    Damage = 17,
+                    Combo = "COMBO_CRUSH_RIFT"
+                },
+                new CombatAudioEvent { Frame = 60, Type = CombatAudioEventType.AttackBlocked }
+            ]
+        };
+        Validate(request);
+        var plan = Schedule(request);
+        var samples = Render(request, plan);
+        if (plan.Count != 3 || plan[1].SampleOffset != request.SampleRate ||
+            samples.Length <= request.SampleRate)
+        {
+            Console.Error.WriteLine("VPA-TEST-FAIL: frame-to-sample alignment is incorrect.");
+            return 1;
+        }
+        Console.WriteLine("VENTU POTREBY AUDIO SELF-TEST: PASS");
+        return 0;
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("""
+            Ventu.PotrebyAudio — deterministic combat transient renderer
+
+            Usage:
+              Ventu.PotrebyAudio --request <combat-events.json> [--output <round.wav>]
+              Ventu.PotrebyAudio --self-test
+
+            Input events use a 60 Hz source frame clock. Output is PCM16 mono WAV
+            plus a .audio.json manifest. No live audio device is opened.
+            """);
+    }
+}
