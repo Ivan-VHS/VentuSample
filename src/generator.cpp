@@ -645,7 +645,7 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
-const char* wavSampleFormatName(WavSampleFormat value) noexcept {
+static const char* wavSampleFormatName(WavSampleFormat value) noexcept {
     switch (value) {
     case WavSampleFormat::Pcm16: return "PCM16";
     case WavSampleFormat::Pcm24: return "PCM24";
@@ -654,7 +654,7 @@ const char* wavSampleFormatName(WavSampleFormat value) noexcept {
     return "unknown";
 }
 
-unsigned wavSampleBitDepth(WavSampleFormat value) noexcept {
+static unsigned wavSampleBitDepth(WavSampleFormat value) noexcept {
     return value == WavSampleFormat::Pcm16 ? 16u
          : value == WavSampleFormat::Pcm24 ? 24u : 32u;
 }
@@ -1696,7 +1696,6 @@ static BatchResult generatePackImpl(
         exportOptions.tpdfDither = p.tpdfDither &&
             p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
-        exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
