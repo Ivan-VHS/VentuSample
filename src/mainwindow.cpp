@@ -1591,6 +1591,13 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
+    generationIntelligenceCheck_->setChecked(
+        settings.value("generation_intelligence", false).toBool());
+    generationIntentBox_->setCurrentIndex(std::clamp(
+        settings.value("generation_intent", 0).toInt(), 0, 3));
+    generationCandidateCountSpin_->setValue(std::clamp(
+        settings.value("generation_candidates", 6).toInt(), 1,
+        static_cast<int>(ventu::kMaximumGenerationCandidates)));
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
     stochasticIntensitySlider_->setValue(settings.value("stochastic_intensity", 45).toInt());
     stochasticTriggerBox_->setCurrentIndex(std::clamp(settings.value("stochastic_trigger", 0).toInt(), 0, 2));
@@ -1675,6 +1682,9 @@ void MainWindow::saveSettings() {
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
+    settings.setValue("generation_intelligence", generationIntelligenceCheck_->isChecked());
+    settings.setValue("generation_intent", generationIntentBox_->currentIndex());
+    settings.setValue("generation_candidates", generationCandidateCountSpin_->value());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
     settings.setValue("stochastic_intensity", stochasticIntensitySlider_->value());
     settings.setValue("stochastic_trigger", stochasticTriggerBox_->currentIndex());
