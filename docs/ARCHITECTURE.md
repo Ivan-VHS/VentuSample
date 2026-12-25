@@ -119,7 +119,7 @@ Low-pass must exceed high-pass and stay below 0.49× sample rate. Source transpo
 
 ## Manifest and tonality
 
-Pack manifests v2 remain the stable PCM16 contract. High-resolution PCM24 and IEEE Float32 generator exports use v3, whose root `audio_format` enum must match the actual WAV encoding. The C++ Parameters API remains PCM16 by default for source compatibility; the desktop generator selects PCM24 for new sessions. Float32 output disables integer TPDF dither.
+Pack manifests v2 remain the stable PCM16 contract. High-resolution PCM24 and IEEE Float32 generator exports use v3, whose root `audio_format` enum must match the actual WAV encoding. The C++ Parameters API remains PCM16 by default for source compatibility; the desktop generator selects Float32 for new sessions, while PCM24 remains the recommended integer delivery format. Float32 output disables integer TPDF dither.
 
 
 | Asset | Key metadata |
