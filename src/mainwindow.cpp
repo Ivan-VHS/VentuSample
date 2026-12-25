@@ -736,7 +736,6 @@ void MainWindow::buildUi() {
     targetPeakSpin_->setEnabled(false);
     QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
                      targetPeakSpin_, &QDoubleSpinBox::setEnabled);
-    filterGrid->addWidget(tpdfDitherCheck_, 7, 0, 1, 3);
     stochasticTriggerBox_ = new QComboBox();
     addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
     stochasticTopologyBox_ = new QComboBox();
