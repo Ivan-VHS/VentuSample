@@ -316,6 +316,10 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
         }
         QScrollBar::handle:horizontal:hover { background: %7; }
         QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; }
+        QPushButton:focus, QCheckBox:focus, QRadioButton:focus,
+        QTabBar::tab:focus {
+            border: 2px solid %10;
+        }
         QToolTip {
             color: %1;
             background: %5;
@@ -323,7 +327,6 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
             border-radius: 7px;
             padding: 7px 9px;
         }
-        *:focus { outline: none; }
     )QSS")
         .arg(ink)
         .arg(page)
