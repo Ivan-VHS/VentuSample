@@ -382,6 +382,74 @@ void testBillionaireGoldenEraProfile() {
     std::filesystem::remove_all(packDirectory, cleanupError);
 }
 
+void testSourceChopsUseBandLimitedResampling() {
+    ventu::Parameters parameters;
+    parameters.target = ventu::Target::FullLoop;
+    parameters.sampleRate = 22050;
+    parameters.lowPassHz = 10000;
+    parameters.bpm = 120;
+    parameters.bars = 1;
+    parameters.variations = 1;
+    parameters.sourceMixPercent = 100;
+    parameters.stereoPercent = 0;
+    parameters.saturationPercent = 0;
+    parameters.gritPercent = 0;
+    parameters.busCompressionRatio = 1.0;
+    parameters.sampler = ventu::Sampler::Clean;
+    parameters.microHumanize = false;
+
+    const auto baseline = ventu::render(parameters, 0);
+    require(!baseline.samples.empty(), "source-resampling baseline should render");
+
+    const auto projectedAmplitude = [](const ventu::AudioBuffer& audio,
+                                        const ventu::AudioBuffer& baselineAudio,
+                                        double frequencyHz) {
+        double real = 0.0;
+        double imaginary = 0.0;
+        const double rate = static_cast<double>(audio.sampleRate);
+        for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
+            const double sample = static_cast<double>(audio.samples[frame * 2u])
+                - static_cast<double>(baselineAudio.samples[frame * 2u]);
+            const double phase = 2.0 * 3.14159265358979323846
+                * frequencyHz * static_cast<double>(frame) / rate;
+            real += sample * std::cos(phase);
+            imaginary -= sample * std::sin(phase);
+        }
+        return 2.0 * std::hypot(real, imaginary)
+            / static_cast<double>(audio.frames());
+    };
+
+    const auto renderSourceTone = [&](double frequencyHz) {
+        ventu::AudioBuffer source;
+        source.sampleRate = 96000;
+        source.channels = 2;
+        constexpr std::size_t sourceFrames = 96000u * 2u;
+        source.samples.resize(sourceFrames * 2u);
+        for (std::size_t frame = 0u; frame < sourceFrames; ++frame) {
+            const float sample = static_cast<float>(std::sin(
+                2.0 * 3.14159265358979323846 * frequencyHz
+                * static_cast<double>(frame) / static_cast<double>(source.sampleRate)));
+            source.samples[frame * 2u] = sample;
+            source.samples[frame * 2u + 1u] = sample;
+        }
+        const auto first = ventu::render(parameters, 0, {}, &source);
+        const auto repeated = ventu::render(parameters, 0, {}, &source);
+        require(first.samples == repeated.samples,
+                "band-limited source resampling must remain deterministic");
+        return first;
+    };
+
+    const auto inBand = renderSourceTone(4000.0);
+    const auto aboveNyquist = renderSourceTone(16000.0);
+    const double passbandAmplitude = projectedAmplitude(inBand, baseline, 4000.0);
+    // 16 kHz at 96 kHz folds to 6.05 kHz when incorrectly downsampled to 22.05 kHz.
+    const double foldedAliasAmplitude = projectedAmplitude(aboveNyquist, baseline, 6050.0);
+    require(passbandAmplitude > 0.20,
+            "windowed-sinc resampling should preserve an in-band source tone");
+    require(foldedAliasAmplitude < passbandAmplitude * 0.05,
+            "windowed-sinc resampling should strongly suppress source energy above the output Nyquist limit");
+}
+
 void testWaveAndPackExport() {
     const auto temp = std::filesystem::temp_directory_path() / "ventusample-tests";
     std::error_code ec;
@@ -453,6 +521,65 @@ void testWaveAndPackExport() {
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
     require(json.find("audio_format") != std::string::npos, "manifest should declare its output format");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
+
+    const auto verifyWavFormat = [](const std::filesystem::path& path,
+                                   std::uint16_t expectedEncoding,
+                                   std::uint16_t expectedBits) {
+        std::ifstream input(path, std::ios::binary);
+        require(static_cast<bool>(input), "generated high-resolution WAV should open");
+        std::array<unsigned char, 36u> header{};
+        input.read(reinterpret_cast<char*>(header.data()),
+                   static_cast<std::streamsize>(header.size()));
+        require(input.gcount() == static_cast<std::streamsize>(header.size()),
+                "generated WAV should contain a complete format header");
+        const auto read16At = [&header](std::size_t offset) {
+            return static_cast<std::uint16_t>(header[offset])
+                | static_cast<std::uint16_t>(
+                    static_cast<std::uint16_t>(header[offset + 1u]) << 8u);
+        };
+        require(read16At(20u) == expectedEncoding && read16At(34u) == expectedBits,
+                "WAV header encoding and bit depth should match the selected export format");
+    };
+
+    auto pcm24Parameters = p;
+    pcm24Parameters.variations = 1;
+    pcm24Parameters.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    pcm24Parameters.tpdfDither = true;
+    const auto pcm24Directory = temp / "pack24";
+    const auto pcm24Pack = ventu::generatePack(pcm24Parameters, pcm24Directory);
+    require(static_cast<bool>(pcm24Pack), "PCM24 sample pack generation should succeed");
+    verifyWavFormat(pcm24Pack.files.front(), 1u, 24u);
+    std::ifstream pcm24ManifestFile(pcm24Directory / "ventusample_manifest.json", std::ios::binary);
+    const std::string pcm24Manifest((std::istreambuf_iterator<char>(pcm24ManifestFile)),
+                                    std::istreambuf_iterator<char>());
+    require(pcm24Manifest.find("ventusample.pack.v3") != std::string::npos
+            && pcm24Manifest.find("\\"audio_format\\": \\"wav_pcm24_stereo\\"") != std::string::npos,
+            "PCM24 exports should declare manifest v3 and the matching audio format");
+    require(pcm24Manifest.find("\\"dither\\": \\"tpdf\\"") != std::string::npos,
+            "PCM24 pack metadata should record TPDF dither");
+
+    auto float32Parameters = p;
+    float32Parameters.variations = 1;
+    float32Parameters.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    float32Parameters.tpdfDither = false;
+    const auto float32Directory = temp / "pack-float32";
+    const auto float32Pack = ventu::generatePack(float32Parameters, float32Directory);
+    require(static_cast<bool>(float32Pack), "Float32 sample pack generation should succeed");
+    verifyWavFormat(float32Pack.files.front(), 3u, 32u);
+    std::ifstream float32ManifestFile(float32Directory / "ventusample_manifest.json", std::ios::binary);
+    const std::string float32Manifest((std::istreambuf_iterator<char>(float32ManifestFile)),
+                                      std::istreambuf_iterator<char>());
+    require(float32Manifest.find("ventusample.pack.v3") != std::string::npos
+            && float32Manifest.find("\\"audio_format\\": \\"wav_float32_stereo\\"") != std::string::npos,
+            "Float32 exports should declare manifest v3 and the matching audio format");
+    require(!ventu::validate(float32Parameters).size(),
+            "Float32 export without integer dither should pass parameter validation");
+
+    auto invalidFloat32 = float32Parameters;
+    invalidFloat32.tpdfDither = true;
+    require(!ventu::validate(invalidFloat32).empty(),
+            "Float32 export must reject integer-only TPDF dither");
+
     auto stochasticParameters = p;
     stochasticParameters.variations = 1;
     stochasticParameters.stochasticEnabled = true;
@@ -783,6 +910,7 @@ int main() {
     testStereoMetering();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
+    testSourceChopsUseBandLimitedResampling();
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
     testMidiExport();
