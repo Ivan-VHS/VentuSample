@@ -1,4 +1,5 @@
 #include "control_center_dialog.hpp"
+#include <QPalette>
 
 #include "native_dsp/repository_path_policy.h"
 
