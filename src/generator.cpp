@@ -647,6 +647,15 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
+std::string toString(WavSampleFormat value) {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "pcm16";
+    case WavSampleFormat::Pcm24: return "pcm24";
+    case WavSampleFormat::Float32: return "float32";
+    }
+    return "pcm24";
+}
+
 std::string toString(Timbre value) {
     switch (value) {
     case Timbre::Keys: return "Keys";
@@ -663,6 +672,12 @@ std::string toString(Timbre value) {
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
+    if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Float32)
+        return "Unsupported WAV export format.";
+    if (p.exportSampleFormat == WavSampleFormat::Float32 && p.tpdfDither)
+        return "TPDF dithering is only available for PCM16/PCM24 export.";
     if (p.bpm < 60 || p.bpm > 190) return "BPM должен находиться в диапазоне 60–190.";
     if (p.rootNote < 0 || p.rootNote > 11) return "Тональность должна быть в диапазоне 0–11.";
     if (p.bars < 1 || p.bars > 16) return "Длина должна составлять 1–16 тактов.";
@@ -1679,7 +1694,9 @@ static BatchResult generatePackImpl(
         }
 
         exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.sampleFormat = p.exportSampleFormat;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
@@ -1708,7 +1725,8 @@ static BatchResult generatePackImpl(
     }
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v3\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_"
+             << toString(p.exportSampleFormat) << "_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1780,7 +1798,8 @@ static BatchResult generatePackImpl(
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
-             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
+             << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate
+             << ", \"export_sample_format\": \"" << toString(p.exportSampleFormat) << "\", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
