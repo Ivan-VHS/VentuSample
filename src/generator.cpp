@@ -335,6 +335,46 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
     }
 }
 
+double sampleBandLimited(const AudioBuffer& source, std::size_t sourceStart,
+                          std::size_t sourceLength, double position,
+                          std::size_t channel, double cutoff) noexcept {
+    // A 24-tap Blackman-windowed sinc suppresses fold-back during source
+    // rate conversion and upward pitch shifts. Edge taps are clamped within
+    // the active chop, so neighbouring slices never bleed into one another.
+    constexpr int radius = 12;
+    const auto center = static_cast<std::int64_t>(std::floor(position));
+    double weighted = 0.0;
+    double weightSum = 0.0;
+    const double safeCutoff = std::clamp(cutoff, 0.01, 0.98);
+
+    for (int tap = -radius + 1; tap <= radius; ++tap) {
+        const auto rawIndex = center + tap;
+        const double distance = position - static_cast<double>(rawIndex);
+        if (std::abs(distance) >= static_cast<double>(radius)) continue;
+
+        const double phase = distance / static_cast<double>(radius);
+        const double window = 0.42 + 0.5 * std::cos(kPi * phase)
+            + 0.08 * std::cos(2.0 * kPi * phase);
+        const double scaledDistance = safeCutoff * distance;
+        const double sinc = std::abs(scaledDistance) < 1.0e-12
+            ? 1.0
+            : std::sin(kPi * scaledDistance) / (kPi * scaledDistance);
+        const double weight = safeCutoff * sinc * window;
+
+        const auto localIndex = static_cast<std::size_t>(std::clamp<std::int64_t>(
+            rawIndex, 0, static_cast<std::int64_t>(sourceLength - 1u)));
+        const auto sourceFrame = sourceStart + localIndex;
+        const auto sourceChannel = source.channels == 1
+            ? 0u : std::min<std::size_t>(channel, 1u);
+        const auto sourceIndex = sourceFrame * static_cast<std::size_t>(source.channels)
+            + sourceChannel;
+        weighted += static_cast<double>(source.samples[sourceIndex]) * weight;
+        weightSum += weight;
+    }
+
+    return std::abs(weightSum) > 1.0e-12 ? weighted / weightSum : 0.0;
+}
+
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
     if (source.samples.empty() || source.frames() < 4u
@@ -346,6 +386,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
+    const double resampleCutoff = std::min(0.96, 0.94 / std::max(1.0, rateRatio));
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -377,18 +418,13 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sourceLength) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
-                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
-                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
-                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
-                const double leftA = source.samples[baseA];
-                const double leftB = source.samples[baseB];
-                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
-                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
-                double left = leftA + (leftB - leftA) * fraction;
-                double right = rightA + (rightB - rightA) * fraction;
+                if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                double left = sampleBandLimited(
+                    source, sourceStart, sourceLength, sourcePosition, 0u, resampleCutoff);
+                double right = source.channels == 2
+                    ? sampleBandLimited(source, sourceStart, sourceLength,
+                                        sourcePosition, 1u, resampleCutoff)
+                    : left;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -681,6 +717,10 @@ std::string validate(const Parameters& p) {
     if (p.snareOffsetMs < -30 || p.snareOffsetMs > 30) return "Смещение малого барабана должно быть в диапазоне ±30 мс.";
     if (p.sampleRate != 22050 && p.sampleRate != 44100 && p.sampleRate != 48000 && p.sampleRate != 96000)
         return "Поддерживаются частоты дискретизации 22050, 44100, 48000 и 96000 Гц.";
+    if (p.exportSampleFormat != WavSampleFormat::Float32 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm16)
+        return "Неизвестный формат экспорта WAV.";
     if (p.sourceMixPercent < 0 || p.sourceMixPercent > 100 || p.sourcePitchSemitones < -12 || p.sourcePitchSemitones > 12)
         return "Уровень исходного сэмпла должен быть 0–100%, а транспонирование — ±12 полутонов.";
     if (p.sourceChopSteps != 4 && p.sourceChopSteps != 8
@@ -695,7 +735,9 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double bytesPerFrame = p.exportSampleFormat == WavSampleFormat::Float32 ? 8.0 :
+                                  p.exportSampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 4.0;
+    const double estimatedBytes = durationSeconds * p.sampleRate * bytesPerFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
