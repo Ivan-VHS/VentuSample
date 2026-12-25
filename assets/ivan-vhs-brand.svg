@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="184" viewBox="0 0 760 184" role="img" aria-labelledby="title description">
+  <title id="title">Ivan-VHS</title>
+  <desc id="description">Ivan-VHS portfolio wordmark in warm white and yellow on a deep black field.</desc>
+  <rect width="760" height="184" rx="18" fill="#090A0C"/>
+  <path d="M42 45H58V139H42Z" fill="#FFD400"/>
+  <path d="M72 45H89L119 111V45H136V139H119L89 73V139H72Z" fill="#F5F2E9"/>
+  <text x="166" y="119" fill="#F5F2E9" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="76" font-weight="750" letter-spacing="-3">Ivan-VHS</text>
+  <rect x="168" y="143" width="132" height="4" rx="2" fill="#FFD400"/>
+  <text x="319" y="149" fill="#A6A6A6" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="4">ENGINEERING PORTFOLIO</text>
+</svg>

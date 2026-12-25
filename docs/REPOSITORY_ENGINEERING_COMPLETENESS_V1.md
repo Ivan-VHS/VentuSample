@@ -33,7 +33,7 @@ Run `python tools/repository_knowledge.py verify` to validate the map. The curri
 The directories below are the current architectural landmarks, not a mandate to flatten or rename the codebase:
 
 - [`src/`](../src/)
-- [`modules/`](../modules/)
+- [`engines/`](../engines/)
 - [`tests/`](../tests/)
 - [`tools/`](../tools/)
 - [`scripts/`](../scripts/)

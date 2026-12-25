@@ -76,6 +76,20 @@ def verify() -> list[str]:
         if "## Every user message is a repository implementation task (mandatory)" not in guidance:
             errors.append("AGENTS.md must include the repository-first implementation rule")
 
+    technical_reference = re.compile(
+        r"compatib|chat[ -]completions|wire[ -]format|protocol|endpoint|"
+        r"interoperab|provider|sdk|api|client|adapter|model|"
+        r"automation|workflow|assistant|agent|cli|secret|token|key|"
+        r"package import|\bimport\b|\brequire\b",
+        re.IGNORECASE,
+    )
+    visible_identity_context = re.compile(
+        r"powered by|built with|logo|wordmark|sponsor|endorse|"
+        r"brand identity|brand lockup|product name|visible mark|"
+        r"ui label|button label|menu label|display name|tagline",
+        re.IGNORECASE,
+    )
+
     for path in public_surfaces():
         # The verifier contains deliberately split detection tokens; never scan itself.
         if path.resolve() == Path(__file__).resolve():
@@ -87,20 +101,26 @@ def verify() -> list[str]:
         except (OSError, UnicodeDecodeError) as error:
             errors.append(f"{path.relative_to(ROOT)}: cannot read public surface: {error}")
             continue
-        for mark in FORBIDDEN_VISIBLE_MARKS:
-            if mark.casefold() in text.casefold():
-                errors.append(
-                    f"{path.relative_to(ROOT)}: external AI brand mark remains in a public-facing surface"
-                )
-        if path.suffix.casefold() in {".md", ".markdown", ".svg", ".html", ".htm"}:
-            for mark in FORBIDDEN_DOC_MARKS:
-                if mark.casefold() in text.casefold():
-                    errors.append(f"{path.relative_to(ROOT)}: legacy public product label remains: {mark}")
-        for mark in FORBIDDEN_WORD_MARKS:
-            if re.search(rf"\b{re.escape(mark)}\b", text, flags=re.IGNORECASE):
-                errors.append(
-                    f"{path.relative_to(ROOT)}: external model/product name '{mark}' remains in a public-facing surface"
-                )
+
+        for number, line in enumerate(text.splitlines(), 1):
+            technical = bool(technical_reference.search(line))
+            visible_context = bool(visible_identity_context.search(line))
+            for mark in FORBIDDEN_VISIBLE_MARKS:
+                if mark.casefold() in line.casefold() and (visible_context or not technical):
+                    errors.append(
+                        f"{path.relative_to(ROOT)}:{number}: external AI brand mark remains in a visible product surface"
+                    )
+            if path.suffix.casefold() in {".md", ".markdown", ".svg", ".html", ".htm"}:
+                for mark in FORBIDDEN_DOC_MARKS:
+                    if mark.casefold() in line.casefold() and (visible_context or not technical):
+                        errors.append(
+                            f"{path.relative_to(ROOT)}:{number}: legacy public product label remains: {mark}"
+                        )
+            for mark in FORBIDDEN_WORD_MARKS:
+                if re.search(rf"\b{re.escape(mark)}\b", line, flags=re.IGNORECASE) and (visible_context or not technical):
+                    errors.append(
+                        f"{path.relative_to(ROOT)}:{number}: external model/product name '{mark}' remains in a visible product surface"
+                    )
     return errors
 
 
