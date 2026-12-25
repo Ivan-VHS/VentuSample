@@ -26,6 +26,7 @@
 #include <QTabWidget>
 #include <QSizePolicy>
 #include <QFrame>
+#include <QFontMetrics>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
