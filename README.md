@@ -86,7 +86,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 |---|---|
 | Generator source WAV | PCM16 / PCM24 / Float32, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
 | DAW source clips | Bounded PCM16 WAV through the existing loader; session clips currently share the project sample rate |
-| Chopping | Four slices with semitone resampling from -12 to +12 |
+| Chopping | 4/8/16/32 slices per bar, band-limited sinc sample-rate/pitch resampling from -12 to +12 semitones |
 | Variation | Explicit or derived seeds; phrase turns every four bars |
 | Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
 | Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
