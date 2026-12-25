@@ -42,7 +42,7 @@
 - `ProductionResampler::prepare(double sourceStepRatio) noexcept -> bool`
 - `ProductionResampler::sample(const AudioBuffer&, size_t sliceStart, size_t sliceFrames, double sourcePosition, size_t channel) const noexcept -> double`
 
-**Acceptance:** 33-tap Blackman-windowed sinc, 1024 fractional phases, cutoff scaled for downsampling, bounded per-slice reads, exact integer-rate bypass, deterministic output; use this sampler for every source chop.
+**Acceptance:** Adaptive odd-length Blackman-windowed sinc (minimum 33 taps, tap count scaled to the source/output ratio, maximum source step 24), 1024 fractional phases, cutoff scaled for downsampling, bounded per-slice reads, exact integer-rate bypass, deterministic output; use this sampler for every source chop.
 
 ### Task 2: Loudness-aware WAV normalization
 

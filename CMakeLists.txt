@@ -340,6 +340,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/production_resampler.cpp
+    src/production_resampler.hpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp

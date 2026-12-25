@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "production_resampler.hpp"
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
@@ -335,17 +336,25 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
     }
 }
 
-void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
-                    int variation) {
-    if (source.samples.empty() || source.frames() < 4u
-        || (source.channels != 1 && source.channels != 2)) return;
+bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
+                     int variation) {
+    if (source.samples.empty() || source.sampleRate < 8000 || source.sampleRate > 192000 ||
+        source.frames() < 4u || (source.channels != 1 && source.channels != 2) ||
+        source.samples.size() % static_cast<std::size_t>(source.channels) != 0u) {
+        return false;
+    }
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
-    if (sliceCount < 4u || source.frames() < sliceCount) return;
+    if (sliceCount < 4u || source.frames() < sliceCount) return false;
     const std::size_t sliceFrames = source.frames() / sliceCount;
-    if (sliceFrames == 0u) return;
+    if (sliceFrames == 0u) return false;
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
+    ProductionResampler resampler;
+    if (!resampler.prepare(rateRatio)) return false;
+    for (const float sample : source.samples) {
+        if (!std::isfinite(sample)) return false;
+    }
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -377,18 +386,12 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
-                if (sourceIndex >= sourceLength) break;
-                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
-                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
-                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
-                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
-                const double leftA = source.samples[baseA];
-                const double leftB = source.samples[baseB];
-                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
-                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
-                double left = leftA + (leftB - leftA) * fraction;
-                double right = rightA + (rightB - rightA) * fraction;
+                if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                const double left = resampler.sample(
+                    source, sourceStart, sourceLength, sourcePosition, 0u);
+                const double right = source.channels == 2
+                    ? resampler.sample(source, sourceStart, sourceLength, sourcePosition, 1u)
+                    : left;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -409,6 +412,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             }
         }
     }
+    return true;
 }
 std::filesystem::path pathFromUtf8(const std::string& value) {
     const auto* first = reinterpret_cast<const char8_t*>(value.data());
@@ -1020,7 +1024,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 }
             }
         }
-        if (sourceSample && p.sourceMixPercent > 0) mixSourceChops(audio, *sourceSample, p, variation);
+        if (sourceSample && p.sourceMixPercent > 0 &&
+            !mixSourceChops(audio, *sourceSample, p, variation)) return {};
         if (p.vinylDust && p.gritPercent > 0) {
             const auto specks = static_cast<int>(audio.frames() / static_cast<std::size_t>(p.sampleRate / 8));
             for (int i = 0; i < specks; ++i) {
