@@ -1,0 +1,67 @@
+# Ventu Audio Script v1 — heavyweight East Coast bus, deterministic offline chain.
+# Use this as a tone/punch starting point, not a loudness preset.
+# Keep the source level healthy; run the separate linked true-peak master stage at print.
+
+audio "Heavyweight East Coast / 93 BPM" {
+    chain {
+        # Center the low band without collapsing the upper stereo image.
+        plugin "quark-confiner" {
+            amount = 0.62;
+            tone = 0.28;
+            rate = 0.18;
+            mix = 0.68;
+        }
+
+        # Shape low, mid and high balance before harmonic enhancement.
+        plugin "color-charge-eq" {
+            amount = 0.48;
+            tone = 0.54;
+            rate = 0.20;
+            mix = 0.80;
+        }
+
+        # Add controlled body and attack contrast.
+        plugin "top-quark-mass" {
+            amount = 0.58;
+            tone = 0.32;
+            rate = 0.18;
+            mix = 0.72;
+        }
+
+        # Add harmonic density without replacing the final mastering stage.
+        plugin "strange-quark" {
+            amount = 0.52;
+            tone = 0.74;
+            rate = 0.24;
+            mix = 0.55;
+        }
+
+        # Keep drum transients articulate.
+        plugin "pion-punch" {
+            amount = 0.68;
+            tone = 0.38;
+            rate = 0.15;
+            mix = 0.70;
+        }
+
+        # Bind layers with restrained bus compression.
+        plugin "gluon-glue" {
+            amount = 0.42;
+            tone = 0.52;
+            rate = 0.22;
+            mix = 0.52;
+        }
+
+        # Restore upper detail only after the core has been shaped.
+        plugin "charm-exciter" {
+            amount = 0.32;
+            tone = 0.84;
+            rate = 0.25;
+            mix = 0.45;
+        }
+
+        # Final read-only stage in the chain.
+        plugin "coherence-meter" {
+        }
+    }
+}
