@@ -501,7 +501,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated LUFS values are measured in the internal float sample domain before the selected output encoding is quantized or serialized. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",
