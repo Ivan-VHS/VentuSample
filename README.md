@@ -77,7 +77,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze output levels and export PCM16 WAV assets with a manifest.
+- Analyze sample peak, interpolated true peak, RMS, crest, integrated LUFS and stereo balance; export 24-bit PCM WAV packs by default, with PCM16 compatibility and Float32 archival export.
 - Save generator presets and creative-session data for repeatable production passes.
 
 ## Audio and file contracts
@@ -90,7 +90,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 | Variation | Explicit or derived seeds; phrase turns every four bars |
 | Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
 | Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
-| Export | PCM16 generator packs + manifest v2; DAW offline master print |
+| Export | 48 kHz / 24-bit PCM generator packs + manifest v3 by default; PCM16 compatibility, Float32 archive, deterministic TPDF and 8× linked true-peak limiting |
 | Analysis | Peak, RMS, crest and gated integrated LUFS; offline mastering report records interpolated true peak and limiter reduction |
 | Presets | Versioned ventusample.preset.v1 JSON contract |
 
