@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 18b8842ba64c38d5d6dc529ddf3ca9b9a297a76f
+          ref: 35ac3712af3015fcc31491aec169d4541b011b0c
           path: _deps/Reaper
       - uses: actions/setup-python@v5
         with:
@@ -80,3 +80,14 @@ jobs:
           python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
           python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
           grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
+
+      - name: Verify the Reaper-owned VentuSample integration in both engines
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/offline_pipeline_adapter_v1.rpr
+          python -m reaper automation/reaper/offline_pipeline_adapter_v1.rpr | tee build/reaper-federation-tree.txt
+          grep -qx "VENTUSAMPLE_REAPER_FEDERATION_V1:PASS" build/reaper-federation-tree.txt
+          python -m reaper --engine vm automation/reaper/offline_pipeline_adapter_v1.rpr | tee build/reaper-federation-vm.txt
+          grep -qx "VENTUSAMPLE_REAPER_FEDERATION_V1:PASS" build/reaper-federation-vm.txt
