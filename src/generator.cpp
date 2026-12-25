@@ -393,7 +393,8 @@ void readBandLimitedSample(const AudioBuffer& source, std::size_t sourceStart,
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
     if (source.samples.empty() || source.frames() < 4u
-        || (source.channels != 1 && source.channels != 2)) return;
+        || (source.channels != 1 && source.channels != 2)
+        || source.sampleRate < 8000 || source.sampleRate > 192000) return;
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
     if (sliceCount < 4u || source.frames() < sliceCount) return;
     const std::size_t sliceFrames = source.frames() / sliceCount;
@@ -401,6 +402,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
+    if (!std::isfinite(rateRatio) || rateRatio <= 0.0) return;
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -754,7 +756,9 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double bytesPerFrame = p.exportSampleFormat == WavSampleFormat::Pcm16 ? 4.0
+        : p.exportSampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 8.0;
+    const double estimatedBytes = durationSeconds * p.sampleRate * bytesPerFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
