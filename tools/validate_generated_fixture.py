@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import struct
 import tempfile
 from pathlib import Path
 
@@ -18,7 +19,13 @@ def main() -> int:
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    assert pack["audio_format"] == schema["properties"]["audio_format"]["const"]
+    assert pack["audio_format"] in schema["properties"]["audio_format"]["enum"]
+    format_contracts = {
+        "wav_ieee_float32_stereo": (3, 32, 56),
+        "wav_pcm24_stereo": (1, 24, 44),
+        "wav_pcm16_stereo": (1, 16, 44),
+    }
+    expected_format, expected_bits, minimum_header = format_contracts[pack["audio_format"]]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -56,9 +63,21 @@ def main() -> int:
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
-        assert (FIXTURE / entry["file"]).is_file()
-        assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
-        assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
+        asset_path = FIXTURE / entry["file"]
+        assert asset_path.is_file()
+        with asset_path.open("rb") as asset:
+            wav_header = asset.read(56)
+        assert len(wav_header) >= minimum_header
+        assert wav_header[:4] == b"RIFF" and wav_header[8:12] == b"WAVE"
+        assert struct.unpack_from("<H", wav_header, 20)[0] == expected_format
+        assert struct.unpack_from("<H", wav_header, 34)[0] == expected_bits
+        if expected_format == 3:
+            assert wav_header[36:40] == b"fact"
+            assert struct.unpack_from("<I", wav_header, 40)[0] == 4
+        peak_limit = file_properties["peak"].get("maximum", 1)
+        rms_limit = file_properties["rms"].get("maximum", 1)
+        assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= peak_limit
+        assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= rms_limit
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
         integrated_lufs = entry.get("integrated_lufs")
         if integrated_lufs is not None:
@@ -80,7 +99,8 @@ def main() -> int:
             if channel_key in entry:
                 value = entry[channel_key]
                 assert isinstance(value, (int, float)) and not isinstance(value, bool)
-                assert math.isfinite(value) and 0 <= value <= 1
+                channel_limit = file_properties[channel_key].get("maximum", 1)
+                assert math.isfinite(value) and 0 <= value <= channel_limit
         if "stereo_correlation" in entry:
             value = entry["stereo_correlation"]
             assert isinstance(value, (int, float)) and not isinstance(value, bool)
