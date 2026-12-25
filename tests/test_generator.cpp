@@ -439,6 +439,46 @@ void testWaveAndPackExport() {
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
+
+    std::array<unsigned char, 36> generatedHeader{};
+    std::ifstream generatedWav(batch.files.front(), std::ios::binary);
+    generatedWav.read(reinterpret_cast<char*>(generatedHeader.data()),
+                      static_cast<std::streamsize>(generatedHeader.size()));
+    require(static_cast<bool>(generatedWav), "generated Float32 WAV header should be readable");
+    const unsigned generatedFormat = static_cast<unsigned>(generatedHeader[20]) |
+        (static_cast<unsigned>(generatedHeader[21]) << 8u);
+    const unsigned generatedBits = static_cast<unsigned>(generatedHeader[34]) |
+        (static_cast<unsigned>(generatedHeader[35]) << 8u);
+    require(generatedFormat == 3u && generatedBits == 32u,
+            "generated packs should default to unclipped Float32 WAV");
+    require(json.find("wav_ieee_float32_stereo") != std::string::npos &&
+            json.find("\\"export_sample_format\\": \\"float32\\"") != std::string::npos,
+            "pack manifest should describe the actual Float32 output format");
+
+    auto pcm24Parameters = p;
+    pcm24Parameters.variations = 1;
+    pcm24Parameters.sourceSamplePath.clear();
+    pcm24Parameters.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    const auto pcm24Pack = ventu::generatePack(pcm24Parameters, temp / "pcm24-pack");
+    require(static_cast<bool>(pcm24Pack), "explicit PCM24 pack generation should succeed");
+    std::array<unsigned char, 36> pcm24Header{};
+    std::ifstream pcm24Wav(pcm24Pack.files.front(), std::ios::binary);
+    pcm24Wav.read(reinterpret_cast<char*>(pcm24Header.data()),
+                  static_cast<std::streamsize>(pcm24Header.size()));
+    const unsigned pcm24Format = static_cast<unsigned>(pcm24Header[20]) |
+        (static_cast<unsigned>(pcm24Header[21]) << 8u);
+    const unsigned pcm24Bits = static_cast<unsigned>(pcm24Header[34]) |
+        (static_cast<unsigned>(pcm24Header[35]) << 8u);
+    require(pcm24Format == 1u && pcm24Bits == 24u,
+            "pack format selection should produce signed 24-bit PCM");
+    std::ifstream pcm24ManifestFile(
+        temp / "pcm24-pack" / "ventusample_manifest.json", std::ios::binary);
+    const std::string pcm24Manifest(
+        (std::istreambuf_iterator<char>(pcm24ManifestFile)),
+        std::istreambuf_iterator<char>());
+    require(pcm24Manifest.find("wav_pcm24_stereo") != std::string::npos &&
+            pcm24Manifest.find("\\"export_sample_format\\": \\"pcm24\\"") != std::string::npos,
+            "PCM24 manifest should accurately describe the exported file");
     require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
