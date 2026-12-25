@@ -1,4 +1,5 @@
 #include "sample_workbench_dialog.hpp"
+#include <QPalette>
 
 #include <QCheckBox>
 #include <QComboBox>
