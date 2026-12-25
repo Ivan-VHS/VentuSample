@@ -671,6 +671,11 @@ std::string validate(const Parameters& p) {
     if (p.densityPercent < 0 || p.densityPercent > 100 || p.gritPercent < 0 || p.gritPercent > 100 ||
         p.saturationPercent < 0 || p.saturationPercent > 100 || p.stereoPercent < 0 || p.stereoPercent > 100)
         return "Проценты плотности, зерна, сатурации и ширины должны находиться в диапазоне 0–100.";
+    if (!std::isfinite(p.masteringTargetIntegratedLufs) ||
+        p.masteringTargetIntegratedLufs < -36.0 || p.masteringTargetIntegratedLufs > -8.0 ||
+        !std::isfinite(p.masteringMaxLoudnessGainDb) ||
+        p.masteringMaxLoudnessGainDb < 0.0 || p.masteringMaxLoudnessGainDb > 24.0)
+        return "Целевая интегральная громкость должна быть от -36 до -8 LUFS, а максимальное усиление — от 0 до 24 дБ.";
     if (p.livingWarmthPercent < 0 || p.livingWarmthPercent > 100 ||
         p.livingTransientPunchPercent < 0 || p.livingTransientPunchPercent > 100 ||
         p.livingStereoWidthPercent < 0 || p.livingStereoWidthPercent > 100 ||
@@ -1622,7 +1627,13 @@ static BatchResult generatePackImpl(
     }
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
-    if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
+    if (suppliedMastering == nullptr) {
+        mastering.enabled = p.masteringEnabled;
+        mastering.normalizeIntegratedLoudness =
+            p.masteringNormalizeIntegratedLoudness && p.target == Target::FullLoop;
+        mastering.targetIntegratedLufs = p.masteringTargetIntegratedLufs;
+        mastering.maxLoudnessGainDb = p.masteringMaxLoudnessGainDb;
+    }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1679,6 +1690,8 @@ static BatchResult generatePackImpl(
         }
 
         exportOptions.normalizePeak = p.normalizePeak;
+        exportOptions.normalizeTruePeak = p.normalizePeak;
+        exportOptions.sampleFormat = WavSampleFormat::Pcm24;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
@@ -1690,6 +1703,14 @@ static BatchResult generatePackImpl(
         exportMetadata.maxGainReductionDb = masteringReport.maxGainReductionDb;
         exportMetadata.inputDcOffset = masteringReport.inputDcOffset;
         exportMetadata.outputDcOffset = masteringReport.outputDcOffset;
+        exportMetadata.loudnessNormalizationSkipped = masteringReport.loudnessNormalizationSkipped;
+        exportMetadata.hasInputIntegratedLufs = masteringReport.inputIntegratedLufs.has_value();
+        if (masteringReport.inputIntegratedLufs)
+            exportMetadata.inputIntegratedLufs = *masteringReport.inputIntegratedLufs;
+        exportMetadata.hasOutputIntegratedLufs = masteringReport.outputIntegratedLufs.has_value();
+        if (masteringReport.outputIntegratedLufs)
+            exportMetadata.outputIntegratedLufs = *masteringReport.outputIntegratedLufs;
+        exportMetadata.appliedLoudnessGainDb = masteringReport.appliedLoudnessGainDb;
         return true;
     };
 
