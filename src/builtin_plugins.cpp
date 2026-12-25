@@ -1,4 +1,5 @@
 #include "plugin_manager.hpp"
+#include "generation_intelligence.hpp"
 #include "stochastic_router.hpp"
 
 #include <algorithm>
@@ -134,6 +135,65 @@ PluginDescriptor descriptor(std::string id, std::string name, std::string domain
 PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
     const auto& p = context.parameters;
     const auto validation = validate(p);
+
+    if (id == "generation-intelligence") {
+        if (!validation.empty())
+            return fail("Generation Intelligence rejected invalid generator settings: " + validation);
+
+        GenerationIntelligenceOptions options;
+        options.candidateCount = std::min<std::size_t>(
+            static_cast<std::size_t>(p.variations),
+            kMaxGenerationIntelligenceCandidates);
+
+        AudioBuffer sourceAudio;
+        const AudioBuffer* sourcePtr = nullptr;
+        if (!p.sourceSamplePath.empty() && p.target != Target::OneShotKit) {
+            std::string sourceError;
+            sourceAudio = loadWave(fs::path(p.sourceSamplePath), sourceError);
+            if (!sourceError.empty() || sourceAudio.samples.empty()) {
+                return fail("Generation Intelligence could not read the selected local reference.",
+                            {sourceError.empty() ? "The source WAV contains no audio." : sourceError});
+            }
+            options.referenceAudio = &sourceAudio;
+            options.conditionFromReference = true;
+            sourcePtr = &sourceAudio;
+        }
+
+        const auto report = evaluateGenerationIntelligence(p, options, sourcePtr);
+        if (!report.valid) {
+            return fail("Generation Intelligence could not evaluate any valid candidate.",
+                        {report.message});
+        }
+
+        std::vector<std::string> details{
+            "Recommended variation: " + std::to_string(report.recommendedVariation + 1),
+            "Composite score: " + std::to_string(report.recommendedScore) + " / 100",
+            std::string("Audio quality gate: ") +
+                (report.qualityGatePassed ? "PASS" : "ADVISORY — no candidate passed"),
+            "Candidates evaluated: " + std::to_string(report.candidates.size()),
+            std::string("Local reference conditioning: ") +
+                (report.referenceApplied ? "applied" : "not requested"),
+            "Scoring: technical integrity, crest, attack/body, low-band balance and stereo correlation.",
+            "No source audio was uploaded or modified."
+        };
+        for (const auto& candidate : report.candidates) {
+            if (!candidate.valid) {
+                details.push_back("Variation " + std::to_string(candidate.variation + 1) +
+                                  ": rejected — " + candidate.error);
+                continue;
+            }
+            details.push_back(
+                "Variation " + std::to_string(candidate.variation + 1) +
+                ": score " + std::to_string(candidate.compositeScore) +
+                " / 100, technical " +
+                std::to_string(candidate.quality.technicalScore) +
+                " / 100, quality gate " +
+                (candidate.qualityPassed ? "PASS" : "FAIL"));
+        }
+        details.push_back(report.message);
+        return ok("Generation Intelligence completed a bounded local candidate search.",
+                  std::move(details));
+    }
 
     if (id == "code-wellbeing") {
         if (context.workspaceRoot.empty())
@@ -459,7 +519,8 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
 } // namespace
 
 void registerBuiltinPlugins(PluginManager& manager) {
-    const std::array<PluginDescriptor, 20> specs{{
+    const std::array<PluginDescriptor, 21> specs{{
+        descriptor("generation-intelligence", "Generation Intelligence", "Audio generation", "Bounded local search that scores deterministic generator variations and optionally follows a local reference.", "evaluate_candidates", {"candidate ranking", "sample quality gate", "reference conditioning", "deterministic rerender"}),
         descriptor("operandu", "Operandu", "Data & logic", "Typed generator values and parameter inspection.", "inspect_parameters", {"typed parameters", "validation report"}),
         descriptor("dropaul", "Dropaul", "Actions & workflows", "Deterministic export planning and dry-run sequencing.", "plan_export", {"DAG-like workflow", "dry-run", "export stages"}),
         descriptor("zdoro", "Zdoro", "Integrity & diagnostics", "Read-only workspace, output and settings health checks.", "inspect_workspace", {"workspace status", "output status", "settings baseline"}),
