@@ -1277,7 +1277,9 @@ void MainWindow::showPlugins(const QString& selected) {
     dialog.setWindowTitle("VentuSample — менеджер плагинов");
     dialog.resize(fitLandscapeWindow(QSize(960, 540)));
     auto* root = new QVBoxLayout(&dialog);
-    auto* intro = new QLabel("19 общих внутренних модулей · встроенный C++ host · версионированный Plugin API");
+    auto* intro = new QLabel(
+        QString("%1 встроенных внутренних модулей · C++ host · версионированный Plugin API")
+            .arg(static_cast<qulonglong>(pluginManager_.plugins().size())));
     intro->setWordWrap(true);
     root->addWidget(intro);
 
