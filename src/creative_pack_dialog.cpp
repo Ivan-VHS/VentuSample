@@ -249,7 +249,7 @@ void CreativePackDialog::generate() {
     settings.music.bars = bars_->value();
     settings.musicVariations = variations_->value();
     settings.music.sampleRate = sampleRate_->currentText().toInt();
-    settings.music.lowPassHz = std::min(42000, static_cast<int>(settings.music.sampleRate * 0.45));
+    settings.music.lowPassHz = std::min(18000, static_cast<int>(settings.music.sampleRate * 0.45));
     settings.music.masteringEnabled = true;
     settings.music.masteringNormalizeIntegratedLoudness = true;
     settings.music.masteringTargetIntegratedLufs = -14.0;
