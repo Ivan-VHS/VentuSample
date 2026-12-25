@@ -1,0 +1,90 @@
+{
+  "schema": "ventusample.production-quality-profile.v1",
+  "version": 1,
+  "name": "East Coast Heavyweight / 93",
+  "generation": {
+    "genre_id": "east_coast_hiphop",
+    "tempo_bpm": 93,
+    "swing": 0.59,
+    "bars": 16,
+    "variations": 8,
+    "seed": 40918,
+    "variation_policy": "seeded_independent_streams",
+    "humanization": 0.18,
+    "sample_chop_density": 0.76,
+    "drum_energy": 0.82,
+    "bass_weight": 0.86
+  },
+  "render": {
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "internal_format": "float32",
+    "block_frames": 512
+  },
+  "rack": [
+    {
+      "engine": "quantum",
+      "module_id": "strange-quark",
+      "parameters": {
+        "amount": 0.56,
+        "tone": 0.7,
+        "rate": 0.22,
+        "mix": 0.62
+      }
+    },
+    {
+      "engine": "quantum",
+      "module_id": "pion-punch",
+      "parameters": {
+        "amount": 0.72,
+        "tone": 0.36,
+        "rate": 0.18,
+        "mix": 0.8
+      }
+    },
+    {
+      "engine": "quantum",
+      "module_id": "coherence-meter",
+      "parameters": {}
+    }
+  ],
+  "living_enhancer": {
+    "enabled": true,
+    "oversampling": 4,
+    "saturation_drive": 68,
+    "transient_punch": 24,
+    "harshness_control": 18,
+    "stereo_width": 28,
+    "low_end_mono_hz": 150
+  },
+  "mastering": {
+    "enabled": true,
+    "true_peak_ceiling_dbtp": -1,
+    "lookahead_ms": 5,
+    "release_ms": 80,
+    "oversampling": 4,
+    "lufs_normalization": false
+  },
+  "quality_gate": {
+    "minimum_score": 75,
+    "reject_error_severity": true,
+    "require_true_peak_at_or_below_dbtp": -1,
+    "measure_dc": true,
+    "measure_phase": true,
+    "measure_mono_fold_down": true
+  },
+  "ai_assistance": {
+    "mode": "local_signal_analysis",
+    "network": false,
+    "model_inference_enabled": false,
+    "mutates_audio_automatically": false
+  },
+  "export": {
+    "format": "wav_pcm24",
+    "dither": "tpdf_seeded",
+    "destination": "local_new_file",
+    "include_manifest": true,
+    "include_sha256": true,
+    "overwrite_source": false
+  }
+}
