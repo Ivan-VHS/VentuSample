@@ -7,6 +7,10 @@
 
 ![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
 
+![VentuSample Studio 桌面界面截图](assets/screenshots/ventusample-studio.png)
+
+> 当前 Studio 界面预览。
+
 **IVAN-VHS / IMPERIAL NOIR & GLASS.** 本项目采用统一的作品集视觉外壳，同时保留 VentuSample 的音频制作身份与声音数据语义。[作品集品牌规范](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md)。
 
 **确定性离线音频生成、采样处理与制作工作站。**
