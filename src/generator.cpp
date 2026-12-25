@@ -1763,7 +1763,7 @@ static BatchResult generatePackImpl(
     }
     std::ostringstream manifest;
     manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatTag << "\",\n";
-    if (proceduralMetadata) {    if (proceduralMetadata) {
+    if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
                 << "{\"id\":\"" << jsonEscape(proceduralMetadata->id)
