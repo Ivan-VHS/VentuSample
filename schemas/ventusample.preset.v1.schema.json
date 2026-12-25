@@ -204,7 +204,12 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [4, 8, 16, 32],
+          "enum": [
+            4,
+            8,
+            16,
+            32
+          ],
           "description": "Optional MPC chop grid; absent fields migrate to the legacy four-cut mode."
         },
         "bus_compression_ratio": {
@@ -281,6 +286,17 @@
         "procedural_instrument_path": {
           "type": "string",
           "maxLength": 4096
+        },
+        "export_sample_format": {
+          "type": "string",
+          "enum": [
+            "pcm16",
+            "pcm24",
+            "float32"
+          ]
+        },
+        "mastering_enabled": {
+          "type": "boolean"
         }
       },
       "allOf": [
