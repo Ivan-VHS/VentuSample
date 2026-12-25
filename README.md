@@ -1,5 +1,7 @@
 # VentuSample
 
+![Ivan-VHS](assets/ivan-vhs-brand.svg)
+
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
@@ -32,3 +34,7 @@ ctest --preset portable-release
 The Qt workstation is a separate desktop build profile. Optional VST3 hosting depends on the official Steinberg SDK. Audio-production and DSP ownership stays in VentuSample.
 
 **Explore:** [Architecture](docs/) · [Visual atlas](docs/visual-atlas/IDENTITY.md) · [Releases](https://github.com/Ivan-VHS/VentuSample/releases) · [License](LICENSE)
+
+## Ivan-VHS brand standard
+
+VentuSample uses the canonical Ivan-VHS portfolio wordmark while keeping its audio/DSP product identity distinct.
