@@ -111,7 +111,8 @@ CineForgeDialog::CineForgeDialog(QWidget* parent) : QDialog(parent) {
     auto* actions = new QHBoxLayout();
     generateButton_ = new QPushButton("Создать аудиопак");
     generateButton_->setAccessibleDescription("Начать локальную генерацию WAV-стемов и manifest");
-    generateButton_->setStyleSheet("background:#B51A10;color:white;font-weight:800;padding:11px;");
+    generateButton_->setObjectName(QStringLiteral("primaryButton"));
+    generateButton_->setStyleSheet(QStringLiteral("font-weight:800;padding:11px;"));
     auto* close = new QPushButton("Закрыть");
     actions->addStretch();
     actions->addWidget(generateButton_);

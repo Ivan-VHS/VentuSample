@@ -1,4 +1,5 @@
 #include "sound_completion_dialog.hpp"
+#include <QPalette>
 
 #include <QByteArray>
 #include <QComboBox>
@@ -56,7 +57,7 @@ SoundCompletionDialog::SoundCompletionDialog(QWidget* parent)
     auto* subtitle = new QLabel(
         "Анализ сигнала → подбор DSP из локального каталога → безопасная offline-цепочка → экспорт");
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet("color:#8ba7c7;font-size:11px;");
+    subtitle->setStyleSheet(QStringLiteral("color:%1;font-size:11px;font-weight:650;").arg(palette().color(QPalette::Highlight).name()));
     root->addWidget(title);
     root->addWidget(subtitle);
 
@@ -74,7 +75,7 @@ SoundCompletionDialog::SoundCompletionDialog(QWidget* parent)
 
     sourceLabel_ = new QLabel("Источник не выбран. Загрузи mono/stereo WAV 8–192 kHz.");
     sourceLabel_->setWordWrap(true);
-    sourceLabel_->setStyleSheet("padding:8px;border:1px solid #38516e;border-radius:5px;");
+    sourceLabel_->setStyleSheet(QStringLiteral("padding:9px;border:1px solid %1;border-radius:9px;").arg(palette().color(QPalette::Mid).name()));
     root->addWidget(sourceLabel_);
 
     report_ = new QPlainTextEdit(this);
@@ -91,7 +92,8 @@ SoundCompletionDialog::SoundCompletionDialog(QWidget* parent)
     auto* actions = new QHBoxLayout();
     analyzeButton_ = new QPushButton("АНАЛИЗ И ПОДБОР ЦЕПОЧКИ", this);
     applyButton_ = new QPushButton("ПРИМЕНИТЬ И ЭКСПОРТИРОВАТЬ…", this);
-    applyButton_->setStyleSheet("font-weight:800;background:#174ea6;color:white;padding:10px;");
+    applyButton_->setObjectName(QStringLiteral("primaryButton"));
+    applyButton_->setStyleSheet(QStringLiteral("font-weight:800;padding:10px;"));
     actions->addWidget(analyzeButton_);
     actions->addWidget(applyButton_);
     root->addLayout(actions);

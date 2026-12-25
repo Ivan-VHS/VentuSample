@@ -1,4 +1,5 @@
 #include "control_center_dialog.hpp"
+#include <QPalette>
 
 #include "native_dsp/repository_path_policy.h"
 
@@ -205,13 +206,24 @@ void ControlCenterDialog::buildUi()
     setWindowTitle(QStringLiteral("%1 · %2").arg(center, product));
     resize(1160, 760);
     setMinimumSize(860, 600);
+    const QPalette themePalette = palette();
+    const QString page = themePalette.color(QPalette::Window).name();
+    const QString surface = themePalette.color(QPalette::Base).name();
+    const QString text = themePalette.color(QPalette::Text).name();
+    const QString muted = themePalette.color(QPalette::PlaceholderText).name();
+    const QString border = themePalette.color(QPalette::Mid).name();
+    const QString accent = themePalette.color(QPalette::Highlight).name();
+    const QString onAccent = themePalette.color(QPalette::HighlightedText).name();
+    const QString selection = themePalette.color(QPalette::Highlight).darker(145).name();
     setStyleSheet(QStringLiteral(
-        "QDialog, QWidget { background:#100B0D; color:#F5EDEE; }"
-        "QLineEdit, QPlainTextEdit, QTreeWidget { background:#211719; color:#F5EDEE; border:1px solid #4D3438; border-radius:7px; padding:7px; }"
-        "QPushButton { background:#2B1C20; color:#F5EDEE; border:1px solid #65454B; border-radius:7px; padding:8px 12px; }"
-        "QPushButton:hover { border-color:#E95D5B; }"
-        "QPushButton#primaryAction { background:#E95D5B; color:#160B0D; border:0; font-weight:700; }"
-        "QTreeWidget::item:selected { background:#3A2227; color:#FFC2B8; }"));
+        "QDialog, QWidget { background:%1; color:%3; }"
+        "QLineEdit, QPlainTextEdit, QTreeWidget { background:%2; color:%3; border:1px solid %4; border-radius:9px; padding:8px; }"
+        "QPushButton { background:%2; color:%3; border:1px solid %4; border-radius:9px; padding:9px 13px; min-height:24px; }"
+        "QPushButton:hover { border-color:%5; }"
+        "QPushButton#primaryAction { background:%5; color:%6; border:1px solid %5; font-weight:750; }"
+        "QTreeWidget::item:selected { background:%7; color:%3; }"
+        "QHeaderView::section { background:%2; color:%8; border:0; border-bottom:1px solid %4; padding:8px; }")
+        .arg(page, surface, text, border, accent, onAccent, selection, muted));
 
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(20, 18, 20, 18);
@@ -219,9 +231,9 @@ void ControlCenterDialog::buildUi()
 
     auto *header = new QHBoxLayout;
     auto *brand = new QLabel(product.toUpper(), this);
-    brand->setStyleSheet(QStringLiteral("font-size:19px;font-weight:800;color:#E95D5B;"));
+    brand->setStyleSheet(QStringLiteral("font-size:19px;font-weight:800;color:%1;").arg(themePalette.color(QPalette::Highlight).name()));
     auto *title = new QLabel(center, this);
-    title->setStyleSheet(QStringLiteral("font-size:12px;color:#EBC9C8;"));
+    title->setStyleSheet(QStringLiteral("font-size:12px;color:%1;").arg(themePalette.color(QPalette::PlaceholderText).name()));
     header->addWidget(brand);
     header->addSpacing(14);
     header->addWidget(title);
@@ -230,10 +242,10 @@ void ControlCenterDialog::buildUi()
     layout->addLayout(header);
 
     auto *tagline = new QLabel(catalog_.value(QStringLiteral("tagline")).toString(), this);
-    tagline->setStyleSheet(QStringLiteral("font-weight:700;color:#FFFFFF;"));
+    tagline->setStyleSheet(QStringLiteral("font-weight:700;color:%1;").arg(themePalette.color(QPalette::Text).name()));
     auto *description = new QLabel(catalog_.value(QStringLiteral("description")).toString(), this);
     description->setWordWrap(true);
-    description->setStyleSheet(QStringLiteral("color:#C9B9BA;"));
+    description->setStyleSheet(QStringLiteral("color:%1;").arg(themePalette.color(QPalette::PlaceholderText).name()));
     layout->addWidget(tagline);
     layout->addWidget(description);
 
@@ -264,14 +276,14 @@ void ControlCenterDialog::buildUi()
     detailsLayout->setContentsMargins(12, 0, 0, 0);
     componentName_ = new QLabel(QStringLiteral("Выбери компонент"), details);
     componentName_->setWordWrap(true);
-    componentName_->setStyleSheet(QStringLiteral("font-size:16px;font-weight:800;color:#FFC2B8;"));
+    componentName_->setStyleSheet(QStringLiteral("font-size:16px;font-weight:800;color:%1;").arg(themePalette.color(QPalette::Highlight).name()));
     componentStatus_ = new QLabel(details);
-    componentStatus_->setStyleSheet(QStringLiteral("font-size:10px;color:#EBC9C8;"));
+    componentStatus_->setStyleSheet(QStringLiteral("font-size:10px;color:%1;").arg(themePalette.color(QPalette::PlaceholderText).name()));
     componentDescription_ = new QPlainTextEdit(details);
     componentDescription_->setReadOnly(true);
     componentPath_ = new QLabel(details);
     componentPath_->setWordWrap(true);
-    componentPath_->setStyleSheet(QStringLiteral("font-family:monospace;color:#C9B9BA;"));
+    componentPath_->setStyleSheet(QStringLiteral("font-family:monospace;color:%1;").arg(themePalette.color(QPalette::PlaceholderText).name()));
     detailsLayout->addWidget(componentName_);
     detailsLayout->addWidget(componentStatus_);
     detailsLayout->addWidget(componentDescription_, 1);

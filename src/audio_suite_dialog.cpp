@@ -1,4 +1,5 @@
 #include "audio_suite_dialog.hpp"
+#include <QPalette>
 
 #include <QFileDialog>
 #include <QFileInfo>
@@ -40,59 +41,66 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("Ventu Audio Suite — 66 DSP effects");
     setMinimumSize(1040, 700);
     resize(1180, 780);
-    setStyleSheet(R"QSS(
+    const QPalette suitePalette = palette();
+    const QString suitePage = suitePalette.color(QPalette::Window).name();
+    const QString suiteSurface = suitePalette.color(QPalette::Base).name();
+    const QString suiteText = suitePalette.color(QPalette::Text).name();
+    const QString suiteMuted = suitePalette.color(QPalette::PlaceholderText).name();
+    const QString suiteBorder = suitePalette.color(QPalette::Mid).name();
+    const QString suiteAccent = suitePalette.color(QPalette::Highlight).name();
+    const QString suiteOnAccent = suitePalette.color(QPalette::HighlightedText).name();
+    const QString suiteSelection = suitePalette.color(QPalette::Highlight).darker(145).name();
+    const QString suiteHover = suitePalette.color(QPalette::Base).lighter(112).name();
+    setStyleSheet(QStringLiteral(R"QSS(
         QDialog {
-            background: #090B0E;
-            color: #F4F5F7;
-            font-family: "Segoe UI";
-            font-size: 13px;
+            background: %1;
+            color: %2;
+            font-family: "Segoe UI", "Inter", sans-serif;
+            font-size: 10pt;
         }
+        QLabel { color: %2; }
         QLabel#dialogHeading {
-            color: #FFFFFF;
+            color: %2;
             font-size: 24px;
             font-weight: 800;
-            letter-spacing: 2px;
+            letter-spacing: 1.4px;
             padding: 4px 0 2px;
         }
         QLabel#dialogSubtitle {
-            color: #AEB6C2;
+            color: %4;
             font-size: 10px;
-            letter-spacing: 1px;
+            letter-spacing: 0.8px;
             padding-bottom: 12px;
-            border-bottom: 1px solid #303640;
+            border-bottom: 1px solid %5;
         }
         QLabel#dialogNote {
-            color: #DDE2E9;
-            background: #141920;
-            border: 1px solid #303844;
-            border-radius: 14px;
-            padding: 18px;
+            color: %2;
+            background: %3;
+            border: 1px solid %5;
+            border-radius: 13px;
+            padding: 16px;
         }
         QLabel#dialogSectionTitle {
-            color: #FFD700;
+            color: %6;
             font-size: 11px;
             font-weight: 800;
-            letter-spacing: 1.4px;
+            letter-spacing: 1.2px;
             padding: 2px 0;
         }
         QLabel#sourceLabel {
-            color: #C6CDD7;
-            background: #10151B;
-            border: 1px solid #2C333D;
+            color: %2;
+            background: %3;
+            border: 1px solid %5;
             border-radius: 9px;
             padding: 9px 12px;
         }
-        QLabel#statusLabel {
-            color: #9FA9B7;
-            font-size: 11px;
-            padding: 2px 1px;
-        }
+        QLabel#statusLabel { color: %4; font-size: 11px; padding: 2px 1px; }
         QListWidget {
-            color: #E8ECF2;
-            background: #10151B;
-            alternate-background-color: #141A22;
-            border: 1px solid #303844;
-            border-radius: 13px;
+            color: %2;
+            background: %1;
+            alternate-background-color: %3;
+            border: 1px solid %5;
+            border-radius: 12px;
             padding: 7px;
             outline: none;
         }
@@ -102,74 +110,67 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
             margin: 2px;
             border-radius: 8px;
         }
-        QListWidget::item:hover { background: #1C2530; }
+        QListWidget::item:hover { background: %8; }
         QListWidget::item:selected {
-            color: #FFE36A;
-            background: #302A12;
-            border: 1px solid #76621C;
+            color: %2;
+            background: %9;
+            border: 1px solid %6;
         }
-        QLabel { color: #B9C2CE; }
         QPushButton {
             min-height: 40px;
             padding: 0 15px;
-            color: #E8ECF2;
-            background: #171D25;
-            border: 1px solid #39424F;
+            color: %2;
+            background: %3;
+            border: 1px solid %5;
             border-radius: 9px;
-            font-weight: 600;
+            font-weight: 650;
         }
         QPushButton:hover {
-            color: #FFFFFF;
-            background: #222C38;
-            border-color: #6E7E92;
+            color: %2;
+            background: %8;
+            border-color: %6;
         }
-        QPushButton:pressed {
-            background: #10151B;
-            border-color: #FFD700;
-        }
+        QPushButton:pressed { background: %5; }
         QPushButton:disabled {
-            color: #737C88;
-            background: #11151A;
-            border-color: #272D35;
+            color: %4;
+            background: %1;
+            border-color: %5;
         }
         QPushButton#primaryButton {
             min-height: 46px;
             padding: 0 20px;
-            color: #090B0E;
-            background: #FFD700;
-            border: 1px solid #FFE56B;
+            color: %7;
+            background: %6;
+            border: 1px solid %6;
             border-radius: 10px;
             font-size: 11px;
             font-weight: 900;
             letter-spacing: .6px;
         }
         QPushButton#primaryButton:hover {
-            color: #090B0E;
-            background: #FFE66A;
-            border-color: #FFF0A8;
+            color: %7;
+            background: %6;
+            border-color: %6;
         }
         QPushButton#primaryButton:disabled {
-            color: #55504A;
-            background: #887A30;
-            border-color: #887A30;
+            color: %4;
+            background: %3;
+            border-color: %5;
         }
         QSlider::groove:horizontal {
-            height: 4px;
-            background: #303844;
-            border-radius: 2px;
+            height: 5px;
+            background: %5;
+            border-radius: 3px;
         }
-        QSlider::sub-page:horizontal {
-            background: #C6A900;
-            border-radius: 2px;
-        }
+        QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
         QSlider::handle:horizontal {
             width: 16px;
             margin: -6px 0;
-            border: 2px solid #090B0E;
+            border: 2px solid %1;
             border-radius: 8px;
-            background: #FFD700;
+            background: %6;
         }
-        QSlider::handle:horizontal:hover { background: #FFE66A; }
+        QSlider::handle:horizontal:hover { background: %6; }
         QScrollBar:vertical {
             width: 10px;
             margin: 2px;
@@ -178,12 +179,12 @@ AudioSuiteDialog::AudioSuiteDialog(QWidget* parent) : QDialog(parent) {
         QScrollBar::handle:vertical {
             min-height: 28px;
             border-radius: 5px;
-            background: #39424F;
+            background: %5;
         }
-        QScrollBar::handle:vertical:hover { background: #657287; }
+        QScrollBar::handle:vertical:hover { background: %6; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-    )QSS");
-
+    )QSS").arg(suitePage, suiteText, suiteSurface, suiteMuted, suiteBorder,
+               suiteAccent, suiteOnAccent, suiteHover, suiteSelection));
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(24, 22, 24, 20);

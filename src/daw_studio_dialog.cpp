@@ -645,7 +645,8 @@ void DawTimelineWidget::paintEvent(QPaintEvent* event) {
     painter.setRenderHint(QPainter::Antialiasing, true);
     const QColor background = palette().window().color();
     const QColor surface = palette().base().color();
-    const QColor grid = palette().mid().color();
+    QColor grid = palette().mid().color();
+    grid.setAlpha(42);
     const QColor ink = palette().text().color();
     const QColor muted = palette().mid().color();
     const QColor accent = palette().highlight().color();
@@ -678,7 +679,9 @@ void DawTimelineWidget::paintEvent(QPaintEvent* event) {
         const int y = kRulerHeight + static_cast<int>(trackIndex) * kTrackHeight;
         painter.fillRect(QRect(0, y, width(), kTrackHeight),
                          static_cast<int>(trackIndex) % 2 == 0 ? surface : background);
-        painter.setPen(grid);
+        QColor rowDivider = grid;
+        rowDivider.setAlpha(34);
+        painter.setPen(rowDivider);
         painter.drawLine(0, y + kTrackHeight - 1, width(), y + kTrackHeight - 1);
         painter.setPen(static_cast<int>(trackIndex) == selectedTrackIndex_ ? accent : ink);
         painter.drawText(QRect(12, y + 8, kTrackLabelWidth - 24, 22),
@@ -696,12 +699,12 @@ void DawTimelineWidget::paintEvent(QPaintEvent* event) {
                                                 static_cast<int>(clipIndex));
             const bool selected = static_cast<int>(trackIndex) == selectedTrackIndex_
                 && selectedClipKind_ == 0 && static_cast<int>(clipIndex) == selectedClipIndex_;
-            const QColor fill = selected ? accent : QColor(64, 133, 172);
+            const QColor fill = selected ? accent : palette().midlight().color();
             painter.setPen(QPen(selected ? palette().brightText().color() : fill.darker(135),
                                 selected ? 2.0 : 1.0));
             painter.setBrush(fill);
             painter.drawRoundedRect(bounds, 5, 5);
-            painter.setPen(selected ? palette().brightText().color() : QColor(248, 250, 252));
+            painter.setPen(selected ? palette().highlightedText().color() : ink);
             painter.drawText(bounds.adjusted(9, 4, -7, -4),
                              Qt::AlignLeft | Qt::AlignVCenter,
                              fromUtf8(track.audioClips[clipIndex].name));
@@ -711,12 +714,12 @@ void DawTimelineWidget::paintEvent(QPaintEvent* event) {
                                                 static_cast<int>(clipIndex));
             const bool selected = static_cast<int>(trackIndex) == selectedTrackIndex_
                 && selectedClipKind_ == 1 && static_cast<int>(clipIndex) == selectedClipIndex_;
-            const QColor fill = selected ? accent : QColor(173, 128, 52);
+            const QColor fill = selected ? accent : palette().mid().color();
             painter.setPen(QPen(selected ? palette().brightText().color() : fill.darker(135),
                                 selected ? 2.0 : 1.0));
             painter.setBrush(fill);
             painter.drawRoundedRect(bounds, 5, 5);
-            painter.setPen(QColor(255, 250, 235));
+            painter.setPen(selected ? palette().highlightedText().color() : ink);
             painter.drawText(bounds.adjusted(9, 4, -7, -4),
                              Qt::AlignLeft | Qt::AlignVCenter,
                              fromUtf8(track.midiClips[clipIndex].name));
