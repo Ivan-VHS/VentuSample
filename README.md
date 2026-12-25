@@ -77,7 +77,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze output levels and export high-quality PCM24 or Float32 WAV assets with a v3 manifest; PCM16 + v2 remains available for compatibility.
+- Analyze output levels and export Float32 WAV assets by default for maximum render preservation; PCM24 is the recommended integer delivery format, while PCM16 + v2 remains available for compatibility.
 - Save generator presets and creative-session data for repeatable production passes.
 
 ## Audio and file contracts
