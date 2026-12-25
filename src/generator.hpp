@@ -21,6 +21,7 @@ enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class SeedDomain : std::uint32_t {
     Pattern = 0xA341316Cu,
@@ -63,6 +64,11 @@ struct Parameters {
     bool exportMidi{false};
     bool normalizePeak{false};
     double targetPeakDbfs{-1.0};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{12.0};
+    double truePeakCeilingDbtp{-1.0};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
@@ -79,8 +85,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
@@ -125,6 +129,10 @@ struct WavExportOptions {
     std::uint32_t ditherSeed{0u};
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
     bool normalizeTruePeak{false};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{12.0};
+    double truePeakCeilingDbtp{-1.0};
 };
 
 struct WavExportMetadata {
@@ -137,6 +145,20 @@ struct WavExportMetadata {
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
+    bool loudnessNormalizationRequested{false};
+    bool loudnessNormalizationApplied{false};
+    bool loudnessNormalizationSkipped{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
+    bool inputIntegratedLufsValid{false};
+    bool outputIntegratedLufsValid{false};
+    double inputIntegratedLufs{-120.0};
+    double outputIntegratedLufs{-120.0};
+    double requestedLoudnessGainDb{0.0};
+    double appliedGainDb{0.0};
+    double truePeakGuardReductionDb{0.0};
+    double targetIntegratedLufs{-14.0};
+    double truePeakCeilingDbtp{-1.0};
 };
 
 struct CadenceStats {
@@ -169,6 +191,7 @@ std::string toString(Target value);
 std::string toString(Scale value);
 std::string toString(Sampler value);
 std::string toString(Timbre value);
+std::string toString(WavSampleFormat value);
 std::uint32_t deriveSeed(std::uint32_t masterSeed, int variation, SeedDomain domain) noexcept;
 std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
