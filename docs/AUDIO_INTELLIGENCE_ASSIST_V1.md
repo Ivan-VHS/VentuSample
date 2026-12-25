@@ -41,7 +41,7 @@ The assist profile maps directly to the existing VentuSample structures:
 | master trim | input trim for the existing mastering stage |
 | export profile | existing PCM16/PCM24/Float32 writer policy |
 
-The VAS preset uses existing Quantum module IDs: `quark-confiner`, `top-quark-mass`, `pion-punch`, `bag-model-limiter` and `coherence-meter`. It runs through the existing transactional offline `.vas` executor. Use it on a render copy or bus, then compare against the unprocessed version.
+The VAS preset uses existing Quantum module IDs plus the Audio Suite `tape-saturator-pro` and Live Humanizer `microswing` modules. It runs through the existing transactional offline `.vas` executor. The rack centers the low end, adds bounded transient weight and harmonic density, shapes tape colour, applies controlled microtiming, limits peaks conservatively and reports coherence. Use it on a render copy or bus, then compare against the unprocessed version.
 
 The Reaper contract returns an admission decision; it does not yet call the native C++ API or update the desktop UI. The next integration step is a reviewed native adapter from the Reaper profile to `LivingAudioOptions`, `MasteringOptions` and the existing export service, with round-trip and UI tests. Do not treat the policy contract alone as that adapter.
 
