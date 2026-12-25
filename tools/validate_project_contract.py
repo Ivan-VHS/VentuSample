@@ -110,6 +110,7 @@ def validate_contract() -> None:
             raise ValueError(f"invalid integration entry: {integration}")
     load_json("schemas/ventusample.pack.v1.schema.json")
     load_json("schemas/ventusample.pack.v2.schema.json")
+    load_json("schemas/ventusample.pack.v3.schema.json")
     if "quality_monolith_rhythm_pipeline" not in capability_ids:
         raise ValueError("QMR-20 quality/cohesion/rhythm capability is missing")
     if "tonal_export_metadata" not in capability_ids:
