@@ -16,6 +16,8 @@ internal enum CombatAudioEventType
 
 internal sealed class CombatAudioRequest
 {
+    public CombatAudioRequest() { }
+
     public uint Seed { get; init; } = 0x50545242;
     public int SampleRate { get; init; } = 48000;
     public int TailMilliseconds { get; init; } = 180;
@@ -24,6 +26,8 @@ internal sealed class CombatAudioRequest
 
 internal sealed class CombatAudioEvent
 {
+    public CombatAudioEvent() { }
+
     public ulong Frame { get; init; }
     public CombatAudioEventType Type { get; init; }
     public int Player { get; init; }
