@@ -8,6 +8,9 @@ on:
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
       - "integrations/reaper/audio_orchestrator.rpr"
       - "tests/reaper_audio_orchestrator_checks.rpr"
+      - "integrations/reaper/audio_intelligence_v1.rpr"
+      - "tests/reaper_audio_intelligence_v1.rpr"
+      - "examples/audio-scripts/heavyweight-punch.vas"
       - "integrations/reaper/audio_orchestrator_main.rpr"
       - ".github/workflows/reaper-policy.yml"
   pull_request:
@@ -17,6 +20,9 @@ on:
       - "docs/REAPER_OFFLINE_RENDER_POLICY.md"
       - "integrations/reaper/audio_orchestrator.rpr"
       - "tests/reaper_audio_orchestrator_checks.rpr"
+      - "integrations/reaper/audio_intelligence_v1.rpr"
+      - "tests/reaper_audio_intelligence_v1.rpr"
+      - "examples/audio-scripts/heavyweight-punch.vas"
       - ".github/workflows/reaper-policy.yml"
   workflow_dispatch:
 
@@ -70,6 +76,16 @@ jobs:
           set -euo pipefail
           python -m reaper tests/reaper_audio_orchestrator_checks.rpr | tee reaper-audio-orchestrator.txt
           grep -qx "VENTUSAMPLE_REAPER_AUDIO_ORCHESTRATOR:PASS" reaper-audio-orchestrator.txt
+
+      - name: Validate and execute Ventu audio intelligence contract
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check integrations/reaper/audio_intelligence_v1.rpr
+          python -m reaper --check tests/reaper_audio_intelligence_v1.rpr
+          python -m reaper tests/reaper_audio_intelligence_v1.rpr | tee reaper-audio-intelligence.txt
+          grep -qx "VENTUSAMPLE_AUDIO_INTELLIGENCE_V1:PASS" reaper-audio-intelligence.txt
 
       - name: Validate Reaper application CLI entry point
         env:
