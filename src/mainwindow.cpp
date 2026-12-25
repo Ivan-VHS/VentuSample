@@ -211,7 +211,7 @@ void applyMaterialPalette(QWidget* root,
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(960, 540);
+    setMinimumSize(fitLandscapeWindow(QSize(960, 540)));
     resize(fitLandscapeWindow(QSize(1600, 900)));
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
