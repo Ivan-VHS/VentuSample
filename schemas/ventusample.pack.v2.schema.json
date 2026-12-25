@@ -22,7 +22,12 @@
       "maxLength": 128
     },
     "audio_format": {
-      "const": "wav_pcm16_stereo"
+      "type": "string",
+      "enum": [
+        "wav_pcm16_stereo",
+        "wav_pcm24_stereo",
+        "wav_float32_stereo"
+      ]
     },
     "parameters": {
       "type": "object",
@@ -49,6 +54,7 @@
         "vinyl_dust",
         "seed",
         "sample_rate",
+        "sample_format",
         "sampler",
         "timbre",
         "source_mix_percent",
@@ -197,6 +203,10 @@
             48000,
             96000
           ]
+        },
+        "sample_format": {
+          "type": "string",
+          "enum": ["PCM16", "PCM24", "Float32"]
         },
         "sampler": {
           "type": "string",
