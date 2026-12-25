@@ -40,6 +40,16 @@ struct ProductionReport final {
     std::uint64_t modelGeneration{0u};
 };
 
+struct AssistedGenerationReport final {
+    bool valid{false};
+    std::string message;
+    Parameters parameters;
+    ProductionReport assistant;
+    AudioBuffer audio;
+    SampleQualityReport quality;
+    CadenceStats cadence;
+};
+
 class ProductionAssistant final {
 public:
     ProductionAssistant();
@@ -58,6 +68,15 @@ public:
     // Analysis and inference are worker-thread operations, never audio callbacks.
     [[nodiscard]] ProductionReport recommend(
         const AudioBuffer& audio, const Parameters& current) const;
+
+    // Optional-reference generation: analyse the reference, apply the model's
+    // recommendation at the requested influence, render with the canonical
+    // generator and attach quality/cadence evidence to the result.
+    [[nodiscard]] AssistedGenerationReport generateAssisted(
+        const Parameters& current,
+        const AudioBuffer* reference = nullptr,
+        unsigned influencePercent = 50u,
+        int variation = 0) const;
 
     // Call only after the producer accepts a result. "before" is the context
     // used for inference; "accepted" contains the final chosen generation
