@@ -485,11 +485,11 @@ void testWaveAndPackExport() {
             "manifest should include the selected source chop grid");
     require(json.find("variations") != std::string::npos, "manifest should include the variation count");
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
-    require(json.find("\\"audio_format\\": \\"wav_pcm24_stereo\\"") != std::string::npos,
+    require(json.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos,
             "default pack manifests should declare 24-bit PCM output");
     require(json.find("mastering_algorithm") != std::string::npos,
             "default pack manifests should declare the linked true-peak mastering stage");
-    require(json.find("\\"living_enhancement\\"") != std::string::npos,
+    require(json.find("\"living_enhancement\"") != std::string::npos,
             "default pack manifests should record living audio enhancement");
     require(json.find("true_peak_dbtp") != std::string::npos,
             "mastered pack manifests should include measured true-peak evidence");
