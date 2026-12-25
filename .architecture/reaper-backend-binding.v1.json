@@ -16,7 +16,7 @@
     "pinned_contract": {
       "repository": "Ivan-VHS/Reaper",
       "path": "federation/ventusample/offline_pipeline_v1.rpr",
-      "revision": "d5f2d445a76c541fb1fc2d06cefa2676a348a924",
+      "revision": "35ac3712af3015fcc31491aec169d4541b011b0c",
       "binding_id": "RPR-FED-005",
       "maturity": "pull-request"
     }
