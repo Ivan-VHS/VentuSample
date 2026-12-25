@@ -650,7 +650,10 @@ void MainWindow::buildUi() {
     addField(1, 1, "ЛАД", scaleBox_);
     addField(2, 0, "СЭМПЛЕРНЫЙ ХАРАКТЕР", samplerBox_);
     addField(2, 1, "ТЕМБР МЕЛОДИИ", timbreBox_);
+    exportFormatBox_ = new QComboBox();
+    addChoice(exportFormatBox_, {"PCM16", "PCM24", "Float32"}, 0, "Формат экспорта WAV");
     addField(3, 0, "ЧАСТОТА ДИСКРЕТИЗАЦИИ", rateBox_);
+    addField(3, 1, "ФОРМАТ WAV", exportFormatBox_);
 
     upper->addWidget(makeCard("01  /  ЗВУКОВОЙ ПРОФИЛЬ", musicalGrid), 3);
 
@@ -700,7 +703,7 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16/PCM24");
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
@@ -713,8 +716,59 @@ void MainWindow::buildUi() {
     targetPeakSpin_->setSuffix(" dBFS");
     targetPeakSpin_->setAccessibleName("Целевой пиковый уровень dBFS");
     targetPeakSpin_->setEnabled(false);
-    QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
-                     targetPeakSpin_, &QDoubleSpinBox::setEnabled);
+    QObject::connect(normalizePeakCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+        if (enabled && normalizeIntegratedLoudnessCheck_->isChecked())
+            normalizeIntegratedLoudnessCheck_->setChecked(false);
+        targetPeakSpin_->setEnabled(enabled);
+    });
+    normalizeIntegratedLoudnessCheck_ =
+        new ventu::ui_materials::MaterialToggle("Целевая интегральная громкость LUFS");
+    targetIntegratedLufsSpin_ = new QDoubleSpinBox();
+    targetIntegratedLufsSpin_->setRange(-36.0, 0.0);
+    targetIntegratedLufsSpin_->setDecimals(1);
+    targetIntegratedLufsSpin_->setValue(-14.0);
+    targetIntegratedLufsSpin_->setSuffix(" LUFS");
+    targetIntegratedLufsSpin_->setAccessibleName("Целевая интегральная громкость LUFS");
+    maxLoudnessGainSpin_ = new QDoubleSpinBox();
+    maxLoudnessGainSpin_->setRange(0.0, 24.0);
+    maxLoudnessGainSpin_->setDecimals(1);
+    maxLoudnessGainSpin_->setValue(12.0);
+    maxLoudnessGainSpin_->setSuffix(" dB max");
+    maxLoudnessGainSpin_->setAccessibleName("Максимальная компенсация громкости");
+    truePeakCeilingSpin_ = new QDoubleSpinBox();
+    truePeakCeilingSpin_->setRange(-12.0, -0.1);
+    truePeakCeilingSpin_->setDecimals(1);
+    truePeakCeilingSpin_->setValue(-1.0);
+    truePeakCeilingSpin_->setSuffix(" dBTP");
+    truePeakCeilingSpin_->setAccessibleName("Ограничение межсэмплового пика");
+    const auto setLoudnessControlsEnabled = [this](bool enabled) {
+        targetIntegratedLufsSpin_->setEnabled(enabled);
+        maxLoudnessGainSpin_->setEnabled(enabled);
+        truePeakCeilingSpin_->setEnabled(enabled);
+    };
+    QObject::connect(normalizeIntegratedLoudnessCheck_, &QCheckBox::toggled, this,
+                     [this, setLoudnessControlsEnabled](bool enabled) {
+        if (enabled && normalizePeakCheck_->isChecked())
+            normalizePeakCheck_->setChecked(false);
+        setLoudnessControlsEnabled(enabled);
+    });
+    masteringCheck_ =
+        new ventu::ui_materials::MaterialToggle("Linked true-peak mastering · lookahead");
+    masteringCheck_->setToolTip("Включает DC/HP-коррекцию и связанный по стерео oversampled lookahead limiter.");
+    livingEnhancementCheck_ =
+        new ventu::ui_materials::MaterialToggle("Living Audio Enhancer · тепло и транзиенты");
+    livingWarmthSlider_ = addSliderRow(filterGrid, 15, "Аналоговое тепло", 0, 100, 35, &livingWarmthValue_);
+    livingTransientPunchSlider_ = addSliderRow(filterGrid, 16, "Атака / punch", 0, 100, 25, &livingTransientPunchValue_);
+    livingStereoWidthSlider_ = addSliderRow(filterGrid, 17, "Живая стереоширина", 0, 100, 45, &livingStereoWidthValue_);
+    livingDeHarshSlider_ = addSliderRow(filterGrid, 18, "Смягчение резкости", 0, 100, 30, &livingDeHarshValue_);
+    const auto setLivingControlsEnabled = [this](bool enabled) {
+        livingWarmthSlider_->setEnabled(enabled);
+        livingTransientPunchSlider_->setEnabled(enabled);
+        livingStereoWidthSlider_->setEnabled(enabled);
+        livingDeHarshSlider_->setEnabled(enabled);
+    };
+    QObject::connect(livingEnhancementCheck_, &QCheckBox::toggled, this,
+                     setLivingControlsEnabled);
     filterGrid->addWidget(tpdfDitherCheck_, 7, 0, 1, 3);
     stochasticTriggerBox_ = new QComboBox();
     addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
@@ -744,6 +798,23 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
+    filterGrid->addWidget(masteringCheck_, 13, 0, 1, 3);
+    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
+    filterGrid->addWidget(normalizeIntegratedLoudnessCheck_, 19, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ЦЕЛЬ LUFS"), 20, 0);
+    filterGrid->addWidget(new QLabel("МАКС. GAIN"), 20, 1);
+    filterGrid->addWidget(new QLabel("TRUE PEAK"), 20, 2);
+    filterGrid->addWidget(targetIntegratedLufsSpin_, 21, 0);
+    filterGrid->addWidget(maxLoudnessGainSpin_, 21, 1);
+    filterGrid->addWidget(truePeakCeilingSpin_, 21, 2);
+    QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                     this, [this](int format) {
+        const bool integerPcm = format != static_cast<int>(ventu::WavSampleFormat::Float32);
+        tpdfDitherCheck_->setEnabled(integerPcm);
+        if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+    });
+    setLivingControlsEnabled(false);
+    setLoudnessControlsEnabled(false);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
