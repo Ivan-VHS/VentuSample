@@ -2,22 +2,23 @@ name: Verified Mainline Auto-Merge
 
 on:
   workflow_dispatch:
-  pull_request_review:
-    types: [submitted, edited, dismissed]
   pull_request:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths:
+      - ".github/auto-merge-omega.sh"
+      - ".github/auto-merge-omega-policy.v1.json"
+      - ".github/workflows/verified-auto-merge.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: verified-mainline-auto-merge-${{ github.event.pull_request.number || github.run_id }}
+  group: verified-mainline-auto-merge-${{ github.repository }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-
   validate-automation:
+    name: Validate merge automation
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -32,21 +33,10 @@ jobs:
       - name: Validate canonical orchestration contracts
         run: python3 .github/scripts/validate_orchestration_contract.py
 
-
   evaluate-and-enable:
-    needs: [validate-automation]
-    if: >-
-      (github.event_name == 'pull_request' &&
-       github.event.pull_request.base.ref == 'main' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.draft == false) ||
-      (github.event_name == 'pull_request_review' &&
-       github.event.pull_request.base.ref == 'main' &&
-       github.event.pull_request.head.repo.full_name == github.repository &&
-       github.event.pull_request.draft == false) ||
-      ((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
-       github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    name: Manual verified merge sweep
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
       actions: read
@@ -55,8 +45,8 @@ jobs:
       pull-requests: write
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PR_NUMBER: ${{ github.event.pull_request.number }}
-      EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GITHUB_REPOSITORY: ${{ github.repository }}
+      PR_NUMBER_FILTER: ""
     steps:
       - name: Check out trusted mainline automation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -64,15 +54,11 @@ jobs:
           ref: main
           fetch-depth: 1
           persist-credentials: false
-      - name: Wait for every PR workflow on the exact head
+      - name: Validate current merge policy
         shell: bash
         run: |
           set -euo pipefail
           bash -n .github/auto-merge-omega.sh
-          jq -e '.schema_version == 1 and (.required_workflows | length > 0)' .github/auto-merge-omega-policy.v1.json >/dev/null
-      - name: Evaluate all open mainline pull requests
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          PR_NUMBER_FILTER: ${{ github.event.pull_request.number || '' }}
+          jq -e '.schema_version == 1 and (.required_workflows | type == "array" and length > 0)' .github/auto-merge-omega-policy.v1.json >/dev/null
+      - name: Evaluate verified mainline pull requests
         run: bash .github/auto-merge-omega.sh
