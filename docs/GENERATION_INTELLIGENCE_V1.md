@@ -34,7 +34,8 @@ The SAM repository currently documents neural orchestration and contracts, but i
 | SAM | Supplies neural-governance principles and future provider admission. No non-existent model runtime is treated as executable. |
 | Kaskad | Mathematical/cognitive research is not silently promoted to a production audio kernel; any future adoption requires numerical fixtures and listening/quality parity evidence. |
 | OPlague | Device and package trust evidence can inform a future plugin-admission boundary; it is not an audio processor or VST host. |
-| Potreby / Kungen | Their game-resource or non-audio domain capabilities are not forced into the music DSP path. They may supply separately licensed creative assets where a concrete use case exists. |
+| Potreby | The audio-source manifest can be treated as an optional local reference/asset catalogue. Its records are marked user-supplied and do not infer placement or rights; every source still needs local inspection and rights approval before production use. |
+| Kungen | Its non-audio domain capabilities are not forced into the music DSP path. |
 
 ## Existing workstation and plug-in maturity
 
