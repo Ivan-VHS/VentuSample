@@ -13,7 +13,7 @@
     "desktop": "Qt 6 Widgets",
     "build": "CMake",
     "renderer": "Portable scalar offline DSP plus C# deterministic arrangement and synthesis",
-    "music_engine": "Local C# full-song composition and PCM16/PCM24 renderer; procedural backend, neural weights not bundled"
+    "music_engine": "Local C# full-song composition; 48 kHz PCM24 master and stems by default, with selectable PCM16 compatibility; procedural backend, neural weights not bundled"
   },
   "capabilities": [
     {
@@ -26,12 +26,12 @@
       ]
     },
     {
-      "id": "pcm16_wav_export",
+      "id": "high_resolution_wav_export",
       "status": "implemented",
-      "summary": "Bounded RIFF PCM16 stereo output with peak/RMS metadata.",
+      "summary": "Bounded stereo WAV export with PCM24 default, selectable PCM16 and Float32, deterministic integer-PCM TPDF dither, 8x true-peak mastering and per-file format/level metadata.",
       "evidence": [
         "src/generator.cpp",
-        "schemas/ventusample.pack.v1.schema.json",
+        "schemas/ventusample.pack.v3.schema.json",
         "tests/test_generator.cpp"
       ]
     },
@@ -101,11 +101,11 @@
     {
       "id": "tonal_export_metadata",
       "status": "implemented",
-      "summary": "Exports readable key/mode labels in tonal WAV filenames and per-file v2 manifest metadata; unpitched drum assets remain unlabelled.",
+      "summary": "Exports readable key/mode labels in tonal WAV filenames and per-file v3 manifest metadata; unpitched drum assets remain unlabelled.",
       "evidence": [
         "src/generator.cpp",
         "src/mainwindow.cpp",
-        "schemas/ventusample.pack.v2.schema.json",
+        "schemas/ventusample.pack.v3.schema.json",
         "tests/test_generator.cpp"
       ]
     },
@@ -171,6 +171,12 @@
       "status": "implemented"
     },
     {
+      "id": "ventusample.pack.v3",
+      "transport": "json-file-plus-wav-assets",
+      "schema": "schemas/ventusample.pack.v3.schema.json",
+      "status": "implemented"
+    },
+    {
       "id": "cineforge.pack.v1",
       "transport": "json-file-plus-wav-assets",
       "schema": "schemas/cineforge.pack.v1.schema.json",
@@ -215,6 +221,7 @@
     "Additional independent style profiles and DSP kernels behind validated parameters.",
     "Additional phrase strategies can extend the shared 16-step groove schedule without changing the pack v1 contract.",
     "The 66-effect Audio Suite descriptor and offline stereo DSP API; new kernels must include catalogue metadata and processor tests.",
-    "A validated INeuralMusicBackend adapter and licensed ONNX text-to-music/vocoder artifacts; model inference remains disabled until a real runtime adapter, weights and perceptual evaluation corpus are provided."
+    "A validated INeuralMusicBackend adapter and licensed ONNX text-to-music/vocoder artifacts; model inference remains disabled until a real runtime adapter, weights and perceptual evaluation corpus are provided.",
+    "Versioned v3 generator export with PCM24/Float32 audio, deterministic TPDF quantization and 8x linked true-peak metadata."
   ]
 }
