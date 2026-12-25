@@ -715,7 +715,10 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double estimatedBytes = durationSeconds * p.sampleRate * 4.0 * outputCount;
+    const double bytesPerStereoFrame = p.sampleFormat == WavSampleFormat::Pcm16 ? 4.0
+        : p.sampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 8.0;
+    const double estimatedBytes = durationSeconds * p.sampleRate *
+        bytesPerStereoFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
     if (p.strictGenreContract) {
