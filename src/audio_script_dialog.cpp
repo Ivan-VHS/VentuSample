@@ -1,4 +1,5 @@
 #include "audio_script_dialog.hpp"
+#include <QPalette>
 
 #include "audio_script.hpp"
 #include "generator.hpp"
