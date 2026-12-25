@@ -1,0 +1,42 @@
+{
+  "schema": "dind.audio-handoff.v1",
+  "owner": "Ivan-VHS/VentuSample",
+  "consumer": "Ivan-VHS/DIND",
+  "contract_version": 1,
+  "direction": "VentuSample-to-DIND",
+  "payload": {
+    "formats": [
+      "wav",
+      "flac",
+      "aiff"
+    ],
+    "sample_rates_hz": [
+      44100,
+      48000,
+      96000
+    ],
+    "channels": [
+      1,
+      2
+    ],
+    "recommended_master": "WAV PCM 24-bit, 48 kHz, stereo"
+  },
+  "sidecar_exporter": {
+    "path": "integrations/dind/export_audio_handoff.py",
+    "verified_format": "uncompressed PCM WAV",
+    "metadata_schema": "dind.audio-handoff.v1"
+  },
+  "handoff": "final-approved-mix-file-only",
+  "ownership": {
+    "audio_creation": "VentuSample",
+    "dsp_and_mixing": "VentuSample",
+    "video_mux": "DIND"
+  },
+  "prohibited": [
+    "duplicate-DSP-engine-in-DIND",
+    "implicit-audio-device-access",
+    "silent-audio-regeneration",
+    "automatic-audio-export"
+  ],
+  "status": "contract-and-optional-sidecar-exporter; no-direct-session-bridge"
+}
