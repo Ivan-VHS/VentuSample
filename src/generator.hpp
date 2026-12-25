@@ -32,7 +32,7 @@ enum class SeedDomain : std::uint32_t {
     AudioEnhancement = 0x6A09E667u,
     Instrument = 0x94D049BBu,
 };
- 
+
 enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 struct Parameters {
