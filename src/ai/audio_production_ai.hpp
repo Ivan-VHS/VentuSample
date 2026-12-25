@@ -68,7 +68,7 @@ public:
         const Parameters& accepted,
         double learningRate,
         double* loss,
-        std::string& error) noexcept;
+        std::string& error);
 
     // Blend a recommendation into a copy of Parameters and commit only if the
     // generator's own validation accepts the complete result.
