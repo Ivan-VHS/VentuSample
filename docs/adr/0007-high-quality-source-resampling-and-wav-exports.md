@@ -12,13 +12,13 @@ The source-chop path used linear interpolation for both sample-rate conversion a
 
 1. Replace source-chop linear interpolation with deterministic Blackman-windowed sinc resampling. Scale the kernel support with the downsampling ratio, use a conservative low-pass cutoff before decimation, normalize edge weights, and retain the existing source slice order, event grid, fade envelope and seed domains.
 2. Keep WavSampleFormat::Pcm16 as the C++ Parameters default so existing API consumers and old scripts keep their byte-format contract.
-3. Expose PCM16, PCM24 and Float32 in the desktop generator, with PCM24 selected for new desktop sessions. TPDF dither remains deterministic for integer PCM and is rejected for Float32.
+3. Expose PCM16, PCM24 and Float32 in the desktop generator, with Float32 selected for new desktop sessions. TPDF dither remains deterministic for integer PCM and is rejected for Float32.
 4. Preserve manifest v2 as the PCM16 schema. PCM24 and Float32 generator packs use manifest v3; its audio_format value must match the actual WAV encoding. Consumers must not infer audio format from a filename.
 5. Keep mastering and loudness measurement in the existing offline pipeline. Do not add a new limiter or loudness target as part of file-format selection.
 
 ## Consequences
 
-- PCM24 and Float32 packs retain more render precision than PCM16. Float32 is intended for further processing and preserves values outside the nominal [-1, +1] range; PCM24 is the general high-quality integer interchange format.
+- PCM24 and Float32 packs retain more render precision than PCM16. Float32 is intended for further processing and preserves values outside the nominal [-1, +1] range; PCM24 is the recommended integer delivery format.
 - Larger bit depth does not create new musical detail that was not present in the float render, and it is not a substitute for source quality, arrangement, mastering or listening review.
 - The wider sinc kernel costs more CPU during source-chop rendering, especially for large downsampling ratios, but work remains offline and deterministic.
 - Pack consumers must support v3 before consuming PCM24/Float32 packs. Existing v2 readers continue to receive PCM16 when that format is selected.
