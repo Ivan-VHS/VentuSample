@@ -87,7 +87,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     auto* subtitle = new QLabel(
         "CRATE · 64-SLICE CHOP MAP · TRANSIENT / GRID / MICRO / ASYMMETRIC · OFFLINE RENDER");
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet("color:#d3ad35;font-size:10px;font-weight:700;");
+    subtitle->setStyleSheet(QStringLiteral("color:%1;font-size:10px;font-weight:750;").arg(palette().color(QPalette::Highlight).name()));
     root->addWidget(heading);
     root->addWidget(subtitle);
 
@@ -104,7 +104,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     sourceSummary_ = new QLabel(
         "Источник не загружен. Поддерживаются WAV PCM16 / PCM24 / Float32, mono/stereo.");
     sourceSummary_->setWordWrap(true);
-    sourceSummary_->setStyleSheet("padding:8px;border:1px solid #555;border-radius:4px;");
+    sourceSummary_->setStyleSheet(QStringLiteral("padding:9px;border:1px solid %1;border-radius:9px;").arg(palette().color(QPalette::Mid).name()));
     root->addWidget(sourceSummary_);
 
     auto* columns = new QHBoxLayout();
