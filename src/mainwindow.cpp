@@ -2044,6 +2044,31 @@ void MainWindow::applyTheme() {
 
         QDialog { background: %1; color: %2; }
         QFrame { border-color: %4; }
+        QFrame#studioPanel, QFrame#studioStatus {
+            background: %3; border: 1px solid %4; border-radius: 10px;
+        }
+        QFrame#studioDivider { color: %4; background: %4; border: 0; }
+        QTabWidget#generatorPages::pane,
+        QTabWidget#arrangementTabs::pane {
+            background: %1; border: 1px solid %4; border-radius: 10px;
+            top: -1px; padding: 4px;
+        }
+        QTabWidget#generatorPages QTabBar::tab,
+        QTabWidget#arrangementTabs QTabBar::tab {
+            padding: 8px 13px; min-height: 28px; font-size: 9pt;
+        }
+        QTreeWidget {
+            background: %3; alternate-background-color: %1; color: %2;
+            border: 1px solid %4; border-radius: 8px;
+            selection-background-color: %8; selection-color: %2;
+        }
+        QTreeWidget::item { padding: 5px 8px; border-bottom: 1px solid %4; }
+        QTreeWidget::item:selected { background: %8; color: %2; }
+        QHeaderView::section {
+            background: %3; color: %5; border: 0;
+            border-bottom: 1px solid %4; padding: 7px 9px;
+            font-size: 8pt; font-weight: 750;
+        }
         QSplitter::handle { background: %4; }
         QSplitter::handle:hover { background: %6; }
         QTabBar::tab:!selected { margin-top: 3px; }
