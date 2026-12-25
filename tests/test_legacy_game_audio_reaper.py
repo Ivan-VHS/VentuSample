@@ -51,7 +51,7 @@ class ReaperLegacyGameAudioParityTests(unittest.TestCase):
                 "bits_per_sample": 24,
                 "channels": 2,
             },
-            {"sample_rates": [44100, 22050], "max_channels": 2, "eax_available": True},
+            {"sample_rates": [48000, 16000], "max_channels": 2, "eax_available": True},
         )
 
     def test_invalid_inputs_are_rejected_before_reaper_execution(self):
