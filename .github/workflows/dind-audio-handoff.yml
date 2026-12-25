@@ -1,0 +1,24 @@
+name: DIND audio hand-off tests
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "integrations/dind/**"
+      - ".github/workflows/dind-audio-handoff.yml"
+  pull_request:
+    paths:
+      - "integrations/dind/**"
+      - ".github/workflows/dind-audio-handoff.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  handoff-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test PCM WAV sidecar exporter
+        run: python -m unittest discover -s integrations/dind/tests -v
