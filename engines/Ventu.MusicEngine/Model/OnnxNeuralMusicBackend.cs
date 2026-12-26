@@ -49,6 +49,9 @@ public sealed class OnnxNeuralMusicBackend : INeuralMusicBackend, IDisposable
 
     public string ModelId => _manifest.ModelId;
     public string ModelVersion => _manifest.Version;
+    public string ManifestSHA256 { get; private init; } = "";
+    public string WeightsSHA256 => _manifest.WeightsSha256;
+    public string RuntimeName => "onnxruntime-cpu";
     public bool IsReady => !_disposed;
     public int OutputSampleRate => _manifest.OutputSampleRate;
     public int OutputChannels => _manifest.OutputChannels;
@@ -118,7 +121,10 @@ public sealed class OnnxNeuralMusicBackend : INeuralMusicBackend, IDisposable
             if (!session.OutputMetadata.ContainsKey(manifest.OutputName))
                 throw new InvalidDataException($"ONNX output tensor '{manifest.OutputName}' was not found.");
 
-            return new OnnxNeuralMusicBackend(manifest, session, tensorizer, maximumConcurrentRuns);
+            return new OnnxNeuralMusicBackend(manifest, session, tensorizer, maximumConcurrentRuns)
+            {
+                ManifestSHA256 = actualManifestHash
+            };
         }
         catch
         {
