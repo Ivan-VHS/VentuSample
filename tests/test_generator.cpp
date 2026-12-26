@@ -591,7 +591,7 @@ void testMidiExport() {
 }
 
 
-void testStereoMetering() {
+void testStereoMeteringExtended() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
     audio.channels = 2;
@@ -615,7 +615,7 @@ std::string readBinaryFile(const std::filesystem::path& path) {
                        std::istreambuf_iterator<char>());
 }
 
-void testTpdfDitherIsDeterministic() {
+void testTpdfDitherIsDeterministicExtended() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
     std::error_code errorCode;
     std::filesystem::remove_all(directory, errorCode);
@@ -654,7 +654,7 @@ void testTpdfDitherIsDeterministic() {
     std::filesystem::remove_all(directory, errorCode);
 }
 
-void testPeakNormalizationIsOptInAndRecorded() {
+void testPeakNormalizationIsOptInAndRecordedExtended() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
     std::error_code errorCode;
     std::filesystem::remove_all(directory, errorCode);
@@ -783,6 +783,9 @@ int main() {
     testStereoMetering();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
+    testStereoMeteringExtended();
+    testTpdfDitherIsDeterministicExtended();
+    testPeakNormalizationIsOptInAndRecordedExtended();
     testBillionaireGoldenEraProfile();
     testWaveAndPackExport();
     testMidiExport();

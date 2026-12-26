@@ -391,7 +391,7 @@ void testInvalidAndUnknownPlugin() {
     require(!unknown.success, "unknown plugin should return a bounded error");
 }
 
-void testExecutionBudgetsAndHealth() {
+void testExecutionBudgetsAndHealthBasics() {
     ventu::PluginManager manager;
     const auto initialHealth = manager.health();
     require(initialHealth.registered == manager.plugins().size(),
@@ -441,7 +441,7 @@ void testExecutionBudgetsAndHealth() {
 
 }
 
-void testExecutionBudgetsAndHealth() {
+void testOutputBudgetAccounting() {
     ventu::PluginManager manager;
     ventu::PluginDescriptor descriptor{
         "budget-check", "Budget Check", "Tests", "1.0.0",
@@ -502,7 +502,8 @@ int main() {
     testTopLevelManifestFieldsAreNotShadowedByNestedKeys();
     testLifecycleCallbacksMayRegisterPlugins();
     testInvalidAndUnknownPlugin();
-    testExecutionBudgetsAndHealth();
+    testExecutionBudgetsAndHealthBasics();
+    testOutputBudgetAccounting();
     std::cout << "VentuSample plugin tests passed.\n";
     return 0;
 }
