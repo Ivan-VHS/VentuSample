@@ -6,6 +6,10 @@
 <p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample visual concept board" width="100%"></p>
 <p align="center"><sub>Product concept preview — see the repository for current implementation status.</sub></p>
 
+## Project Atlas
+
+[Open the interactive project map](PROJECT_ATLAS.html) · [Machine-readable manifest](project-atlas/atlas.json) · [Builder and validation](tools/project_atlas.py)
+
 ## Overview
 
 VentuSample combines a procedural sample generator with an audio workstation. It focuses on repeatable offline audio generation, multitrack arrangement, routing, and export.
