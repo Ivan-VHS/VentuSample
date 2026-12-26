@@ -372,6 +372,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/sample_quality.cpp
     src/sample_quality.hpp
+    src/sample_workbench.cpp
+    src/sample_workbench.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
