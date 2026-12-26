@@ -30,6 +30,9 @@ public interface INeuralMusicBackend
 {
     string ModelId { get; }
     string ModelVersion { get; }
+    string ManifestSHA256 { get; }
+    string WeightsSHA256 { get; }
+    string RuntimeName { get; }
     bool IsReady { get; }
     int OutputSampleRate { get; }
     int OutputChannels { get; }
