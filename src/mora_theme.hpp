@@ -73,18 +73,18 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     if (theme == Theme::Light) {
         return {
-            "#F6F5F2", "#FFFFFF", "#080808", "#303030", "#555555",
-            "#D0CFCA", "#D6A900", "#F0C900", "#080808",
-            "#D6B85D", "#080808", "#F4E28A", "#080808",
-            "#E4E3DE", "#080808"
+            "#F7F5FC", "#FFFFFF", "#211C2F", "#4C435F", "#6C647C",
+            "#D8D1E8", "#7058BB", "#5A45A2", "#FFFFFF",
+            "#80570E", "#FFFFFF", "#E9E3FA", "#7058BB",
+            "#258E88", "#FFFFFF"
         };
     }
-    // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
+    // Dark, Amber, Imperial and Veles share the Sonic Violet product identity.
     return {
-        "#050505", "#141414", "#FFFFFF", "#E4E4E4", "#B8B8B8",
-        "#3A3A3A", "#FFD600", "#FFE66E", "#080808",
-        "#E3C36A", "#080808", "#514400", "#FFD600",
-        "#2E2E2E", "#FFFFFF"
+        "#100E19", "#1A1727", "#F4F1FF", "#D4CDED", "#A69DBF",
+        "#49415F", "#A994FF", "#C2B5FF", "#100E19",
+        "#E7B56A", "#20182E", "#352C53", "#C2B5FF",
+        "#58D9CE", "#10231F"
     };
 }
 
