@@ -33,6 +33,42 @@ public interface INeuralMusicBackend
 
 public static class NeuralModelContract
 {
+    private static bool ContainsReparsePoint(string rootDirectory, string relativePath)
+    {
+        var currentPath = Path.GetFullPath(rootDirectory);
+        var segments = relativePath.Split(
+            [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar],
+            StringSplitOptions.RemoveEmptyEntries);
+
+        foreach (var segment in segments)
+        {
+            currentPath = Path.Combine(currentPath, segment);
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(currentPath);
+            }
+            catch (FileNotFoundException)
+            {
+                return false;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                return false;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // An uninspectable path is not safe to use as a model artifact.
+                return true;
+            }
+
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+                return true;
+        }
+
+        return false;
+    }
+
     public static async Task<ModelValidationResult> ValidateAsync(
         string manifestPath, CancellationToken cancellationToken = default)
     {
@@ -82,6 +118,8 @@ public static class NeuralModelContract
         if (!weightsPath.StartsWith(modelDirectory + Path.DirectorySeparatorChar,
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
             errors.Add("WeightsFile resolves outside its model directory.");
+        if (ContainsReparsePoint(modelDirectory, manifest.WeightsFile))
+            errors.Add("WeightsFile must not traverse symbolic links or filesystem reparse points.");
         if (!File.Exists(weightsPath))
             errors.Add("Model weights file is missing.");
         else
