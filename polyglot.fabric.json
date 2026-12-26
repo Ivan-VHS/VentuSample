@@ -59,6 +59,47 @@
             "depends_on": [
               "compile"
             ]
+          },
+          {
+            "id": "python-source-compile",
+            "command": [
+              "python",
+              "-m",
+              "compileall",
+              "-q",
+              "tools",
+              "scripts",
+              "tests"
+            ]
+          },
+          {
+            "id": "python-roadmap-contract",
+            "command": [
+              "python",
+              "scripts/validate_automation_roadmap.py",
+              "--strict"
+            ]
+          },
+          {
+            "id": "python-evolution-contract",
+            "command": [
+              "python",
+              "tools/validate_engineering_evolution.py"
+            ]
+          },
+          {
+            "id": "python-evolution-tests",
+            "command": [
+              "python",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_evolution.py",
+              "-v"
+            ]
           }
         ]
       }
