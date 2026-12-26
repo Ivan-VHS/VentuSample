@@ -4,7 +4,7 @@
 
 ## Current baseline
 
-The code has a versioned ONNX-oriented model manifest, weights SHA-256 validation and an `INeuralMusicBackend` interface. The Reaper audio contract permits only deterministic offline-worker execution and explicitly rejects audio-callback inference and external upload. These interfaces do not by themselves provide an inference engine or shipped model weights.
+The code has a versioned ONNX-oriented model manifest, weights SHA-256 validation and an `INeuralMusicBackend` interface. The Reaper audio contract permits only deterministic offline-worker execution and explicitly rejects audio-callback inference and external upload. These interfaces do not by themselves provide shipped model weights. The branch now adds a real ONNX Runtime CPU execution backend and an explicit master-waveform generation path, but still requires a trusted manifest pin, licensed model weights and the model-specific prompt tensorizer.
 
 ## Product architecture
 
@@ -23,6 +23,12 @@ Extend the current manifest with task schema, immutable version, artifact digest
 
 Keep model weights separate from application binaries. Cache only verified artifacts. Require user approval before downloading large weights or transferring user audio.
 
+## Executable ONNX Runtime path
+
+`Model/OnnxNeuralMusicBackend.cs` opens the verified ONNX graph using `Microsoft.ML.OnnxRuntime` CPU execution. A model-specific `IMusicPromptTensorizer` maps prompts into the exact input tensor expected by that graph; the backend validates tensor dimensions and finite values, selects the declared output tensor and requires the exact sample-rate/channel/duration contract. `Engine/MusicGenerationEngine.GenerateNeuralAsync` writes a verified master waveform and provenance manifest only. It refuses stem/MIDI requests unless the selected model exposes those additional heads; it does not silently synthesize fake stems.
+
+No pretrained model weights or tokenizer are bundled, so this is an executable backend for a supplied, licensed and pinned ONNX audio model, not a claim that a text-to-music model is already installed.
+
 ## Audio-thread doctrine
 
 Neural inference, model loading, memory allocation and provider requests must never run on the real-time callback. Use bounded worker queues, preallocated buffers, cancellation, explicit deadline and a lock-free or otherwise callback-safe result handoff. A worker miss must degrade gracefully to existing deterministic DSP; it must not block audio playback.
@@ -33,7 +39,7 @@ Use licensed, provenance-tracked reference material. Evaluate onset/beat alignme
 
 ## Delivery
 
-**V1:** secure model artifact registry and backend conformance tests.
+**V1:** secure model artifact registry and ONNX Runtime CPU backend (implemented in this branch). Admission requires a trusted out-of-band manifest digest; the model-specific prompt tensorizer remains a host/model adapter.
 
 **V2:** deterministic offline feature analysis and bar-aware arrangement proposals.
 
