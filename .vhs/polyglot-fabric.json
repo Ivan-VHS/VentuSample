@@ -132,6 +132,20 @@
       ],
       "optional": true,
       "timeout_seconds": 1800
+    },
+    {
+      "id": "reaper-dsl-check",
+      "language": "Reaper",
+      "argv": [
+        "reaper",
+        "--check",
+        "tests/reaper_audio_orchestrator_checks.rpr"
+      ],
+      "requires": [
+        "reaper"
+      ],
+      "optional": true,
+      "timeout_seconds": 180
     }
   ]
 }
