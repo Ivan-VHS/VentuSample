@@ -1,5 +1,8 @@
 # VentuSample
 
+> **Project Atlas:** [Production architecture and module map](PROJECT_ATLAS.md) · [Interactive Control Center](control-center/index.html)
+
+
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
