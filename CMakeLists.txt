@@ -370,6 +370,7 @@ add_library(ventusample_core STATIC
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
+    src/sample_quality.cpp
     src/sample_quality.hpp
     src/mastering.cpp
     src/mastering.hpp
