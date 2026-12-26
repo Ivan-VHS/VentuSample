@@ -4,6 +4,7 @@ using Ventu.MusicEngine.Composition;
 using Ventu.MusicEngine.Contracts;
 using Ventu.MusicEngine.Core;
 using Ventu.MusicEngine.Export;
+using Ventu.MusicEngine.Model;
 
 namespace Ventu.MusicEngine.Engine;
 
