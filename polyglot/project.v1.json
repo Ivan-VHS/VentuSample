@@ -1,0 +1,69 @@
+{
+  "schema": "vhs.polyglot-project.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "languages": [
+    {
+      "id": "cpp",
+      "role": "Primary native sample-generation, audio-script and application runtime",
+      "maturity": "implemented",
+      "extensions": [
+        ".cpp",
+        ".hpp"
+      ],
+      "execution": "native-cpp-toolchain"
+    },
+    {
+      "id": "c11",
+      "role": "DSP compatibility and bounded native sample-processing primitives",
+      "maturity": "implemented",
+      "extensions": [
+        ".c",
+        ".h"
+      ],
+      "execution": "native-c-abi"
+    },
+    {
+      "id": "python",
+      "role": "Repository tooling, validation and supporting automation",
+      "maturity": "partial",
+      "extensions": [
+        ".py"
+      ],
+      "execution": "host-process"
+    },
+    {
+      "id": "reaper",
+      "role": "Explicit audio and neural-audio integration contracts",
+      "maturity": "adapter",
+      "extensions": [
+        ".rpr"
+      ],
+      "execution": "reaper-owned-runtime"
+    }
+  ],
+  "interop": [
+    {
+      "id": "vhs-polyglot-abi-v1",
+      "status": "implemented",
+      "purpose": "C ABI v1 boundary for qualified C/C++/managed adapters",
+      "authority": "VentuSample host"
+    },
+    {
+      "id": "reaper-audio-contracts",
+      "status": "contracted",
+      "purpose": "Versioned Reaper-side audio integration contracts",
+      "authority": "Reaper and VentuSample ownership boundary"
+    }
+  ],
+  "runtime": {
+    "execution": "on-demand",
+    "max_parallel_tasks": 8,
+    "auto_install_toolchains": false,
+    "always_on_processes": false,
+    "shell": false,
+    "unknown_toolchain": "blocked",
+    "source_container": "vhs.loom.v1"
+  },
+  "tasks": []
+}
