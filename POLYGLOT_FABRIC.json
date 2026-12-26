@@ -1,0 +1,55 @@
+{
+  "schema": "vhs.polyglot-fabric-repository.v1",
+  "repository": "Ivan-VHS/VentuSample",
+  "contract_version": "2.0.0",
+  "integration_owner": "Ivan-VHS/Reaper",
+  "project_role": "C++ audio application with bounded C DSP compatibility; audio-domain modules remain scoped to this repository",
+  "source_languages": [
+    "C++",
+    "C11",
+    "Python",
+    "Reaper",
+    "C#",
+    ".NET",
+    "Swift",
+    "Assembly",
+    "Lua",
+    "Kotlin",
+    "JavaScript",
+    "Objective-C",
+    "Objective-C++",
+    "HTML",
+    "CSS",
+    "QSS",
+    "XML"
+  ],
+  "execution_frontends": [
+    "reaper",
+    "python",
+    "pipeline",
+    "lisp",
+    "forth",
+    "brainfuck",
+    "befunge93"
+  ],
+  "execution": {
+    "source_block_marker": "%% <registered-frontend-id>",
+    "independent_blocks": "spawned-process-workers",
+    "result_order": "source-order",
+    "default_mode": "sequential",
+    "parallel_support": true,
+    "parallel_mode": "explicit-opt-in",
+    "global_budget": "partitioned-across-blocks",
+    "unknown_frontend": "deny"
+  },
+  "interoperability": {
+    "module_call_contract": "vhs.module-call.v1",
+    "native_boundary": "versioned-C-ABI",
+    "managed_or_remote_boundary": "versioned-IPC-or-WASM",
+    "unknown_adapter": "deny",
+    "unverified_adapter": "inspect-only",
+    "toolchain_discovery": "read-only",
+    "automatic_install": false
+  },
+  "language_surface_semantics": "source_languages records source surfaces present in the repository; it does not assert that every compiler, interpreter or managed runtime is installed, available or enabled."
+}
