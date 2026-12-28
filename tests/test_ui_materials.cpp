@@ -31,23 +31,23 @@ int main() {
     assert(std::strcmp(mora::ui::defaultThemeId, "dark") == 0);
     assert(mora::ui::defaultTheme == Theme::Dark);
 
-    assert(std::strcmp(dark.page, "#050505") == 0);
-    assert(std::strcmp(dark.surface, "#141414") == 0);
-    assert(std::strcmp(dark.ink, "#FFFFFF") == 0);
-    assert(std::strcmp(dark.accent, "#FFD600") == 0);
-    assert(std::strcmp(dark.accentHover, "#FFE66E") == 0);
-    assert(std::strcmp(dark.onAccent, "#080808") == 0);
-    assert(std::strcmp(dark.border, "#3A3A3A") == 0);
-    assert(std::strcmp(dark.secondaryAccent, "#2E2E2E") == 0);
-    assert(std::strcmp(dark.signal, "#E3C36A") == 0);
+    assert(std::strcmp(dark.page, "#100C08") == 0);
+    assert(std::strcmp(dark.surface, "#21180F") == 0);
+    assert(std::strcmp(dark.ink, "#FFF0D6") == 0);
+    assert(std::strcmp(dark.accent, "#F2A848") == 0);
+    assert(std::strcmp(dark.accentHover, "#FFCA75") == 0);
+    assert(std::strcmp(dark.onAccent, "#1B120A") == 0);
+    assert(std::strcmp(dark.border, "#59422B") == 0);
+    assert(std::strcmp(dark.secondaryAccent, "#4D2A18") == 0);
+    assert(std::strcmp(dark.signal, "#8FC7B2") == 0);
 
-    assert(std::strcmp(light.page, "#F6F5F2") == 0);
-    assert(std::strcmp(light.surface, "#FFFFFF") == 0);
-    assert(std::strcmp(light.ink, "#080808") == 0);
-    assert(std::strcmp(light.accent, "#D6A900") == 0);
-    assert(std::strcmp(light.accentHover, "#F0C900") == 0);
-    assert(std::strcmp(light.onAccent, "#080808") == 0);
-    assert(std::strcmp(light.selection, "#F4E28A") == 0);
+    assert(std::strcmp(light.page, "#F7F0E5") == 0);
+    assert(std::strcmp(light.surface, "#FFFBF4") == 0);
+    assert(std::strcmp(light.ink, "#20170F") == 0);
+    assert(std::strcmp(light.accent, "#BC6E31") == 0);
+    assert(std::strcmp(light.accentHover, "#D98A45") == 0);
+    assert(std::strcmp(light.onAccent, "#20170F") == 0);
+    assert(std::strcmp(light.selection, "#F1DFC2") == 0);
 
     assert(std::strcmp(legacyAmber.page, dark.page) == 0);
     assert(std::strcmp(legacyAmber.accent, dark.accent) == 0);
