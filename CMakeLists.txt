@@ -322,6 +322,8 @@ else()
 endif()
 
 add_library(ventusample_core STATIC
+    src/facade.cpp
+    src/facade.hpp
     src/clife.cpp
     src/generator.cpp
     src/procedural_instrument.cpp
@@ -685,6 +687,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
     add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
 
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-unified-facade COMMAND ventusample_facade_tests)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
