@@ -68,7 +68,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     colors=CardDefaults.cardColors(containerColor=Surface),
     shape=RoundedCornerShape(16.dp),
     border=BorderStroke(1.dp,Color(0xFF343434)),
-    modifier=Modifier.fillMaxWidth().shadow(8.dp,RoundedCornerShape(16.dp)).animateContentSize()
+    modifier=Modifier.fillMaxWidth().shadow(8.dp,RoundedCornerShape(16.dp))
    ) { Column(Modifier.padding(18.dp)) { Text("RENDER RECEIPT",color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp); Text("${r.bpm} BPM · ${r.bars} bars · seed ${r.seed}",color=Color.White,fontSize=13.sp); Text("${r.sampleRate} Hz · ${r.frames} frames",color=Muted,fontSize=11.sp); Text("PEAK ${String.format(Locale.US,"%.4f",r.peak)}  /  RMS ${String.format(Locale.US,"%.4f",r.rms)}",color=Signal,fontSize=12.sp); Text("${r.file.name} · ${(r.file.length()/1024).coerceAtLeast(1)} KB",color=Muted,fontSize=10.sp); Spacer(Modifier.height(12.dp)); Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick={player?.release();player=MediaPlayer().apply{setDataSource(r.file.absolutePath);prepare();start()}}){Text("PLAY")}; OutlinedButton(onClick={player?.let{if(it.isPlaying)it.pause() else it.start()}}){Text("PAUSE / RESUME")}; OutlinedButton(onClick={val uri=FileProvider.getUriForFile(context,"${context.packageName}.files",r.file);val send=Intent(Intent.ACTION_SEND).apply{type="audio/wav";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)};context.startActivity(Intent.createChooser(send,"Export Ventu sample"))}){Text("EXPORT")}} } } }
    Spacer(Modifier.height(22.dp)); Text("OFFLINE BY DESIGN · NO MIC · NO TELEMETRY · NO CLOUD RENDER",color=Muted,fontSize=9.sp,lineHeight=14.sp)
    }
