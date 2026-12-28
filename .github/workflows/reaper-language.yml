@@ -68,6 +68,18 @@ jobs:
           python -m reaper automation/reaper/asset_workbench_tests.rpr | tee asset-workbench.txt
           grep -qx "VENTUSAMPLE_ASSET_WORKBENCH:PASS" asset-workbench.txt
           python -m json.tool schemas/ventusample.asset-evidence.v1.schema.json > /dev/null
+      - name: Verify offline render quality with Reaper reference runtime and VM
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/render_quality_metrics.rpr
+          python -m reaper --check automation/reaper/render_quality_metrics_tests.rpr
+          python -m reaper automation/reaper/render_quality_metrics_tests.rpr | tee render-quality-reference.txt
+          grep -qx "VENTUSAMPLE_RENDER_QUALITY_V1:PASS" render-quality-reference.txt
+          python -m reaper --engine vm automation/reaper/render_quality_metrics_tests.rpr | tee render-quality-vm.txt
+          grep -qx "VENTUSAMPLE_RENDER_QUALITY_V1:PASS" render-quality-vm.txt
+
       - name: Verify both Reaper engines emitted the versioned report
         run: |
           python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
