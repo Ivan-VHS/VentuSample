@@ -9,6 +9,10 @@ on:
   workflow_run:
     branches-ignore: [main]
     workflows:
+      - "VentuSample CI"
+      - "CodeQL Security Analysis"
+      - "Repository quality"
+      - "Secret history scan"
       - "Orchestration Contract"
     types: [completed]
   push:
