@@ -16,6 +16,7 @@ assert(quality["render_quality_gate"](1, 10000, 5, 2, 10000, 5, true), "quality 
 assert(not quality["render_quality_gate"](10, 10000, 5, 2, 10000, 5, true), "frame loss above budget must fail")
 assert(not quality["render_quality_gate"](1, 10000, 5, 10, 10000, 5, true), "clipping above budget must fail")
 assert(not quality["render_quality_gate"](1, 10000, 5, 2, 10000, 5, false), "unverified output must fail")
+assert(not quality["render_quality_gate"](1, 10000, 10001, 2, 10000, 5, true), "invalid loss budget must fail")
 
 assert(quality["pack_publish_permitted"](true, true, true, true, true), "verified pack may publish")
 assert(not quality["pack_publish_permitted"](true, false, true, true, true), "unverified asset licenses block publish")
