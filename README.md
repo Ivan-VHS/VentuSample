@@ -1,38 +1,32 @@
 # VentuSample
 
-<p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
-<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)</p>
+<p align="center"><strong>DETERMINISTIC SAMPLE ENGINE / MULTITRACK WORKSTATION</strong></p>
+<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+<p align="center"><sub>SOVEREIGN EDITION 2027</sub></p>
 
-<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample visual concept board" width="100%"></p>
-<p align="center"><sub>Product concept preview; current capabilities and maturity are documented below.</sub></p>
+## 1. 🜏 ONTOLOGICAL CONTRACT
 
-[Project Atlas](https://cdn.jsdelivr.net/gh/Ivan-VHS/VentuSample@main/PROJECT_ATLAS.html) · [Manifest](project-atlas/atlas.json) · [Atlas builder](tools/project_atlas.py)
+VentuSample is a deterministic audio-production instrument: procedural sample creation, multitrack arrangement, routing, mixing, and offline PCM delivery share one inspectable session path.
 
-## Overview
+## 2. ⚔️ SOVEREIGNTY DECLARATION
 
-VentuSample combines a procedural sample generator with a multitrack audio workstation. Its central design goal is repeatable offline audio creation: generation parameters and seeds can be recorded, clips can be arranged into tracks and buses, and the supported render path can produce PCM16 WAV output. The audio-production and DSP responsibilities stay inside VentuSample rather than being scattered across unrelated platform repositories.
+Core generation and offline rendering are local-first. The portable core uses CMake; the Qt workstation and optional VST3 hosting add platform/SDK dependencies. No cloud account is required for the documented offline render path. This does not claim every live audio device is dependency-free.
 
-## Core capabilities
+## 3. 🩸 BLOOD PACT SPEC
 
-- Generate sample material from bounded parameters and recorded seeds.
-- Arrange WAV clips, alternate takes, tracks, buses, and sends.
-- Mix and export PCM16 WAV through the offline rendering path.
-- Inspect audio levels and manage supported input/output devices.
-- Use a portable core build profile independently from the Qt desktop workstation.
+- Preserve generation seed and source provenance.
+- Keep source material, session state, and rendered deliverables distinct.
+- Avoid clipping and verify the exported PCM file.
+- Keep VST3 hosting conditional on the official SDK.
+- Do not claim real-time latency or device compatibility without host tests.
 
-## A reproducible session
+## 4. 🔮 STAGE Ω ROADMAP
 
-Start with a known sample-generation preset or an explicit parameter set. Preserve the seed and source references so the result can be regenerated. Import or create WAV material, arrange clips and alternate takes, route tracks through buses and sends, and review levels before export. Treat the exported file, session description, and any analysis report as separate artifacts. Compare results only when sample rate, channel layout, bit depth, render settings, and source material are known.
+Current: deterministic samples, multitrack session model, offline PCM16 WAV render. Next: stronger session interchange, render reproducibility, and measured audio QA. Ω: a portable production core with verifiable stems and repeatable render manifests; live-device support remains separately gated.
 
-Suggested sequence: generate or import → inspect → arrange → route → mix → render → verify. Keep a copy of the session configuration and source assets alongside the final delivery, while respecting their licenses.
+## 5. ⚙️ BOOTSTRAP CHAIN
 
-## Architecture
-
-The portable CMake profile builds the core without requiring the desktop workstation. The Qt workstation is a distinct desktop profile and should be validated independently. Optional VST3 hosting depends on the official Steinberg SDK and its license/installation conditions. Offline rendering owns the documented PCM16 WAV export path; optional devices and plug-in hosting depend on the host system and are not implied by a portable core build.
-
-The portable release profile is the recommended baseline for core validation. The Qt workstation is a separate product surface and should be built and exercised with the required desktop dependencies installed. Optional plugin support must be validated against the exact SDK version and host configuration.
-
-## Build the portable core
+The portable core is built with CMake; the Qt workstation is a separate profile. Optional VST3 requires the official Steinberg SDK. This is not a self-compiling C89 bootstrap.
 
 ~~~sh
 cmake --preset portable-release
@@ -40,32 +34,67 @@ cmake --build --preset portable-release --parallel 2
 ctest --preset portable-release
 ~~~
 
-The portable profile builds the core without requiring the Qt desktop workstation. It is a useful CI and contributor baseline.
+## 6. 🛡️ THREAT MODEL MATRIX
 
-## Verification and delivery
+| Threat surface | Control / response | Limit |
+|---|---|---|
+| Clipping / destructive render | Check levels, bounded render settings, and the exported file. | Mixer visuals alone do not prove audible quality. |
+| Non-reproducible generation | Record seed, parameters, source files, sample rate, channels, and revision. | Different inputs/settings invalidate direct comparison. |
+| Unlicensed plugin or media asset | Preserve SDK/asset notices and verify redistribution rights. | VST3 hosting depends on official SDK terms. |
 
-A repeatable audio result needs more than a project name: record the generation seed, parameter values, source files, sample rate, channel count, render format, and software revision. Avoid clipping and verify the exported file rather than relying only on the visual state of the mixer. Keep the original source and the rendered deliverable distinct. When comparing renders, use the same input material and settings or explain every difference.
+## 7. 📐 CONFORMANCE VECTORS
 
-- Confirm the generated file exists and inspect its duration, channels, sample rate, and encoding.
-- Listen to the rendered output; visual meters alone cannot validate audio quality.
-- Keep the project revision, preset/seed, and source-asset provenance with the delivery.
+Run the portable CMake build and CTest; inspect PCM16 WAV metadata and listen to the render. This command sequence is a verification route, not a blanket real-time audio certification.
 
-## Maturity and limitations
+~~~sh
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
+~~~
 
-The portable core build does not prove that the Qt desktop application has been packaged for every platform. Optional VST3 hosting is conditional on the official Steinberg SDK. Device enumeration, real-time audio behavior, and latency depend on operating system, drivers, interface, sample rate, and buffer settings. An offline render result is not a claim that a live hardware session was tested.
+These commands define the conformance route, not a universal pass-rate promise. Check CI for the exact commit.
 
-Do not infer real-time device support, low latency, universal plug-in compatibility, or hardware acceleration from a successful offline render. Those capabilities require separate tests on the intended system and audio interface.
+## 8. 🗣️ ERROR DIALECT
 
-## Engineering and contribution
+Preserve operation, source path, preset/seed, render settings, and native error output. No stable public numeric DSP error registry is claimed here; do not invent one.
 
-Preserve the division between audio ownership and platform integration. Add tests for deterministic generation, file handling, routing, and render boundaries. Document supported formats and device behavior without claiming universal driver support. Do not commit copyrighted sample packs, private recordings, user presets containing sensitive paths, generated build directories, or unlicensed plug-in SDK content. PR descriptions should include a reproducible session or fixture and the validation commands used.
+Preserve subsystem, operation, input context, native error details, and actionable recovery guidance. Stable codes appear only where defined; no registry is invented.
 
-Issues should include a small reproducible project, relevant media properties, operating system, device/driver information, and exact build or render command. Never publish private recordings or third-party content without permission.
+## 9. 🧬 ABI / TYPE ALGEBRA
 
-## Documentation
+Audio/session data, WAV media, routing state, and plugin hosting are distinct contracts. The documented offline export is PCM16 WAV. Optional VST3 hosting depends on the official Steinberg SDK; no universal plugin ABI guarantee is implied.
 
-[Architecture and documentation](docs/) · [Visual identity atlas](docs/visual-atlas/IDENTITY.md) · [Reaper media-pipeline integration](reaper-ops/media_pipeline.rpr) · [Integration contract](reaper-ops/README.md) · [Releases](https://github.com/Ivan-VHS/VentuSample/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
+## 10. ⏳ TEMPORAL ANCHOR
+
+- **Anchor date:** 2026-12-28
+- **Baseline commit:** `fa47d999135ee55dd77134e3bf98c076706c21ee`
+- **Git tree object:** `fd8eb399464c7c22fedbe68098c855189a0dc5b9`
+- **Digest semantics:** native Git object ID; not SHA-3 and not a release signature.
+
+The commit and tree IDs identify the exact baseline snapshot for this README revision. They are native Git object IDs, not a fabricated SHA-3 digest or a signed-release claim.
+
+## 11. 🎭 AESTHETIC ARCHETYPE
+
+Dark Architect / Studio Hardware: graphite control surfaces, restrained champagne/brass accents, aligned meters, tactile transport, and focus on the audio canvas. No fake analog meters or simulated device status.
+
+## 12. 🔄 ECOSYSTEM SYMBIOSIS
+
+VentuSample supplies mastered WAV/stem material to DIND workflows. Noi owns playback and review, not audio mastering. Reaper contracts may describe hand-off metadata; they do not replace the audio engine.
+
+## 13. 🪦 ANTI-PATTERNS GRAVEYARD
+
+No zero-latency claim. No universal driver support. No VST3 SDK redistribution without permission. No collapsing source/session/render into one opaque file. No audio-mastering responsibility delegated to Noi.
+
+## 14. 📜 LICENSE AS COVENANT
+
+Apache License 2.0. Preserve LICENSE and third-party notices. Steinberg SDK, plugins, sample packs, recordings, and bundled media retain separate license terms.
+
+## 15. ✍️ AUTHORIAL SIGNATURE
+
+Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is asserted. Verify commit signatures through GitHub metadata.
+
+**Maintainer seal:** Ivan-VHS · VentuSample · Sovereign Edition 2027
 
 ---
 
-<p align="center"><sub>VentuSample · Deterministic sample generation · Multitrack production · Four languages</sub></p>
+<p align="center"><sub>Cold clarity. Explicit boundaries. Verifiable claims.</sub></p>
