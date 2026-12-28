@@ -29,6 +29,26 @@ int main(void) {
     assert(fabs((double)output.samples[1] - 0.5) < 1e-6);
     assert(ventu_audio_resample_linear(&input, 7999u, &(pl_audio_buffer){0}) != 0);
 
+    /* Reject non-finite samples without publishing a partial output buffer. */
+    {
+        pl_audio_buffer invalid = {0};
+        pl_audio_buffer untouched = {0};
+        float bad_samples[] = {0.0f, NAN, 0.5f, -0.5f};
+        invalid.samples = bad_samples;
+        invalid.frames = 4u;
+        invalid.sample_rate = 8000u;
+        invalid.channels = 1u;
+        assert(ventu_audio_resample_linear(&invalid, 16000u, &untouched) != 0);
+        assert(untouched.samples == NULL);
+        assert(untouched.frames == 0u);
+        assert(untouched.sample_rate == 0u);
+        assert(untouched.channels == 0u);
+    }
+
+    /* In-place conversion is deliberately unsupported and must be rejected. */
+    assert(ventu_audio_resample_linear(&input, 16000u, &input) != 0);
+    assert(input.frames == 4u && input.sample_rate == 8000u);
+
     pl_audio_free(&input);
     pl_audio_free(&output);
     return 0;
