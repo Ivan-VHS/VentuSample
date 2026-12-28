@@ -1,0 +1,17 @@
+import "../sample_pipeline.rpr" as audio
+
+assert(audio["sample_format_valid"](48000, 2, 24), "valid PCM format rejected")
+assert(not audio["sample_format_valid"](12345, 2, 24), "unsupported sample rate accepted")
+assert(not audio["sample_format_valid"](48000, 3, 24), "unsupported channel layout accepted")
+assert(audio["sample_extent_valid"](48000, 1000, 10000), "valid sample extent rejected")
+assert(not audio["sample_extent_valid"](48000, 10001, 10000), "duration ceiling not enforced")
+assert(audio["peak_is_safe"](1000), "unity peak must be safe")
+assert(not audio["peak_is_safe"](1001), "over-unity peak must be flagged")
+assert(audio["gain_milli"](500, 900) == 1800, "gain ratio mismatch")
+assert(audio["gain_milli"](0, 900) == 0, "zero peak should not divide")
+assert(audio["deterministic_render_allowed"](true, true, true, true, true), "valid render plan rejected")
+assert(not audio["deterministic_render_allowed"](true, true, true, true, false), "unscoped output must be denied")
+assert(audio["export_allowed"](true, true, true, true), "complete export evidence rejected")
+assert(not audio["export_allowed"](true, false, true, true), "unsafe peak must block export")
+assert(audio["audio_route_allowed"](true, true, true), "declared local route rejected")
+emit "SAMPLE_PIPELINE_V1:PASS"
