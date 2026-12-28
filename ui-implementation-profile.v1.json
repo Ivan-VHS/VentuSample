@@ -1,0 +1,77 @@
+{
+  "schema": "ivhs.ui-implementation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "product": "VentuSample Workstation",
+  "status": "existing-native-ui",
+  "primary_surface": "src/mainwindow.cpp",
+  "renderer": {
+    "framework": "Qt 6 Widgets + QPainter native surfaces",
+    "language": "C++20/C11; optional .NET companion",
+    "platform": "Windows, Linux and macOS where Qt targets are available",
+    "maturity": "implemented"
+  },
+  "supporting_stack": [
+    "Qt 6.12 LTS target",
+    "Qt Widgets",
+    "QPainter",
+    "C++20",
+    "C11 DSP",
+    "CMake",
+    "optional .NET 10 offline engine"
+  ],
+  "shared_contracts": [
+    "Ivan-VHS/Reaper:docs/UI_ECOSYSTEM_REWORK_V1.md",
+    "Ivan-VHS/Reaper:schemas/ivhs-ui-implementation-profile.v1.schema.json",
+    "CrateGraph and audio render receipt contracts"
+  ],
+  "reuse_from": [
+    {
+      "repository": "Ivan-VHS/Reaper",
+      "contract": "Reaper expression and automation-language integration",
+      "mode": "policy"
+    },
+    {
+      "repository": "Ivan-VHS/Pytyliki",
+      "contract": "bounded host performance profile for render planning",
+      "mode": "versioned-data"
+    },
+    {
+      "repository": "Ivan-VHS/DIND",
+      "contract": "audio reference/asset interchange for video timelines",
+      "mode": "asset"
+    },
+    {
+      "repository": "Ivan-VHS/Potreby",
+      "contract": "game audio pack and approved export manifests",
+      "mode": "asset"
+    }
+  ],
+  "owned_surfaces": [
+    "sample library",
+    "chop and resample editor",
+    "groove/pocket controls",
+    "drum programming",
+    "arrangement timeline",
+    "mixer",
+    "audio analysis",
+    "offline render and export"
+  ],
+  "guardrails": [
+    "Real-time audio threads never block on UI work.",
+    "Do not allocate or perform file I/O in real-time DSP callbacks.",
+    "Waveforms and meters show measured audio, not decorative motion.",
+    "Render completion requires a verified output receipt."
+  ],
+  "next_steps": [
+    "Refine the main shell into a crate browser, dominant edit canvas and contextual inspector.",
+    "Add a reusable Qt timeline/zoom/selection layer while preserving domain-specific waveform and note colors.",
+    "Use Qt Quick only for a bounded panel after profiling demonstrates a real benefit; keep the main Workstation native Widgets."
+  ],
+  "validation": [
+    "Configure and build with CMake and Qt 6 on each supported platform.",
+    "Run DSP, audio-block, project serialization and UI tests.",
+    "Test audio-device loss, render cancellation, empty crates and export failure.",
+    "Profile UI repaint cost while audio playback and rendering are active."
+  ]
+}
