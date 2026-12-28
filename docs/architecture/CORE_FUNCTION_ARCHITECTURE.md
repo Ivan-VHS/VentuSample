@@ -1,8 +1,8 @@
 # VentuSample: core function compression architecture
 
-**Version:** 1.0  
-**Status:** target architecture / migration blueprint  
-**Target public domain operations:** **20** (within the portfolio standard of 4–40)  
+**Version:** 1.0
+**Status:** target architecture / migration blueprint
+**Target public domain operations:** **20** (within the portfolio standard of 4–40)
 **Primary implementation:** C++20 audio and DAW core with existing C/C# auxiliary components
 
 ## 1. Objective and scope
