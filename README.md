@@ -36,3 +36,9 @@ ctest --preset portable-release
 The Qt workstation is a separate desktop build profile. Optional VST3 hosting depends on the official Steinberg SDK. Audio-production and DSP ownership stays in VentuSample.
 
 **Explore:** [Architecture](docs/) · [Visual atlas](docs/visual-atlas/IDENTITY.md) · [Releases](https://github.com/Ivan-VHS/VentuSample/releases) · [License](LICENSE) · [Licensing & collaboration](LICENSING_AND_COLLABORATION.md)
+
+## Reaper media-pipeline integration
+
+[reaper-ops/media_pipeline.rpr](reaper-ops/media_pipeline.rpr) · [Integration contract](reaper-ops/README.md)
+
+Validates audio metadata and deterministic offline-session plans; DSP and rendering remain native VentuSample responsibilities.
