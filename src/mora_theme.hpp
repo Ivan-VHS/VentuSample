@@ -82,14 +82,33 @@ inline constexpr Palette palette(Theme theme) noexcept {
     // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
         "#0A0A0A", "#1A1A1A", "#FFFFFF", "#D0D0D0", "#8A8A8A",
-        "#3A3A3A", "#D4AF37", "#E5C65B", "#0A0A0A",
-        "#16A34A", "#FFFFFF", "#493A16", "#D4AF37",
-        "#6B46C1", "#FFFFFF"
+        "#3A3A3A", "#ECA75C", "#F7C58E", "#0A0A0A",
+        "#72D5A6", "#FFFFFF", "#49301D", "#ECA75C",
+        "#A895FF", "#FFFFFF"
     };
 }
 
 inline constexpr Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
+
+
+namespace sovereign_depth {
+inline constexpr const char page[] = "#090C12";
+inline constexpr const char surface[] = "#141B25";
+inline constexpr const char surfaceRaised[] = "#202A38";
+inline constexpr const char surfaceFloating[] = "#2B394A";
+inline constexpr const char edge[] = "#3A4B60";
+inline constexpr const char highlight[] = "rgba(255,255,255,0.08)";
+inline constexpr const char ambientShadow[] = "#03060B";
+inline constexpr const char accentPrimary[] = "#ECA75C";
+inline constexpr const char accentSecondary[] = "#A895FF";
+inline constexpr const char signalSuccess[] = "#72D5A6";
+inline constexpr int panelRadiusPx = 16;
+inline constexpr int cardRadiusPx = 13;
+inline constexpr int controlRadiusPx = 10;
+inline constexpr int elevationFastMs = 140;
+inline constexpr int elevationPanelMs = 220;
+} // namespace sovereign_depth
 
 } // namespace mora::ui
