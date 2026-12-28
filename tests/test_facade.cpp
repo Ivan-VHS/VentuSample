@@ -55,6 +55,7 @@ void testSingleFacadeDAWCommands() {
     Track track;
     track.id = 1u;
     track.name = "Audio";
+    track.armed = true;
     Clip clip;
     clip.id = "clip-a";
     clip.lengthFrames = 256u;
@@ -62,35 +63,56 @@ void testSingleFacadeDAWCommands() {
     track.clips.push_back(clip);
 
     ventu::FacadeRequest request;
-    request.operation = FacadeOperation::AddTrack;
+    request.operation = ventu::FacadeOperation::AddTrack;
     request.project = &project;
     request.track = track;
     auto added = ventu::execute(request);
     require(added.success, "track edit should pass through facade");
 
-    request.operation = FacadeOperation::ValidateProject;
+    request.operation = ventu::FacadeOperation::ValidateProject;
     auto validation = ventu::execute(request);
     require(validation.success, "project validation should pass through facade");
 
     AudioEngine engine;
-    request.operation = FacadeOperation::PrepareAudioEngine;
+    request.operation = ventu::FacadeOperation::PrepareAudioEngine;
     request.engine = &engine;
     request.maxBlockFrames = 128u;
     auto prepared = ventu::execute(request);
     require(prepared.success, "audio engine preparation should pass through facade");
 
-    request.operation = FacadeOperation::StartAudioEngine;
+    request.operation = ventu::FacadeOperation::StartAudioEngine;
     require(ventu::execute(request).success, "audio engine start should pass through facade");
 
     std::vector<float> output(256u, 0.0f);
-    request.operation = FacadeOperation::RenderAudioBlock;
+    request.operation = ventu::FacadeOperation::RenderAudioBlock;
     request.output = output.data();
     request.frames = 128u;
     require(ventu::execute(request).success, "audio block render should pass through facade");
 
-    request.operation = FacadeOperation::ReadEngineMeters;
+    request.operation = ventu::FacadeOperation::ReadEngineMeters;
     request.trackId = 1u;
     require(ventu::execute(request).success, "meter reads should pass through facade");
+
+    request.operation = ventu::FacadeOperation::BeginRecording;
+    request.recordingCapacityFrames = 32u;
+    require(ventu::execute(request).success, "recording setup should pass through facade");
+
+    const float input[] = {0.1f, 0.1f, 0.2f, 0.2f, 0.3f, 0.3f, 0.4f, 0.4f};
+    request.operation = ventu::FacadeOperation::CaptureInput;
+    request.input = input;
+    request.inputFrames = 4u;
+    request.inputChannels = 2u;
+    auto captured = ventu::execute(request);
+    require(captured.success && captured.acceptedFrames == 4u,
+            "capture must report success only when the complete input block was accepted");
+
+    request.operation = ventu::FacadeOperation::StopAudioEngine;
+    require(ventu::execute(request).success, "audio engine stop should pass through facade");
+
+    request.operation = ventu::FacadeOperation::FinishRecording;
+    request.takeId = "facade-take";
+    request.takeName = "Facade Take";
+    require(ventu::execute(request).success, "recording finalization should pass through facade");
 }
 }
 
