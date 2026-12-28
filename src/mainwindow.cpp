@@ -31,6 +31,7 @@
 #include <QFrame>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QGraphicsDropShadowEffect>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -1833,8 +1834,9 @@ void MainWindow::applyTheme() {
         }
         QMainWindow { background: %1; }
         QGroupBox {
-            background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 %3, stop:1 %1);
+            border: 1px solid %4; border-left: 3px solid %6;
+            border-radius: 16px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -1842,8 +1844,14 @@ void MainWindow::applyTheme() {
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 44px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            border-radius: 11px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus {
+            border: 1px solid %9;
+        }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 14px; background: %3; top: -1px; }
+        QTabBar::tab { padding: 10px 16px; border: 1px solid transparent; border-top-left-radius: 9px; border-top-right-radius: 9px; }
+        QTabBar::tab:selected { border-color: %4; border-bottom-color: %6; }
         QGroupBox#materialPanel::title {
             color: transparent; background: transparent; border: 0;
             padding: 0; margin: 0;
@@ -2066,6 +2074,16 @@ void MainWindow::applyTheme() {
     scalableStyle.replace(QStringLiteral("font-size: 12pt"),
                           QString("font-size: %1pt").arg(interfaceFontSize_));
     setStyleSheet(scalableStyle);
+
+    // A small number of major containers get native depth; keep inner controls crisp.
+    for (QGroupBox* panel : findChildren<QGroupBox*>()) {
+        if (panel->graphicsEffect()) continue;
+        auto* shadow = new QGraphicsDropShadowEffect(panel);
+        shadow->setBlurRadius(22.0);
+        shadow->setOffset(0.0, 7.0);
+        shadow->setColor(QColor(0, 0, 0, 118));
+        panel->setGraphicsEffect(shadow);
+    }
 
     applyMaterialPalette(this,
         materialPaletteForTheme(selectedTheme));
