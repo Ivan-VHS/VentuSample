@@ -94,7 +94,7 @@ void testPostStages() {
     options.enableLivingEnhancer = true;
     options.living.noiseAmount = 0.0f;
     options.enableMastering = true;
-    options.mastering.outputCeilingDbtp = -1.0;
+    options.mastering.ceilingDbtp = -1.0;
     const auto report = ventu::processAudioWorkstationChain({}, audio, options);
     require(report.success, "Living Enhancer plus mastering should share the unified route");
     require(report.completedSteps == 2u, "both post stages must be included in the report");
