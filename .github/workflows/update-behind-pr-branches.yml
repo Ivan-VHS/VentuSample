@@ -41,6 +41,11 @@ jobs:
             local base_ref="$5"
             local draft="$6"
 
+            if [[ -z "$head_branch" || "$head_branch" == "main" ]]; then
+              echo "SKIP PR #$number: invalid or protected head branch."
+              return 0
+            fi
+
             if [[ "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "main" || "$draft" != "false" ]]; then
               echo "SKIP PR #$number: not an eligible same-repository, non-draft main PR."
               return 0
