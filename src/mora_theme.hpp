@@ -73,18 +73,18 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     if (theme == Theme::Light) {
         return {
-            "#F6F5F2", "#FFFFFF", "#080808", "#303030", "#555555",
-            "#D0CFCA", "#D6A900", "#F0C900", "#080808",
-            "#D6B85D", "#080808", "#F4E28A", "#080808",
-            "#E4E3DE", "#080808"
+            "#F7F0E5", "#FFFBF4", "#20170F", "#574333", "#806C58",
+            "#DCCCB8", "#BC6E31", "#D98A45", "#20170F",
+            "#B7A06F", "#20170F", "#F1DFC2", "#603716",
+            "#DCC7A9", "#20170F"
         };
     }
     // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
-        "#050505", "#141414", "#FFFFFF", "#E4E4E4", "#B8B8B8",
-        "#3A3A3A", "#FFD600", "#FFE66E", "#080808",
-        "#E3C36A", "#080808", "#514400", "#FFD600",
-        "#2E2E2E", "#FFFFFF"
+        "#100C08", "#21180F", "#FFF0D6", "#D7C2A0", "#A48C6E",
+        "#59422B", "#F2A848", "#FFCA75", "#1B120A",
+        "#8FC7B2", "#102019", "#3B2816", "#FFD38A",
+        "#4D2A18", "#FFF0D6"
     };
 }
 
