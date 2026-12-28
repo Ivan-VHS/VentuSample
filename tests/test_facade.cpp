@@ -39,7 +39,7 @@ void testSingleFacadeGenerationAndMeasurement() {
     request.bpm = parameters.bpm;
     request.swingPercent = parameters.swingPercent;
     auto cadence = ventu::execute(request);
-    require(cadence.cadence.analyzed, "cadence analysis should pass through facade");
+    require(cadence.cadence.valid, "cadence analysis should return a valid contract through facade");
 }
 
 void testSingleFacadeDAWCommands() {
