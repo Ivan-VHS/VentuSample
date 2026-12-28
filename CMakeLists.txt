@@ -324,6 +324,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/music_reference.cpp
+    src/music_reference.hpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp
@@ -444,8 +446,6 @@ if(VENTU_BUILD_DESKTOP)
             src/audio_suite_dialog.hpp
             src/audio_workstation_dialog.cpp
             src/audio_workstation_dialog.hpp
-            src/daw_studio_dialog.cpp
-            src/daw_studio_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
@@ -665,7 +665,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
-    add_executable(ventusample_sample_workbench_tests tests/test_sample_workbench.cpp)
+    add_executable(ventusample_sample_workbench_tests
+        tests/test_sample_workbench.cpp
+        src/sample_workbench.cpp
+        src/sample_workbench.hpp
+    )
     target_link_libraries(ventusample_sample_workbench_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-workbench COMMAND ventusample_sample_workbench_tests)
 
