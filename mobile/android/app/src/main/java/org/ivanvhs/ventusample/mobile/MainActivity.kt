@@ -5,7 +5,6 @@ import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -47,7 +46,7 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
     colors=CardDefaults.cardColors(containerColor=Surface),
     shape=RoundedCornerShape(16.dp),
     border=BorderStroke(1.dp,Color(0xFF343434)),
-    modifier=Modifier.fillMaxWidth().shadow(6.dp,RoundedCornerShape(16.dp)).animateContentSize()
+    modifier=Modifier.fillMaxWidth().shadow(6.dp,RoundedCornerShape(16.dp))
    ) { Column(Modifier.padding(18.dp)) {
     Text("ENGINE STATUS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
     Spacer(Modifier.height(8.dp))
