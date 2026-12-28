@@ -61,7 +61,7 @@ void testSingleFacadeDAWCommands() {
     clip.takes.push_back({"take-a", "Take A", asset, 0u, 256u});
     track.clips.push_back(clip);
 
-    FacadeRequest request;
+    ventu::FacadeRequest request;
     request.operation = FacadeOperation::AddTrack;
     request.project = &project;
     request.track = track;
