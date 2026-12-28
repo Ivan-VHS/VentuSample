@@ -59,7 +59,7 @@ inline constexpr Palette palette(Theme theme) noexcept {
             "#F3F4EC", "#FBFCF8", "#20251F", "#4E584C", "#6C756D",
             "#D8DED1", "#8F9B63", "#A8B18A", "#171B14",
             "#698E83", "#101A17", "#E3E9D9", "#536044",
-            "#6F8D77", "#FFFFFF"
+            "#6F8D77", "#101A17"
         };
     }
     if (theme == Theme::LobsterNoir) {
