@@ -245,7 +245,13 @@ FacadeResponse execute(const FacadeRequest& request) {
         response.acceptedFrames = request.engine->captureInput(
             request.input, request.inputFrames, request.inputChannels);
         response.recordingOverflowed = request.engine->recordingOverflowed();
-        response.success = response.acceptedFrames <= request.inputFrames;
+        response.success = response.acceptedFrames == request.inputFrames &&
+                            !response.recordingOverflowed;
+        if (!response.success) {
+            response.message = response.recordingOverflowed
+                ? "recording input capacity exhausted"
+                : "audio engine did not accept the full input block";
+        }
         return response;
 
     case FacadeOperation::FinishRecording:
