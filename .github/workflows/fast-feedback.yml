@@ -76,6 +76,8 @@ jobs:
             esac
 
             if [[ -f "${path}" && "${path}" == *.json ]]; then
+              # The embedded JavaScript template literal is intentionally single-quoted for Bash.
+              # shellcheck disable=SC2016
               node -e '
                 const fs = require("node:fs");
                 const path = process.argv[1];
