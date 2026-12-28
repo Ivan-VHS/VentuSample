@@ -36,9 +36,10 @@ jobs:
           update_pr() {
             local number="$1"
             local expected_sha="$2"
-            local head_repo="$3"
-            local base_ref="$4"
-            local draft="$5"
+            local head_branch="$3"
+            local head_repo="$4"
+            local base_ref="$5"
+            local draft="$6"
 
             if [[ "$head_repo" != "$GITHUB_REPOSITORY" || "$base_ref" != "main" || "$draft" != "false" ]]; then
               echo "SKIP PR #$number: not an eligible same-repository, non-draft main PR."
