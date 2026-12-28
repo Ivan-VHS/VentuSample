@@ -344,24 +344,37 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  echo "All current-head gates passed; requesting an exact-head squash merge."
-  if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
+  echo "All current-head gates passed; enabling GitHub's protected auto-merge for this exact head."
+  if merge_output="$(gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
     printf '%s\n' "$merge_output"
   else
     merge_status=$?
-    final_after_merge="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
-    if [[ "$(jq -r '.merged // false' <<< "$final_after_merge")" != "true" ]]; then
-      printf 'ERROR: exact-head squash merge failed for PR #%s (exit %s): %s\n' "$PR_NUMBER" "$merge_status" "$merge_output" >&2
+    final_after_request="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
+    after_request_head="$(jq -r '.head.sha // ""' <<< "$final_after_request")"
+    after_request_enabled="$(jq -r 'if .auto_merge == null then "false" else "true" end' <<< "$final_after_request")"
+    if [[ "$after_request_head" != "$HEAD_SHA" || "$after_request_enabled" != "true" ]]; then
+      printf 'ERROR: exact-head auto-merge request failed for PR #%s (exit %s): %s\n' "$PR_NUMBER" "$merge_status" "$merge_output" >&2
       return "$merge_status"
     fi
   fi
   verified_merge="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")"
-  if [[ "$(jq -r '.merged // false' <<< "$verified_merge")" != "true" ]]; then
-    echo "::error::GitHub did not confirm PR #$PR_NUMBER as merged."
+  verified_head="$(jq -r '.head.sha // ""' <<< "$verified_merge")"
+  verified_enabled="$(jq -r 'if .auto_merge == null then "false" else "true" end' <<< "$verified_merge")"
+  verified_merged="$(jq -r '.merged // false' <<< "$verified_merge")"
+  if [[ "$verified_head" != "$HEAD_SHA" ]]; then
+    echo "::error::PR #$PR_NUMBER head changed while enabling auto-merge; a fresh verification is required."
+    return 1
+  fi
+  if [[ "$verified_merged" != "true" && "$verified_enabled" != "true" ]]; then
+    echo "::error::GitHub did not confirm auto-merge enabled for PR #$PR_NUMBER at $HEAD_SHA."
     return 1
   fi
   merge_sha="$(jq -r '.merge_commit_sha // ""' <<< "$verified_merge")"
-  echo "VERIFIED MERGE: PR #$PR_NUMBER at $HEAD_SHA -> $merge_sha"
+  if [[ "$verified_merged" == "true" ]]; then
+    echo "VERIFIED MERGE: PR #$PR_NUMBER at $HEAD_SHA -> $merge_sha"
+  else
+    echo "VERIFIED AUTO-MERGE ENABLED: PR #$PR_NUMBER at $HEAD_SHA (GitHub branch protection remains authoritative)."
+  fi
   eligible_count=$((eligible_count + 1))
   echo "::endgroup::"
 done <<< "$prs"
