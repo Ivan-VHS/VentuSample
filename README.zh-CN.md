@@ -1,38 +1,32 @@
 # VentuSample
 
-<p align="center"><strong>确定性采样生成与多轨音频制作。</strong></p>
-<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md)</p>
+<p align="center"><strong>确定性采样引擎 / 多轨工作站</strong></p>
+<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
+<p align="center"><sub>SOVEREIGN EDITION 2027</sub></p>
 
-<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample visual concept board" width="100%"></p>
-<p align="center"><sub>产品概念预览；当前能力和成熟度见下文。</sub></p>
+## 1. 🜏 本体契约
 
-[Project Atlas](https://cdn.jsdelivr.net/gh/Ivan-VHS/VentuSample@main/PROJECT_ATLAS.html) · [Manifest](project-atlas/atlas.json) · [Atlas builder](tools/project_atlas.py)
+VentuSample 是确定性的音频制作工具：程序化采样生成、多轨编排、路由、混音和离线 PCM 交付共享一条可检查的会话路径。
 
-## 项目概览
+## 2. ⚔️ 主权宣言
 
-VentuSample 将程序化采样生成器与多轨音频工作站结合起来。核心目标是可重复的离线音频创作：生成参数和随机种子可以记录，音频片段可以编排到轨道和总线中，受支持的渲染路径可输出 PCM16 WAV。音频制作和 DSP 的职责由 VentuSample 自身承担，而不是分散到无关的平台仓库中。
+核心生成与离线渲染优先本地执行。可移植核心使用 CMake；Qt 工作站和可选 VST3 hosting 会增加平台/SDK 依赖。文档化离线渲染不需要云账户。这不代表所有实时音频设备均无依赖。
 
-## 核心能力
+## 3. 🩸 血契规范
 
-- 通过范围受限的参数和已记录的随机种子生成采样素材。
-- 编排 WAV 片段、备用 take、轨道、总线和发送路由。
-- 通过离线渲染路径混音并导出 PCM16 WAV。
-- 查看音频电平并管理受支持的输入/输出设备。
-- 使用独立于 Qt 桌面工作站的可移植核心构建配置。
+- 保留生成随机种子和素材来源。
+- 将源素材、会话状态和渲染交付物分开。
+- 避免削波并检查导出的 PCM 文件。
+- VST3 hosting 仅在官方 SDK 条件满足时启用。
+- 没有主机测试时，不宣称实时延迟或设备兼容性。
 
-## 可复现的制作会话
+## 4. 🔮 Ω 阶段路线图
 
-从已知采样预设或明确的参数集合开始。保存随机种子和来源引用，以便重新生成结果。导入或创建 WAV 素材，编排片段与备用 take，通过总线和发送路由轨道，并在导出前检查电平。将导出文件、会话描述和分析报告视为独立产物。只有在采样率、声道布局、位深、渲染设置和源素材明确时，才比较不同渲染结果。
+当前：确定性采样、多轨会话模型和离线 PCM16 WAV 渲染。下一阶段：更可靠的会话交换、渲染复现和可测量音频 QA。Ω：形成可移植制作核心，具备可验证 stems 和可重复 render manifest；实时设备仍需单独验证。
 
-建议流程：生成或导入 → 检查 → 编排 → 路由 → 混音 → 渲染 → 验证。最终交付时应保留会话配置和源素材副本，同时遵守素材许可证。
+## 5. ⚙️ 自举链
 
-## 架构
-
-可移植 CMake 配置可在不依赖桌面工作站的情况下构建核心。Qt Workstation 是独立的桌面配置，应单独验证。可选 VST3 hosting 依赖官方 Steinberg SDK 及其许可/安装条件。离线渲染负责文档所述的 PCM16 WAV 导出路径；可选设备和插件托管取决于主机系统，不能仅凭核心构建成功推断可用。
-
-可移植 release 配置是验证核心功能的推荐基线。Qt 工作站是独立的产品界面，应在安装所需桌面依赖后单独构建和测试。可选插件支持必须针对确切的 SDK 版本和主机配置进行验证。
-
-## 构建可移植核心
+可移植核心通过 CMake 构建；Qt Workstation 是独立配置。可选 VST3 需要官方 Steinberg SDK。这不是自编译 C89 自举流程。
 
 ~~~sh
 cmake --preset portable-release
@@ -40,32 +34,67 @@ cmake --build --preset portable-release --parallel 2
 ctest --preset portable-release
 ~~~
 
-可移植配置无需 Qt 桌面工作站即可构建核心，适合作为 CI 和贡献者的基础环境。
+## 6. 🛡️ 威胁模型矩阵
 
-## 验证与交付
+| 威胁面 | 控制 / 响应 | 边界 |
+|---|---|---|
+| 削波 / 破坏性渲染 | 检查电平、渲染边界和导出文件。 | 混音器视觉状态不能证明实际听感。 |
+| 生成不可复现 | 记录随机种子、参数、源文件、采样率、声道和软件修订。 | 输入素材或设置不同则不能直接比较。 |
+| 未获许可的插件或媒体资源 | 保留 SDK/素材声明并核实再分发权利。 | VST3 hosting 受官方 SDK 条款约束。 |
 
-可重复的音频结果不能只记录项目名称：应保存生成种子、参数值、源文件、采样率、声道数、渲染格式和软件版本。避免削波，并实际检查导出的音频文件，而不是只依赖混音器的视觉状态。将原始素材与渲染交付物分开保存。比较渲染结果时，应使用相同输入和设置，或解释所有差异。
+## 7. 📐 一致性向量
 
-- 确认生成文件存在，并检查时长、声道、采样率和编码。
-- 请实际试听渲染结果；仅凭可视电平表无法验证音质。
-- 交付时保留项目修订版本、预设/随机种子和源素材来源。
+运行可移植 CMake 构建和 CTest；检查 PCM16 WAV 元数据并实际试听。该命令序列是验证路径，不是实时音频的全面认证。
 
-## 成熟度与限制
+~~~sh
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
+~~~
 
-核心可移植构建并不证明 Qt 桌面应用已针对所有平台完成打包。可选 VST3 hosting 需要官方 Steinberg SDK。设备枚举、实时音频行为和延迟取决于操作系统、驱动、音频接口、采样率和缓冲区设置。离线渲染成功不代表已测试实时硬件会话。
+这些命令定义验证路径，并非通用通过率承诺。请针对精确 commit 查看 CI。
 
-不要根据离线渲染成功推断实时设备支持、低延迟、通用插件兼容性或硬件加速。这些能力必须在目标系统和音频接口上单独测试。
+## 8. 🗣️ 错误方言
 
-## 工程实践与贡献
+保留操作、源路径、preset/seed、渲染设置和原生错误输出。本文不声称存在稳定公开的 DSP 数字错误注册表，不要虚构。
 
-保持音频功能与平台集成之间的职责边界。为确定性生成、文件处理、路由和渲染边界添加测试。说明支持的格式和设备行为，不要宣称兼容所有驱动。不要提交受版权保护的采样包、私人录音、包含敏感路径的用户预设、构建目录或未授权 SDK 内容。PR 应包含可复现的会话或 fixture，以及实际运行的验证命令。
+保留子系统、操作、输入上下文、原生错误详情和可执行恢复建议。仅在项目实际定义时使用稳定代码；不虚构错误注册表。
 
-问题报告应包含最小可复现项目、相关媒体属性、操作系统、设备/驱动信息以及确切的构建或渲染命令。未经许可不得公开私人录音或第三方内容。
+## 9. 🧬 ABI / 类型代数
 
-## 文档导航
+音频/会话数据、WAV 媒体、路由状态和插件托管属于不同契约。文档化的离线导出为 PCM16 WAV。可选 VST3 hosting 取决于官方 Steinberg SDK，不代表保证兼容所有插件。
 
-[架构与文档](docs/) · [视觉识别图谱](docs/visual-atlas/IDENTITY.md) · [Reaper media-pipeline 集成](reaper-ops/media_pipeline.rpr) · [集成契约](reaper-ops/README.md) · [发行版本](https://github.com/Ivan-VHS/VentuSample/releases) · [许可证](LICENSE) · [许可与协作](LICENSING_AND_COLLABORATION.md)
+## 10. ⏳ 时间锚点
+
+- **Anchor date:** 2026-12-28
+- **Baseline commit:** `fa47d999135ee55dd77134e3bf98c076706c21ee`
+- **Git tree object:** `fd8eb399464c7c22fedbe68098c855189a0dc5b9`
+- **Digest semantics:** native Git object ID; not SHA-3 and not a release signature.
+
+Commit 和 tree ID 标识本次 README 改版的精确基线快照。它们是原生 Git 对象 ID，不是虚构的 SHA-3 摘要，也不代表已签名发行版。
+
+## 11. 🎭 美学原型
+
+Dark Architect / Studio Hardware：石墨控制表面、克制的香槟/黄铜强调、对齐的电平表、触感式传输控制和完整音频画布。不使用虚假的模拟表或伪造设备状态。
+
+## 12. 🔄 生态共生
+
+VentuSample 向 DIND 制作流程提供 mastered WAV/stems。Noi 负责播放与审看，而非音频母带处理。Reaper 契约可描述交接元数据，但不能替代音频引擎。
+
+## 13. 🪦 反模式墓园
+
+不宣称零延迟。不宣称通用驱动支持。未经许可不再分发 Steinberg SDK。不把 source/session/render 混成不透明文件。不把母带职责交给 Noi。
+
+## 14. 📜 许可证即契约
+
+Apache License 2.0。保留 LICENSE 和第三方声明。Steinberg SDK、插件、采样包、录音及随包媒体遵循各自许可证。
+
+## 15. ✍️ 作者签名
+
+仓库所有者 / 维护者标识：`Ivan-VHS`。本文不声明个人 GPG 指纹。请通过 GitHub 元数据核验 commit 签名。
+
+**Maintainer seal:** Ivan-VHS · VentuSample · Sovereign Edition 2027
 
 ---
 
-<p align="center"><sub>VentuSample · Deterministic sample generation · Multitrack production · Four languages</sub></p>
+<p align="center"><sub>Cold clarity. Explicit boundaries. Verifiable claims.</sub></p>
