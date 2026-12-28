@@ -1,6 +1,6 @@
 # Functional Compression Contract — VentuSample
 
-**Target:** VentuSample audio generation and DSP engine  
+**Target:** VentuSample audio generation and DSP engine
 **Status:** Target architecture added; implementation refactor remains gated on caller/dependency audit and parity tests.
 
 Свести импорт, генерацию, DSP и экспорт к четырём orchestration calls; алгоритмы композиции, render, routing, codecs и realtime callbacks остаются специализированными.
