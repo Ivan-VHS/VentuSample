@@ -41,7 +41,7 @@ jobs:
             local base_ref="$5"
             local draft="$6"
 
-            if [[ -z "$head_branch" || "$head_branch" == "main" ]]; then
+            if [[ -z "$head_branch" || "$head_branch" == "main" || "$head_branch" == "refs/heads/main" ]]; then
               echo "SKIP PR #$number: invalid or protected head branch."
               return 0
             fi
