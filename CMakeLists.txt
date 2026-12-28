@@ -324,6 +324,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/music_reference.cpp
+    src/music_reference.hpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp
@@ -444,8 +446,6 @@ if(VENTU_BUILD_DESKTOP)
             src/audio_suite_dialog.hpp
             src/audio_workstation_dialog.cpp
             src/audio_workstation_dialog.hpp
-            src/daw_studio_dialog.cpp
-            src/daw_studio_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
