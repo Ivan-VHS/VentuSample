@@ -26,7 +26,7 @@
     "same_repository_only": true,
     "exclude_drafts": true,
     "checkout_pull_request_source": false,
-    "after_update": "dispatch_required_workflows_from_policy"
+    "after_update": "wait_for_required_workflow_runs_after_pull_request_sync"
   },
   "review_policy": {
     "allowed_modes": [
