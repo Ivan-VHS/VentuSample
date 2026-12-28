@@ -185,16 +185,12 @@ def main() -> int:
     merge_events = event_names(merge_text)
     require(workflow_name(merge_text) == "Merge Conveyor", "merge controller workflow name changed")
     require(len(merge_events) == len(set(merge_events)), "merge controller has duplicate top-level event keys")
-    for event in ("pull_request_review", "workflow_run", "push", "schedule", "workflow_dispatch"):
+    for event in ("workflow_run", "push", "schedule", "workflow_dispatch"):
         require(event in merge_events, f"merge controller is missing trigger: {event}")
-    require("types: [submitted, edited, dismissed]" in event_block(merge_text, "pull_request_review"),
-            "merge controller review activity contract changed")
     merge_contract = contract.get("merge_controller", {})
     event_contract = merge_contract.get("events", {})
-    require(event_contract.get("pull_request_entrypoint") == "pull_request_review+workflow_run",
+    require(event_contract.get("pull_request_entrypoint") == "workflow_run+schedule",
             "merge-controller PR entrypoint contract changed")
-    require(event_contract.get("pull_request_review") == ["submitted", "edited", "dismissed"],
-            "contract review activity list is invalid")
     require(event_contract.get("workflow_run") == "completed",
             "contract workflow_run activity must be completed")
     require(event_contract.get("workflow_run_sources") == "policy.required_workflows",
@@ -218,8 +214,14 @@ def main() -> int:
             "Merge Conveyor cancellation is unsafe for a serialized merge gate")
     require("bash .github/auto-merge-omega.sh" in merge_text,
             "Merge Conveyor must be the sole merge-script execution point")
-    require("contents: write" in merge_text and "pull-requests: write" in merge_text,
-            "Merge Conveyor is missing the narrow permissions required for verified merges")
+    require("pull-requests: write" in merge_text,
+            "Merge Conveyor needs pull-requests:write to enable GitHub auto-merge")
+    require("contents: write" not in merge_text,
+            "Merge Conveyor must not receive contents:write; GitHub branch protection owns final merge")
+    require("pull_request_target" not in merge_text and "pull_request_review" not in merge_text,
+            "Merge Conveyor must not run with privileged pull-request triggers")
+    require("${{ github.token }}" in merge_text and "secrets.GITHUB_TOKEN" not in merge_text,
+            "Merge Conveyor must use the built-in job token without secret interpolation")
 
     updater_text = read_text(UPDATER_PATH)
     updater_events = event_names(updater_text)
@@ -234,9 +236,12 @@ def main() -> int:
             "branch updater schedule must remain */10 minutes")
     require("cancel-in-progress: false" in updater_text,
             "branch updater must serialize updates without cancellation")
-    require("actions: write" in updater_text and "contents: write" in updater_text
-            and "pull-requests: write" in updater_text,
-            "branch updater is missing its narrowly scoped write permissions")
+    require("pull-requests: write" in updater_text,
+            "branch updater must use the pull-requests:write update-branch permission")
+    require("contents: write" not in updater_text and "actions: write" not in updater_text,
+            "branch updater must not receive broader contents/actions write permissions")
+    require("pull_request:" not in updater_text and "secrets.GITHUB_TOKEN" not in updater_text,
+            "branch updater must be scheduled/API-only, without pull_request secret exposure")
     require("GITHUB_REPOSITORY" in updater_text and "head_repo" in updater_text.lower(),
             "branch updater must restrict changes to same-repository PRs")
     require("draft" in updater_text.lower(), "branch updater must exclude draft PRs")
