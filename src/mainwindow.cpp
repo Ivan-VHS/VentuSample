@@ -2067,7 +2067,55 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
         QScrollBar:horizontal { height: 11px; margin: 3px; }
         QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
-        QToolTip { padding: 8px 10px; border-radius: 7px; }
+        QToolTip { padding: 8px 10px; border-radius: 8px; }
+        QTabWidget::pane {
+            border: 1px solid %4; border-radius: 14px; top: -1px;
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 %3, stop:1 %1);
+        }
+        QTabBar::tab {
+            min-height: 34px; padding: 7px 15px; margin-right: 4px;
+            color: %5; background: %1; border: 1px solid transparent;
+            border-top-left-radius: 9px; border-top-right-radius: 9px;
+        }
+        QTabBar::tab:selected {
+            color: %2; background: %3; border-color: %4; border-bottom-color: %6;
+        }
+        QTabBar::tab:hover:!selected { background: %8; color: %2; }
+        QSplitter::handle { background: %4; }
+        QSplitter::handle:hover { background: %6; }
+        QScrollBar:vertical {
+            width: 11px; margin: 4px 2px; background: transparent;
+        }
+        QScrollBar:horizontal {
+            height: 11px; margin: 2px 4px; background: transparent;
+        }
+        QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+            min-width: 30px; min-height: 30px; border-radius: 5px;
+            background: %4;
+        }
+        QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+            background: %6;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+            width: 0; height: 0; border: 0; background: transparent;
+        }
+        QSlider::groove:horizontal {
+            height: 6px; border-radius: 3px; background: %4;
+        }
+        QSlider::handle:horizontal {
+            width: 16px; margin: -5px 0; border-radius: 8px;
+            background: %6; border: 1px solid %9;
+        }
+        QSlider::sub-page:horizontal { border-radius: 3px; background: %6; }
+        QProgressBar {
+            min-height: 8px; max-height: 12px; border: 1px solid %4;
+            border-radius: 6px; background: %3; text-align: center;
+        }
+        QProgressBar::chunk {
+            border-radius: 5px;
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 %6, stop:1 %7);
+        }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
