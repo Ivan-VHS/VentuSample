@@ -37,7 +37,7 @@ struct Palette {
 
 inline constexpr int nativeBackdropAttribute = 38;
 inline constexpr int nativeBackdropMainWindow = 2;
-inline constexpr int spacingBasePx = 4;
+inline constexpr int spacingBasePx = 8;
 inline constexpr int minimumTargetPx = 44;
 inline constexpr int focusRingWidthPx = 2;
 inline constexpr int feedbackMotionMinMs = 90;
@@ -47,7 +47,7 @@ inline constexpr int contextMotionMaxMs = 260;
 inline constexpr int ecoMotionMaxMs = 80;
 
 inline constexpr int spacingAt(std::size_t index) noexcept {
-    constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
+    constexpr int scale[] = {8, 16, 24, 32, 48, 64, 80};
     return scale[index < (sizeof(scale) / sizeof(scale[0]))
         ? index : (sizeof(scale) / sizeof(scale[0])) - 1];
 }
@@ -81,10 +81,10 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
-        "#100C08", "#21180F", "#FFF0D6", "#D7C2A0", "#A48C6E",
-        "#59422B", "#F2A848", "#FFCA75", "#1B120A",
-        "#8FC7B2", "#102019", "#3B2816", "#FFD38A",
-        "#4D2A18", "#FFF0D6"
+        "#0A0A0A", "#1A1A1A", "#FFFFFF", "#D0D0D0", "#8A8A8A",
+        "#3A3A3A", "#D4AF37", "#E5C65B", "#0A0A0A",
+        "#16A34A", "#FFFFFF", "#493A16", "#D4AF37",
+        "#6B46C1", "#FFFFFF"
     };
 }
 
