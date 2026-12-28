@@ -20,7 +20,9 @@ export craft render_output_verified(render_finished, output_inspected, manifest_
 export craft render_quality_gate(lost_frames, expected_frames, maximum_loss_bp, clipped_frames, analyzed_frames, maximum_clipping_bp, output_verified) {
     make loss_bp := loss_basis_points(lost_frames, expected_frames)
     make clipping_bp := clipping_basis_points(clipped_frames, analyzed_frames)
-    yield loss_bp >= 0 and loss_bp <= maximum_loss_bp and
+    yield maximum_loss_bp >= 0 and maximum_loss_bp <= 10000 and
+        maximum_clipping_bp >= 0 and maximum_clipping_bp <= 10000 and
+        loss_bp >= 0 and loss_bp <= maximum_loss_bp and
         clipping_bp >= 0 and clipping_bp <= maximum_clipping_bp and
         output_verified == true
 }
