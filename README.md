@@ -7,7 +7,7 @@
 
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
-> **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md)
+> **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md) · [Unified product composition](VENTU_UNIFIER.md)
 
 
 **Deterministic sample creation and multitrack audio production.**
