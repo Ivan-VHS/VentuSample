@@ -1,0 +1,76 @@
+name: VentuSample Native Desktop
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "src/**"
+      - "tests/**"
+      - "schemas/**"
+      - ".github/workflows/ventusample-native-desktop.yml"
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "cmake/**"
+      - "src/**"
+      - "tests/**"
+      - "schemas/**"
+      - ".github/workflows/ventusample-native-desktop.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-native-desktop-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: Native Qt desktop · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            qt-host: linux
+            qt-arch: gcc_64
+          - os: windows-2022
+            qt-host: windows
+            qt-arch: win64_msvc2022_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Install Qt 6.12
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.12.0"
+          host: ${{ matrix.qt-host }}
+          target: desktop
+          arch: ${{ matrix.qt-arch }}
+          modules: qtmultimedia
+          install-deps: true
+          cache: true
+
+      - name: Configure native core, DAW and desktop
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DVENTU_BUILD_TESTS=ON
+          -DVENTU_BUILD_DESKTOP=ON
+          -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+          -DVENTU_BUILD_VST3_HOST=OFF
+
+      - name: Build the complete native workstation
+        run: cmake --build build --config Release --parallel 4
+
+      - name: Run portable DSP, DAW, persistence and Qt smoke tests
+        run: ctest --test-dir build --config Release --output-on-failure --parallel 2
