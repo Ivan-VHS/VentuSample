@@ -13,19 +13,18 @@ The gate makes the declared sample-pack delivery profile executable. It checks t
 3. The WAV is parseable RIFF/WAVE with consistent chunk bounds, sample rate, channels, sample format, bit depth, data length and frame count.
 4. Measured sample peak and RMS agree with the manifest within the profile tolerance.
 5. Every asset receives a SHA-256 digest in the conformance report.
-6. Digital full-scale plateaus, excessive DC offset, suspicious mono fold-down and loop-boundary jumps are reported against explicit rules.
+6. Digital full-scale plateaus, excessive DC offset, suspicious mono fold-down and loop-boundary jumps are either auto-corrected by the native render path or hard-blocked by the final gate.
 7. Loop targets are checked against the declared BPM, bar count and rendered frame count. One-shot kits are not forced to have loop duration.
-8. Commercial-release eligibility requires a rights attestation covering every asset.
+8. Native procedural outputs receive automatic first-party provenance. Imported source samples require machine-readable source-license and derivative permissions; missing or invalid rights data blocks commercial output automatically.
 
-The report also includes `reaper_policy_projection`, a stable six-value projection consumed by Reaper's `sample_pack_release_decision` contract: `[status, technical_status, commercial_release_eligible, blocked_count, warning_count, rights_status]`. Reaper remains the policy decision layer; VentuSample owns audio inspection and evidence generation.
+The report also includes `reaper_policy_projection`, a stable six-value projection consumed by Reaper's `sample_pack_release_decision` contract: `[status, technical_status, commercial_release_eligible, blocked_count, warning_count, rights_status]`. Reaper remains the policy decision layer; VentuSample owns audio inspection, deterministic correction and final evidence generation.
 
-The report has three outcomes:
+The report has two outcomes only:
 
-- **PASS** — technical checks passed and the pack has a complete rights attestation.
-- **REVIEW** — technical checks passed, but a required human attestation is missing or an advisory item remains.
-- **BLOCKED** — malformed manifest/media, mismatch, unsafe path, unsupported format or hard technical violation.
+- **PASS** — the final files satisfy the technical profile and the source-provenance policy.
+- **BLOCKED** — malformed manifest/media, mismatch, unsafe path, unsupported format, unresolved warning, missing source-license data or hard technical violation.
 
-The exit codes are 0 (PASS), 1 (REVIEW), and 2 (BLOCKED). The report is written as `ventusample.industry-conformance-report.v1`.
+There is no REVIEW state, human approval queue or listening gate. The exit codes are 0 (PASS) and 2 (BLOCKED). The Reaper projection retains a warning counter for telemetry, but any unresolved warning blocks release. The report is written as `ventusample.industry-conformance-report.v1`.
 
 ## Default delivery profile
 
@@ -41,17 +40,17 @@ The current loudness implementation documented in the project references ITU-R B
 
 EBU R 128 is a **programme/broadcast** recommendation with a −23 LUFS average programme loudness target. Separate EBU production guidance addresses true-peak delivery limits (commonly −1 dBTP for linear broadcast workflows); the exact ceiling belongs to the broadcaster's delivery contract. Neither value is a universal requirement for individual kicks, snares, one-shots or commercial sample packs. Create a separate programme-delivery profile and use a verified BS.1770/EBU-mode meter when delivering broadcast programme audio.
 
-The gate records the generator's `true_peak_dbtp` as metadata but labels it as a generator estimate. It does not claim an independent or certified ITU true-peak measurement. A future broadcast profile must use a verified BS.1770-6/EBU Tech 3341 measurement implementation and calibrated fixtures.
+The native render path uses an 8× windowed-sinc true-peak estimator for linked limiting and remeasurement. The separate Python byte-level gate does not independently certify BS.1770-6 true peak; the manifest field is identified as an internal generator measurement. A broadcast profile must use a verified BS.1770-6/EBU Tech 3341 measurement implementation and calibrated fixtures.
 
 ## Platform-specific delivery profiles
 
-There is no single package layout accepted by every marketplace. Loopmasters documents several different delivery formats (including ZIP/Main with WAV/Rex content, Apple Loops, Ableton Live Packs and WAV Loop Packs) and asks customers to check each pack's contents. Splice's own-loop upload path has a narrower contract: 1, 2, 4 or 8 bars, under 30 seconds, under 10 MB, mono or stereo, and a listed set of audio containers and PCM formats. Those are platform-specific requirements, not universal sample-pack rules. Add separate reviewed profiles for each target rather than weakening the common profile or treating one marketplace's limits as industry law.
+There is no single package layout accepted by every marketplace. Loopmasters documents several different delivery formats (including ZIP/Main with WAV/Rex content, Apple Loops, Ableton Live Packs and WAV Loop Packs) and asks customers to check each pack's contents. Splice's own-loop upload path has a narrower contract: 1, 2, 4 or 8 bars, under 30 seconds, under 10 MB, mono or stereo, and a listed set of audio containers and PCM formats. Those are platform-specific requirements, not universal sample-pack rules. Add separate versioned profiles for each target rather than weakening the common profile or treating one marketplace's limits as industry law.
 
 ## Rights and distribution
 
-A technically clean WAV does not prove that a source sample can be redistributed. For commercial-release eligibility, pass a `ventusample.rights-attestation.v1` JSON file with one entry for every WAV. Each entry states the rights basis, source reference, redistribution permission and derivative permission. Licensed assets need a license identifier; public-domain assets need a provenance reference.
+A technically clean WAV does not prove that an imported source sample can be redistributed. Native procedural output with no imported source receives first-party provenance automatically. An imported source must have a machine-readable source record in ventusample.rights-attestation.v1, including license/source reference, redistribution permission and derivative permission. Missing data blocks the commercial export immediately; it does not create a human review state.
 
-This is a user-supplied attestation, not legal advice, independent rights adjudication or a cryptographic signature. Retain original sources, licenses and attribution records outside the generated pack.
+The gate validates the declared rights metadata and exact asset/source mapping. It cannot independently establish legal ownership or adjudicate the truth of a license claim, and it does not create a legal opinion or cryptographic signature. Original source files and license records remain part of the project evidence.
 
 ## Run
 
@@ -65,7 +64,7 @@ python tools/industry_conformance_2026.py path/to/exported-pack \\
 python -m unittest discover -s tests -p "test_industry_conformance_2026.py" -v
 ```
 
-The first command can return REVIEW when rights are not supplied. It will never call that pack commercially release-ready merely because its audio metrics pass.
+The first command passes for native procedural packs with no imported source. For a pack containing an imported source sample, missing rights metadata returns BLOCKED. There is no manual-review exit code.
 
 ## Boundaries
 
