@@ -15,10 +15,10 @@
     "WAV / MIDI / project package contracts"
   ],
   "visual_contract": {
-    "structure_dark": "#21191A",
-    "editorial_light": "#F6EEE9",
+    "structure_dark": "#100E19",
+    "editorial_light": "#F7F5FC",
     "signal_yellow": "#FFE600",
-    "product_accent": "#D78A82",
+    "product_accent": "#A994FF",
     "material": [
       "layered surfaces",
       "glass edge highlights",
@@ -50,7 +50,12 @@
         260,
         380
       ]
-    }
+    },
+    "rules": [
+      "Use the product's existing product-palette.v2.json as the canonical source for accent and surfaces.",
+      "Use signal yellow only for the shared Ivan-VHS focus/action semantic where the product system allows it.",
+      "Never repaint diagnostic, waveform, measurement or evidence data as brand chrome."
+    ]
   },
   "product_focus": [
     "Crate → Chop → Pocket → Drum → Loop → Arrangement → Mix → Print",
