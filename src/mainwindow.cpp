@@ -8,18 +8,11 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "midi_export.hpp"
-#include "arrangement_project.hpp"
-#include "cineforge_dialog.hpp"
-#include "creative_pack_dialog.hpp"
-#include "audio_suite_dialog.hpp"
-#include "audio_workstation_dialog.hpp"
-#ifdef VENTU_HAS_DAW_STUDIO
-#include "daw_studio_widget.hpp"
-#endif
+#include "material_widgets.hpp"
 
 #include <QApplication>
-#include <QBoxLayout>
+#include <QColor>
+#include <QGuiApplication>
 #include <QCoreApplication>
 #include <QColor>
 #include <QDialogButtonBox>
@@ -367,19 +360,15 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 }
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
-    const auto theme = themeId == QStringLiteral("studio")
-        ? mora::ui::Theme::Studio
-        : themeId == QStringLiteral("moss")
-        ? mora::ui::Theme::Mosscore
-        : themeId == QStringLiteral("lobster")
-            ? mora::ui::Theme::LobsterNoir
-            : themeId == QStringLiteral("imperial")
-                ? mora::ui::Theme::Imperial
-                : themeId == QStringLiteral("dark")
-                    ? mora::ui::Theme::Dark
-                    : themeId == QStringLiteral("light")
-                        ? mora::ui::Theme::Light
-                        : mora::ui::Theme::Amber;
+    const auto theme = themeId == QStringLiteral("lobster")
+        ? mora::ui::Theme::LobsterNoir
+        : themeId == QStringLiteral("imperial")
+            ? mora::ui::Theme::Imperial
+            : themeId == QStringLiteral("dark")
+                ? mora::ui::Theme::Dark
+                : themeId == QStringLiteral("light")
+                    ? mora::ui::Theme::Light
+                    : mora::ui::Theme::Amber;
     const auto colors = mora::ui::palette(theme);
     return {
         QColor(QString::fromLatin1(colors.page)),
@@ -744,11 +733,10 @@ void MainWindow::buildUi() {
             "VentuSample — рабочая среда генерации sample packs, MIDI-экспорта и локальной аудиообработки.");
     });
 
-    auto* central = new QWidget(this);
-    central->setObjectName("studioChassis");
+    auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(12, 8, 12, 8);
-    root->setSpacing(8);
+    root->setContentsMargins(30, 24, 30, 24);
+    root->setSpacing(12);
 
     auto* brandStripe = new QWidget(central);
     brandStripe->setObjectName("brandStripe");
@@ -944,29 +932,11 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг для integer PCM");
-    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования для PCM16/PCM24. Seed записывается в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
+    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
-    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать True Peak при экспорте");
-    normalizePeakCheck_->setToolTip("Использует 8x windowed-sinc оценку межсэмплового пика и целевой уровень dBTP.");
-    masteringCheck_ = new ventu::ui_materials::MaterialToggle("Linked True-Peak Mastering · 4x");
-    masteringCheck_->setChecked(true);
-    masteringCheck_->setToolTip("Стерео-связанный lookahead limiter, DC removal и контролируемый low-cut; офлайн и детерминированно.");
-    livingEnhancementCheck_ = new ventu::ui_materials::MaterialToggle("Living Enhancement · warmth / punch / width / de-harsh");
-    livingEnhancementCheck_->setChecked(true);
-    livingEnhancementCheck_->setToolTip("Умеренная oversampled сатурация, транзиентная динамика, M/S-ширина и защита пиков.");
-    exportFormatBox_ = new QComboBox();
-    addChoice(exportFormatBox_, {"PCM 16-bit", "PCM 24-bit · Recommended", "Float32"}, 1,
-              "Формат WAV-экспорта");
-    using ComboIndexSignal = void (QComboBox::*)(int);
-    QObject::connect(exportFormatBox_,
-        static_cast<ComboIndexSignal>(&QComboBox::currentIndexChanged), this,
-        [this](int index) {
-            const bool integerPcm = index != static_cast<int>(ventu::WavSampleFormat::Float32);
-            tpdfDitherCheck_->setEnabled(integerPcm);
-            if (!integerPcm) tpdfDitherCheck_->setChecked(false);
-        });
+    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
@@ -1017,15 +987,10 @@ void MainWindow::buildUi() {
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
-    auto* commandBar = new QFrame(studio);
-    commandBar->setObjectName("studioCommandBar");
-    auto* quickActions = new QHBoxLayout(commandBar);
-    quickActions->setContentsMargins(10, 6, 10, 6);
-    quickActions->setSpacing(8);
-    responsiveQuickActionsLayout_ = quickActions;
+    auto* quickActions = new QHBoxLayout();
     auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
     auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
-    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
+    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Менеджер плагинов");
     auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
     for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
         button->setMinimumHeight(44);
@@ -1041,10 +1006,10 @@ void MainWindow::buildUi() {
     sourceGrid->setHorizontalSpacing(12);
     sourceGrid->setVerticalSpacing(8);
     sourceSamplePath_ = new QLineEdit();
-    sourceSamplePath_->setPlaceholderText("Необязательно: исходный WAV для нарезки и анализа Music DNA");
-    sourceSamplePath_->setAccessibleName("Исходный WAV");
-    sourceBrowseButton_ = new QPushButton("Загрузить WAV…");
-    sourceMixSlider_ = new QSlider(Qt::Horizontal);
+    sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
+    sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
+    auto* sourceBrowse = new ventu::ui_materials::MaterialButton("Загрузить WAV…");
+    sourceMixSlider_ = new ventu::ui_materials::MaterialSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
     sourceMixValue_ = new QLabel("65");
@@ -1149,13 +1114,9 @@ void MainWindow::buildUi() {
     reworkHint->setWordWrap(true);
     exportCardLayout->addWidget(reworkHint);
     auto* actionRow = new QHBoxLayout();
-    responsiveExportActionsLayout_ = actionRow;
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    cancelButton_ = new ventu::ui_materials::MaterialButton("Отменить");
-    cancelButton_->setEnabled(false);
-    cancelButton_->setAccessibleName("Отменить текущую генерацию");
     openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(cancelButton_);
@@ -1946,15 +1907,8 @@ void MainWindow::showPlugins(const QString& selected) {
                                                result.success ? "OK" : "FAILED"));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
-    connect(search, &QLineEdit::textChanged, &dialog, [refresh, updateDetails] {
-        refresh();
-        updateDetails();
-    });
-    auto* findShortcut = new QShortcut(QKeySequence::Find, &dialog);
-    connect(findShortcut, &QShortcut::activated, &dialog, [search] {
-        search->setFocus();
-        search->selectAll();
-    });
+    applyMaterialPalette(&dialog,
+        materialPaletteForTheme(themeBox_->currentData().toString()));
     updateDetails();
     ventu::ui_ux::applyAccessibleDefaults(&dialog);
     dialog.exec();
@@ -2372,14 +2326,11 @@ void MainWindow::applyTheme() {
         QMainWindow::separator { background: %4; width: 1px; height: 1px; }
         QGroupBox {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:0.07 %3, stop:1 %15);
-            color: %2;
-            border: 1px solid %4;
-            border-top: 1px solid %14;
-            border-bottom: 2px solid %15;
-            border-left: 3px solid %6;
-            border-radius: 12px;
-            margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+                stop:0 %4, stop:0.08 %3, stop:1 %1);
+            border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; border-left: 3px solid %6;
+            border-radius: 10px; margin-top: 14px;
+            padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 8px;
@@ -2387,30 +2338,84 @@ void MainWindow::applyTheme() {
             font-family: "Segoe UI", "Arial", "DejaVu Sans";
             font-size: 10pt; font-weight: 750;
         }
-        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox,
-        QListWidget, QPlainTextEdit {
+        QWidget#materialChassis { background: transparent; }
+        QGroupBox#materialPanel {
+            background: transparent; border: 0; margin-top: 18px;
+            padding: 24px 16px 15px; border-radius: 0;
+        }
+        QGroupBox#materialPanel::title {
+            color: transparent; background: transparent; border: 0;
+            padding: 0; margin: 0;
+        }
+        QPushButton#materialButton,
+        QPushButton#primaryButton,
+        QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#materialButton:hover,
+        QPushButton#materialButton:pressed,
+        QPushButton#materialButton:disabled,
+        QPushButton#materialButton:focus,
+        QPushButton#primaryButton:hover,
+        QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled,
+        QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover,
+        QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled,
+        QPushButton#dangerButton:focus {
+            background: transparent; border: 0; color: %2;
+        }
+        QSlider#materialSlider {
+            background: transparent; border: 0; min-height: 46px;
+        }
+        QSlider#materialSlider::groove:horizontal {
+            height: 9px; margin: 0 14px; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:horizontal {
+            width: 28px; height: 28px; margin: -10px 0;
+            background: transparent; border: 0;
+        }
+        QSlider#materialSlider::groove:vertical {
+            width: 9px; margin: 14px 0; background: transparent; border: 0;
+        }
+        QSlider#materialSlider::handle:vertical {
+            width: 28px; height: 28px; margin: 0 -10px;
+            background: transparent; border: 0;
+        }
+        QCheckBox#materialToggle {
+            background: transparent; border: 0; spacing: 10px; padding: 4px 2px;
+            min-height: 30px;
+        }
+        QCheckBox#materialToggle::indicator,
+        QCheckBox#materialToggle::indicator:checked,
+        QCheckBox#materialToggle::indicator:unchecked,
+        QCheckBox#materialToggle::indicator:disabled {
+            width: 42px; height: 24px; background: transparent; border: 0;
+        }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 40px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %15, stop:0.18 %1, stop:1 %3);
+                stop:0 %1, stop:0.12 %3, stop:1 %3);
             color: %2;
             border: 1px solid %4;
-            border-top: 2px solid %15;
-            border-bottom: 1px solid %14;
-            border-radius: 8px;
-            padding: 8px 10px;
+            border-top: 2px solid %1;
+            border-bottom: 2px solid %4;
+            border-radius: 7px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
-            subcontrol-origin: padding; subcontrol-position: top right;
-            width: 28px; border-left: 1px solid %4;
+            width: 30px; border-left: 1px solid %4;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:1 %3);
-            border-top-right-radius: 7px; border-bottom-right-radius: 7px;
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
+            border-top-right-radius: 6px; border-bottom-right-radius: 6px;
         }
         QSpinBox::up-button, QDoubleSpinBox::up-button,
         QSpinBox::down-button, QDoubleSpinBox::down-button {
             width: 22px; border-left: 1px solid %4;
-            background: %3;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:1 %3);
         }
         QSpinBox::up-button, QDoubleSpinBox::up-button { subcontrol-position: top right; }
         QSpinBox::down-button, QDoubleSpinBox::down-button { subcontrol-position: bottom right; }
@@ -2421,7 +2426,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 9px; padding: 6px 9px;
+            border-radius: 4px; padding: 4px 8px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }
@@ -2431,136 +2436,118 @@ void MainWindow::applyTheme() {
         }
         QPushButton {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:0.12 %3, stop:1 %15);
-            color: %2;
-            border: 1px solid %4;
-            border-top: 1px solid %14;
-            border-bottom: 2px solid %15;
-            border-radius: 9px;
-            padding: 9px 16px; min-height: 32px;
+                stop:0 %5, stop:0.12 %3, stop:1 %1);
+            color: %2; border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; border-radius: 8px;
+            padding: 10px 16px; min-height: 34px;
         }
         QPushButton:hover {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:0.15 %10, stop:1 %3);
-            border-color: %10;
+                stop:0 %7, stop:0.18 %8, stop:1 %3);
+            border-color: %6; color: %2;
         }
         QPushButton:pressed {
-            background: %8;
-            border-top: 2px solid %15;
-            border-bottom: 1px solid %14;
-            padding-top: 11px; padding-bottom: 7px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:1 %3);
+            border-top: 2px solid %1; border-bottom: 1px solid %5;
+            padding-top: 12px; padding-bottom: 8px;
         }
         QPushButton:disabled {
-            color: %13; background: %1;
-            border: 1px solid %4; border-bottom: 1px solid %4;
+            color: %13; background: %1; border: 1px solid %4;
+            border-top: 1px solid %4; border-bottom: 1px solid %4;
         }
-        QPushButton#primaryButton {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:0.16 %10, stop:1 %6);
-            color: %11; border: 1px solid %6;
-            border-top: 1px solid %14; border-bottom: 2px solid %15;
-            font-weight: 800;
-        }
-        QPushButton#primaryButton:hover {
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %10, stop:1 %6);
-            border-color: %10;
-        }
-        QPushButton#primaryButton:pressed {
-            background: %7; border-top: 2px solid %15;
-            border-bottom: 1px solid %14;
-        }
-        QPushButton#dangerButton {
-            background: %7; color: %12; border: 1px solid %7; font-weight: 700;
-        }
+        QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
+        QPushButton#primaryButton:hover { background: %7; border-color: %7; color: %12; }
+        QPushButton#dangerButton { background: %7; color: %12; border: 1px solid %7; font-weight: 700; }
+        QPushButton#dangerButton:hover { border-color: %6; }
         QSlider::groove:horizontal {
-            height: 8px; background: %15;
-            border: 1px solid %4; border-top: 1px solid %15;
-            border-bottom: 1px solid %14; border-radius: 4px;
+            height: 8px; background: %1; border: 1px solid %4;
+            border-top: 1px solid %1; border-bottom: 1px solid %5; border-radius: 4px;
         }
         QSlider::sub-page:horizontal {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %10, stop:1 %6);
+                stop:0 %7, stop:1 %6);
             border-radius: 3px;
         }
         QSlider::handle:horizontal {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:0.45 %3, stop:1 %15);
-            border: 1px solid %4; border-top: 1px solid %14;
-            border-bottom: 2px solid %15;
-            width: 20px; height: 20px; margin: -8px 0; border-radius: 8px;
+                stop:0 %5, stop:0.42 %3, stop:1 %1);
+            border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1; width: 22px; height: 22px;
+            margin: -8px 0; border-radius: 6px;
         }
-        QSlider::handle:horizontal:hover { border-color: %10; }
-        QSlider::handle:horizontal:pressed { background: %8; }
         QProgressBar {
-            background: %15; color: %2; border: 1px solid %4;
-            border-top: 1px solid %15; border-bottom: 1px solid %14;
-            border-radius: 6px; min-height: 10px; text-align: center;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %1, stop:0.5 %3, stop:1 %1);
+            color: %2; border: 1px solid %4; border-top: 1px solid %1;
+            border-bottom: 1px solid %5; border-radius: 6px;
+            min-height: 10px; text-align: center;
         }
         QProgressBar::chunk {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %10, stop:1 %6);
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border-top: 1px solid %7; border-bottom: 1px solid %1;
             border-radius: 5px;
         }
-        QLabel#paletteBadge, QLabel#statusPill {
-            color: %11;
-            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %10, stop:0.24 %6, stop:1 %7);
-            border: 1px solid %6; border-top: 1px solid %14;
-            border-bottom: 2px solid %15;
-            border-radius: 9px; padding: 6px 10px; font-size: 10pt; font-weight: 800;
-        }
-        QLabel#brandTitle {
-            color: %7; font-family: "Georgia", "Cambria", "Times New Roman";
-            font-size: 22px; font-weight: 800;
-        }
-        QLabel#brandSubtitle, QLabel#fieldLabel {
-            color: %5; font-size: 10pt; font-weight: 750;
-        }
-        QLabel#heroTitle {
-            color: %5; font-family: "Georgia", "Cambria", "Times New Roman";
-            font-size: 20px; font-weight: 750;
-        }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 10px; font-weight: 800; }
+        QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 22px; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
+        QLabel#dialogHeading { color: %6; font-size: 20px; font-weight: 800; }
+        QLabel#dialogSubtitle { color: %13; font-size: 10px; font-weight: 700; }
+        QLabel#dialogNote { padding: 10px 12px; border: 1px solid %4; border-radius: 8px; }
+        QLabel#dialogSectionTitle { color: %5; font-weight: 800; letter-spacing: 1px; }
+        QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 20px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
         QLabel#beatIndicator {
             color: %11;
-            background: qradialgradient(cx:0.35, cy:0.28, radius:0.9, fx:0.35, fy:0.28,
-                stop:0 %14, stop:0.28 %10, stop:1 %7);
-            border: 1px solid %6; border-top: 1px solid %14;
-            border-bottom: 2px solid %15; border-radius: 8px;
-            padding: 5px 8px; font-size: 10pt; font-weight: 800;
+            background: qradialgradient(cx:0.38, cy:0.26, radius:1.0, fx:0.38, fy:0.26,
+                stop:0 %7, stop:0.48 %6, stop:1 %1);
+            border: 1px solid %6; border-top: 1px solid %10;
+            border-bottom: 2px solid %1; border-radius: 8px;
+            padding: 5px 8px; font-size: 10px; font-weight: 800;
         }
         QTabWidget::pane {
             background: %1; border: 1px solid %4;
-            border-top: 1px solid %14; border-radius: 10px; top: -1px;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 9px; top: -1px;
         }
         QTabBar::tab {
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:1 %3);
-            color: %5; border: 1px solid %4;
-            border-top: 1px solid %14; border-bottom: 2px solid %15;
+                stop:0 %5, stop:0.16 %3, stop:1 %1);
+            color: %5; border: 1px solid %4; border-top: 1px solid %5;
+            border-bottom: 2px solid %1;
             padding: 11px 17px; margin-right: 5px;
-            border-top-left-radius: 8px; border-top-right-radius: 8px;
+            border-top-left-radius: 7px; border-top-right-radius: 7px;
         }
-        QTabBar::tab:hover { border-color: %10; }
+        QTabBar::tab:hover { border-color: %6; }
         QTabBar::tab:selected {
-            color: %2; background: %1;
-            border: 1px solid %6; border-bottom: 3px solid %6;
+            color: %2; background: %1; border-color: %6;
+            border-bottom: 3px solid %6;
         }
         QCheckBox { spacing: 9px; padding: 3px; }
         QCheckBox::indicator {
-            width: 20px; height: 20px; border: 1px solid %4;
-            border-top: 1px solid %14; border-bottom: 2px solid %15;
+            width: 22px; height: 22px; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
             border-radius: 5px;
             background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
-                stop:0 %14, stop:1 %3);
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
         }
         QCheckBox::indicator:checked {
-            background: qradialgradient(cx:0.35, cy:0.28, radius:0.9, fx:0.35, fy:0.28,
-                stop:0 %14, stop:0.26 %10, stop:1 %6);
-            border-color: %6;
+            background: qradialgradient(cx:0.35, cy:0.25, radius:1.0, fx:0.35, fy:0.25,
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border: 1px solid %6;
         }
-        QCheckBox::indicator:disabled { background: %1; border-color: %4; }
+        QPushButton#primaryButton, QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
+        }
+        QPushButton#primaryButton:hover, QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled, QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover, QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
+            background: transparent; border: 0;
+        }
         QListWidget::item { padding: 7px; }
         QListWidget::item:selected { background: %8; color: %2; }
 
@@ -2721,16 +2708,6 @@ void MainWindow::applyTheme() {
     qApp->setStyleSheet(ventu::ui_theme::conceptStyleSheet(palette));
 
     setStyleSheet(scalableStyle);
-
-    // A small number of major containers get native depth; keep inner controls crisp.
-    for (QGroupBox* panel : findChildren<QGroupBox*>()) {
-        if (panel->graphicsEffect()) continue;
-        auto* shadow = new QGraphicsDropShadowEffect(panel);
-        shadow->setBlurRadius(22.0);
-        shadow->setOffset(0.0, 7.0);
-        shadow->setColor(QColor(0, 0, 0, 118));
-        panel->setGraphicsEffect(shadow);
-    }
 
     applyMaterialPalette(this,
         materialPaletteForTheme(selectedTheme));

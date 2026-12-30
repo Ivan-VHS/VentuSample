@@ -12,14 +12,14 @@ class QPaintEvent;
 namespace ventu::ui_materials {
 
 struct MaterialPalette {
-    QColor page{"#050505"};
-    QColor panel{"#141414"};
+    QColor page{"#0A0809"};
+    QColor panel{"#200C0C"};
     QColor text{"#FFFFFF"};
-    QColor muted{"#B8B8B8"};
-    QColor edge{"#3A3A3A"};
-    QColor accent{"#FFD600"};
-    QColor accentHover{"#FFE66E"};
-    QColor focus{"#FFD600"};
+    QColor muted{"#D9C6C4"};
+    QColor edge{"#443D3E"};
+    QColor accent{"#E95D5B"};
+    QColor accentHover{"#FF8078"};
+    QColor focus{"#FFC4BE"};
 };
 
 class MaterialSurface {

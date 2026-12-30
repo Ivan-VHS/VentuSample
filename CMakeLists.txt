@@ -448,9 +448,6 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
-            src/control_center_dialog.cpp
-            src/control_center_dialog.hpp
-            src/control_center.qrc
             src/material_widgets.cpp
             src/material_widgets.hpp
             src/preset_store.cpp
@@ -538,20 +535,6 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-
-            if(Qt6Multimedia_FOUND)
-                add_executable(ventusample_audio_player_tests
-                    tests/test_audio_player_dialog.cpp
-                    src/audio_player_dialog.cpp
-                    src/audio_player_dialog.hpp
-                )
-                target_link_libraries(ventusample_audio_player_tests PRIVATE
-                    ventusample_core Qt6::Widgets Qt6::Multimedia
-                )
-                target_include_directories(ventusample_audio_player_tests PRIVATE
-                    ${CMAKE_CURRENT_SOURCE_DIR}/src
-                )
-            endif()
         endif()
         if(WIN32)
             target_compile_definitions(VentuSample PRIVATE UNICODE _UNICODE NOMINMAX WIN32_LEAN_AND_MEAN _WIN32_WINNT=0x0A00 WINVER=0x0A00)
@@ -623,7 +606,8 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-arrangement-store COMMAND ventusample_arrangement_store_tests)
         add_test(NAME ventusample-ui-motion COMMAND ventusample_ui_motion_tests)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
-        set_tests_properties(ventusample-ui-ux-40026 PROPERTIES
+        add_test(NAME ventusample-material-widgets COMMAND ventusample_material_widget_tests)
+        set_tests_properties(ventusample-material-widgets PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
