@@ -349,8 +349,8 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/cineforge.cpp
-    src/stochastic_routing.cpp
+    src/sample_workbench.cpp
+    src/sample_workbench.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -450,8 +450,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/sound_completion_dialog.cpp
-            src/sound_completion_dialog.hpp
+            src/sample_workbench_dialog.cpp
+            src/sample_workbench_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
@@ -694,9 +694,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spectrum_tests tests/compat/test_spectrum.c)
     target_link_libraries(ventusample_spectrum_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-offline-spectrum COMMAND ventusample_spectrum_tests)
-    add_executable(ventusample_audio_archive_evidence_tests tests/test_audio_archive_evidence.cpp)
-    target_link_libraries(ventusample_audio_archive_evidence_tests PRIVATE ventusample_audio_archive_evidence)
-    add_test(NAME ventusample-audio-archive-evidence-v1 COMMAND ventusample_audio_archive_evidence_tests)
+    add_executable(ventusample_sample_workbench_tests tests/test_sample_workbench.cpp)
+    target_link_libraries(ventusample_sample_workbench_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sample-workbench COMMAND ventusample_sample_workbench_tests)
 
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)

@@ -8,8 +8,7 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "arrangement_store.hpp"
-#include "musical_time.hpp"
+#include "sample_workbench_dialog.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -567,6 +566,10 @@ void MainWindow::buildUi() {
     extensionsMenu->addAction("Единая стойка плагинов · 332 процессора", this, [this] {
         if (tabs_ && workstationTabIndex_ >= 0)
             tabs_->setCurrentIndex(workstationTabIndex_);
+    });
+    extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
+        SampleWorkbenchDialog dialog(this);
+        dialog.exec();
     });
     extensionsMenu->addAction("CRATE Sample Intelligence & MPC Workbench…", this, [this] {
         SampleWorkbenchDialog dialog(this);

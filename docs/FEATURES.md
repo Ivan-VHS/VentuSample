@@ -8,9 +8,10 @@
 | Profiles | 14 procedural styles incl. Billionaire Golden Era |
 | Golden Era | fixed four-slice order 0–2–1–3, kick/snare voicing, restrained hats |
 | Source | PCM16 WAV, mono/stereo, 8–192 kHz, ≤128 MiB, ≤20M frames |
-| Playback | Qt Multimedia local file playback; codec support follows platform backend; local M3U only; queue ≤512 tracks |
-| Waveform preview | Min/max envelope for WAV accepted by existing bounded PCM16 reader; ≤1,800 display columns in the desktop view |
-| Chop | 4 slices, semitone resampling ±12; speed changes with pitch |
+| Chop | Legacy generator: 4 slices. CRATE Sample Workbench: up to 64 transient/grid/micro/asymmetric slices, bounded low-amplitude boundary alignment and deterministic sequence rendering |
+| MPC sample workbench | Per-lane sixteenth-step offset helper; Sample lane swing 54–58%; semitone resampling ±12; cut-on-next; attack/release shaping; rhythmic gate, parallel half-speed layer and tape-stop |
+| Sample intelligence | Peak/RMS/crest, opening 150 ms RMS, approximate 20–110 Hz and 200–450 Hz bands, stereo correlation and source advisories; diagnostics only, not auto BPM/key/licence detection |
+| Low-end / headroom guard | Optional sample-bus high-pass, phase-aligned low-frequency mono fold and non-expanding sample-peak ceiling (default −6 dBFS); true-peak mastering remains separate |
 | Variation | fixed/derived seeds, phrase turns every 4 bars |
 | Timing | shared drum/melody swing, snare offset, micro-humanization |
 | Processing | filters, saturation, linked stereo bus compression |
@@ -23,7 +24,17 @@
 
 Integrated LUFS is reported for outputs at least 400 ms long. The opt-in offline mastering pass does not apply a programme-loudness target or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md).
 
-The CRATE workflow remains the deterministic sample-generation room inside Ventu. The DAW tab adds multitrack arrangement, device playback/recording, mixing and master print.
+Profiles are original procedural patterns, not artist or recording emulations.
+
+## CRATE Hip-Hop Production Suite
+
+- Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print rooms mapped to the existing offline audio core.
+- Four starter presets using the current `ventusample.preset.v1` contract: East Coast 93, Boom Bap 88, G-Unit 93 and Golden Era 90.
+- Native preset tests load all four JSON examples through the application preset parser.
+- Production checks cover source bounds, chop placement, groove, drum balance, loop roles, texture, mix, WAV print and replay.
+- This is a hip-hop workflow layer, not a real-time DAW, live recorder or VST/AU host.
+
+Starter files: `examples/hip-hop-presets/`. Full room map and boundaries: [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) · [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) · [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 
 ## Stochastic Router
 

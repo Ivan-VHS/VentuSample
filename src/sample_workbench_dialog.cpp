@@ -1,5 +1,4 @@
 #include "sample_workbench_dialog.hpp"
-#include <QPalette>
 
 #include <QCheckBox>
 #include <QComboBox>
@@ -88,7 +87,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     auto* subtitle = new QLabel(
         "CRATE · 64-SLICE CHOP MAP · TRANSIENT / GRID / MICRO / ASYMMETRIC · OFFLINE RENDER");
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet(QStringLiteral("color:%1;font-size:10px;font-weight:750;").arg(palette().color(QPalette::Highlight).name()));
+    subtitle->setStyleSheet("color:#d3ad35;font-size:10px;font-weight:700;");
     root->addWidget(heading);
     root->addWidget(subtitle);
 
@@ -105,7 +104,7 @@ SampleWorkbenchDialog::SampleWorkbenchDialog(QWidget* parent) : QDialog(parent) 
     sourceSummary_ = new QLabel(
         "Источник не загружен. Поддерживаются WAV PCM16 / PCM24 / Float32, mono/stereo.");
     sourceSummary_->setWordWrap(true);
-    sourceSummary_->setStyleSheet(QStringLiteral("padding:9px;border:1px solid %1;border-radius:9px;").arg(palette().color(QPalette::Mid).name()));
+    sourceSummary_->setStyleSheet("padding:8px;border:1px solid #555;border-radius:4px;");
     root->addWidget(sourceSummary_);
 
     auto* columns = new QHBoxLayout();
@@ -410,7 +409,7 @@ void SampleWorkbenchDialog::renderAndExport() {
         std::string error;
         const bool renderOk = ventu::sample_workbench::renderChopSequence(
             source, map, sequence, options, rendered, error);
-        const bool saved = renderOk && ventu::saveFloat32Wav(output, rendered, error);
+        const bool saved = renderOk && ventu::savePcm16Wav(output, rendered, error);
         QMetaObject::invokeMethod(this, [this, saved, error, output, frames = rendered.frames()] {
             setBusy(false);
             if (!saved) {
@@ -418,7 +417,7 @@ void SampleWorkbenchDialog::renderAndExport() {
                 QMessageBox::critical(this, "Ошибка рендера / экспорта", QString::fromStdString(error));
                 return;
             }
-            status_->setText(QString("Готово: %1  ·  %2 frames  ·  Float32 WAV")
+            status_->setText(QString("Готово: %1  ·  %2 frames  ·  PCM16 WAV")
                 .arg(pathToQString(output))
                 .arg(static_cast<qulonglong>(frames)));
             QMessageBox::information(this, "CRATE Sample Workbench",
