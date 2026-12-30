@@ -8,9 +8,8 @@ on:
     types: [created]
   workflow_run:
     workflows:
-      - "Fast Feedback Quality Gate"
-      - "Repository Security Assurance"
-      - "SAM Ecosystem Gate"
+      - VentuSample CI
+      - Fast Feedback Quality Gate
     types: [completed]
   workflow_dispatch:
   schedule:
