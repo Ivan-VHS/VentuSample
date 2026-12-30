@@ -1,10 +1,7 @@
 # VentuSample: нативная студия семплов и музыки
 
-<p align="center"><strong>Детерминированное создание сэмплов и многодорожечное аудиопроизводство.</strong></p>
-<!-- README_LANGUAGE_SWITCHER -->
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
-<!-- /README_LANGUAGE_SWITCHER -->
-
+**Детерминированное создание сэмплов и многодорожечное аудиопроизводство.**
+[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
 [English](README.md) · [Українська](README.uk.md) · **Русский** · [简体中文](README.zh-CN.md)
 
 ## Возможности
