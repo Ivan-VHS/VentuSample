@@ -16,9 +16,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 
 | Family | Genre | Style |
 |---|---|---|
-
-### African Music
-
 | African Music | African Traditional & Spiritual | Gnawa |
 | African Music | African Traditional & Spiritual | Griot |
 | African Music | Afrobeat & Afrobeats | Afrobeat |
@@ -53,9 +50,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | African Music | Regional African Popular Music | Makossa |
 | African Music | Regional African Popular Music | Mbalax |
 | African Music | Soukous & Congolese Rumba | Soukous |
-
-### Blues
-
 | Blues | Acoustic Blues | Acoustic Blues |
 | Blues | Chicago Blues | Acoustic Chicago Blues |
 | Blues | Chicago Blues | Chicago Blues |
@@ -82,9 +76,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Blues | Texas Blues | Acoustic Texas Blues |
 | Blues | Texas Blues | Electric Texas Blues |
 | Blues | Texas Blues | Texas Blues |
-
-### Caribbean & Reggae
-
 | Caribbean & Reggae | Chutney | Chutney |
 | Caribbean & Reggae | Dancehall | Dancehall |
 | Caribbean & Reggae | Dancehall | Future Riddim |
@@ -121,14 +112,8 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Caribbean & Reggae | Zouk | Cabo Zouk |
 | Caribbean & Reggae | Zouk | Zouk |
 | Caribbean & Reggae | Zouk | Zouk Love |
-
-### Children & Educational
-
 | Children & Educational | Children's & Educational Music | Children's Music |
 | Children & Educational | Nursery & Lullaby | Lullaby |
-
-### Classical & Art Music
-
 | Classical & Art Music | Baroque | Baroque |
 | Classical & Art Music | Baroque | Baroque Suite |
 | Classical & Art Music | Chamber Music | Chamber Folk |
@@ -216,9 +201,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Classical & Art Music | Romantic | New Romantic |
 | Classical & Art Music | Romantic | Romantic Classical |
 | Classical & Art Music | Romantic | Romantic Flow |
-
-### Country & Americana
-
 | Country & Americana | Americana & Roots | Americana |
 | Country & Americana | Appalachian Music | Appalachian Folk |
 | Country & Americana | Bluegrass | Bluegrass |
@@ -252,9 +234,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Country & Americana | Other Country & Americana Styles | Western |
 | Country & Americana | Other Country & Americana Styles | Western Classical |
 | Country & Americana | Outlaw Country | Outlaw Country |
-
-### East Asian
-
 | East Asian | Chinese Music | Chinese Literati Music |
 | East Asian | Chinese Music | Zhongguo Feng |
 | East Asian | Japanese Music | Enka |
@@ -268,9 +247,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | East Asian | Other East Asian Styles | Shidaiqu |
 | East Asian | Other East Asian Styles | Trot |
 | East Asian | Other East Asian Styles | Visual Kei |
-
-### Electronic & Dance
-
 | Electronic & Dance | Ambient & Drone | Ambient |
 | Electronic & Dance | Ambient & Drone | Ambient Americana |
 | Electronic & Dance | Ambient & Drone | Ambient Dub |
@@ -470,9 +446,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Electronic & Dance | Trance | Trance 2.0 |
 | Electronic & Dance | Trance | Trance Metal |
 | Electronic & Dance | Trance | Vocal Trance |
-
-### European Regional & Folk
-
 | European Regional & Folk | Celtic Music | Cape Breton Fiddling |
 | European Regional & Folk | Celtic Music | Celtic |
 | European Regional & Folk | Celtic Music | Celtic New Age |
@@ -497,9 +470,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | European Regional & Folk | Other European Regional & Folk Styles | Canzone Napoletana |
 | European Regional & Folk | Other European Regional & Folk Styles | Canzone Neomelodica |
 | European Regional & Folk | Other European Regional & Folk Styles | Schottische |
-
-### Hip-Hop & Rap
-
 | Hip-Hop & Rap | Battle Rap | Battle Rap |
 | Hip-Hop & Rap | Boom Bap | Boom Bap |
 | Hip-Hop & Rap | Boom Trap | Boom Trap |
@@ -590,9 +560,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Hip-Hop & Rap | Trap | Trap Shaabi |
 | Hip-Hop & Rap | Trap | Trap Soul |
 | Hip-Hop & Rap | West Coast Hip-Hop | West Coast Hip Hop |
-
-### Jazz
-
 | Jazz | Bebop & Hard Bop | Bebop |
 | Jazz | Bebop & Hard Bop | Hard Bop |
 | Jazz | Cool & Modal Jazz | Cool Jazz |
@@ -645,9 +612,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Jazz | Swing & Big Band | West Coast Swing |
 | Jazz | Swing & Big Band | Western Swing |
 | Jazz | Vocal Jazz | Vocal Jazz |
-
-### Latin & Latin American
-
 | Latin & Latin American | Bachata | Bachata |
 | Latin & Latin American | Bolero | Bolero |
 | Latin & Latin American | Bolero | Bolero Español |
@@ -737,9 +701,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Latin & Latin American | Tango | Milonga Ciudadana |
 | Latin & Latin American | Tango | Nuevo Tango |
 | Latin & Latin American | Tango | Tango |
-
-### Middle Eastern & North African
-
 | Middle Eastern & North African | Arabic & Maghrebi Music | Algerian Chaabi |
 | Middle Eastern & North African | Arabic & Maghrebi Music | Arabesk |
 | Middle Eastern & North African | Arabic & Maghrebi Music | Moroccan Chaabi |
@@ -747,17 +708,11 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Middle Eastern & North African | Other Middle Eastern & North African Styles | Dabke |
 | Middle Eastern & North African | Other Middle Eastern & North African Styles | Iraqi Maqam |
 | Middle Eastern & North African | Turkish & Ottoman Music | Turkish Folk |
-
-### Oceanian & Indigenous
-
 | Oceanian & Indigenous | Central & South Asian Indigenous Music | Andean New Age |
 | Oceanian & Indigenous | Central & South Asian Indigenous Music | Central Asian Throat Singing |
 | Oceanian & Indigenous | Indigenous North American Music | Native American New Age |
 | Oceanian & Indigenous | Other Oceanian & Indigenous Styles | Kaneka |
 | Oceanian & Indigenous | Other Oceanian & Indigenous Styles | Tribal Guarachero |
-
-### Pop & Song
-
 | Pop & Song | Adult Contemporary | Aor |
 | Pop & Song | Adult Contemporary | Easy Listening |
 | Pop & Song | Art Pop | Art Pop |
@@ -831,9 +786,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Pop & Song | Regional Pop | J-Pop |
 | Pop & Song | Regional Pop | K-Pop |
 | Pop & Song | Regional Pop | Mandopop |
-
-### R&B, Soul & Funk
-
 | R&B, Soul & Funk | Disco & Boogie | Boogie |
 | R&B, Soul & Funk | Disco & Boogie | Boogie-woogie |
 | R&B, Soul & Funk | Disco & Boogie | Country Boogie |
@@ -897,9 +849,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | R&B, Soul & Funk | Soul | Soul Jazz |
 | R&B, Soul & Funk | Soul | Southern Soul |
 | R&B, Soul & Funk | Soul | UK Street Soul |
-
-### Regional & Traditional Music
-
 | Regional & Traditional Music | Named Regional & Traditional Forms | 2 Tone |
 | Regional & Traditional Music | Named Regional & Traditional Forms | 2-step |
 | Regional & Traditional Music | Named Regional & Traditional Forms | 3-step |
@@ -2018,9 +1967,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Regional & Traditional Music | Named Regional & Traditional Forms | Zinli |
 | Regional & Traditional Music | Named Regional & Traditional Forms | Zohioliin Duu |
 | Regional & Traditional Music | Named Regional & Traditional Forms | Zolo |
-
-### Religious & Sacred
-
 | Religious & Sacred | Christian & Church Music | Church Music |
 | Religious & Sacred | Christian & Church Music | Contemporary Christian |
 | Religious & Sacred | Christian & Church Music | Praise & Worship |
@@ -2045,9 +1991,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Religious & Sacred | South Asian Devotional Music | Kirtan |
 | Religious & Sacred | South Asian Devotional Music | Qawwali |
 | Religious & Sacred | South Asian Devotional Music | Shabad Kirtan |
-
-### Rock & Metal
-
 | Rock & Metal | Alternative & Indie Rock | Alternative Rock |
 | Rock & Metal | Alternative & Indie Rock | Indie Rock |
 | Rock & Metal | Alternative & Noise Rock | Grunge |
@@ -2253,9 +2196,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Rock & Metal | Punk & Hardcore | Uptempo Hardcore |
 | Rock & Metal | Rockabilly | Neo-rockabilly |
 | Rock & Metal | Rockabilly | Rockabilly |
-
-### South Asian
-
 | South Asian | Other South Asian Styles | Baul Gaan |
 | South Asian | Other South Asian Styles | Dhol Tasha |
 | South Asian | Other South Asian Styles | Filmi |
@@ -2265,9 +2205,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | South Asian | Other South Asian Styles | Thumri |
 | South Asian | Punjabi Music | Bhangra |
 | South Asian | Sufi & Ghazal | Ghazal |
-
-### Southeast Asian
-
 | Southeast Asian | Filipino Music | Filipino Rondalla |
 | Southeast Asian | Filipino Music | Kundiman |
 | Southeast Asian | Indonesian Music | American Gamelan |
@@ -2301,9 +2238,6 @@ Only the 14 rows marked `native_profile` in the JSON registry are connected to c
 | Southeast Asian | Thai Music | Mor Lam Sing |
 | Southeast Asian | Vietnamese Music | Cải Lương |
 | Southeast Asian | Vietnamese Music | Chèo |
-
-### Spoken Word & Sound Art
-
 | Spoken Word & Sound Art | ASMR & Binaural Audio | Asmr |
 | Spoken Word & Sound Art | ASMR & Binaural Audio | Binaural Beats |
 | Spoken Word & Sound Art | Audio Storytelling & Documentary | Audio Documentary |
