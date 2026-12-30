@@ -231,9 +231,15 @@ export craft apple_adm_evaluate(report) {
             "schema": APPLE_ADM_SCHEMA,
             "status": "blocked_invalid_report",
             "technical_delivery_ready": false,
-            "mix_review_complete": false,
+            "ventu_mix_review_complete": false,
             "aac_roundtrip_checked": false,
+            "apple_devices_checked": false,
+            "integrated_lufs_in_recommended_band": false,
+            "integrated_lufs_is_advisory": true,
+            "apple_studio_approval_recorded": false,
+            "separate_adaptive_master_recorded": false,
             "apple_adm_certified": false,
+            "certification_authority": "Apple",
             "diagnostic": "ADM-RPR-E001: invalid report shape or unsupported schema"
         }
     }
