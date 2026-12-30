@@ -198,6 +198,29 @@ bool semanticOverlap(const std::string& left, const std::string& right) {
     return true;
 }
 
+std::set<std::string> normalizedWords(const std::string& value) {
+    std::istringstream input(value);
+    std::set<std::string> words;
+    std::string word;
+    while (input >> word) {
+        std::transform(word.begin(), word.end(), word.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        words.insert(word);
+    }
+    return words;
+}
+
+bool phrasesOverlap(const std::string& left, const std::string& right) {
+    const auto leftWords = normalizedWords(left);
+    const auto rightWords = normalizedWords(right);
+    std::size_t commonWords = 0u;
+    for (const auto& word : leftWords) {
+        if (rightWords.contains(word)) ++commonWords;
+    }
+    return commonWords >= 2u;
+}
+
 bool formulaValid(const FormulaContract& formula) {
     const bool precisionValid =
         formula.precision == FormulaPrecision::Binary32 ||
@@ -354,17 +377,13 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     }
     std::set<std::string> exclusionIds;
     for (const auto& item : profile.exclusions) {
+        if (!text(item, 160u) || !exclusionIds.insert(item).second)
+            return reject("specialization exclusions must be non-empty and unique");
         const bool overlapsScope = std::any_of(
             profile.scope.begin(), profile.scope.end(),
-            [&item](const std::string& scopeItem) {
-                return phrasesOverlap(scopeItem, item);
-            });
-        if (!text(item, 160u) || !exclusionIds.insert(item).second || overlapsScope)
-            return reject("specialization exclusions must be unique and disjoint from scope");
-        for (const auto& scopeItem : profile.scope) {
-            if (semanticOverlap(scopeItem, item))
-                return reject("specialization exclusions must be unique and disjoint from scope");
-        }
+            [&](const std::string& scopeItem) { return phrasesOverlap(scopeItem, item); });
+        if (overlapsScope)
+            return reject("specialization exclusions must be disjoint from scope");
     }
     const bool audienceValid =
         profile.audience == QualityAudience::EndUser ||
