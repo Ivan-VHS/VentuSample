@@ -601,7 +601,7 @@ void MainWindow::buildUi() {
     auto* subtitle = new QLabel("SAMPLE PACKS  /  BEAT GENERATION  /  CREATIVE PRINT");
     subtitle->setObjectName("brandSubtitle");
     brand->addWidget(title);
-    brand->addWidget(brandSubtitle_);
+    brand->addWidget(subtitle);
     header->addLayout(brand);
     header->addStretch();
     auto* beatModeButton = new ventu::ui_materials::MaterialButton(
