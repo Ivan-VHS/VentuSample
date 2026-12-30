@@ -1,0 +1,43 @@
+name: Automation Roadmap Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "automation-roadmap.v1.json"
+      - "automation-roadmap.v1.schema.json"
+      - "scripts/validate_automation_roadmap.py"
+      - "tests/test_automation_roadmap.py"
+      - "docs/AUTOMATION_ROADMAP.md"
+      - ".github/workflows/automation-roadmap.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 04 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automation-roadmap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate automation roadmap contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate roadmap, schema, evidence and safety controls
+        run: python scripts/validate_automation_roadmap.py --strict
+      - name: Test roadmap lifecycle contract
+        run: python -m unittest discover -s tests -p "test_automation_roadmap.py" -v

@@ -120,8 +120,6 @@ def main() -> int:
             fail(f"task {task['id']} current_controls must be a list")
         if task["status"] in {"active", "extend"} and not task["current_controls"]:
             fail(f"task {task['id']} claims active coverage without evidence")
-        if task["status"] in {"active", "extend"} and not task["current_controls"]:
-            fail(f"task {task['id']} claims active coverage without evidence")
         for evidence in task["current_controls"]:
             path = ROOT / evidence
             if not path.is_file():
