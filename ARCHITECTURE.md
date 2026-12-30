@@ -105,3 +105,19 @@ The linked source and test files were confirmed in the repository tree on 2026-1
 | Render cancellation or failure | Preserve a failed/incomplete result state and do not publish the output as a successful print. |
 
 Keep sample rate, channel layout, frame count, sample representation, units, seed and processor order explicit in documents that define audio behavior. A visually present transport or mixer control is not evidence that every corresponding live audio path is implemented.
+
+
+## Session-to-render state flow
+
+```mermaid
+flowchart LR
+    A[Create or open Crate] --> B[Edit source and chops]
+    B --> C[Build arrangement and route graph]
+    C --> D[Validate formats, effects and graph]
+    D -->|valid| E[Offline print]
+    D -->|invalid| X[Diagnostics; no successful render state]
+    E --> F[Render receipt and output hash]
+    F --> G[Review meters and export]
+```
+
+A preview or playback session is a separate consumer of the project and audio-engine contracts; it must not be treated as proof that the deterministic offline print path or a real-time device callback has passed its own verification.
