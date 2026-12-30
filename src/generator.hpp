@@ -72,7 +72,6 @@ struct Parameters {
     double targetIntegratedLufs{-14.0};
     double maxLoudnessGainDb{12.0};
     double truePeakCeilingDbtp{-1.0};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
