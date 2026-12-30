@@ -87,6 +87,7 @@ export craft profile_valid(profile) {
     when not number_valid(profile[23], 0, 20) or
          kind(profile[24]) != "boolean" { yield false }
     when profile[15] and not profile[14] { yield false }
+    when not profile[10] { yield false }
     when profile[11] and profile[12] == -120 and profile[13] < 0 { yield false }
     yield true
 }
@@ -373,7 +374,7 @@ export craft receipt_valid(receipt) {
 }
 
 export craft audit_pack(expected_paths, delivered_paths, assets, profile, receipt) {
-    when not profile_valid(profile) or
+    when not profile_valid(profile) or kind(assets) != "list" or size(assets) > 100000 or
          not unique_text_list_valid(expected_paths, 1, 100000, 512) or
          not unique_text_list_valid(delivered_paths, 1, 100000, 512) {
         yield [PROSPEC_AUDIT_SCHEMA, "HOLD", 0, 0, 0, 0, 0, 0, 1, 0,
