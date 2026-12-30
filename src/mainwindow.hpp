@@ -75,9 +75,7 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
-    void saveArrangementTimebase();
-    void loadArrangementTimebase();
-    void resetArrangementTimebase();
+    void analyzeWavSource();
     void startGeneration();
     void startFullSongGeneration();
     void setBusy(bool busy);

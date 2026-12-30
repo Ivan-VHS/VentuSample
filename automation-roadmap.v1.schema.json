@@ -213,7 +213,7 @@
           },
           "not_applicable_reason": {
             "type": "string",
-            "minLength": 80
+            "minLength": 40
           }
         },
         "allOf": [
@@ -223,15 +223,18 @@
                 "status": {
                   "const": "not_applicable"
                 }
-              },
-              "required": [
-                "status"
-              ]
+              }
             },
             "then": {
               "required": [
                 "not_applicable_reason"
-              ]
+              ],
+              "properties": {
+                "not_applicable_reason": {
+                  "type": "string",
+                  "minLength": 40
+                }
+              }
             }
           }
         ]

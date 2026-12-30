@@ -336,6 +336,24 @@ foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusamp
     endif()
 endforeach()
 
+add_library(ventusample_signal_analysis STATIC
+    src/analysis/signal_analysis_v1.c
+    src/analysis/signal_analysis_v1.h
+    src/analysis/genre_profile_v1.c
+    src/analysis/genre_profile_v1.h
+)
+target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+set_target_properties(ventusample_signal_analysis PROPERTIES
+    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(UNIX)
+    target_link_libraries(ventusample_signal_analysis PUBLIC m)
+endif()
+if(MSVC)
+    target_compile_options(ventusample_signal_analysis PRIVATE /W4)
+else()
+    target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
 add_library(ventusample_core STATIC
     src/facade.cpp
@@ -389,6 +407,7 @@ add_library(ventusample_core STATIC
     src/sound_completion.cpp
     src/sound_completion.hpp
     src/runtime_transaction.cpp
+    src/clife.cpp
     src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -399,7 +418,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -565,7 +584,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_legacy_analysis_compat ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_signal_analysis ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()

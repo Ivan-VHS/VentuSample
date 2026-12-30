@@ -10,6 +10,11 @@
 
 ## 🧸 Kids’ Corner
 
+## CRATE Studio integration map
+
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — source, groove, chopping, offline DSP, plugin and pack capabilities with precise maturity.
+- [Machine-readable capability map](../ecosystem/legacy-work-adoption.v1.json) — internal source provenance, canonical owner and recovery status.
+
 ## Research-data presentation
 
 - [Digital Necropolis media preservation v2](DIGITAL_NECROPOLIS_MEDIA_PRESERVATION_V2.md) — provenance-aware audio archive, non-destructive digitization, offline derivatives and memorial-media disclosure.
@@ -65,7 +70,8 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Automatic Sound Completion v1](AUTO_SOUND_COMPLETION_V1.md) — signal-gap analysis, curated DSP auto-selection, transactional processing and offline Qt WAV workflow.
 - [Автодополнение звука v1](AUTO_SOUND_COMPLETION_V1_RU.md) — описание автоматического подбора цепочки эффектов, измерений и ограничений.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
-- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md)
+- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — eight adapted capability stages and source maturity. — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
 - [Creative Reference and Sound Pack Foundry v1](CREATIVE_REFERENCE_SOUNDPACKS_V1.md) — reference-informed music generation and complete Game / OS / Application packages.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
@@ -107,8 +113,4 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 - [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
 - [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
 
-## CRATE
-
-- [Sample Intelligence & MPC Workbench](SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md) — source diagnostics, 64-slice chopping, MPC timing and offline sample-flip rendering.
-
-- [Sample Intelligence & MPC Workbench — RU](SAMPLE_INTELLIGENCE_MPC_WORKBENCH_RU.md) — описание обработки исходника, chopping и MPC-грува на русском.
+- [Ported signal-analysis contracts v1](PORTED_SIGNAL_ANALYSIS_V1.md) — read-only C11 signal analysis and numeric genre-profile comparison moved to the exclusive audio owner.
