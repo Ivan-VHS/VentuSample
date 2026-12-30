@@ -14,7 +14,7 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 2.0 * kPi;
-constexpr std::size_t kMaxFrames = 8'500'000u;
+constexpr std::size_t kMaxFrames = 6'200'000u;
 constexpr std::array<int, 8> kCrateOrder{0, 2, 1, 3, 4, 6, 5, 7};
 
 struct SectionState {
