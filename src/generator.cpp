@@ -728,24 +728,6 @@ std::string toString(Timbre value) {
     }
     return "Keys";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "PCM16";
-    case WavSampleFormat::Pcm24: return "PCM24";
-    case WavSampleFormat::Float32: return "Float32";
-    }
-    return "PCM16";
-}
-
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "pcm16";
-    case WavSampleFormat::Pcm24: return "pcm24";
-    case WavSampleFormat::Float32: return "float32";
-    }
-    return "pcm24";
-}
-
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
