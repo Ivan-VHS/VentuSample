@@ -195,6 +195,7 @@ void testCompleteApplicationPack() {
             manifest.find("\"complete\": true") != std::string::npos,
             "music-bearing pack should carry a complete Sovereign 77 contract");
     require(countOccurrences(manifest, "\"id\":") == 77u &&
+            countOccurrences(manifest, "\"receipt\":") == 77u &&
             manifest.find("\"key\": \"vibe_mood\"") != std::string::npos,
             "pack manifest should preserve every ordered feature from 1 through 77");
     require(manifest.find("\"status\": \"resolved\"") != std::string::npos,
