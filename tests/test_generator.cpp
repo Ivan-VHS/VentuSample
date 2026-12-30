@@ -574,13 +574,13 @@ void testWaveAndPackExport() {
             "mastered pack manifests should include measured true-peak evidence");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
 
-    require(json.find("\\"schema\\": \\"ventusample.sovereign-beat-77.v1\\"") != std::string::npos &&
-            json.find("\\"scope\\": \\"music_bearing_pack\\"") != std::string::npos &&
-            json.find("\\"complete\\": true") != std::string::npos &&
-            json.find("\\"coverage_count\\": 77") != std::string::npos,
+    require(json.find("\"schema\": \"ventusample.sovereign-beat-77.v1\"") != std::string::npos &&
+            json.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
+            json.find("\"complete\": true") != std::string::npos &&
+            json.find("\"coverage_count\": 77") != std::string::npos,
             "every native generated pack must carry a complete Sovereign Beat 77 coverage block");
-    require(countOccurrences(json, "\\"realization\\":") == 77u &&
-            json.find("\\"key\\": \\"vibe_mood\\"") != std::string::npos,
+    require(countOccurrences(json, "\"realization\":") == 77u &&
+            json.find("\"key\": \"vibe_mood\"") != std::string::npos,
             "native pack manifest must account for all 77 canonical elements exactly once");
 
     const auto verifyWavFormat = [](const std::filesystem::path& path,
@@ -698,8 +698,8 @@ void testWaveAndPackExport() {
         std::ifstream kitManifest(temp / "kit" / "ventusample_manifest.json", std::ios::binary);
         const std::string kitJson((std::istreambuf_iterator<char>(kitManifest)),
                                   std::istreambuf_iterator<char>());
-        require(kitJson.find("\\"scope\\": \\"music_bearing_pack\\"") != std::string::npos &&
-                countOccurrences(kitJson, "\\"realization\\":") == 77u,
+        require(kitJson.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
+                countOccurrences(kitJson, "\"realization\":") == 77u,
                 "native one-shot-only packs must retain the full 77-item coverage contract");
     }
     const std::array<const char*, 8> addedHitRoles{
