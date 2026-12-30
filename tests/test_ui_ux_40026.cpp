@@ -20,8 +20,8 @@
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
     (void)app;
-    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD600"), red("#FF7777");
-    const QColor darkText("#080808");
+    const QColor white("#FFFFFF"), canvas("#050505"), gold("#FFD700"), red("#FF7777");
+    const QColor darkText("#111111");
     const QColor muted("#A3A3A3"), blue("#79B8FF"), green("#6EDAA3"), navy("#17212B");
     assert(ventu::ui_ux::meetsTextContrast(white, canvas));
     assert(ventu::ui_ux::meetsTextContrast(darkText, gold));
@@ -44,13 +44,11 @@ int main(int argc, char** argv) {
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onAccent), QColor(moraAmber.accent)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSignal), QColor(moraAmber.signal)));
     assert(ventu::ui_ux::meetsTextContrast(QColor(moraAmber.onSecondaryAccent), QColor(moraAmber.secondaryAccent)));
-    const std::array<mora::ui::Theme, 4> naturalThemes{
-        mora::ui::Theme::Dark,
-        mora::ui::Theme::Light,
-        mora::ui::Theme::LobsterNoir,
-        mora::ui::Theme::Mosscore
+    const std::array<mora::ui::Theme, 5> supportedThemes{
+        mora::ui::Theme::Amber, mora::ui::Theme::Light, mora::ui::Theme::Dark,
+        mora::ui::Theme::Imperial, mora::ui::Theme::Veles
     };
-    for (const auto selected : naturalThemes) {
+    for (const auto selected : supportedThemes) {
         const auto palette = mora::ui::palette(selected);
         assert(ventu::ui_ux::contrastRatio(QColor(palette.ink), QColor(palette.page)) >= 4.5);
         assert(ventu::ui_ux::meetsTextContrast(QColor(palette.onAccent), QColor(palette.accent)));

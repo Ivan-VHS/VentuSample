@@ -218,8 +218,6 @@ bool formulaValid(const FormulaContract& formula) {
         formula.deterministic;
 }
 
-
-
 } // namespace
 
 std::size_t qualityConceptCount() noexcept { return concepts.size(); }
