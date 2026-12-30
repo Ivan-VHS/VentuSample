@@ -24,7 +24,7 @@ void require(bool condition, const char* message) {
 void testBuiltinRegistry() {
     ventu::PluginManager manager;
     const auto plugins = manager.plugins();
-    require(plugins.size() == 21u, "all twenty-one built-in products must be registered as plugins");
+    require(plugins.size() == 22u, "all twenty-two built-in products must be registered as plugins");
     require(manager.find("Dropaul") != nullptr, "display names should resolve");
     require(manager.find("keel-koh") != nullptr, "stable plugin IDs should resolve");
     require(manager.find("stochastic-router") != nullptr, "Stochastic Router must be registered as a built-in plugin");
@@ -90,6 +90,29 @@ void testEnableDisableAndDispatch() {
                 return detail.find("No file was exported") != std::string::npos;
             }),
             "Generation Intelligence must leave export as an explicit user action");
+}
+
+void testCreativeIntelligencePlugins() {
+    ventu::PluginManager manager;
+    ventu::PluginContext context;
+    context.creativeBrief = "Harlem Dipset drums, 147 BPM, heavy and wide";
+    const auto advice = manager.execute("ventu-creative-advisor", context);
+    require(advice.success && advice.summary.find("deterministic") != std::string::npos,
+            "Ventu Creative Advisor should turn a local brief into a deterministic starting point");
+    require(std::any_of(advice.details.begin(), advice.details.end(),
+                [](const std::string& item) { return item.find("147 BPM") != std::string::npos; }),
+            "Creative Advisor should report the requested tempo");
+
+    context.creativeBrief.clear();
+    context.parameters.sampleRate = 22050;
+    context.parameters.lowPassHz = 10000;
+    context.parameters.bpm = 120;
+    context.parameters.bars = 1;
+    context.parameters.variations = 1;
+    const auto improvement = manager.execute("ventu-self-improve", context);
+    require(improvement.success && improvement.details.size() >= 4u
+            && improvement.details.front().find("bounded") != std::string::npos,
+            "Ventu Self-Improve should return a measured bounded result");
 }
 
 void testExtensionRegistration() {
@@ -506,6 +529,7 @@ void testExecutionMetricsAndHealth() {
 int main() {
     testBuiltinRegistry();
     testEnableDisableAndDispatch();
+    testCreativeIntelligencePlugins();
     testExtensionRegistration();
     testManifestDiscoveryAndLifecycle();
     testManifestReaderRejectsOversizedAndSpecialInputs();

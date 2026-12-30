@@ -1,12 +1,12 @@
 # VentuSample plugin platform
 
-VentuSample contains 20 first-party built-in plugins and a public C++20 SDK for reviewed, in-process handlers. The host also discovers local plugin.json manifests using the shared ivan-vhs.plugin.v1 contract.
+VentuSample contains 22 first-party built-in plugins and a public C++20 SDK for reviewed, in-process handlers. The host also discovers local plugin.json manifests using the shared ivan-vhs.plugin.v1 contract.
 
 ## Host capabilities
 
 | Capability | Implementation |
 |---|---|
-| Built-in registry | 20 first-party plugins registered by the core |
+| Built-in registry | 22 first-party plugins registered by the core |
 | Public SDK | PluginDescriptor, PluginContext, PluginHandler and lifecycle callbacks |
 | Manifest discovery | metadata-only recursive discovery from the desktop manager |
 | Compatibility | plugin API version 1, host ID ventu and semantic plugin versions |
@@ -60,6 +60,15 @@ The **Stochastic Router** is a first-party offline DSP processor. It does not lo
 The generator checkbox is off by default. When enabled, the engine processes the rendered float buffer before PCM16 WAV encoding. Manifest v2 stores the settings and each output file's selected route names. Running the module from Plugin Manager performs a one-bar in-memory preview; it does not write files.
 
 This path is **offline**. It does not provide a real-time callback, playback hot-swapping, VST/AU hosting or arbitrary third-party audio-plugin loading.
+
+## Local Creative Intelligence
+
+The registry includes two additional offline helpers:
+
+- **Ventu Creative Advisor** (ventu-creative-advisor) reads the optional PluginContext::creativeBrief (up to 2048 UTF-8 bytes) and prepares a deterministic starting point from explicit style, BPM, role, timbre and mix-intent terms.
+- **Ventu Self-Improve** (ventu-self-improve) compares the untouched baseline with a bounded set of local renders. It uses the signal-quality analyzer and target-aware spectral/dynamics/mono checks; it keeps the baseline unless a candidate clears the configured score gain.
+
+This is a deterministic rule/search engine, not a trained neural network or hosted LLM. It makes no network calls, does not consume credits and never overwrites the user's source audio, presets or project. Its score is a comparison heuristic, not a promise of artistic quality or a loudness target. See docs/GENERATION_INTELLIGENCE_V1.md.
 
 ## Code Wellbeing
 

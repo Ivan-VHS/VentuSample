@@ -1,51 +1,56 @@
-# Local Generation Intelligence v1
+# VentuSample local generation intelligence v1
 
-## Purpose
+## Scope
 
-VentuSample now has a bounded, deterministic local assistant for comparing generation settings. It renders a small number of candidate loops/layers, measures each result with the existing Sample Quality Gate and cadence analyzer, and returns the strongest technical candidate for the producer to review.
+This module turns a short production brief into a deterministic starting point and can compare a bounded set of generator variants. It is deliberately local and review-first. It is not a hosted LLM, a trained neural network, or a claim that a numeric score can decide whether a beat is artistically good.
 
-This is a transparent heuristic search, **not a neural network, a trained perceptual model or a score for artistic quality**. It does not call remote providers, consume credits, upload audio, change the caller's settings, modify the source sample or start an export.
+The public API is in src/generation_advisor.hpp:
 
-## Candidate profiles
+- adviseGeneration() recognises explicit style, tempo, musical-role, timbre and mix-intent terms. It starts from the caller's settings and changes only fields supported by the brief. Unknown wording preserves the original settings.
+- improveGeneration() renders the untouched baseline plus at most seven controlled parameter variants. The hard maximum is eight total renders. Every candidate uses the same seed and the existing deterministic renderer.
+- Each candidate is measured by the existing read-only analyzeSampleQuality() path. The objective combines the technical quality gate with target-aware spectral balance, crest-factor and mono-translation heuristics. It does not reward peak loudness by itself.
+- A candidate is returned only when it clears the requested score gain. Otherwise the original parameter set is retained.
 
-The first release compares up to eight deterministic renders drawn from four documented parameter profiles:
+## Plugin Manager
 
-- Current settings.
-- Clean headroom: gentler grit/saturation and a slightly narrower image.
-- Transient impact: modestly higher density and saturation.
-- Phase-safe width: reduced stereo spread.
+Two local built-ins expose the same functionality:
 
-Every candidate is independently validated, rendered and analyzed. Ranking prefers a passing technical gate, then a higher technical score, then measured cadence accuracy; ties preserve candidate order. Signal quality and rhythmic alignment are evidence, not substitutes for listening.
+| Stable ID | Purpose |
+|---|---|
+| ventu-creative-advisor | Uses PluginContext::creativeBrief to prepare a parameter suggestion and explain matched intent. |
+| ventu-self-improve | Runs the bounded render/measure/compare loop and reports the selected settings or explains why the baseline was retained. |
 
-## API
+The brief is capped at 2048 UTF-8 bytes. The self-improvement search accepts 1–8 total candidates, including the baseline. The helper uses only local CPU work and existing generator/DSP code. It does not write project files, overwrite a source sample, change a preset or upload audio.
 
-`src/generation_intelligence.hpp` exposes:
+## Cross-repository capability boundaries
 
-- `GenerationIntelligenceOptions` — candidate budget (1–8) and minimum technical score.
-- `GenerationCandidateReport` — measured score, gate result, cadence and effective settings.
-- `GenerationIntelligenceReport` — selected settings, detailed quality evidence and recommendations.
-- `optimizeGeneration()` — read-only source analysis and deterministic candidate comparison.
+The implementation keeps the actual audio engine in VentuSample. Related repositories contribute contracts and reusable policies, not foreign copies of the audio engine:
 
-The caller's `Parameters` and optional source `AudioBuffer` are never modified. Source sample rate must match the requested generation rate; resampling is deliberately not implicit. One-shot kits are not scored as though a single kick represented the whole multi-file kit. A kit-level aggregate report is a separate future capability.
+- Reaper remains the orchestration/control-plane language. Ventu's optional native bridge is build-time linked and does not discover or execute arbitrary Reaper modules.
+- DAK supplies the GENREFLOW genre/MIDI and audio-pipeline admission contracts. Those policies guide interoperability; this module does not claim a new MIDI decoder or device driver.
+- SAM supplies the local neural-audio execution boundary: bounded offline worker, no audio-callback inference and no external upload. The available profile is a policy contract, not model weights or a trained inference runtime.
+- Kaskad contributes deterministic numerical-analysis patterns for future signal-analysis work. This version relies on the existing C/C++ analyzer rather than duplicating its numerical library.
+- Pytyliki contributes bounded compute/resource policy concepts. The current advisor uses a fixed candidate cap and does not read fabricated hardware telemetry.
+- OPlague contributes the least-privilege plugin-trust model. It is a policy reference, not an OS sandbox; reviewed native plug-ins still execute in-process.
 
-## Plugin and federation
+Remote generation providers remain disabled by generation_provider_policy.hpp. No provider, API key, network call or credit-backed model is enabled by this change.
 
-The built-in **Generation Intelligence** plug-in exposes the assistant through VentuSample's reviewed native plug-in registry. It only returns a recommendation; export remains a separate user action.
+## Signal-quality doctrine
 
-Reaper owns the admission/orchestration contract in `ecosystem/ventusample/generation-intelligence.rpr`. It requires local procedural generation, bounded candidates, no network, no credit provider and no real-time callback. VentuSample remains the only owner of audio rendering and signal scoring.
+The analyzer measures sample peak, estimated true peak, RMS, crest factor, DC offset, clipping, stereo correlation, mono fold-down, integrated loudness when measurable, and spectral centroid/flatness/band energy. The search objective treats these as evidence, not as universal mastering targets. A sub-bass render should not be graded against the same spectral target as a melody. The score is a bounded comparison aid, not a mastering standard.
 
-Pytyliki is not given a duplicate audio implementation. Its role remains generic native mechanisms through an explicit ABI and only after numerical, performance and output-parity evidence. Other repositories are not pulled into the audio graph when their domain contracts do not apply.
+For a final master, use the existing linked true-peak mastering stage and choose the ceiling for the delivery format. Do not compensate for a weak arrangement by pushing gain into a limiter. Leave headroom during generation and check the exported file again.
 
-## Verification
+## Build and verification
 
-The native test target `ventusample-generation-intelligence` covers deterministic candidate ranking, bounded options, read-only source handling, sample-rate mismatch rejection and honest one-shot-kit boundaries.
+The core now compiles src/sample_quality.cpp alongside the advisor. The CTest suite includes ventusample-generation-advisor for brief interpretation, input bounds, reproducible candidate selection and the hard candidate cap.
 
-Build the offline core:
-
-~~~sh
+\`\`\`sh
 cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel 2
+cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-~~~
+\`\`\`
 
-The optional VST3 host still requires an already-installed official Steinberg SDK and is enabled explicitly. This local assistant does not load plug-ins, invoke a model or change VST3 host behavior.
+## DAW and VST3 status
+
+This module does not change the DAW or claim new VST3 formats. The current DAW engine supports the documented portable mixer/transport/record/bounce graph, while session persistence/recovery, MIDI piano-roll and instrument playback, advanced editing, and automatic plug-in delay compensation remain separate work. The optional VST3 component is an audio-effect host adapter and requires a user-supplied local Steinberg SDK. It is not a VST3 plug-in binary generator, does not yet host VST3 instruments/MIDI, and does not sandbox third-party native code. See docs/DAW_ENGINE_V1.md and docs/VST3_PLATFORM_V1.md.
