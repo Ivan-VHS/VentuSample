@@ -286,6 +286,8 @@ target_compile_features(ventusample_stochastic_router PUBLIC cxx_std_20)
 add_library(ventusample_audio_evidence STATIC
     src/audio_evidence.cpp
     src/audio_evidence.hpp
+    src/audio_channel_map_v1.cpp
+    src/audio_channel_map_v1.hpp
 )
 
 add_library(ventusample_audio_archive_evidence STATIC
@@ -736,6 +738,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
     add_test(NAME ventusample-audio-evidence-v1 COMMAND ventusample_audio_evidence_tests)
+
+    add_executable(ventusample_audio_channel_map_v1_tests tests/test_audio_channel_map_v1.cpp)
+    target_link_libraries(ventusample_audio_channel_map_v1_tests PRIVATE ventusample_audio_evidence)
+    add_test(NAME ventusample-audio-channel-map-v1 COMMAND ventusample_audio_channel_map_v1_tests)
 
     add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.cpp)
     target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
