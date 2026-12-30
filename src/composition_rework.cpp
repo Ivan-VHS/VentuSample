@@ -816,7 +816,6 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
     }
 
     result.arrangement = buildArrangement(options.bars);
-    const auto intervals = intervalsFor(options.scale);
     const std::uint32_t seed = options.seed;
 
     if (source != nullptr && options.sourceBlendPercent > 0) {
@@ -829,57 +828,37 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
         result.stems.push_back(std::move(sampleStem));
     }
 
-    if (options.includeChords) {
-        CompositionReworkStem chords;
-        chords.name = "Harmony";
-        chords.mixGain = 0.88;
-        chords.audio = makeBuffer(options.sampleRate, totalFrames);
-        std::mt19937 rng(seedFor(seed, 2u));
-        renderChords(chords, options, intervals, result.arrangement, framesPerBeat, rng);
-        result.stems.push_back(std::move(chords));
-    }
-    if (options.includeLead) {
-        CompositionReworkStem lead;
-        lead.name = "Main Motif";
-        lead.mixGain = 0.92;
-        lead.audio = makeBuffer(options.sampleRate, totalFrames);
-        std::mt19937 rng(seedFor(seed, 3u));
-        renderLead(lead, options, intervals, result.arrangement, framesPerBeat, rng);
-        result.stems.push_back(std::move(lead));
-    }
-    if (options.includeBass) {
-        CompositionReworkStem bass;
-        bass.name = "Bassline";
-        bass.mixGain = 0.95;
-        bass.audio = makeBuffer(options.sampleRate, totalFrames);
-        renderBass(bass, options, intervals, result.arrangement, framesPerBeat);
-        result.stems.push_back(std::move(bass));
-    }
+    const auto makeProductionStem = [&](const char* name, double mixGain,
+                                        Target target, int laneIndex) {
+        CompositionReworkStem stem;
+        stem.name = name;
+        stem.mixGain = mixGain;
+        stem.audio = makeBuffer(options.sampleRate, totalFrames);
+        if (!renderProductionStem(stem, options, result.arrangement, target,
+                                  laneIndex, 1.0, result.error))
+            return false;
+        result.stems.push_back(std::move(stem));
+        return true;
+    };
+
+    if (options.includeChords &&
+        !makeProductionStem("Harmony", 0.92, Target::Harmony, 1)) return result;
+    if (options.includeLead &&
+        !makeProductionStem("Main Motif", 0.90, Target::Lead, 2)) return result;
+    if (options.includeBass &&
+        !makeProductionStem("Bassline", 1.00, Target::Bass, 3)) return result;
     if (options.includeDrums) {
-        CompositionReworkStem kick;
-        kick.name = "Kick";
-        kick.mixGain = 0.94;
-        kick.audio = makeBuffer(options.sampleRate, totalFrames);
-        CompositionReworkStem snare;
-        snare.name = "Snare";
-        snare.mixGain = 0.90;
-        snare.audio = makeBuffer(options.sampleRate, totalFrames);
-        CompositionReworkStem hats;
-        hats.name = "Hi_Hat_Percussion";
-        hats.mixGain = 0.82;
-        hats.audio = makeBuffer(options.sampleRate, totalFrames);
-        std::mt19937 rng(seedFor(seed, 5u));
-        renderDrums(kick, snare, hats, options, result.arrangement, framesPerBeat, rng);
-        result.stems.push_back(std::move(kick));
-        result.stems.push_back(std::move(snare));
-        result.stems.push_back(std::move(hats));
+        if (!makeProductionStem("Kick", 1.00, Target::Kick, 4)) return result;
+        if (!makeProductionStem("Snare", 0.94, Target::Snare, 5)) return result;
+        if (!makeProductionStem("Hi_Hat_Percussion", 0.86, Target::HiHat, 6)) return result;
     }
+
     if (options.includeTexture) {
         CompositionReworkStem texture;
         texture.name = "Vinyl Texture";
-        texture.mixGain = 0.70;
+        texture.mixGain = 0.38;
         texture.audio = makeBuffer(options.sampleRate, totalFrames);
-        std::mt19937 rng(seedFor(seed, 6u));
+        std::mt19937 rng(seedFor(seed, 7u));
         renderTexture(texture, options, result.arrangement, rng);
         result.stems.push_back(std::move(texture));
     }
