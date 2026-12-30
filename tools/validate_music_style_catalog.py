@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG_PATH = ROOT / "catalog" / "music-style-catalog.v1.json"
 EXPECTED_SCHEMA = "ventusample.music-style-catalog.v1"
 EXPECTED_SOURCE_COUNT = 757
+EXPECTED_MUSICBRAINZ_COUNT = 2233
 EXPECTED_RENDERER_STYLES = [
     "BoomBap",
     "EastCoast",
@@ -38,7 +39,7 @@ def normalize_label(value: str) -> str:
 
 def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
-    metrics = {"families": 0, "genres": 0, "styles": 0, "source_labels": 0, "native_profiles": 0}
+    metrics = {"families": 0, "genres": 0, "styles": 0, "source_labels": 0, "native_profiles": 0, "musicbrainz_genres": 0}
 
     if catalog.get("schema") != EXPECTED_SCHEMA:
         errors.append(f"schema must be {EXPECTED_SCHEMA!r}")
@@ -53,15 +54,32 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
         errors.append(f"source_style_count must be {EXPECTED_SOURCE_COUNT}")
     if snapshot.get("dataset_license") != "CC0-1.0":
         errors.append("the imported Discogs-derived data must retain its CC0-1.0 licence marker")
+    musicbrainz_source = snapshot.get("musicbrainz_source")
+    if not isinstance(musicbrainz_source, dict):
+        errors.append("snapshot.musicbrainz_source must identify the MusicBrainz source snapshot")
+    else:
+        if musicbrainz_source.get("reported_genre_count") != EXPECTED_MUSICBRAINZ_COUNT:
+            errors.append(f"MusicBrainz must report {EXPECTED_MUSICBRAINZ_COUNT} genres")
+        if musicbrainz_source.get("imported_genre_count") != EXPECTED_MUSICBRAINZ_COUNT:
+            errors.append(f"MusicBrainz import must retain {EXPECTED_MUSICBRAINZ_COUNT} genres")
+        if musicbrainz_source.get("dataset_license") != "CC0-1.0":
+            errors.append("MusicBrainz genre snapshot must retain its CC0-1.0 licence marker")
+        pagination = musicbrainz_source.get("pagination", {})
+        offsets = pagination.get("offsets", []) if isinstance(pagination, dict) else []
+        if pagination.get("limit") != 100 or pagination.get("page_count") != 23:
+            errors.append("MusicBrainz pagination metadata must describe 23 pages of 100")
+        if offsets != list(range(0, EXPECTED_MUSICBRAINZ_COUNT, 100)):
+            errors.append("MusicBrainz pagination offsets do not cover the full snapshot")
 
     families = catalog.get("families")
     genres = catalog.get("genres")
     styles = catalog.get("styles")
     native_profiles = catalog.get("native_profiles")
-    for key, value in (("families", families), ("genres", genres), ("styles", styles), ("native_profiles", native_profiles)):
+    musicbrainz_genres = catalog.get("musicbrainz_genres")
+    for key, value in (("families", families), ("genres", genres), ("styles", styles), ("native_profiles", native_profiles), ("musicbrainz_genres", musicbrainz_genres)):
         if not isinstance(value, list):
             errors.append(f"{key} must be an array")
-    if not all(isinstance(value, list) for value in (families, genres, styles, native_profiles)):
+    if not all(isinstance(value, list) for value in (families, genres, styles, native_profiles, musicbrainz_genres)):
         return errors, metrics
 
     metrics.update(
@@ -69,6 +87,7 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
         genres=len(genres),
         styles=len(styles),
         native_profiles=len(native_profiles),
+        musicbrainz_genres=len(musicbrainz_genres),
     )
 
     def index_records(records: list[Any], collection: str) -> dict[str, dict[str, Any]]:
@@ -201,6 +220,41 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
     if len(source_labels) != len(set(source_labels)):
         errors.append("an exact upstream source label was imported more than once")
 
+    musicbrainz_ids: set[str] = set()
+    musicbrainz_names: set[str] = set()
+    for position, genre in enumerate(musicbrainz_genres):
+        if not isinstance(genre, dict):
+            errors.append(f"musicbrainz_genres[{position}] must be an object")
+            continue
+        genre_id = genre.get("id")
+        name = genre.get("name")
+        genre_parent_id = genre.get("genre_id")
+        if not isinstance(genre_id, str) or not genre_id:
+            errors.append(f"musicbrainz_genres[{position}] must have a stable source id")
+        elif genre_id in musicbrainz_ids:
+            errors.append(f"duplicate MusicBrainz genre id {genre_id!r}")
+        else:
+            musicbrainz_ids.add(genre_id)
+        if not isinstance(name, str) or not name.strip():
+            errors.append(f"musicbrainz_genres[{position}] must have an exact display name")
+        else:
+            normalized_name = normalize_label(name)
+            if normalized_name in musicbrainz_names:
+                errors.append(f"duplicate normalized MusicBrainz genre name {name!r}")
+            musicbrainz_names.add(normalized_name)
+        if genre_parent_id not in genre_by_id:
+            errors.append(f"MusicBrainz genre {name!r} references missing genre group {genre_parent_id!r}")
+        if genre.get("classification_confidence") not in {"high", "medium", "low"}:
+            errors.append(f"MusicBrainz genre {name!r} is missing classification confidence")
+        if not isinstance(genre.get("classification_method"), str) or not genre.get("classification_method"):
+            errors.append(f"MusicBrainz genre {name!r} is missing classification method")
+        if genre.get("entry_kind") not in {"musical_style", "musical_descriptor", "non_musical_adjacent"}:
+            errors.append(f"MusicBrainz genre {name!r} has an unsupported entry kind")
+
+    if len(musicbrainz_ids) != EXPECTED_MUSICBRAINZ_COUNT:
+        errors.append(f"expected {EXPECTED_MUSICBRAINZ_COUNT} MusicBrainz IDs, found {len(musicbrainz_ids)}")
+    metrics["musicbrainz_genres"] = len(musicbrainz_ids)
+
     expected_renderer_ids = set(EXPECTED_RENDERER_STYLES)
     if set(native_style_ids) != expected_renderer_ids:
         missing = sorted(expected_renderer_ids - set(native_style_ids))
@@ -265,7 +319,8 @@ def main() -> int:
         f"{metrics['source_labels']} retained upstream labels, "
         f"{metrics['families']} families, "
         f"{metrics['genres']} genres, "
-        f"{metrics['native_profiles']} native renderer profiles"
+        f"{metrics['native_profiles']} native renderer profiles, "
+        f"{metrics['musicbrainz_genres']} MusicBrainz genre records"
     )
     return 0
 
