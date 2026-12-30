@@ -19,6 +19,16 @@ void require(bool condition, const char* message) {
     }
 }
 
+std::size_t countOccurrences(const std::string& value, const std::string& marker) {
+    std::size_t count = 0u;
+    std::size_t position = 0u;
+    while ((position = value.find(marker, position)) != std::string::npos) {
+        ++count;
+        position += marker.size();
+    }
+    return count;
+}
+
 void testValidation() {
     ventu::Parameters qualityDefaults;
     require(qualityDefaults.sampleRate == 48000,
@@ -563,6 +573,15 @@ void testWaveAndPackExport() {
             "mastered pack manifests should include measured true-peak evidence");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
 
+    require(json.find("\\"schema\\": \\"ventusample.sovereign-beat-77.v1\\"") != std::string::npos &&
+            json.find("\\"scope\\": \\"music_bearing_pack\\"") != std::string::npos &&
+            json.find("\\"complete\\": true") != std::string::npos &&
+            json.find("\\"coverage_count\\": 77") != std::string::npos,
+            "every native generated pack must carry a complete Sovereign Beat 77 coverage block");
+    require(countOccurrences(json, "\\"realization\\":") == 77u &&
+            json.find("\\"key\\": \\"vibe_mood\\"") != std::string::npos,
+            "native pack manifest must account for all 77 canonical elements exactly once");
+
     const auto verifyWavFormat = [](const std::filesystem::path& path,
                                    std::uint16_t expectedEncoding,
                                    std::uint16_t expectedBits) {
@@ -673,7 +692,26 @@ void testWaveAndPackExport() {
     require(static_cast<bool>(kit), "one-shot kit generation should succeed");
     require(kit.cadence.size() == kit.files.size() && !kit.cadence.front().analyzed,
             "one-shot exports should mark loop cadence as not applicable");
-    require(kit.files.size() == 8, "one-shot kit should contain eight separate hits");
+    require(kit.files.size() == 16, "one-shot kit should contain all sixteen Sovereign hit roles");
+    {
+        std::ifstream kitManifest(temp / "kit" / "ventusample_manifest.json", std::ios::binary);
+        const std::string kitJson((std::istreambuf_iterator<char>(kitManifest)),
+                                  std::istreambuf_iterator<char>());
+        require(kitJson.find("\\"scope\\": \\"music_bearing_pack\\"") != std::string::npos &&
+                countOccurrences(kitJson, "\\"realization\\":") == 77u,
+                "native one-shot-only packs must retain the full 77-item coverage contract");
+    }
+    const std::array<const char*, 8> addedHitRoles{
+        "open_hat", "ride", "crash", "tom", "shaker", "cowbell", "woodblock", "flam"
+    };
+    for (const char* hit : addedHitRoles) {
+        const std::string suffix = std::string("_v1_") + hit + ".wav";
+        const bool exists = std::any_of(kit.files.begin(), kit.files.end(),
+            [&](const std::filesystem::path& path) {
+                return path.filename().string().find(suffix) != std::string::npos;
+            });
+        require(exists, "native one-shot kit should export " + std::string(hit));
+    }
     bool hasUnpitchedKick = false;
     bool hasKeyedBass = false;
     for (const auto& filePath : kit.files) {
@@ -1078,7 +1116,7 @@ void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
     };
 
     runScenario(ventu::Target::FullLoop, "loop", 3u);
-    runScenario(ventu::Target::OneShotKit, "oneshots", 8u);
+    runScenario(ventu::Target::OneShotKit, "oneshots", 16u);
 
     std::filesystem::remove_all(root, errorCode);
 }
