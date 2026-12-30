@@ -562,6 +562,12 @@ void testWaveAndPackExport() {
     require(json.find("true_peak_dbtp") != std::string::npos,
             "mastered pack manifests should include measured true-peak evidence");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
+    require(json.find("\"signal_quality\"") != std::string::npos,
+            "each generated WAV must include a measured signal-quality report");
+    require(json.find("\"automatic_remediation\"") != std::string::npos,
+            "each generated WAV must include automatic remediation evidence");
+    require(json.find("\"status\": \"converged\"") != std::string::npos,
+            "the final pack must only serialize converged quality results");
 
     const auto verifyWavFormat = [](const std::filesystem::path& path,
                                    std::uint16_t expectedEncoding,
