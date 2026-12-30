@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "axiom_verifier.hpp"
 #include "production_resampler.hpp"
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
@@ -1662,34 +1663,24 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
-        metadata->loudnessNormalizationApplied = loudnessNormalizationApplied;
-        metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
-        metadata->loudnessCeilingLimited = loudnessCeilingLimited;
-        metadata->loudnessMeasurementAvailable = loudnessMeasurementAvailable;
-        metadata->requestedIntegratedLufs = options.targetIntegratedLufs;
-        metadata->inputIntegratedLufs = inputIntegratedLufs;
-        metadata->outputIntegratedLufs = outputIntegratedLufs;
-        metadata->loudnessGainDb = loudnessGainDb;
-        metadata->loudnessInputTruePeakDbtp = loudnessInputTruePeakDbtp;
-        metadata->loudnessOutputTruePeakDbtp = loudnessOutputTruePeakDbtp;
-        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
         metadata->loudnessNormalizationRequested = options.normalizeIntegratedLoudness;
         metadata->loudnessNormalizationApplied = options.normalizeIntegratedLoudness &&
             !loudnessNormalizationSkipped && std::abs(appliedGainDb) > 1.0e-9;
         metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
         metadata->loudnessMaximumGainLimited = loudnessMaximumGainLimited;
         metadata->loudnessTruePeakLimited = loudnessTruePeakLimited;
-        metadata->inputIntegratedLufsValid = inputLoudness.integratedLufs.has_value();
-        metadata->outputIntegratedLufsValid = outputLoudness.integratedLufs.has_value();
+        metadata->exportInputIntegratedLufsValid = inputLoudness.integratedLufs.has_value();
+        metadata->exportOutputIntegratedLufsValid = outputLoudness.integratedLufs.has_value();
         if (inputLoudness.integratedLufs.has_value())
-            metadata->inputIntegratedLufs = *inputLoudness.integratedLufs;
+            metadata->exportInputIntegratedLufs = *inputLoudness.integratedLufs;
         if (outputLoudness.integratedLufs.has_value())
-            metadata->outputIntegratedLufs = *outputLoudness.integratedLufs;
+            metadata->exportOutputIntegratedLufs = *outputLoudness.integratedLufs;
         metadata->requestedLoudnessGainDb = requestedLoudnessGainDb;
         metadata->appliedGainDb = appliedGainDb;
         metadata->truePeakGuardReductionDb = truePeakGuardReductionDb;
         metadata->targetIntegratedLufs = options.targetIntegratedLufs;
         metadata->truePeakCeilingDbtp = options.truePeakCeilingDbtp;
+        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
     }
     return true;
 }
@@ -1876,6 +1867,24 @@ static BatchResult generatePackImpl(
         result.cancelled = true;
         result.error.clear();
     };
+    const auto discardFailedPack = [&](const std::filesystem::path& currentPath,
+                                       std::string failure) {
+        std::error_code cleanupError;
+        if (!currentPath.empty()) std::filesystem::remove(currentPath, cleanupError);
+        cleanupError.clear();
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+        result.error = std::move(failure);
+    };
     const auto reportCompletedFile = [&]() {
         ++result.completedFiles;
         if (progress) {
@@ -1940,7 +1949,11 @@ static BatchResult generatePackImpl(
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
     if (suppliedMastering == nullptr) {
-        mastering.enabled = p.masteringEnabled;
+        mastering.enabled = p.masteringEnabled || p.masteringNormalizeIntegratedLoudness;
+        mastering.normalizeIntegratedLoudness = p.masteringNormalizeIntegratedLoudness;
+        mastering.targetIntegratedLufs = p.masteringTargetIntegratedLufs;
+        mastering.maxLoudnessGainDb = p.masteringMaxLoudnessGainDb;
+        mastering.ceilingDbtp = p.truePeakCeilingDbtp;
         if (mastering.enabled) {
             const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
             mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
@@ -1948,6 +1961,47 @@ static BatchResult generatePackImpl(
             mastering.oversampling = 8u;
         }
     }
+    AxiomProfileKind axiomKind = p.target == Target::OneShotKit
+        ? AxiomProfileKind::OneShot
+        : (p.target == Target::FullLoop
+            ? AxiomProfileKind::BeatMaster : AxiomProfileKind::Loop);
+    AxiomProfile axiomProfile = makeAxiomProfile(axiomKind);
+    if (p.target != Target::OneShotKit &&
+        (p.normalizeIntegratedLoudness || mastering.normalizeIntegratedLoudness)) {
+        const double targetLufs = p.normalizeIntegratedLoudness
+            ? p.targetIntegratedLufs : mastering.targetIntegratedLufs;
+        axiomProfile = std::abs(targetLufs + 14.0) <= 1.0e-9
+            ? makeAxiomProfile(AxiomProfileKind::SpotifyStreamingMaster)
+            : makeAxiomProfile(AxiomProfileKind::Custom);
+        if (axiomProfile.id == "axiom.custom.v1")
+            axiomProfile.id = "axiom.custom-streaming-master.v1";
+        axiomProfile.targetIntegratedLufs = targetLufs;
+        axiomProfile.loudnessToleranceDb = 1.5;
+        axiomProfile.requireIntegratedLufs = true;
+    }
+    const AxiomVerifier axiomVerifier;
+    const auto verifyWrittenFile = [&](const std::filesystem::path& path,
+                                       AxiomVerificationReport& report,
+                                       std::string& error) -> bool {
+        AudioBuffer exported = loadWave(path, error);
+        if (exported.samples.empty()) {
+            error = "Axiom could not reopen the exported WAV: " + error;
+            return false;
+        }
+        report = axiomVerifier.adjudicate(exported, axiomProfile);
+        if (!report.valid || !report.compliant) {
+            std::ostringstream diagnostic;
+            diagnostic << "Axiom release gate rejected "
+                       << path.filename().string() << ": " << report.message;
+            for (const auto& finding : report.findings) {
+                if (finding.severity != SampleQualitySeverity::Error) continue;
+                diagnostic << " [" << finding.code << ": " << finding.message << "]";
+            }
+            error = diagnostic.str();
+            return false;
+        }
+        return true;
+    };
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -2012,6 +2066,10 @@ static BatchResult generatePackImpl(
         exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.sampleFormat = WavSampleFormat::Pcm24;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.normalizeIntegratedLoudness = p.normalizeIntegratedLoudness;
+        exportOptions.targetIntegratedLufs = p.targetIntegratedLufs;
+        exportOptions.maxLoudnessGainDb = p.maxLoudnessGainDb;
+        exportOptions.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
         exportOptions.sampleFormat = p.exportSampleFormat;
         exportOptions.tpdfDither = p.tpdfDither
             && p.exportSampleFormat != WavSampleFormat::Float32;
@@ -2087,7 +2145,8 @@ static BatchResult generatePackImpl(
     }
     manifest << "  \"measurement_basis\": \""
              << ((mastering.enabled || p.normalizePeak) ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
-    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-6 Annex 1\",\n";
+    manifest << "  \"axiom_verifier\": {\"schema\": \"ventusample.axiom-verifier.v1\", \"release_gate\": \"post-export-reopen\", \"true_peak_method\": \"VentuSample 8x windowed-sinc estimate\"},\n";
     if (p.studioMaximumQualityEnabled) {
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
                  << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
@@ -2219,8 +2278,13 @@ static BatchResult generatePackImpl(
                 WavExportOptions exportOptions;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
-                    !writeWave(path, audio, error, exportOptions, nullptr)) {
-                    result.error = error;
+                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                    discardFailedPack(path, error);
+                    return result;
+                }
+                AxiomVerificationReport axiomReport;
+                if (!verifyWrittenFile(path, axiomReport, error)) {
+                    discardFailedPack(path, error);
                     return result;
                 }
                 const auto stats = measureAfterExportGain(audio, exportMetadata);
@@ -2258,10 +2322,10 @@ static BatchResult generatePackImpl(
                                       << ", \"true_peak_guard_limited\": "
                                       << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
                                       << ", \"input_integrated_lufs\": ";
-                             if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                             if (exportMetadata.exportInputIntegratedLufsValid) manifest << exportMetadata.exportInputIntegratedLufs;
                              else manifest << "null";
                              manifest << ", \"output_integrated_lufs\": ";
-                             if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                             if (exportMetadata.exportOutputIntegratedLufsValid) manifest << exportMetadata.exportOutputIntegratedLufs;
                              else manifest << "null";
                              manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
                                       << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
@@ -2290,7 +2354,9 @@ static BatchResult generatePackImpl(
                     manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
                 }
                 manifest << "], \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
-                         << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") << "}";
+                         << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") ;
+                appendSignalQuality(manifest, axiomReport.signal);
+                manifest << ", \\"axiom_verification\\": " << serializeAxiomReport(axiomReport) << "}";
                 reportCompletedFile();
             }
         } else {
@@ -2303,8 +2369,13 @@ static BatchResult generatePackImpl(
             WavExportOptions exportOptions;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
-                !writeWave(path, audio, error, exportOptions, nullptr)) {
-                result.error = error;
+                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
+                discardFailedPack(path, error);
+                return result;
+            }
+            AxiomVerificationReport axiomReport;
+            if (!verifyWrittenFile(path, axiomReport, error)) {
+                discardFailedPack(path, error);
                 return result;
             }
             if (p.exportMidi) {
@@ -2351,10 +2422,10 @@ static BatchResult generatePackImpl(
                                   << ", \"true_peak_guard_limited\": "
                                   << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
                                   << ", \"input_integrated_lufs\": ";
-                         if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                         if (exportMetadata.exportInputIntegratedLufsValid) manifest << exportMetadata.exportInputIntegratedLufs;
                          else manifest << "null";
                          manifest << ", \"output_integrated_lufs\": ";
-                         if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                         if (exportMetadata.exportOutputIntegratedLufsValid) manifest << exportMetadata.exportOutputIntegratedLufs;
                          else manifest << "null";
                          manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
                                   << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
@@ -2368,22 +2439,15 @@ static BatchResult generatePackImpl(
                          << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                          << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
                          << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
-                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
+                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.appliedLoudnessGainDb
                          << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
                 manifest << ", \"integrated_lufs_before_gain\": ";
-                if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
+                if (exportMetadata.hasInputIntegratedLufs) manifest << exportMetadata.exportInputIntegratedLufs;
                 else manifest << "null";
                 manifest << ", \"integrated_lufs_after_mastering\": ";
-                if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
+                if (exportMetadata.hasOutputIntegratedLufs) manifest << exportMetadata.exportOutputIntegratedLufs;
                 else manifest << "null";
                 manifest << "}";
-            }
-            if (exportMetadata.qualityAudited) {
-                manifest << ", \"quality_gate\": {\"passed\": "
-                         << (exportMetadata.qualityPassed ? "true" : "false")
-                         << ", \"technical_score\": " << exportMetadata.qualityScore
-                         << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
-                         << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
             }
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";
@@ -2393,7 +2457,9 @@ static BatchResult generatePackImpl(
             }
             manifest << "], \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
                      << ", \"scale\": " << (tonalTarget ? "\"" + jsonEscape(toString(p.scale)) + "\"" : "null")
-                     << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") << "}";
+                     << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") ;
+            appendSignalQuality(manifest, axiomReport.signal);
+            manifest << ", \\"axiom_verification\\": " << serializeAxiomReport(axiomReport) << "}";
             reportCompletedFile();
         }
     }
