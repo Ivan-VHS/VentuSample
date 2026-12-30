@@ -107,11 +107,11 @@ The mandatory checks are:
 6. **Clean file ending:** a deterministic 20 ms release is applied to each stem and master so continuous textures cannot end on an abrupt non-zero sample.
 7. **Delivery profile:** 44.1 kHz or above and PCM24/Float32 are marked Hi-Fi production-ready. Lower sample rates and PCM16 remain available as previews, but are explicitly labelled `PREVIEW / REVIEW` in the UI and manifest.
 
-The report records issue codes, affected asset, onset/MIDI counts, audible active-bar coverage, timeline alignment and technical score for every stem and the master. Structural errors, missing required roles, out-of-range events, timeline mismatches, silent musical stems and failed signal profiles reject the render before export. Low occupancy is reported for review rather than automatically rejected because sparse intros, breaks and outros can be intentional.
+The report records issue codes, affected asset, onset, PCM-region and MIDI counts, audible active-bar coverage, timeline alignment and technical score for every stem and the master. Structural errors, missing required roles, out-of-range events, timeline mismatches, silent musical stems and failed signal profiles reject the render before export. Low occupancy is reported for review rather than automatically rejected because sparse intros, breaks and outros can be intentional.
 
-### Event-duration measurement boundary
+### Event-duration measurement
 
-The current audio model carries exact frame positions for scheduled onsets and explicit durations for MIDI notes. BQC validates those values against the shared track timeline. It does not yet claim to know an independent PCM region end for every one-shot hit: that requires explicit rendered-event region metadata from each sound generator. Until that metadata exists, the gate reports onset/MIDI bounds and whole-stem duration rather than inventing per-hit measurements.
+The audio model carries exact PCM region metadata for each generated kick, snare, hat, percussion hit, pitched instrument voice, bass note and source chop. Every region records its start frame and the actual rendered frame count, including the generated release where applicable. The composition renderer offsets these regions into the song timeline and the BQC gate rejects zero-length regions, invalid starts and any region whose end extends beyond the stem or master. MIDI note lengths and scheduled onset frames are checked independently; PCM region metadata is not inferred from MIDI.
 
 ### Artistic review boundary
 
