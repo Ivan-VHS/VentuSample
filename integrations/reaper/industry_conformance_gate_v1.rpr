@@ -1,25 +1,30 @@
 # Reaper policy adapter for VentuSample Industry Conformance Gate 2026.
-# Reaper evaluates the report and authorizes workflow states only.
+# Reaper evaluates machine evidence and authorizes binary release states only.
 # Audio bytes remain owned by VentuSample; this contract never processes PCM.
 
 make CONFORMANCE_REPORT_SCHEMA := "ventusample.industry-conformance-report.v1"
 
 export craft ventu_release_admission(report) {
-    when report.schema != CONFORMANCE_REPORT_SCHEMA {
-        yield ["DENY", "VIC-E001: unsupported conformance report schema"]
+    when kind(report) != "object" or report.schema != CONFORMANCE_REPORT_SCHEMA {
+        yield ["BLOCKED", "VIC-E001: unsupported conformance report schema"]
     }
     when report.status == "BLOCKED" or report.technical_status == "BLOCKED" {
-        yield ["DENY", "VIC-E002: technical conformance gate blocked the pack"]
+        yield ["BLOCKED", "VIC-E002: automatic technical conformance failed"]
     }
-    when report.status == "REVIEW" or report.commercial_release_eligible != true {
-        yield ["REVIEW", "VIC-W001: rights attestation or human review is still required"]
+    when report.status != "PASS" or
+         report.technical_status != "PASS" or
+         report.commercial_release_eligible != true {
+        yield ["BLOCKED", "VIC-E003: release evidence is incomplete or non-passing"]
     }
-    when report.status != "PASS" or report.technical_status != "PASS" {
-        yield ["DENY", "VIC-E003: unknown conformance state"]
+    when report.summary.blocked > 0 or report.summary.warnings > 0 {
+        yield ["BLOCKED", "VIC-E004: unresolved machine findings remain"]
+    }
+    when report.rights_attestation.status != "attested" and
+         report.rights_attestation.status != "native_generated" {
+        yield ["BLOCKED", "VIC-E005: source provenance is missing or invalid"]
     }
     yield [
-        "TECHNICAL_PASS",
-        "VIC-I001: technical delivery profile and rights attestation passed",
-        "ARTISTIC_REVIEW_REQUIRED"
+        "PASS",
+        "VIC-I001: automated technical and provenance contracts passed"
     ]
 }
