@@ -1,0 +1,63 @@
+# Ventu Audio Script v1
+# Heavyweight East Coast / Harlem-Dipset rack.
+# Offline, deterministic and non-destructive: source audio remains unchanged.
+# Run through Ventu's unified workstation; enable Stochastic Router,
+# Living Audio Enhancer and linked true-peak mastering in the render options.
+
+audio "Heavyweight East Coast / MPC 3000" {
+    chain {
+        # Keep the sub foundation centered while retaining stereo detail above it.
+        plugin "quantum:quark-confiner" {
+            amount = 0.58;
+            tone = 0.64;
+            rate = 0.22;
+            mix = 0.82;
+        }
+
+        # Glue the drum, sample and bass layers without flattening the transients.
+        plugin "quantum:gluon-glue" {
+            amount = 0.54;
+            tone = 0.48;
+            rate = 0.28;
+            mix = 0.62;
+        }
+
+        # Add impact contrast before the saturation stages.
+        plugin "quantum:top-quark-mass" {
+            amount = 0.48;
+            tone = 0.42;
+            rate = 0.20;
+            mix = 0.58;
+        }
+
+        # Harmonic density: restrained drive, not a hard clipper.
+        plugin "quantum:strange-quark" {
+            amount = 0.46;
+            tone = 0.62;
+            rate = 0.24;
+            mix = 0.52;
+        }
+
+        # Three-band tape coloration from the native Audio Suite catalogue.
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.52;
+            wet = 0.46;
+            rate = 0.28;
+            tone = 0.60;
+            width = 0.44;
+        }
+
+        # A controlled human pocket; the host retains deterministic timing.
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+
+        # Read-only coherence check at the end of the rack.
+        plugin "quantum:coherence-meter" {
+        }
+    }
+}
