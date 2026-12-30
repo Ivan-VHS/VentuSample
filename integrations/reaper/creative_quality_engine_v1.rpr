@@ -64,16 +64,16 @@ export craft ai_assist_admission(profile) {
 export craft plugin_chain_admission(plugins) {
     when kind(plugins) != "list" or size(plugins) > 32 { yield "deny-invalid-plugin-list" }
     each plugin in plugins {
-        when audio["plugin_admission"](plugin) != "admit-reviewed-local-plugin" {
-            yield "deny-unreviewed-or-unsafe-plugin"
+        when audio["plugin_admission"](plugin) != "admit-verified-local-plugin" {
+            yield "deny-unverified-or-unsafe-plugin"
         }
     }
-    yield "admit-reviewed-local-plugin-chain"
+    yield "admit-verified-local-plugin-chain"
 }
 
 export craft vst3_plugin_admission(plugin, callback_profile) {
     make plugin_result := audio["plugin_admission"](plugin)
-    when plugin_result != "admit-reviewed-local-plugin" { yield plugin_result }
+    when plugin_result != "admit-verified-local-plugin" { yield plugin_result }
     yield audio["audio_callback_admission"](callback_profile)
 }
 
@@ -89,7 +89,7 @@ export craft render_pipeline_plan(brief, quality, ai_profile, plugins) {
     }
 
     make plugin_result := plugin_chain_admission(plugins)
-    when plugin_result != "admit-reviewed-local-plugin-chain" {
+    when plugin_result != "admit-verified-local-plugin-chain" {
         yield [plugin_result, [], [], [], ai_result]
     }
 
