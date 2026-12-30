@@ -10,6 +10,7 @@
 #include "creative_pack_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "audio_workstation_dialog.hpp"
+#include "budget_planner_dialog.hpp"
 #include "reaper_expression.hpp"
 #ifdef VENTU_HAS_DAW_STUDIO
 #include "daw_studio_widget.hpp"
@@ -488,8 +489,12 @@ void MainWindow::buildUi() {
         if (log_) log_->clear();
     });
     auto* planningMenu = menuBar()->addMenu("Планирование");
-    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
+    planningMenu->addAction("Планировщик бюджета…", this, [this] {
+        systemUnifier_.setModuleState(
+            "budget-planner", ventu::ModuleHealth::Busy, "Budget planner opened.");
         ventu::showBudgetPlanner(this);
+        systemUnifier_.setModuleState(
+            "budget-planner", ventu::ModuleHealth::Ready, "Budget planner closed.");
     });
     auto* oneKnobAction = toolsMenu->addAction("ONE — Post / Mix / Master…", this, [this] {
         ventu::OneKnobDialog dialog(this);

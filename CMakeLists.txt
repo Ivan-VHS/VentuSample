@@ -413,7 +413,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
+target_link_libraries(ventusample_core PUBLIC ventusample_budget_planner ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -598,6 +598,15 @@ if(VENTU_BUILD_TESTS)
     target_compile_features(ventusample_system_unifier_tests PRIVATE cxx_std_20)
     add_test(NAME ventusample-system-unifier
         COMMAND ventusample_system_unifier_tests
+    )
+
+    add_executable(ventusample_budget_planner_tests
+        tests/test_budget_planner.cpp
+    )
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE ventusample_budget_planner)
+    target_compile_features(ventusample_budget_planner_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-budget-planner
+        COMMAND ventusample_budget_planner_tests
     )
 
     add_executable(ventusample_utka_master_suite_tests
