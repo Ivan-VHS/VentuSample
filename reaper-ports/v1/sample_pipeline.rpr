@@ -41,6 +41,8 @@ export craft audio_route_allowed(source_is_local, destination_is_local, route_de
 # This is a versioned VentuSample house profile, not a claim that one universal sample-pack standard exists.
 export craft industry_sample_profile_valid(profile) {
     when kind(profile) != "list" or size(profile) != 10 { yield false }
+    when kind(profile[0]) != "text" or kind(profile[1]) != "number" or kind(profile[2]) != "number" { yield false }
+    when kind(profile[3]) != "text" or kind(profile[4]) != "text" { yield false }
     when profile[0] != "sample-pack-2026" { yield false }
     when profile[1] != 44100 and profile[1] != 48000 { yield false }
     when profile[2] != 24 or profile[3] != "pcm" or profile[4] != "wav" { yield false }
@@ -61,8 +63,9 @@ export craft industry_sample_profile_valid(profile) {
 #  edit_integrity_passed, provenance_ref]
 export craft industry_asset_evidence_valid(asset) {
     when kind(asset) != "list" or size(asset) != 25 { yield false }
-    when kind(asset[0]) != "text" or asset[0] == "" { yield false }
+    when kind(asset[0]) != "text" or asset[0] == "" or kind(asset[1]) != "text" { yield false }
     when not contains(["one-shot", "loop", "stem", "fx"], asset[1]) { yield false }
+    when kind(asset[4]) != "number" or kind(asset[5]) != "text" or kind(asset[6]) != "text" { yield false }
     when not integer_in_range(asset[2], 44100, 48000) or (asset[2] != 44100 and asset[2] != 48000) { yield false }
     when not integer_in_range(asset[3], 1, 2) { yield false }
     when asset[4] != 24 or asset[5] != "pcm" or asset[6] != "wav" { yield false }
@@ -115,10 +118,23 @@ export craft industry_asset_admission(asset, profile) {
 #  rights_failure_count, audition_failure_count, license_present, readme_present,
 #  preview_present, deterministic_replay_pass, cross_daw_import_pass,
 #  provenance_manifest_complete]
+export craft industry_pack_evidence_valid(pack) {
+    when kind(pack) != "list" or size(pack) != 16 { yield false }
+    when kind(pack[0]) != "text" or kind(pack[1]) != "text" { yield false }
+    when not integer_in_range(pack[2], 1, 256) or not integer_in_range(pack[3], 1, 256) { yield false }
+    when not integer_in_range(pack[4], 0, 256) or not integer_in_range(pack[5], 0, 256) { yield false }
+    when not integer_in_range(pack[6], 0, 256) or not integer_in_range(pack[7], 0, 256) { yield false }
+    when not integer_in_range(pack[8], 0, 256) or not integer_in_range(pack[9], 0, 256) { yield false }
+    when kind(pack[10]) != "boolean" or kind(pack[11]) != "boolean" { yield false }
+    when kind(pack[12]) != "boolean" or kind(pack[13]) != "boolean" { yield false }
+    when kind(pack[14]) != "boolean" or kind(pack[15]) != "boolean" { yield false }
+    yield true
+}
+
 export craft industry_pack_release_admission(profile, assets, pack) {
     when not industry_sample_profile_valid(profile) { yield "deny-invalid-industry-profile" }
     when kind(assets) != "list" or size(assets) < 1 or size(assets) > 256 { yield "deny-invalid-asset-set" }
-    when kind(pack) != "list" or size(pack) != 16 { yield "deny-invalid-pack-evidence" }
+    when not industry_pack_evidence_valid(pack) { yield "deny-invalid-pack-evidence" }
     when pack[0] != "ventusample.industry-release-evidence.v1" or pack[1] != profile[0] { yield "deny-pack-schema-or-profile" }
     when pack[2] != size(assets) or pack[3] != pack[2] { yield "deny-pack-manifest-count" }
 
