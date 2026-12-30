@@ -3,6 +3,7 @@
 #include "generator.hpp"
 
 #include <cstddef>
+#include <optional>
 #include <string>
 
 namespace ventu {
@@ -16,6 +17,10 @@ struct MasteringOptions {
     double lookaheadMs{5.0};
     double releaseMs{80.0};
     unsigned oversampling{4u};
+    bool normalizeIntegratedLufs{false};
+    double targetIntegratedLufs{-11.0};
+    double maxIntegratedGainDb{9.0};
+    double maxIntegratedCutDb{12.0};
 };
 
 struct MasteringReport {
@@ -32,6 +37,10 @@ struct MasteringReport {
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
     double maxGainReductionDb{0.0};
+    std::optional<double> inputIntegratedLufs;
+    std::optional<double> outputIntegratedLufs;
+    double loudnessNormalizationGainDb{0.0};
+    bool loudnessNormalizationSkipped{false};
 };
 
 // Offline, linked-channel mastering. The input buffer is changed only when
