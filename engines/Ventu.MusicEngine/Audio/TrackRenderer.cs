@@ -8,7 +8,8 @@ public static class TrackRenderer
 {
     private const double Tau = Math.PI * 2.0;
 
-    public static RenderedSong Render(SongPlan plan, int seed, double ceilingDbfs)
+    public static RenderedSong Render(
+        SongPlan plan, int seed, double ceilingDbfs, AudioEngineConfig? audioConfig = null)
     {
         var framesPerBeat = plan.SampleRate * 60.0 / plan.TempoBpm;
         var frames = checked((int)Math.Ceiling(plan.TotalBeats * framesPerBeat));
@@ -30,7 +31,7 @@ public static class TrackRenderer
         if (stems.TryGetValue("vocals", out var vocalStem))
             RenderVocals(vocalStem, plan, framesPerBeat, noise);
 
-        var master = Mix(stems, plan.SampleRate, frames, ceilingDbfs);
+        var master = Mix(stems, plan.SampleRate, frames, ceilingDbfs, audioConfig);
         var peak = 0.0;
         foreach (var sample in master)
             peak = Math.Max(peak, Math.Abs((double)sample));
@@ -257,7 +258,7 @@ public static class TrackRenderer
 
     private static float[] Mix(
         IReadOnlyDictionary<string, float[]> stems, int sampleRate, int frames,
-        double ceilingDbfs)
+        double ceilingDbfs, AudioEngineConfig? audioConfig)
     {
         var left = new float[frames];
         var right = new float[frames];
@@ -315,7 +316,13 @@ public static class TrackRenderer
         // The companion C# engine applies its bounded offline DSP graph to the
         // stereo master. The native C++20/C11 renderer remains the canonical
         // sample-processing path elsewhere in VentuSample.
-        using (var audioEngine = AudioEngine.CreateMaster(sampleRate, 2))
+        var config = audioConfig ?? new AudioEngineConfig(sampleRate, channels: 2);
+        if (config.SampleRate != sampleRate || config.Channels != 2)
+            throw new ArgumentException(
+                "The full-song master requires a matching sample rate and stereo DSP configuration.",
+                nameof(audioConfig));
+
+        using (var audioEngine = new AudioEngine(config))
         {
             var dspReport = audioEngine.ProcessOffline(result);
             if (!dspReport.Success)

@@ -58,7 +58,19 @@ A request is a UTF-8 JSON file. Example:
   "ExportMidi": true,
   "ExportPcm24": true,
   "OutputDirectory": "output/my-song",
-  "MasterCeilingDbfs": -1.0
+  "MasterCeilingDbfs": -1.0,
+  "DspMaxBlockFrames": 1024,
+  "SaturationDrive": 1.18,
+  "SaturationPoint": 0.95,
+  "HysteresisWidth": 0.012,
+  "SaturationOutputGain": 1.0,
+  "SaturationMix": 0.05,
+  "SaturationOversampleFactor": 4,
+  "CompressorThresholdDb": -18.0,
+  "CompressorRatio": 1.8,
+  "CompressorMix": 0.12,
+  "CompressorAttackMs": 6.0,
+  "CompressorReleaseMs": 90.0
 }
 ```
 
@@ -81,7 +93,7 @@ Configure with `-DVENTU_BUILD_CSHARP_MUSIC_ENGINE=ON` (default). If .NET 10 is a
 - WAV: PCM16 or PCM24 RIFF/WAVE.
 - MIDI: format 1, 480 ticks per quarter note, separate tracks for drums, bass, harmony, lead and vocals.
 - Output size and arrays are bounded by the duration/sample-rate input contract.
-- The renderer runs offline and does not open audio devices or load untrusted native plugins.
+- The renderer runs offline and does not open audio devices or load untrusted native plugins. The JSON request exposes the bounded IronCore and eight-band compressor parameters; defaults are conservative, and every field is range-checked before rendering.
 - The model manifest rejects path traversal and hash mismatch. Model loading is not enabled by the current build.
 
 ## Verification scope

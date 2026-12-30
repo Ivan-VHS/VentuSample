@@ -108,6 +108,10 @@ internal static class Program
         Require(invalid.Validate().Count == 3, "invalid tempo, duration and sample rate must be rejected");
         Require(new GenerationRequest { Lyrics = new string('x', 12001) }.Validate().Count > 0,
             "oversized lyrics must be rejected");
+        Require(new GenerationRequest { SaturationOversampleFactor = 3 }.Validate().Count > 0,
+            "generation requests must reject unsupported saturation oversampling factors");
+        Require(new GenerationRequest { CompressorAttackMs = 0.5 }.Validate().Count > 0,
+            "generation requests must reject compressor attack times outside the policy range");
     }
 
     private static void TestPromptConditioning()
@@ -354,6 +358,12 @@ internal static class Program
                 SampleRate = 44100,
                 Seed = 92510,
                 OutputDirectory = output,
+                DspMaxBlockFrames = 256,
+                SaturationOversampleFactor = 8,
+                SaturationDrive = 1.45,
+                SaturationMix = 0.08,
+                CompressorAttackMs = 12.0,
+                CompressorReleaseMs = 180.0,
                 GenerateVocals = true,
                 ExportStems = true,
                 ExportMidi = true
