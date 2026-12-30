@@ -34,6 +34,11 @@ make pack_evidence := [
 ]
 
 assert(audio["industry_sample_profile_valid"](sample_profile), "valid VRA-26 profile rejected")
+
+make relaxed_peak_profile := ["sample-pack-2026", 48000, 24, "pcm", "wav", -0.5, 0.005, 20, 400, true]
+assert(not audio["industry_sample_profile_valid"](relaxed_peak_profile), "relaxed inter-sample peak ceiling accepted")
+make relaxed_dc_profile := ["sample-pack-2026", 48000, 24, "pcm", "wav", -1.0, 0.006, 20, 400, true]
+assert(not audio["industry_sample_profile_valid"](relaxed_dc_profile), "relaxed DC offset ceiling accepted")
 assert(not audio["industry_sample_profile_valid"](["sample-pack-2026", 48000, 16, "pcm", "wav", -1.0, 0.005, 20, 400, true]), "16-bit default pack profile accepted")
 assert(not audio["industry_sample_profile_valid"](["sample-pack-2026", 88200, 24, "pcm", "wav", -1.0, 0.005, 20, 400, true]), "non-profile sample rate accepted")
 assert(audio["industry_asset_admission"](sample_asset, sample_profile) == "admit-industry-asset-2026", "valid one-shot rejected")
