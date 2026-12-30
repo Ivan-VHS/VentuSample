@@ -5,25 +5,41 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "integrations/reaper/industry_assurance_*.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/mastering.*"
-      - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - "src/creative_pack.*"
+      - "src/cineforge.*"
+      - "src/pack_manifest.*"
+      - "src/wav_probe.*"
+      - "tests/test_creative_pack.cpp"
+      - "schemas/ventusample.industry-assurance.v1.schema.json"
+      - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
+      - "CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   pull_request:
     branches: [main]
     paths:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "integrations/reaper/industry_assurance_*.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/mastering.*"
-      - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - "src/creative_pack.*"
+      - "src/cineforge.*"
+      - "src/pack_manifest.*"
+      - "src/wav_probe.*"
+      - "tests/test_creative_pack.cpp"
+      - "schemas/ventusample.industry-assurance.v1.schema.json"
+      - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
+      - "CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   workflow_dispatch:
 
@@ -65,9 +81,30 @@ jobs:
           set -euo pipefail
           python -m reaper --engine vm ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-vm.txt
           grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-vm.txt
-      - name: Configure the existing VentuSample audio core tests
+      - name: Check the Reaper industry assurance contract
+        working-directory: _deps/Reaper
+        run: |
+          python -m reaper --check ../../integrations/reaper/industry_assurance_v1.rpr
+          python -m reaper --check ../../integrations/reaper/industry_assurance_tests.rpr
+      - name: Execute VSAS conformance fixtures through the reference interpreter
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper ../../integrations/reaper/industry_assurance_tests.rpr | tee ../../industry-assurance-treewalk.txt
+          grep -qx "VENTUSAMPLE_INDUSTRY_ASSURANCE_V1:PASS" ../../industry-assurance-treewalk.txt
+      - name: Execute VSAS conformance fixtures through the bytecode VM
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm ../../integrations/reaper/industry_assurance_tests.rpr | tee ../../industry-assurance-vm.txt
+          grep -qx "VENTUSAMPLE_INDUSTRY_ASSURANCE_V1:PASS" ../../industry-assurance-vm.txt
+      - name: Configure native VentuSample assurance tests
         run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
-      - name: Build the existing Ventu Audio Script test executable
-        run: cmake --build build --target ventusample_audio_script_tests --parallel 2
-      - name: Run the Ventu Audio Script parser and engine regression suite
-        run: ctest --test-dir build -R ventusample-audio-script-v1 --output-on-failure
+      - name: Validate the VSAS JSON schema syntax
+        run: python -m json.tool schemas/ventusample.industry-assurance.v1.schema.json > /dev/null
+      - name: Build existing DSP, script and post-export content assurance tests
+        run: cmake --build build --target ventusample_audio_script_tests ventusample_sample_quality_tests ventusample_content_factory_tests --parallel 2
+      - name: Run native signal and content-factory regressions
+        run: ctest --test-dir build -R 'ventusample-audio-script-v1|ventusample-sample-quality-gate|ventusample-content-factory' --output-on-failure
