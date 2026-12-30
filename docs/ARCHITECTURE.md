@@ -8,21 +8,20 @@
 - [Mathematical traceability](../math/README.md)
 - [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md)
 
-**Baseline:** C++20 multitrack DAW graph and deterministic generator · Qt 6 Widgets + Multimedia device adapter · optional Steinberg VST3 effect host · PCM16 WAV/manifest v2 plus PCM24/Float32 WAV/manifest v3.
+**Baseline:** C++20 multitrack DAW graph and deterministic generator · Qt 6 Widgets + Multimedia device adapter · optional Steinberg VST3 effect host · PCM16 WAV/manifest v2.
 
 ## Build-level module ownership
 
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
-| `ventusample_repository_path_policy` | Bounded C11 relative-path validation for native catalogue navigation | No Qt or DSP dependency; filesystem containment is enforced by the Qt adapter |
-| `ventusample_musical_time` | Bounded 960-PPQ tempo, meter, section and frame-coordinate model | Standard-library-only C++20 leaf; no DSP, Qt, file or device dependency |
+| `ventusample_daw` | Multitrack project graph, transport, take comping, bus mixer, automation and bounded recording capture | Standalone C++20 library; Qt device I/O and optional Steinberg VST3 are outer adapters |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |
 | `ventusample_reaper_bridge` | Optional Reaper expression and selfhood ABI adapter | Links `reaper_ffi` only when `REAPER_SOURCE_DIR` is explicitly supplied |
-| `ventusample_core` | Genre-envelope validation, generator, reference analysis, creative-pack orchestration, CineForge, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
-| `VentuSample` | Optional Qt desktop, Creative Pack Foundry, dialogs and workflow controls | Depends on core and the optional Reaper bridge; Qt does not enter DSP libraries |
+| `ventusample_core` | Genre-envelope validation, generator, plugin host, quantum audio, mastering, transactions and telemetry | Aggregates DSP, stochastic routing, audio evidence and budget-planner leaves for compatibility; does not link Reaper |
+| `VentuSample` | Qt desktop, generator and DAW UI/device adapter | Depends on core, Qt Widgets/Multimedia and optional VST3 host; Qt does not enter portable DSP libraries |
 
 ## Six-circle ownership model
 
@@ -37,7 +36,7 @@ The six-circle manifesto is applied as a **domain ownership model**, not as a ma
 | 4 — Iron Probe | Signal evidence, diagnostics, quality and telemetry | Measurements report results without silently changing rendered samples |
 | 5 — Flow Weave | Qt desktop, DAW transport controls and Qt Multimedia device adapter | Explicit user-started audio I/O; consumes portable graph and does not own DSP/file-format semantics |
 
-The musical-time module supplies bounded tick/frame and tempo-map coordinates. The offline arrangement layer consumes validated generator output as clips; it supports track gain/pan/mute/solo, local project persistence, MIDI note events, WAV stems and a master print. This remains an offline clip/project model, not a real-time scheduler or complete visual DAW editor. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product remains an offline audio workstation; the OS, hardware, TCP/IP and secure-boot facilities from the source manifesto are out of scope.
+The intended dependency direction is from outer circles toward lower-circle contracts. Keep the CMake target graph acyclic, preserve the current C++20 core and bounded C11 compatibility DSP contract, and decompose the aggregate core only when the shared interface and regression evidence are ready. The product is a desktop audio workstation; Ventu uses Qt Multimedia for application-level device streams, not custom drivers or firmware. OS, TCP/IP and secure-boot facilities remain out of scope.
 
 ## Cognitive intent–pact workflow
 
@@ -67,7 +66,7 @@ No continuous microphone/camera/screen/biometric/global-input capture, backgroun
 |---|---|
 | Qt desktop | generator, DAW arrangement/mixer controls, device selection, transport, results/log and preferences |
 | Parameters | typed settings, validation, seed, limits |
-| Renderer | pattern scheduler, procedural MIDI-note voices, physical/modal synthesis, stereo float buffers |
+| Renderer | pattern scheduler, synthesis, stereo float buffers and bounded DAW block graph |
 | Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
 | Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |

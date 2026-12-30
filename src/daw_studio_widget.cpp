@@ -1,7 +1,6 @@
 #include "daw_studio_widget.hpp"
 #include "daw_render.hpp"
 #include "generator.hpp"
-#include "utka_master_suite.hpp"
 #ifdef VENTU_BUILD_VST3_HOST
 #include "vst3/vst3_host.hpp"
 #endif
@@ -20,17 +19,9 @@
 #include <QLabel>
 #include <QMediaDevices>
 #include <QMessageBox>
-#include <QPainter>
-#include <QPaintEvent>
-#include <QHeaderView>
-#include <QTabWidget>
-#include <QSizePolicy>
-#include <QFrame>
-#include <QFontMetrics>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
-#include <QSpinBox>
 #include <QSignalBlocker>
 #include <QTimer>
 #include <QTreeWidget>
@@ -44,184 +35,6 @@
 
 namespace ventu::daw {
 namespace {
-
-class TimelineOverview final : public QWidget {
-public:
-    TimelineOverview(const Project* project, const TrackId* selectedTrack, QWidget* parent = nullptr)
-        : QWidget(parent), project_(project), selectedTrack_(selectedTrack) {
-        setMinimumHeight(220);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        setAccessibleName(QStringLiteral("Multitrack waveform overview"));
-        setAccessibleDescription(QStringLiteral(
-            "Read-only overview of the current project. Select clips in the Track and Take tab to edit them."));
-    }
-
-    QSize sizeHint() const override { return {980, 280}; }
-
-protected:
-    void paintEvent(QPaintEvent*) override {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        const QColor background = palette().base().color();
-        const QColor surface = palette().alternateBase().color();
-        const QColor text = palette().text().color();
-        const QColor muted(text.red(), text.green(), text.blue(), 150);
-        const QColor border(QStringLiteral("#304553"));
-        const QColor cyan(QStringLiteral("#67D9E5"));
-        const QColor blue(QStringLiteral("#78AEEB"));
-        const QColor amber(QStringLiteral("#E9BD86"));
-        const QColor violet(QStringLiteral("#B69CEB"));
-        painter.fillRect(rect(), background);
-
-        constexpr int labelWidth = 142;
-        constexpr int rulerHeight = 30;
-        const int contentWidth = std::max(1, width() - labelWidth - 18);
-        const int availableHeight = std::max(1, height() - rulerHeight - 28);
-        const int trackCount = project_ ? static_cast<int>(project_->tracks.size()) : 0;
-        const int visibleTracks = std::min(trackCount, std::max(1, availableHeight / 22));
-        const int laneHeight = visibleTracks > 0
-            ? std::max(22, availableHeight / visibleTracks) : 36;
-
-        double endSeconds = 8.0;
-        if (project_ && project_->sampleRate > 0u) {
-            for (const auto& track : project_->tracks) {
-                for (const auto& clip : track.clips) {
-                    const auto endFrame = clip.positionFrames
-                        + static_cast<std::uint64_t>(clip.lengthFrames);
-                    endSeconds = std::max(endSeconds,
-                        static_cast<double>(endFrame) / project_->sampleRate);
-                }
-            }
-        }
-        endSeconds = std::max(8.0, endSeconds * 1.05);
-        const double secondsPerBar = project_ && project_->tempo > 0.0
-            ? 240.0 / project_->tempo : 2.58;
-        painter.fillRect(QRect(0, 0, width(), rulerHeight), surface);
-        painter.setPen(QPen(border, 1.0));
-        painter.drawLine(0, rulerHeight, width(), rulerHeight);
-        painter.setPen(muted);
-        painter.drawText(QRect(12, 0, labelWidth - 18, rulerHeight),
-                         Qt::AlignVCenter | Qt::AlignLeft,
-                         QStringLiteral("TRACK / WAVEFORM"));
-
-        const int gridCount = std::max(1, static_cast<int>(std::ceil(endSeconds / secondsPerBar)));
-        for (int bar = 0; bar <= gridCount; ++bar) {
-            const int x = labelWidth + static_cast<int>(
-                (static_cast<double>(bar) * secondsPerBar / endSeconds) * contentWidth);
-            painter.setPen(QPen(border, 1.0, bar % 4 == 0 ? Qt::SolidLine : Qt::DotLine));
-            painter.drawLine(x, rulerHeight, x, height());
-            if (bar < gridCount) {
-                painter.setPen(muted);
-                painter.drawText(QRect(x + 5, 5, 58, 18), Qt::AlignLeft | Qt::AlignVCenter,
-                    QStringLiteral("%1").arg(bar + 1, 2, 10, QLatin1Char('0')));
-            }
-        }
-
-        if (!project_ || project_->tracks.empty()) {
-            painter.setPen(muted);
-            painter.drawText(rect().adjusted(20, 40, -20, -20), Qt::AlignCenter,
-                QStringLiteral("Create an audio track and import a PCM16 WAV to populate the timeline."));
-            return;
-        }
-
-        for (int index = 0; index < visibleTracks; ++index) {
-            const auto& track = project_->tracks[static_cast<std::size_t>(index)];
-            const int top = rulerHeight + index * laneHeight;
-            painter.fillRect(QRect(0, top, width(), laneHeight - 1),
-                             index % 2 == 0 ? background : surface);
-            painter.setPen(QPen(border, 0.8));
-            painter.drawLine(0, top + laneHeight - 1, width(), top + laneHeight - 1);
-
-            const QString trackName = QString::fromStdString(track.name);
-            painter.setPen(track.id == (selectedTrack_ ? *selectedTrack_ : 0u) ? cyan : text);
-            painter.drawText(QRect(12, top, labelWidth - 22, laneHeight - 1),
-                Qt::AlignVCenter | Qt::AlignLeft,
-                QFontMetrics(font()).elidedText(trackName, Qt::ElideRight, labelWidth - 30));
-
-            const QColor clipColor = index % 4 == 0 ? cyan
-                : index % 4 == 1 ? blue : index % 4 == 2 ? violet : amber;
-            for (const auto& clip : track.clips) {
-                if (project_->sampleRate == 0u) continue;
-                const double startSeconds =
-                    static_cast<double>(clip.positionFrames) / project_->sampleRate;
-                const double lengthSeconds =
-                    static_cast<double>(clip.lengthFrames) / project_->sampleRate;
-                const int left = labelWidth + static_cast<int>(
-                    (startSeconds / endSeconds) * contentWidth);
-                const int clipWidth = std::max(4, static_cast<int>(
-                    (lengthSeconds / endSeconds) * contentWidth));
-                QRect clipRect(left, top + 5, clipWidth, std::max(12, laneHeight - 11));
-                painter.setPen(QPen(clipColor.darker(145), 1.0));
-                painter.setBrush(QColor(clipColor.red(), clipColor.green(), clipColor.blue(), 48));
-                painter.drawRoundedRect(clipRect, 5.0, 5.0);
-
-                if (clip.takes.empty()) {
-                    painter.setPen(clipColor);
-                    painter.drawText(clipRect.adjusted(5, 1, -4, -1),
-                        Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("CLIP"));
-                    continue;
-                }
-                const auto takeIndex = std::min(clip.activeTake, clip.takes.size() - 1u);
-                const auto& take = clip.takes[takeIndex];
-                if (!take.source || take.source->samples.empty() || take.source->channels == 0u) {
-                    painter.setPen(clipColor);
-                    painter.drawText(clipRect.adjusted(5, 1, -4, -1),
-                        Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("TAKE"));
-                    continue;
-                }
-
-                const auto& samples = take.source->samples;
-                const std::size_t channels = take.source->channels;
-                const std::size_t sourceFrames = take.source->frameCount();
-                const std::size_t firstFrame = std::min(take.sourceOffsetFrames, sourceFrames);
-                const std::size_t frameCount = std::min(take.lengthFrames, sourceFrames - firstFrame);
-                const int innerLeft = clipRect.left() + 4;
-                const int innerWidth = std::max(1, clipRect.width() - 8);
-                const qreal centerY = clipRect.center().y();
-                const qreal amplitude = std::max(3.0, clipRect.height() * 0.42);
-                painter.setPen(QPen(clipColor.lighter(118), 1.0));
-                for (int pixel = 0; pixel < innerWidth; ++pixel) {
-                    const std::size_t relativeStart =
-                        static_cast<std::size_t>(pixel) * frameCount / static_cast<std::size_t>(innerWidth);
-                    const std::size_t relativeEnd = std::max(relativeStart + 1u,
-                        static_cast<std::size_t>(pixel + 1) * frameCount / static_cast<std::size_t>(innerWidth));
-                    const std::size_t sampleStart = firstFrame + std::min(relativeStart, frameCount);
-                    const std::size_t sampleEnd = firstFrame + std::min(relativeEnd, frameCount);
-                    float peak = 0.0f;
-                    const std::size_t count = sampleEnd > sampleStart ? sampleEnd - sampleStart : 0u;
-                    const std::size_t stride = std::max<std::size_t>(1u, count / 48u);
-                    std::size_t inspected = 0u;
-                    for (std::size_t frame = sampleStart;
-                         frame < sampleEnd && inspected < 48u; frame += stride, ++inspected) {
-                        const std::size_t offset = frame * channels;
-                        if (offset < samples.size()) peak = std::max(peak, std::abs(samples[offset]));
-                        if (channels > 1u && offset + 1u < samples.size())
-                            peak = std::max(peak, std::abs(samples[offset + 1u]));
-                    }
-                    const qreal half = std::clamp(static_cast<qreal>(peak), 0.03, 1.0) * amplitude;
-                    const qreal x = innerLeft + pixel;
-                    painter.drawLine(QPointF(x, centerY - half), QPointF(x, centerY + half));
-                }
-            }
-        }
-
-        if (trackCount > visibleTracks) {
-            painter.setPen(muted);
-            painter.drawText(QRect(12, rulerHeight + visibleTracks * laneHeight + 2,
-                                   width() - 24, 18),
-                Qt::AlignLeft | Qt::AlignVCenter,
-                QStringLiteral("+ %1 more tracks · open TRACK / TAKE to inspect the full session")
-                    .arg(trackCount - visibleTracks));
-        }
-        painter.setPen(QPen(border, 1.0));
-        painter.drawRect(rect().adjusted(0, 0, -1, -1));
-    }
-
-private:
-    const Project* project_{};
-    const TrackId* selectedTrack_{};
-};
-
 constexpr std::size_t kBlockFrames = 1024u;
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray utf8 = value.toUtf8();
@@ -265,8 +78,8 @@ DawStudioWidget::~DawStudioWidget() {
 
 void DawStudioWidget::buildUi() {
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(12, 10, 12, 10);
-    root->setSpacing(7);
+    root->setContentsMargins(12, 12, 12, 12);
+    root->setSpacing(9);
     auto* title = new QLabel(QStringLiteral("VENTU STUDIO  /  MULTITRACK DAW"));
     title->setObjectName(QStringLiteral("brandSubtitle"));
     root->addWidget(title);
@@ -274,8 +87,8 @@ void DawStudioWidget::buildUi() {
     auto* devices = new QHBoxLayout();
     outputDeviceBox_ = new QComboBox(this);
     inputDeviceBox_ = new QComboBox(this);
-    outputDeviceBox_->setMinimumWidth(180);
-    inputDeviceBox_->setMinimumWidth(180);
+    outputDeviceBox_->setMinimumWidth(220);
+    inputDeviceBox_->setMinimumWidth(220);
     devices->addWidget(new QLabel(QStringLiteral("OUTPUT")));
     devices->addWidget(outputDeviceBox_, 1);
     devices->addWidget(new QLabel(QStringLiteral("INPUT")));
@@ -318,87 +131,16 @@ void DawStudioWidget::buildUi() {
     connect(vstInsert, &QPushButton::clicked, this, [this] { insertVst3(); });
     connect(vstParams, &QPushButton::clicked, this, [this] { editVst3Parameters(); });
 
-    auto* utkaRack = new QHBoxLayout();
-    utkaGenreBox_ = new QComboBox(this);
-    for (const auto genre : utka::genres())
-        utkaGenreBox_->addItem(QString::fromUtf8(genre.data(), static_cast<qsizetype>(genre.size())));
-    utkaGenreBox_->setCurrentIndex(4);
-    utkaGenreBox_->setMinimumWidth(190);
-    utkaGenreBox_->setToolTip(QStringLiteral("Genre starting point applied to newly inserted UTKA effects."));
-    utkaTargetBox_ = new QComboBox(this);
-    utkaTargetBox_->addItems({QStringLiteral("Selected track"), QStringLiteral("Master bus")});
-    utkaTargetBox_->setToolTip(QStringLiteral("Choose the channel or master insert rack."));
-    utkaInsertButton_ = new QPushButton(QStringLiteral("ADD UTKA FX"), this);
-    utkaParametersButton_ = new QPushButton(QStringLiteral("UTKA PARAMETERS"), this);
-    utkaApplyGenreButton_ = new QPushButton(QStringLiteral("APPLY GENRE"), this);
-    utkaRack->addWidget(new QLabel(QStringLiteral("UTKA MASTER SUITE 5")));
-    utkaRack->addWidget(new QLabel(QStringLiteral("GENRE")));
-    utkaRack->addWidget(utkaGenreBox_, 1);
-    utkaRack->addWidget(new QLabel(QStringLiteral("TARGET")));
-    utkaRack->addWidget(utkaTargetBox_);
-    utkaRack->addWidget(utkaInsertButton_);
-    utkaRack->addWidget(utkaParametersButton_);
-    utkaRack->addWidget(utkaApplyGenreButton_);
-    root->addLayout(utkaRack);
-    connect(utkaInsertButton_, &QPushButton::clicked, this, [this] { insertUtkaEffect(); });
-    connect(utkaParametersButton_, &QPushButton::clicked, this, [this] { editUtkaParameters(); });
-    connect(utkaApplyGenreButton_, &QPushButton::clicked, this, [this] { applyUtkaGenrePreset(); });
-
     arrangement_ = new QTreeWidget(this);
     arrangement_->setColumnCount(5);
     arrangement_->setHeaderLabels({QStringLiteral("TRACK / CLIP / TAKE"),
         QStringLiteral("POSITION"), QStringLiteral("LENGTH"),
         QStringLiteral("SOURCE"), QStringLiteral("STATUS")});
     arrangement_->setAlternatingRowColors(true);
-    arrangement_->setMinimumHeight(180);
-    arrangement_->setRootIsDecorated(true);
-    arrangement_->setUniformRowHeights(true);
-    arrangement_->header()->setStretchLastSection(false);
-    arrangement_->header()->setSectionResizeMode(0, QHeaderView::Stretch);
-    arrangement_->header()->setSectionResizeMode(1, QHeaderView::ResizeToContents);
-    arrangement_->header()->setSectionResizeMode(2, QHeaderView::ResizeToContents);
-    arrangement_->header()->setSectionResizeMode(3, QHeaderView::ResizeToContents);
-    arrangement_->header()->setSectionResizeMode(4, QHeaderView::ResizeToContents);
-
-    auto* arrangementTabs = new QTabWidget(this);
-    arrangementTabs->setObjectName(QStringLiteral("arrangementTabs"));
-    auto* timelinePage = new QWidget(arrangementTabs);
-    auto* timelineLayout = new QVBoxLayout(timelinePage);
-    timelineLayout->setContentsMargins(4, 4, 4, 4);
-    timelineOverview_ = new TimelineOverview(&project_, &selectedTrackId_, timelinePage);
-    timelineLayout->addWidget(timelineOverview_, 1);
-    auto* timelineNote = new QLabel(QStringLiteral(
-        "LIVE SOURCE WAVEFORM  ·  active takes  ·  select a clip in TRACK / TAKE to edit comp regions"));
-    timelineNote->setObjectName(QStringLiteral("brandSubtitle"));
-    timelineLayout->addWidget(timelineNote);
-    arrangementTabs->addTab(timelinePage, QStringLiteral("ARRANGEMENT / WAVEFORM"));
-    arrangementTabs->addTab(arrangement_, QStringLiteral("TRACK / TAKE"));
-    root->addWidget(arrangementTabs, 1);
+    arrangement_->setMinimumHeight(260);
+    root->addWidget(arrangement_, 1);
     connect(arrangement_, &QTreeWidget::currentItemChanged, this,
         [this](QTreeWidgetItem*, QTreeWidgetItem*) { updateSelection(); });
-
-    auto* compTools = new QHBoxLayout();
-    compTools->addWidget(new QLabel(QStringLiteral("TAKE COMP · CLIP-RELATIVE [IN, OUT)")));
-    compInBox_ = new QSpinBox(this);
-    compInBox_->setRange(0, static_cast<int>(kMaxAudioFrames));
-    compInBox_->setPrefix(QStringLiteral("IN "));
-    compOutBox_ = new QSpinBox(this);
-    compOutBox_->setRange(0, static_cast<int>(kMaxAudioFrames));
-    compOutBox_->setPrefix(QStringLiteral("OUT "));
-    compApplyButton_ = new QPushButton(QStringLiteral("COMP RANGE"), this);
-    compClearButton_ = new QPushButton(QStringLiteral("CLEAR COMP"), this);
-    compStatusLabel_ = new QLabel(QStringLiteral("Select a clip and a take to create a comp region."), this);
-    compTools->addWidget(compInBox_);
-    compTools->addWidget(compOutBox_);
-    compTools->addWidget(compApplyButton_);
-    compTools->addWidget(compClearButton_);
-    compTools->addWidget(compStatusLabel_, 1);
-    auto* compPanel = new QFrame(this);
-    compPanel->setObjectName(QStringLiteral("studioPanel"));
-    compPanel->setLayout(compTools);
-    root->addWidget(compPanel);
-    connect(compApplyButton_, &QPushButton::clicked, this, [this] { applyCompRegion(); });
-    connect(compClearButton_, &QPushButton::clicked, this, [this] { clearComping(); });
 
     auto* mixer = new QHBoxLayout();
     auto* gainBox = new QVBoxLayout();
@@ -439,20 +181,14 @@ void DawStudioWidget::buildUi() {
     masterGainSlider_->setValue(0);
     masterBox->addWidget(masterGainSlider_);
     mixer->addLayout(masterBox, 2);
-    auto* mixerPanel = new QFrame(this);
-    mixerPanel->setObjectName(QStringLiteral("studioPanel"));
-    mixerPanel->setLayout(mixer);
-    root->addWidget(mixerPanel);
+    root->addLayout(mixer);
 
     auto* status = new QHBoxLayout();
     transportLabel_ = new QLabel(QStringLiteral("STOPPED  ·  00:00.000"));
     meterLabel_ = new QLabel(QStringLiteral("MASTER  ·  PEAK −∞ dBFS  ·  RMS −∞ dBFS"));
     status->addWidget(transportLabel_, 1);
     status->addWidget(meterLabel_, 2);
-    auto* statusPanel = new QFrame(this);
-    statusPanel->setObjectName(QStringLiteral("studioStatus"));
-    statusPanel->setLayout(status);
-    root->addWidget(statusPanel);
+    root->addLayout(status);
 
     connect(trackGainSlider_, &QSlider::sliderReleased, this, [this] { applyTrackControls(); });
     connect(trackPanSlider_, &QSlider::sliderReleased, this, [this] { applyTrackControls(); });
@@ -593,8 +329,7 @@ void DawStudioWidget::refreshArrangement() {
         auto* trackItem = new QTreeWidgetItem(arrangement_);
         trackItem->setText(0, QStringLiteral("%1  ·  %2")
             .arg(QString::fromStdString(track.name), kindName(track.kind)));
-        trackItem->setText(4, track.muted ? QStringLiteral("MUTED")
-            : QStringLiteral("READY · %1 FX").arg(track.inserts.size()));
+        trackItem->setText(4, track.muted ? QStringLiteral("MUTED") : QStringLiteral("READY"));
         trackItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
         trackItem->setData(0, Qt::UserRole + 1, QStringLiteral("track"));
         if (track.id == selectedTrackId_ && selectedClipId_.empty()) select = trackItem;
@@ -604,15 +339,11 @@ void DawStudioWidget::refreshArrangement() {
             clipItem->setText(1, frameTime(clip.positionFrames));
             clipItem->setText(2, frameTime(clip.lengthFrames));
             clipItem->setText(3, QStringLiteral("%1 take(s)").arg(clip.takes.size()));
-            clipItem->setText(4, QStringLiteral("ACTIVE %1 · COMP %2")
-                .arg(clip.activeTake + 1u).arg(clip.compRegions.size()));
+            clipItem->setText(4, QStringLiteral("ACTIVE %1").arg(clip.activeTake + 1u));
             clipItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
             clipItem->setData(0, Qt::UserRole + 1, QStringLiteral("clip"));
             clipItem->setData(0, Qt::UserRole + 2, QString::fromStdString(clip.id));
-            if (track.id == selectedTrackId_ && clip.id == selectedClipId_) {
-                select = clipItem;
-                selectedTakeIndex_ = clip.activeTake;
-            }
+            if (track.id == selectedTrackId_ && clip.id == selectedClipId_) select = clipItem;
             for (std::size_t i = 0; i < clip.takes.size(); ++i) {
                 const auto& take = clip.takes[i];
                 auto* takeItem = new QTreeWidgetItem(clipItem);
@@ -621,12 +352,8 @@ void DawStudioWidget::refreshArrangement() {
                     .arg(QString::fromStdString(take.name)));
                 takeItem->setText(2, frameTime(take.lengthFrames));
                 takeItem->setText(3, QString::fromStdString(take.id));
-                const auto compCount = static_cast<std::size_t>(std::count_if(
-                    clip.compRegions.begin(), clip.compRegions.end(),
-                    [i](const CompRegion& region) { return region.takeIndex == i; }));
-                takeItem->setText(4, i == clip.activeTake
-                    ? QStringLiteral("ACTIVE · COMP %1").arg(compCount)
-                    : QStringLiteral("ALTERNATE · COMP %1").arg(compCount));
+                takeItem->setText(4, i == clip.activeTake ? QStringLiteral("ACTIVE")
+                                                         : QStringLiteral("ALTERNATE"));
                 takeItem->setData(0, Qt::UserRole, QVariant::fromValue<qulonglong>(track.id));
                 takeItem->setData(0, Qt::UserRole + 1, QStringLiteral("take"));
                 takeItem->setData(0, Qt::UserRole + 2, QString::fromStdString(clip.id));
@@ -637,57 +364,17 @@ void DawStudioWidget::refreshArrangement() {
     }
     if (select) arrangement_->setCurrentItem(select);
     rebuilding_ = false;
-    if (timelineOverview_) timelineOverview_->update();
     refreshMixer();
 }
 void DawStudioWidget::refreshMixer() {
     auto* track = selectedTrack();
     const bool enabled = track && !engine_.isPlaying() && !recording_;
-    const bool audioTrack = track && track->kind == TrackKind::Audio;
     trackGainSlider_->setEnabled(enabled);
-    trackPanSlider_->setEnabled(enabled && audioTrack);
+    trackPanSlider_->setEnabled(enabled && track->kind == TrackKind::Audio);
     muteCheck_->setEnabled(enabled);
     soloCheck_->setEnabled(enabled);
-    armCheck_->setEnabled(enabled && audioTrack);
-    outputBusBox_->setEnabled(enabled && audioTrack);
-
-    Clip* selectedClip = nullptr;
-    if (audioTrack && !selectedClipId_.empty()) {
-        const auto found = std::find_if(track->clips.begin(), track->clips.end(),
-            [this](const Clip& clip) { return clip.id == selectedClipId_; });
-        if (found != track->clips.end()) selectedClip = &*found;
-    }
-    const bool canComp = enabled && selectedClip && !selectedClip->takes.empty();
-    compInBox_->setEnabled(canComp);
-    compOutBox_->setEnabled(canComp);
-    compApplyButton_->setEnabled(canComp);
-    compClearButton_->setEnabled(canComp && !selectedClip->compRegions.empty());
-
-    if (!selectedClip) {
-        compStatusLabel_->setText(QStringLiteral("Select an audio clip and a take row."));
-        if (!track) {
-            trackGainSlider_->setValue(0);
-            trackPanSlider_->setValue(0);
-            muteCheck_->setChecked(false);
-            soloCheck_->setChecked(false);
-            armCheck_->setChecked(false);
-            outputBusBox_->clear();
-        }
-    } else {
-        const QSignalBlocker inBlocker(compInBox_), outBlocker(compOutBox_);
-        compInBox_->setRange(0, static_cast<int>(selectedClip->lengthFrames));
-        compOutBox_->setRange(0, static_cast<int>(selectedClip->lengthFrames));
-        compInBox_->setValue(std::min(compInBox_->value(),
-            static_cast<int>(selectedClip->lengthFrames)));
-        if (compOutBox_->value() <= 0 ||
-            compOutBox_->value() > static_cast<int>(selectedClip->lengthFrames))
-            compOutBox_->setValue(static_cast<int>(selectedClip->lengthFrames));
-        const auto takeIndex = std::min(selectedTakeIndex_, selectedClip->takes.size() - 1u);
-        compStatusLabel_->setText(QStringLiteral("Take %1 · %2 comp region(s) · %3 frames")
-            .arg(takeIndex + 1u).arg(selectedClip->compRegions.size())
-            .arg(selectedClip->lengthFrames));
-    }
-
+    armCheck_->setEnabled(enabled && track->kind == TrackKind::Audio);
+    outputBusBox_->setEnabled(enabled && track->kind == TrackKind::Audio);
     if (!track) return;
     const QSignalBlocker a(trackGainSlider_), b(trackPanSlider_), c(muteCheck_), d(soloCheck_), e(armCheck_), f(outputBusBox_);
     trackGainSlider_->setValue(static_cast<int>(std::lrint(track->gainDb * 100.0f)));
@@ -710,21 +397,10 @@ void DawStudioWidget::updateSelection() {
     if (!item) return;
     const auto kind = item->data(0, Qt::UserRole + 1).toString();
     selectedTrackId_ = static_cast<TrackId>(item->data(0, Qt::UserRole).toULongLong());
-    if (kind == QStringLiteral("track")) {
-        selectedClipId_.clear();
-        selectedTakeIndex_ = 0u;
-    } else {
-        selectedClipId_ = item->data(0, Qt::UserRole + 2).toString().toStdString();
-        auto* track = selectedTrack();
-        if (track) {
-            const auto clip = std::find_if(track->clips.begin(), track->clips.end(),
-                [this](const Clip& value) { return value.id == selectedClipId_; });
-            if (clip != track->clips.end()) selectedTakeIndex_ = clip->activeTake;
-        }
-    }
+    if (kind == QStringLiteral("track")) selectedClipId_.clear();
+    else selectedClipId_ = item->data(0, Qt::UserRole + 2).toString().toStdString();
     if (kind == QStringLiteral("take")) {
         const auto index = item->data(0, Qt::UserRole + 3).toULongLong();
-        selectedTakeIndex_ = static_cast<std::size_t>(index);
         auto* track = selectedTrack();
         if (track) {
             auto clip = std::find_if(track->clips.begin(), track->clips.end(),
@@ -753,43 +429,6 @@ void DawStudioWidget::applyTrackControls() {
     rebuildEngine();
     refreshArrangement();
 }
-void DawStudioWidget::applyCompRegion() {
-    if (engine_.isPlaying() || recording_) return;
-    auto* track = selectedTrack();
-    if (!track || track->kind != TrackKind::Audio || selectedClipId_.empty()) return;
-    const auto clip = std::find_if(track->clips.begin(), track->clips.end(),
-        [this](const Clip& value) { return value.id == selectedClipId_; });
-    if (clip == track->clips.end()) return;
-
-    const auto startFrame = static_cast<std::size_t>(compInBox_->value());
-    const auto endFrame = static_cast<std::size_t>(compOutBox_->value());
-    std::string error;
-    if (!setCompRegion(project_, track->id, clip->id, startFrame, endFrame,
-                       selectedTakeIndex_, &error)) {
-        QMessageBox::warning(this, QStringLiteral("Comp region rejected"),
-            QString::fromStdString(error));
-        return;
-    }
-    rebuildEngine();
-    refreshArrangement();
-    refreshMixer();
-}
-
-void DawStudioWidget::clearComping() {
-    if (engine_.isPlaying() || recording_) return;
-    auto* track = selectedTrack();
-    if (!track || track->kind != TrackKind::Audio || selectedClipId_.empty()) return;
-    std::string error;
-    if (!clearCompRegions(project_, track->id, selectedClipId_, &error)) {
-        QMessageBox::warning(this, QStringLiteral("Comp reset failed"),
-            QString::fromStdString(error));
-        return;
-    }
-    rebuildEngine();
-    refreshArrangement();
-    refreshMixer();
-}
-
 void DawStudioWidget::rebuildEngine() {
     if (recording_) return;
     audioDevice_.stopAll();
@@ -1068,151 +707,6 @@ void DawStudioWidget::editVst3Parameters() {
     dialog.exec();
 #endif
 }
-
-void DawStudioWidget::insertUtkaEffect() {
-    if (engine_.isPlaying() || recording_) stopTransport();
-
-    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
-    Track* track = masterTarget ? nullptr : selectedTrack();
-    if (!masterTarget && (!track || track->kind != TrackKind::Audio)) {
-        QMessageBox::information(this, QStringLiteral("Select an audio track"),
-            QStringLiteral("Choose an audio track or set TARGET to Master bus."));
-        return;
-    }
-
-    QStringList labels;
-    for (const auto& effect : utka::effects())
-        labels.push_back(QStringLiteral("%1 — %2")
-            .arg(QString::fromUtf8(effect.name.data(), static_cast<qsizetype>(effect.name.size())),
-                 QString::fromUtf8(effect.description.data(), static_cast<qsizetype>(effect.description.size()))));
-    bool accepted = false;
-    const QString selected = QInputDialog::getItem(this, QStringLiteral("UTKA Master Suite 5"),
-        QStringLiteral("Choose a processor"), labels, 0, false, &accepted);
-    if (!accepted) return;
-    const int index = labels.indexOf(selected);
-    if (index < 0 || static_cast<std::size_t>(index) >= utka::effects().size()) return;
-
-    const auto genre = static_cast<std::size_t>(std::max(0, utkaGenreBox_->currentIndex()));
-    auto processor = utka::makeProcessor(utka::effects()[static_cast<std::size_t>(index)].effect, genre);
-    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
-    chain.push_back(processor);
-    rebuildEngine();
-    if (!engine_.isPrepared()) {
-        chain.pop_back();
-        rebuildEngine();
-        QMessageBox::warning(this, QStringLiteral("UTKA insert failed"),
-            QStringLiteral("The selected processor could not be prepared by the Ventu audio engine."));
-        return;
-    }
-    refreshArrangement();
-    updateTransportDisplay();
-}
-
-void DawStudioWidget::editUtkaParameters() {
-    if (engine_.isPlaying() || recording_) stopTransport();
-
-    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
-    Track* track = masterTarget ? nullptr : selectedTrack();
-    if (!masterTarget && track == nullptr) return;
-    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
-
-    std::vector<std::shared_ptr<utka::Processor>> processors;
-    for (const auto& insert : chain)
-        if (auto processor = std::dynamic_pointer_cast<utka::Processor>(insert))
-            processors.push_back(std::move(processor));
-    if (processors.empty()) {
-        QMessageBox::information(this, QStringLiteral("No UTKA insert"),
-            QStringLiteral("Add a UTKA processor to this target first."));
-        return;
-    }
-
-    QStringList names;
-    for (const auto& processor : processors) {
-        const auto title = processor->name();
-        const auto genre = utka::genres()[processor->genreIndex()];
-        names.push_back(QStringLiteral("%1 · %2")
-            .arg(QString::fromUtf8(title.data(), static_cast<qsizetype>(title.size())),
-                 QString::fromUtf8(genre.data(), static_cast<qsizetype>(genre.size()))));
-    }
-    bool accepted = false;
-    const QString selected = QInputDialog::getItem(this, QStringLiteral("UTKA parameters"),
-        QStringLiteral("Processor"), names, 0, false, &accepted);
-    if (!accepted) return;
-    const int selectedIndex = names.indexOf(selected);
-    if (selectedIndex < 0) return;
-    const auto processor = processors[static_cast<std::size_t>(selectedIndex)];
-    const auto effect = processor->effect();
-    const auto& specs = utka::parameters(effect);
-
-    QDialog dialog(this);
-    const auto title = processor->name();
-    dialog.setWindowTitle(QStringLiteral("UTKA · %1").arg(
-        QString::fromUtf8(title.data(), static_cast<qsizetype>(title.size()))));
-    auto* layout = new QVBoxLayout(&dialog);
-    auto* form = new QFormLayout();
-    std::vector<std::pair<std::size_t, QDoubleSpinBox*>> controls;
-    controls.reserve(specs.size());
-    for (std::size_t i = 0; i < specs.size(); ++i) {
-        const auto& spec = specs[i];
-        auto* control = new QDoubleSpinBox(&dialog);
-        control->setRange(spec.minimum, spec.maximum);
-        control->setDecimals(3);
-        control->setSingleStep(std::max(0.01, (spec.maximum - spec.minimum) / 100.0));
-        control->setValue(processor->parameter(i));
-        if (!spec.unit.empty())
-            control->setSuffix(QStringLiteral(" %1").arg(
-                QString::fromUtf8(spec.unit.data(), static_cast<qsizetype>(spec.unit.size()))));
-        form->addRow(QString::fromUtf8(spec.name.data(), static_cast<qsizetype>(spec.name.size())), control);
-        controls.emplace_back(i, control);
-    }
-    layout->addLayout(form);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    layout->addWidget(buttons);
-    if (dialog.exec() != QDialog::Accepted) return;
-
-    for (const auto& [parameterIndex, control] : controls)
-        (void)processor->setParameter(parameterIndex, control->value());
-    rebuildEngine();
-    refreshArrangement();
-    updateTransportDisplay();
-}
-
-void DawStudioWidget::applyUtkaGenrePreset() {
-    if (engine_.isPlaying() || recording_) stopTransport();
-
-    const bool masterTarget = utkaTargetBox_->currentIndex() == 1;
-    Track* track = masterTarget ? nullptr : selectedTrack();
-    if (!masterTarget && track == nullptr) return;
-    auto& chain = masterTarget ? project_.masterInserts : track->inserts;
-    std::vector<std::shared_ptr<utka::Processor>> processors;
-    for (const auto& insert : chain)
-        if (auto processor = std::dynamic_pointer_cast<utka::Processor>(insert))
-            processors.push_back(std::move(processor));
-    if (processors.empty()) {
-        QMessageBox::information(this, QStringLiteral("No UTKA insert"),
-            QStringLiteral("Add a UTKA processor to this target first."));
-        return;
-    }
-    QStringList names;
-    for (const auto& processor : processors) {
-        const auto name = processor->name();
-        names.push_back(QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size())));
-    }
-    bool accepted = false;
-    const QString selected = QInputDialog::getItem(this, QStringLiteral("Apply genre"),
-        QStringLiteral("Processor"), names, 0, false, &accepted);
-    if (!accepted) return;
-    const int index = names.indexOf(selected);
-    if (index < 0) return;
-    const auto genre = static_cast<std::size_t>(std::max(0, utkaGenreBox_->currentIndex()));
-    (void)processors[static_cast<std::size_t>(index)]->setGenre(genre);
-    rebuildEngine();
-    refreshArrangement();
-    updateTransportDisplay();
-}
-
 std::uint64_t DawStudioWidget::projectLengthFrames() const noexcept {
     std::uint64_t end = 0u;
     for (const auto& track : project_.tracks)

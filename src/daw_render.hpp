@@ -11,7 +11,7 @@ namespace ventu::daw {
 
 struct OfflineRenderOptions final {
     std::size_t blockFrames{1024u};
-    MasteringOptions mastering{true};
+    MasteringOptions mastering{};
 };
 
 struct OfflineRenderResult final {
@@ -26,11 +26,11 @@ struct OfflineRenderResult final {
 [[nodiscard]] OfflineRenderResult renderOffline(
     const Project& project, const OfflineRenderOptions& options = {});
 
-// Bounce and write a Float32 WAV by default; callers may explicitly request PCM24 or PCM16.
+// Bounce and write a PCM16 WAV using the existing generator/export contract.
 [[nodiscard]] bool renderOfflineToWave(
     const Project& project, const std::filesystem::path& path,
     const OfflineRenderOptions& options, std::string& error,
-    const WavExportOptions& wavOptions = maximumFidelityWavExportOptions(),
+    const WavExportOptions& wavOptions = {},
     WavExportMetadata* wavMetadata = nullptr,
     MasteringReport* masteringReport = nullptr);
 

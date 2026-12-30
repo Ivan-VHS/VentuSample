@@ -1,10 +1,7 @@
 #include "daw_render.hpp"
 
-#include <array>
 #include <cmath>
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -99,106 +96,6 @@ void testOfflineMasteredBounce() {
     require(result.mastering.outputTruePeakDbtp <= -0.9,
             "mastered bounce should respect its true-peak ceiling");
 }
-void testOfflineWaveDefaultsToFloat32() {
-    using namespace ventu::daw;
-    Project project;
-    project.name = "Float32 offline export";
-    Track track;
-    track.id = 1u;
-    track.name = "Float32 source";
-    auto source = std::make_shared<AudioAsset>();
-    source->id = "float32-source";
-    source->sampleRate = 48000u;
-    source->channels = 2u;
-    source->samples.assign(256u * 2u, 1.125f);
-    Clip clip;
-    clip.id = "float32-clip";
-    clip.lengthFrames = 256u;
-    clip.takes.push_back({"float32-take", "Headroom source", source, 0u, 256u});
-    track.clips.push_back(std::move(clip));
-    project.tracks.push_back(std::move(track));
-
-    const auto path = std::filesystem::temp_directory_path() /
-        "ventusample-daw-float32-default.wav";
-    std::error_code cleanupError;
-    std::filesystem::remove(path, cleanupError);
-    std::string error;
-    OfflineRenderOptions options;
-    options.blockFrames = 128u;
-    require(renderOfflineToWave(project, path, options, error),
-        "offline bounce should export using its default high-fidelity WAV profile");
-    std::array<unsigned char, 36> header{};
-    std::ifstream input(path, std::ios::binary);
-    input.read(reinterpret_cast<char*>(header.data()),
-               static_cast<std::streamsize>(header.size()));
-    require(static_cast<bool>(input), "offline Float32 WAV header should be readable");
-    const unsigned format = static_cast<unsigned>(header[20]) |
-        (static_cast<unsigned>(header[21]) << 8u);
-    const unsigned bits = static_cast<unsigned>(header[34]) |
-        (static_cast<unsigned>(header[35]) << 8u);
-    require(format == 3u && bits == 32u,
-        "offline bounce should default to IEEE Float32 rather than clipping to PCM16");
-    const auto decoded = ventu::loadWave(path, error);
-    require(error.empty() && !decoded.samples.empty(),
-        "Float32 offline bounce should be readable by the primary WAV loader");
-    std::filesystem::remove(path, cleanupError);
-}
-
-void testOfflineRenderUsesCompRegions() {
-    using namespace ventu::daw;
-    Project project;
-    project.name = "Offline comp render";
-    Track track;
-    track.id = 1u;
-    track.name = "Comp source";
-
-    auto base = std::make_shared<AudioAsset>();
-    base->id = "base";
-    base->sampleRate = 48000u;
-    base->channels = 2u;
-    base->samples.assign(256u * 2u, 0.25f);
-
-    auto alternate = std::make_shared<AudioAsset>();
-    alternate->id = "alternate";
-    alternate->sampleRate = 48000u;
-    alternate->channels = 2u;
-    alternate->samples.assign(256u * 2u, 0.75f);
-
-    Clip clip;
-    clip.id = "comp-clip";
-    clip.lengthFrames = 256u;
-    clip.takes.push_back({"base-take", "Base", base, 0u, 256u});
-    clip.takes.push_back({"alternate-take", "Alternate", alternate, 0u, 256u});
-    track.clips.push_back(std::move(clip));
-    project.tracks.push_back(std::move(track));
-    std::string error;
-    require(setCompRegion(project, 1u, "comp-clip", 64u, 128u, 1u, &error),
-        "offline comp region should be accepted");
-
-    OfflineRenderOptions options;
-    options.blockFrames = 128u;
-    options.mastering.enabled = false;
-    const auto result = renderOffline(project, options);
-    require(result.valid, "offline render should accept a comped project");
-    require(result.audio.samples.size() == 256u * 2u,
-        "offline comp render should preserve the clip's frame length");
-    require(std::fabs(result.audio.samples[0] - 0.25f) < 0.0001f,
-        "offline render should use the base take before the comp region");
-    require(std::fabs(result.audio.samples[64u * 2u] - 0.75f) < 0.0001f,
-        "offline render should use the alternate take inside the comp region");
-    require(std::fabs(result.audio.samples[128u * 2u] - 0.25f) < 0.0001f,
-        "offline render should return to the base take after the comp region");
-}
-void testProductionMasteringIsTheOfflineDefault() {
-    const ventu::daw::OfflineRenderOptions options;
-    require(options.mastering.enabled,
-            "new offline DAW renders should enable linked true-peak mastering by default");
-    const auto exportOptions = ventu::daw::defaultDawWavExportOptions();
-    require(exportOptions.sampleFormat == ventu::WavSampleFormat::Pcm24
-            && exportOptions.tpdfDither,
-            "new DAW prints should default to deterministic-dithered PCM24");
-}
-
 void testEmptyProjectRejected() {
     const auto result = ventu::daw::renderOffline(ventu::daw::Project{});
     require(!result.valid && !result.error.empty(), "empty project should not render a silent deliverable");
@@ -206,9 +103,6 @@ void testEmptyProjectRejected() {
 }
 int main() {
     testOfflineMasteredBounce();
-    testOfflineWaveDefaultsToFloat32();
-    testOfflineRenderUsesCompRegions();
-    testProductionMasteringIsTheOfflineDefault();
     testEmptyProjectRejected();
     std::cout << "Ventu DAW offline render tests passed\n";
     return EXIT_SUCCESS;
