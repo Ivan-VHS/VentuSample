@@ -7,7 +7,7 @@ export craft dsp_block_shape_valid(frames, channels, sample_rate) {
     yield true
 }
 export craft iron_core_settings_valid(drive_milli, oversample_factor, hysteresis_milli, wet_percent) {
-    when drive_milli < 100 or drive_milli > 800 { yield false }
+    when drive_milli < 100 or drive_milli > 8000 { yield false }
     when not (oversample_factor == 4 or oversample_factor == 8) { yield false }
     when hysteresis_milli < 0 or hysteresis_milli > 500 { yield false }
     yield wet_percent >= 0 and wet_percent <= 100
