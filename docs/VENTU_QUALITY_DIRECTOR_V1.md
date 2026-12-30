@@ -1,13 +1,13 @@
 # Ventu Quality Director v1
 
-**Scope:** deterministic, local-first generation guidance and offline signal-quality review.  
+**Scope:** deterministic, local-first generation guidance and offline signal-quality control.  
 **Owners:** Reaper owns the policy and recommendation contracts; VentuSample owns audio DSP and VAS execution; Pytyliki owns reusable native ABI and processor-resource evidence; OPLAG owns static cloud planning only.
 
 ## Delivered vertical slice
 
 - examples/audio-scripts/east-coast-heavyweight.vas is an executable VAS v1 chain using existing native catalogue entries: Quantum pion-punch, Audio Suite tape-saturator-pro, Live Humanizer microswing, and Quantum coherence-meter.
 - Reaper integrations/ventu_audio_quality.rpr accepts a bounded measurement profile, blends reliable reference tempo/swing/density/stereo-width measurements into a generation base, and emits spectral/spatial/timing hints.
-- The same Reaper module evaluates export evidence and returns READY, REVIEW, or REJECT plus independent risk flags for sample clipping, true peak, integrated loudness, stereo phase correlation, and DC offset.
+- The same Reaper module evaluates export evidence and returns READY or REJECT plus independent risk flags for sample clipping, true peak, integrated loudness, stereo phase correlation, and DC offset.
 - Reaper's neural-worker admission contract is deny-by-default: no remote provider, missing model assets, network, raw-audio upload, or audio-callback inference.
 - Pytyliki's KREMNIY ABI fixture defines a fixed, 8-byte-aligned metadata header for a preallocated audio block descriptor. It is an ABI/layout contract, not a sample-processing backend or a claim of a complete Pytyliki compiler.
 - OPLAG v2's companion plan models optional private metadata-only recommendation capacity. It is static and data-only; no provider API, cloud provisioning, remote execution, network access, secrets, or audio upload is performed.
@@ -48,18 +48,18 @@ The values come from VentuSample's render/mastering and analysis reports. The ou
 [status, clipped, peak_risk, loudness_risk, phase_risk, dc_risk, target_lufs, ceiling_dbtp]
 
 - REJECT: sample clipping or positive digital/true peak, or a nonzero clipped-sample fraction.
-- REVIEW: true peak above the requested ceiling, integrated loudness more than 1.5 LU from the selected target, stereo correlation below -0.25, or DC offset above 0.001.
-- READY: none of those measured risks were detected.
+- REJECT: any unresolved true-peak, clipping, stereo-phase or DC risk remains after the automatic Ventu correction loop.
+- READY: the final measured signal satisfies every active rule.
 
--9.5 LUFS and -1.0 dBTP are example targets for a deliberately loud hip-hop master, not universal delivery standards. Choose targets for the release medium, reference, dynamics, and client requirements. A READY result is only as good as the supplied measurements; it is not a subjective listening verdict.
+-9.5 LUFS and -1.0 dBTP are example targets for a deliberately loud hip-hop master, not universal delivery standards. Choose targets for the release medium, reference, dynamics, and client requirements. A READY result is bound to the supplied measurement evidence and profile revision; it is not a subjective taste score.
 
 ## Applying the VAS chain and exporting
 
 1. Open the VAS script with VentuSample's offline workstation compiler.
-2. Review each module and its native controls; audition a copy of the source, not the original.
-3. Use the existing offline mastering path with DC removal/high-pass only when the source measurement supports it. The true-peak limiter offers 2x, 4x, or 8x oversampling and a configurable ceiling.
-4. Inspect integrated loudness and stereo-phase reports after the final render.
-5. Pass those measurements to the Reaper quality director. Resolve every REVIEW or REJECT flag before publishing.
+2. Validate every module against its typed parameter and resource contract before rendering.
+3. Run mandatory offline DC removal and linked 8× true-peak limiting; preserve intentional dynamics and do not impose a one-shot LUFS target.
+4. Re-measure the output and automatically narrow problematic stereo-side energy when mono compatibility fails.
+5. Pass the final machine report to Reaper. READY is releasable; REJECT blocks the pack and records the unresolved diagnostic. No manual review state is emitted.
 
 The VAS chain does not claim a live real-time plugin chain. The existing VST3 host remains an optional SDK-gated component; the VAS path is deterministic offline rendering.
 
