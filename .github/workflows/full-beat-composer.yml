@@ -1,0 +1,54 @@
+name: VentuSample Full Beat Composer
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "src/composition_rework.*"
+      - "src/generator.*"
+      - "src/mainwindow.*"
+      - "tests/test_composition_rework.cpp"
+      - "docs/FULL_BEAT_COMPOSITION_CONTRACT_V1.md"
+      - ".github/workflows/full-beat-composer.yml"
+  push:
+    branches: [main, "repair/**", "feat/**"]
+    paths:
+      - "CMakeLists.txt"
+      - "src/composition_rework.*"
+      - "src/generator.*"
+      - "src/mainwindow.*"
+      - "tests/test_composition_rework.cpp"
+      - "docs/FULL_BEAT_COMPOSITION_CONTRACT_V1.md"
+      - ".github/workflows/full-beat-composer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-beat-composer-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  full-beat-contract:
+    name: Build and verify full beat renderer
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout VentuSample
+        uses: actions/checkout@v4
+
+      - name: Configure native offline engine and acceptance tests
+        run: >-
+          cmake -S . -B build
+          -DVENTU_BUILD_TESTS=ON
+          -DVENTU_BUILD_DESKTOP=OFF
+          -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build composition engine and full-beat acceptance suite
+        run: cmake --build build --target ventusample_composition_rework_tests --parallel 2
+
+      - name: Run full-beat acceptance suite
+        run: ctest --test-dir build -R "^ventusample-full-beat-composition-v1$" --output-on-failure
