@@ -2175,8 +2175,8 @@ static BatchResult generatePackImpl(
              << ", \"studio_maximum_quality_enabled\": " << (p.studioMaximumQualityEnabled ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
-             << ", \"export_sample_format\": \"" << sampleFormat
-             << "\", \"tpdf_dither\": " << (p.tpdfDither ? "true" : "false")
+             << ", \"export_sample_format\": \"" << exportFormatName
+             << "\", \"tpdf_dither\": " << ((p.tpdfDither || p.studioMaximumQualityEnabled) && effectiveSampleFormat != WavSampleFormat::Float32 ? "true" : "false")
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
