@@ -10,8 +10,11 @@ point used for exports.
 
 Every music-bearing pack writes `creative_pack.json.sovereign_beat` with all
 77 ordered IDs, canonical key/group/realization/evidence fields, a per-item
-status and a human-readable value/disposition. The writer validates that the
+status, human-readable value/disposition and a non-empty Reaper-ready receipt. The writer validates that the
 compiled catalogue has exactly IDs 1–77 in order and fails closed if it drifts.
+Each receipt binds the stable item ID and key to the resolved value, so the
+manifest can be projected into Reaper's seven-field policy plan without
+inventing evidence.
 The schema is `schemas/ventusample.sovereign-beat-77.v1.schema.json`.
 
 ## Sample-pack adaptation
@@ -63,7 +66,7 @@ versions. VentuSample calls the policy through
 `integrations/reaper/sovereign_beat_77_v1.rpr`; Reaper remains the policy
 plane while VentuSample remains the DSP/render plane.
 
-The C++ Creative Pack test verifies the emitted manifest, 77 records, the final
-catalogue key, eight new percussion one-shots and the non-musical soundbank
-scope. Reaper CI checks the policy on both the reference interpreter and
+The C++ Creative Pack and native generator tests verify the emitted manifest,
+77 records and receipts, the final catalogue key, eight new percussion
+one-shots and the non-musical soundbank scope. Reaper CI checks the policy on both the reference interpreter and
 bytecode VM.
