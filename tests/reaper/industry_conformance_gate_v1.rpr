@@ -5,33 +5,69 @@ make invalid := gate["ventu_release_admission"]({
     "schema": "unknown.schema",
     "status": "PASS",
     "technical_status": "PASS",
-    "commercial_release_eligible": true
+    "commercial_release_eligible": true,
+    "summary": {"blocked": 0, "warnings": 0},
+    "rights_attestation": {"status": "native_generated"}
 })
-assert(invalid[0] == "DENY", "unknown report schemas must be rejected")
+assert(invalid[0] == "BLOCKED", "unknown report schemas must be blocked")
 
-make blocked := gate["ventu_release_admission"]({
+make technical_block := gate["ventu_release_admission"]({
     "schema": "ventusample.industry-conformance-report.v1",
     "status": "BLOCKED",
     "technical_status": "BLOCKED",
-    "commercial_release_eligible": false
+    "commercial_release_eligible": false,
+    "summary": {"blocked": 1, "warnings": 0},
+    "rights_attestation": {"status": "missing"}
 })
-assert(blocked[0] == "DENY", "technical failures must block release admission")
+assert(technical_block[0] == "BLOCKED", "technical failures must block release admission")
 
-make review := gate["ventu_release_admission"]({
+make old_review_state := gate["ventu_release_admission"]({
     "schema": "ventusample.industry-conformance-report.v1",
     "status": "REVIEW",
     "technical_status": "PASS",
-    "commercial_release_eligible": false
+    "commercial_release_eligible": false,
+    "summary": {"blocked": 0, "warnings": 1},
+    "rights_attestation": {"status": "missing"}
 })
-assert(review[0] == "REVIEW", "missing rights attestation must not pass commercial admission")
+assert(old_review_state[0] == "BLOCKED", "legacy review states must fail closed, never enter a review queue")
 
-make passed := gate["ventu_release_admission"]({
+make warning_block := gate["ventu_release_admission"]({
     "schema": "ventusample.industry-conformance-report.v1",
     "status": "PASS",
     "technical_status": "PASS",
-    "commercial_release_eligible": true
+    "commercial_release_eligible": true,
+    "summary": {"blocked": 0, "warnings": 1},
+    "rights_attestation": {"status": "native_generated"}
 })
-assert(passed[0] == "TECHNICAL_PASS", "a verified report should pass the technical admission")
-assert(passed[2] == "ARTISTIC_REVIEW_REQUIRED", "technical pass must not replace listening review")
+assert(warning_block[0] == "BLOCKED", "unresolved warnings must block automatically")
+
+make missing_rights := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "PASS",
+    "technical_status": "PASS",
+    "commercial_release_eligible": false,
+    "summary": {"blocked": 0, "warnings": 0},
+    "rights_attestation": {"status": "missing"}
+})
+assert(missing_rights[0] == "BLOCKED", "missing source provenance must be blocked automatically")
+
+make passed_native := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "PASS",
+    "technical_status": "PASS",
+    "commercial_release_eligible": true,
+    "summary": {"blocked": 0, "warnings": 0},
+    "rights_attestation": {"status": "native_generated"}
+})
+assert(passed_native[0] == "PASS", "native deterministic procedural packs should pass")
+make passed_imported := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "PASS",
+    "technical_status": "PASS",
+    "commercial_release_eligible": true,
+    "summary": {"blocked": 0, "warnings": 0},
+    "rights_attestation": {"status": "attested"}
+})
+assert(passed_imported[0] == "PASS", "machine-validated imported source provenance may pass")
 
 emit "VENTUSAMPLE_INDUSTRY_CONFORMANCE_V1:PASS"
