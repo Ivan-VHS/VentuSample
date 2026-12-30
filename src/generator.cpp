@@ -4,6 +4,8 @@
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
 #include "sample_quality.hpp"
+#include "wav_probe.hpp"
+#include "pack_manifest.hpp"
 #include "living_audio_enhancer.hpp"
 #include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
@@ -1658,6 +1660,34 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "WAV finalization failed: " + path.string();
         return false;
     }
+
+    const auto probe = ventu::audio::probeWav(path);
+    if (!probe) {
+        error = "WAV post-export verification failed (" +
+            std::string(ventu::audio::wavProbeCodeName(probe.code)) +
+            "): " + probe.message;
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+    const bool expectsFloat = options.sampleFormat == WavSampleFormat::Float32;
+    const std::uint16_t expectedBits = options.sampleFormat == WavSampleFormat::Pcm16
+        ? 16u : (expectsFloat ? 32u : 24u);
+    const auto expectedEncoding = expectsFloat
+        ? ventu::audio::WavEncoding::IeeeFloat
+        : ventu::audio::WavEncoding::PcmInteger;
+    if (probe.info.encoding != expectedEncoding ||
+        probe.info.channels != 2u ||
+        probe.info.sampleRate != static_cast<std::uint32_t>(audio.sampleRate) ||
+        probe.info.bitsPerSample != expectedBits ||
+        probe.info.totalFrames != static_cast<std::uint64_t>(audio.frames())) {
+        error = "WAV post-export verification found a mismatch between the "
+            "render contract and the encoded file.";
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+
     if (metadata != nullptr) {
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
@@ -1703,6 +1733,40 @@ static AudioStats measureAfterExportGain(const AudioBuffer& audio,
     stats.leftRms *= gain;
     stats.rightRms *= gain;
     return stats;
+}
+
+static bool validateExportedWaveQuality(const std::filesystem::path& path,
+                                        double truePeakCeilingDbtp,
+                                        bool oneShot,
+                                        std::string& error) {
+    std::string readError;
+    const auto decoded = loadWave(path, readError);
+    if (!readError.empty() || decoded.samples.empty()) {
+        error = "Exported WAV could not be decoded for quality verification: " +
+            (readError.empty() ? std::string("decoded audio is empty") : readError);
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+
+    SampleQualityProfile profile;
+    profile.truePeakCeilingDbtp = std::min(-1.0, truePeakCeilingDbtp);
+    profile.passingScore = 75u;
+    if (oneShot) profile.minimumDurationSeconds = 0.001;
+
+    const auto report = analyzeSampleQuality(decoded, profile);
+    if (!report.valid || !report.passed) {
+        error = "Post-export sample quality gate rejected " +
+            path.filename().string() + " (score " +
+            std::to_string(report.technicalScore) + "/100, " +
+            toString(report.grade) + ").";
+        if (!report.issues.empty())
+            error += " First issue: " + report.issues.front().code;
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+    return true;
 }
 
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
@@ -1904,10 +1968,29 @@ static BatchResult generatePackImpl(
     const std::string packPrefix = basePrefix + (tonalTarget ? "_" + musicalKeyFileTag(p.rootNote, p.scale) : "");
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
-    if (std::filesystem::exists(manifestPath, ec) || ec) {
-        result.error = "В выбранной папке уже есть ventusample_manifest.json или невозможно проверить содержимое. Выбери пустую папку экспорта.";
+    const auto evidenceManifestPath = outputDirectory / "ventusample.pack.json";
+    if (std::filesystem::exists(manifestPath, ec) || ec ||
+        std::filesystem::exists(evidenceManifestPath, ec) || ec) {
+        result.error = "В выбранной папке уже есть manifest-файл или невозможно проверить содержимое. Выбери пустую папку экспорта.";
         return result;
     }
+    const auto discardFailedPack = [&]() {
+        std::error_code cleanupError;
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        std::filesystem::remove(manifestPath, cleanupError);
+        cleanupError.clear();
+        std::filesystem::remove(evidenceManifestPath, cleanupError);
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+    };
     // Preflight every destination before writing the first WAV. A collision in a
     // later variation must not leave a half-generated pack in the user's folder.
     for (int variation = 0; variation < p.variations; ++variation) {
@@ -2220,6 +2303,15 @@ static BatchResult generatePackImpl(
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
                     !writeWave(path, audio, error, exportOptions, nullptr)) {
+                    std::error_code cleanupError;
+                    std::filesystem::remove(path, cleanupError);
+                    discardFailedPack();
+                    result.error = error;
+                    return result;
+                }
+                if (!validateExportedWaveQuality(path, exportOptions.truePeakCeilingDbtp,
+                                                 true, error)) {
+                    discardFailedPack();
                     result.error = error;
                     return result;
                 }
@@ -2304,6 +2396,15 @@ static BatchResult generatePackImpl(
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
                 !writeWave(path, audio, error, exportOptions, nullptr)) {
+                std::error_code cleanupError;
+                std::filesystem::remove(path, cleanupError);
+                discardFailedPack();
+                result.error = error;
+                return result;
+            }
+            if (!validateExportedWaveQuality(path, exportOptions.truePeakCeilingDbtp,
+                                             false, error)) {
+                discardFailedPack();
                 result.error = error;
                 return result;
             }
@@ -2311,6 +2412,9 @@ static BatchResult generatePackImpl(
                 auto midiPath = path;
                 midiPath.replace_extension(".mid");
                 if (!writeMidi(midiPath, audio, p.bpm, error)) {
+                    std::error_code cleanupError;
+                    std::filesystem::remove(midiPath, cleanupError);
+                    discardFailedPack();
                     result.error = error;
                     return result;
                 }
@@ -2403,10 +2507,92 @@ static BatchResult generatePackImpl(
     }
     manifest << "\n  ]\n}\n";
     std::ofstream json(manifestPath, std::ios::binary | std::ios::trunc);
-    if (!json) { result.error = "Не удалось записать manifest.json."; return result; }
+    if (!json) {
+        result.error = "Не удалось записать manifest.json.";
+        discardFailedPack();
+        return result;
+    }
     json << manifest.str();
     json.flush();
-    if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
+    if (!json.good()) {
+        result.error = "Ошибка записи manifest.json.";
+        json.close();
+        discardFailedPack();
+        return result;
+    }
+    json.close();
+    if (json.fail()) {
+        result.error = "Ошибка финализации manifest.json.";
+        discardFailedPack();
+        return result;
+    }
+
+    ventu::pack::PackIdentity packIdentity;
+    packIdentity.packId = slug(packPrefix);
+    packIdentity.title = packPrefix;
+    packIdentity.creator = "UNDECLARED";
+    packIdentity.version = "1.0.0";
+    packIdentity.seed = static_cast<std::uint64_t>(p.seed);
+    packIdentity.sampleRate = static_cast<std::uint32_t>(p.sampleRate);
+    packIdentity.bpm = static_cast<std::uint16_t>(p.bpm);
+    packIdentity.bars = static_cast<std::uint8_t>(p.bars);
+
+    std::vector<ventu::pack::AssetRecord> assetDescriptors;
+    assetDescriptors.reserve(result.files.size() + result.midiFiles.size());
+    for (std::size_t index = 0u; index < result.files.size(); ++index) {
+        const auto& filePath = result.files[index];
+        const auto probe = ventu::audio::probeWav(filePath);
+        if (!probe) {
+            result.error = "Generated pack asset failed its final WAV audit: " +
+                std::string(ventu::audio::wavProbeCodeName(probe.code)) +
+                ": " + probe.message;
+            discardFailedPack();
+            return result;
+        }
+        ventu::pack::AssetRecord asset;
+        asset.assetId = "audio-" + std::to_string(index + 1u);
+        asset.relativePath = filePath.filename().string();
+        asset.kind = p.target == Target::OneShotKit
+            ? ventu::pack::AssetKind::OneShot : ventu::pack::AssetKind::Loop;
+        asset.frames = probe.info.totalFrames;
+        asset.sampleRate = probe.info.sampleRate;
+        asset.channels = probe.info.channels;
+        asset.bitDepth = static_cast<std::uint8_t>(probe.info.bitsPerSample);
+        asset.seed = deriveSeed(static_cast<std::uint32_t>(p.seed),
+                                static_cast<int>(index), SeedDomain::Pattern);
+        asset.rights.status = ventu::pack::RightsStatus::Unknown;
+        asset.rights.sourceRef = p.sourceSamplePath.empty()
+            ? "procedural-offline-render"
+            : "user-supplied-source; rights-review-required";
+        asset.rights.redistributionAllowed = false;
+        asset.rights.derivativeAllowed = false;
+        assetDescriptors.push_back(std::move(asset));
+    }
+    for (std::size_t index = 0u; index < result.midiFiles.size(); ++index) {
+        const auto& filePath = result.midiFiles[index];
+        ventu::pack::AssetRecord asset;
+        asset.assetId = "midi-" + std::to_string(index + 1u);
+        asset.relativePath = filePath.filename().string();
+        asset.kind = ventu::pack::AssetKind::Midi;
+        asset.seed = deriveSeed(static_cast<std::uint32_t>(p.seed),
+                                static_cast<int>(index), SeedDomain::Pattern);
+        asset.rights.status = ventu::pack::RightsStatus::Unknown;
+        asset.rights.sourceRef = "generated-midi; rights-review-required";
+        asset.rights.redistributionAllowed = false;
+        asset.rights.derivativeAllowed = false;
+        assetDescriptors.push_back(std::move(asset));
+    }
+
+    ventu::pack::Manifest evidenceManifest;
+    ventu::pack::ValidationReport evidenceReport;
+    std::string evidenceError;
+    if (!ventu::pack::buildManifest(outputDirectory, packIdentity, assetDescriptors,
+                                    evidenceManifest, evidenceReport, evidenceError) ||
+        !ventu::pack::writeManifest(outputDirectory, evidenceManifest, evidenceError)) {
+        result.error = "Pack evidence manifest could not be sealed: " + evidenceError;
+        discardFailedPack();
+        return result;
+    }
     return result;
 }
 
