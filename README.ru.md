@@ -1,9 +1,10 @@
 # VentuSample: нативная студия семплов и музыки
 
-<p align="center"><strong>Детерминированное создание сэмплов и многодорожечное аудиопроизводство.</strong></p>
-<!-- README_LANGUAGE_SWITCHER -->
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
-<!-- /README_LANGUAGE_SWITCHER -->
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** Проекты портфеля используют общую визуальную оболочку; назначение, технические границы, зрелость и собственная идентичность каждого продукта остаются определяющими.
+
+**Детерминированная offline-генерация аудио, обработка сэмплов и production-workstation.**
 
 [English](README.md) · [Українська](README.uk.md) · **Русский** · [简体中文](README.zh-CN.md)
 

@@ -1,9 +1,10 @@
 # VentuSample：原生音乐与采样工作站
 
-<p align="center"><strong>确定性采样创作与多轨音频制作。</strong></p>
-<!-- README_LANGUAGE_SWITCHER -->
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
-<!-- /README_LANGUAGE_SWITCHER -->
+![VentuSample — Ivan-VHS portfolio hero](docs/uiux/hero.svg)
+
+**IVAN-VHS / IMPERIAL NOIR & GLASS.** 作品集采用统一的视觉外壳；每个产品自身的用途、技术边界、成熟度与身份仍是首要准则。
+
+**确定性离线音频生成、采样处理与制作工作站。**
 
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
