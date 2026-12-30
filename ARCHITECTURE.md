@@ -21,33 +21,21 @@ Source → Chop → Pocket → Sound Design → Arrangement → Mix → Print
 | **Meter Room** | Peak, RMS, loudness, crest and phase diagnostics. |
 | **Session Receipt** | Source fingerprints, graph, seed, versions, parameters and output hashes. |
 
-These are domain modules under one audio engine, not separate applications. The Playback Deck is a desktop presentation adapter over local file playback; it is not a competing audio engine.
+These are cohesive modules inside one audio engine—not standalone competing applications.
 
-## Offline rendering and desktop playback
+## Execution contract
 
-The reusable offline synthesis primitives live in `src/procedural_synthesis.*` and are linked into `ventusample_core`:
+**Offline lane:** canonical reproducibility. Output is determined by project graph, source hashes, seed, plug-in versions and render settings. Golden fixtures distinguish exact integer/fixed-point paths from floating-point tolerances.
 
-- `AudioFormat` and non-owning interleaved `AudioBlock` validate bounded sample dimensions; block gain and clear operations work in caller-owned memory.
-- `PolyBlepOscillator` provides sine, PolyBLEP saw/square, triangle and seeded white-noise waveforms.
-- `AdsrEnvelope` uses explicit sample-counted Attack, Decay, Sustain and Release transitions.
-- `renderKick` writes a seeded mono kick into caller-owned memory, with parameter checks and a ten-second render bound.
+**Realtime lane:** hard real-time callback. No allocation, blocking locks, filesystem/network I/O or waits for UI work. Control changes cross bounded queues and apply at safe block boundaries. Preview may approximate but is visibly distinct from final print.
 
-### Playback Deck — local preview lane
+Project files are versioned and migratable. Source media is referenced by stable identity plus content hash; transforms are non-destructive. Generators expose bounded parameters and explicit seed policy. Plug-in contracts declare version, channel layout, latency, precision and real-time safety. Unsafe plug-ins are excluded from the realtime lane.
 
-The Qt desktop Playback Deck uses QMediaPlayer and QAudioOutput to play user-selected local files through the system audio backend. It provides a bounded queue, play/pause/stop/previous/next, seeking, volume/mute, playback speed, output selection, shuffle/repeat, local M3U playlists and drag-and-drop. PCM16 WAV files accepted by the existing bounded C11 reader receive an asynchronous min/max waveform preview.
+## Product and ownership
 
-This is a file-listening and sample-audition surface. It does not feed the offline renderer, implement a multitrack arrangement timeline, record live input, host VST/AU plugins, fetch remote media or install/control audio drivers. Codec support follows the installed Qt Multimedia platform backend.
+Workstation groups project/crate management, chopping, pocket, tone, routing, meters and print queue around one session graph. Reaper may provide scripting/expressions, but does not own audio buffers or callbacks. Pytyliki may provide validated processor profiles, never output semantics. DAK may provide platform audio services; VentuSample keeps the portable engine and host adapters. No competing audio/DSP engine belongs elsewhere in the ecosystem.
 
-### Future DSP callback boundary
-
-An in-process real-time DSP callback is not provided by the Playback Deck. Any future callback must have a separate implementation and verification gate; it must not allocate memory, block on locks, perform filesystem/network I/O or wait for UI work.
-
-Playback is a separate file-preview surface. It does not route audio through the offline renderer, claim a low-latency DSP callback, record microphone/line input, provide a multitrack arrangement, host VST/AU plugins, load drivers or fetch remote media. Codec availability follows the installed Qt Multimedia platform backend.
-
-- **VentuSample owns all audio/DSP modules** across the ecosystem. DSP, sample generators, music-style models, mastering, audio diagnostics and local sample-audition UX belong here rather than in Pytyliki, Reaper or OPlague.
-- **Reaper** may provide a scripting/expression interface and compile automation; it does not own audio buffers or the audio callback.
-- **Pytyliki** may provide a validated processor profile for selecting safe render strategies. A benchmark score never changes audio output semantics automatically.
-- Qt Multimedia selects an available system audio output for local playback. VentuSample does not implement, install or configure audio drivers.
+## Verification and invariants
 
 Connect one chop→pocket→print path through the shared engine; emit a Session Receipt and reproduce it in CI. Verify callback allocation/lock constraints, queue overflow, graph cycles, channel layouts and latency accounting.
 
@@ -56,19 +44,3 @@ Connect one chop→pocket→print path through the shared engine; emit a Session
 - Ordinary editing never destructively rewrites source media.
 - Musical time supports tempo and meter maps, not one forced BPM.
 - Audio/DSP ownership stays in VentuSample.
-
-
-## Modular-monolith realization contract
-
-VentuSample is one offline audio-production product with one authoritative CrateGraph and one shared audio engine. Crate, Chop Desk, Pocket Engine, Tone Lab, Route Graph, Print Engine and Meter Room are cohesive modules in that engine—not separate applications that reimplement session or DSP semantics.
-
-- The same Crate inputs produce the same offline render within the declared numeric tolerance.
-- Realtime callbacks are bounded and non-blocking.
-- Source media is never destructively rewritten by ordinary editing.
-- Musical time supports tempo and meter maps; a project is not forced into one BPM.
-- Only VentuSample is the audio/DSP owner in this ecosystem.
-
-
-## Ivan-VHS portfolio architecture
-
-This repository follows the [Ivan-VHS System Architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md). Its local layer and ownership map is recorded in [docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md](docs/IVAN_VHS_SYSTEM_ARCHITECTURE_V1.md), with the machine-readable profile at [.vhs/repository-architecture.v1.json](.vhs/repository-architecture.v1.json). These are architecture and path maps, not claims that every planned capability is already implemented.
