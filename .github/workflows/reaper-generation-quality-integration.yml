@@ -20,6 +20,8 @@ on:
       - "tools/emit_vra26_policy_input.py"
       - "tools/create_vra26_fixture.py"
       - "tests/test_industry_release_scanner.py"
+      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
       - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
@@ -43,6 +45,8 @@ on:
       - "tools/emit_vra26_policy_input.py"
       - "tools/create_vra26_fixture.py"
       - "tests/test_industry_release_scanner.py"
+      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
       - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
@@ -70,6 +74,16 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Validate VRA-26 Python sources and JSON schemas
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/ventusample_release_scanner.py \
+            tools/emit_vra26_policy_input.py \
+            tools/create_vra26_fixture.py \
+            tests/test_industry_release_scanner.py
+          python -m json.tool schemas/ventusample.industry-release-manifest.v1.schema.json > /dev/null
+          python -m json.tool schemas/ventusample.industry-release-report.vra26.schema.json > /dev/null
       - name: Check the cross-repository Reaper adapter
         working-directory: _deps/Reaper
         run: python -m reaper --check ../../integrations/reaper/generation_quality_assistant_v1.rpr
