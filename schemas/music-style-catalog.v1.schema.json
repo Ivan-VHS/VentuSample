@@ -12,7 +12,8 @@
     "families",
     "genres",
     "styles",
-    "native_profiles"
+    "native_profiles",
+    "musicbrainz_genres"
   ],
   "properties": {
     "schema": {
@@ -35,7 +36,8 @@
         "source_style_count",
         "imported_source_style_count",
         "dataset_license",
-        "notes"
+        "notes",
+        "musicbrainz_source"
       ],
       "properties": {
         "source": {
@@ -79,6 +81,68 @@
           "items": {
             "type": "string",
             "minLength": 1
+          }
+        },
+        "musicbrainz_source": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "endpoint",
+            "retrieved_at",
+            "reported_genre_count",
+            "imported_genre_count",
+            "dataset_license",
+            "pagination"
+          ],
+          "properties": {
+            "name": {
+              "const": "MusicBrainz Genre API"
+            },
+            "endpoint": {
+              "type": "string",
+              "format": "uri"
+            },
+            "retrieved_at": {
+              "type": "string",
+              "format": "date"
+            },
+            "reported_genre_count": {
+              "const": 2233
+            },
+            "imported_genre_count": {
+              "const": 2233
+            },
+            "dataset_license": {
+              "const": "CC0-1.0"
+            },
+            "pagination": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "limit",
+                "page_count",
+                "offsets"
+              ],
+              "properties": {
+                "limit": {
+                  "const": 100
+                },
+                "page_count": {
+                  "const": 23
+                },
+                "offsets": {
+                  "type": "array",
+                  "minItems": 23,
+                  "maxItems": 23,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -332,6 +396,58 @@
           "renderer_style_id": {
             "type": "string",
             "minLength": 1
+          }
+        }
+      }
+    },
+    "musicbrainz_genres": {
+      "type": "array",
+      "minItems": 2233,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "disambiguation",
+          "genre_id",
+          "classification_confidence",
+          "classification_method",
+          "entry_kind"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "disambiguation": {
+            "type": "string"
+          },
+          "genre_id": {
+            "type": "string"
+          },
+          "classification_confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "classification_method": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entry_kind": {
+            "enum": [
+              "musical_style",
+              "musical_descriptor",
+              "non_musical_adjacent"
+            ]
           }
         }
       }
