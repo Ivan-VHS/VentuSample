@@ -13,6 +13,8 @@ on:
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/wav_probe.*"
+      - "tests/test_wav_probe.cpp"
+      - "CMakeLists.txt"
       - "tools/ventusample_release_analyze.cpp"
       - "tools/ventusample_release_scanner.py"
       - "tools/emit_vra26_policy_input.py"
@@ -34,6 +36,8 @@ on:
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/wav_probe.*"
+      - "tests/test_wav_probe.cpp"
+      - "CMakeLists.txt"
       - "tools/ventusample_release_analyze.cpp"
       - "tools/ventusample_release_scanner.py"
       - "tools/emit_vra26_policy_input.py"
@@ -112,6 +116,10 @@ jobs:
         run: cmake --build build --target ventusample_sample_quality_tests --parallel 2
       - name: Run the native Sample Quality Gate regression suite
         run: ctest --test-dir build -R ventusample-sample-quality-gate --output-on-failure
+      - name: Build the native WAV probe tests
+        run: cmake --build build --target ventusample_wav_probe_tests --parallel 2
+      - name: Run the native WAV probe regression suite
+        run: ctest --test-dir build -R ventusample-wav-probe --output-on-failure
 
       - name: Build the native VRA-26 WAV analysis executable
         run: cmake --build build --target ventusample_release_analyze --parallel 2
