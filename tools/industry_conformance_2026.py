@@ -570,6 +570,10 @@ def audit_pack(
         if audio_format not in audio_format_map:
             raise ConformanceError(f"unsupported pack audio_format: {audio_format!r}")
         expected_encoding, expected_bits, expected_label = audio_format_map[audio_format]
+        if parameters.get("export_sample_format") != expected_label:
+            raise ConformanceError(
+                "parameters.export_sample_format does not agree with pack audio_format"
+            )
         if audio_format not in profile["allowed_audio_formats"]:
             _issue(
                 report, "FORMAT-NOT-APPROVED", "block",
