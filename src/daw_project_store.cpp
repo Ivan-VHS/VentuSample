@@ -1,6 +1,7 @@
 #include "daw_project_store.hpp"
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <chrono>
 #include <cmath>
@@ -10,6 +11,8 @@
 #include <limits>
 #include <memory>
 #include <string_view>
+#include <span>
+#include <system_error>
 #include <unordered_map>
 #include <utility>
 #include <vector>
