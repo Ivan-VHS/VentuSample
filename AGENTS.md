@@ -106,6 +106,13 @@ Preserve native languages, product ownership, public APIs, ABIs, serialized form
 
 ## Ivan-VHS portfolio identity (mandatory)
 
-- Use the canonical `assets/ivan-vhs-brand.svg` lockup for public portfolio identity. Keep the product name **VentuSample** and its audio-workstation identity unchanged.
-- Do not present third-party products, model names or provider marks as the identity of this repository. Preserve necessary protocol, SDK, package, API and interoperability references as technical documentation, not as endorsements or product branding.
-- **Repository-first implementation rule:** inspect the current repository sources, ownership map, architecture contracts, tests and CI before editing. Implement changes within this repository's declared boundaries; do not substitute assumptions or unverified files from another repository.
+- Use the exact parent identity `Ivan-VHS` on public-facing product surfaces.
+- The canonical parent wordmark is `assets/ivan-vhs-brand.svg`; retain its black, yellow, warm-white and neutral-gray palette.
+- Keep product names and the VentuSample audio-workstation identity distinct from the parent portfolio identity.
+- Do not add external model/vendor names as visible product marks.
+
+## Every user message is a repository implementation task (mandatory)
+
+- Treat each actionable request as a concrete repository task: inspect relevant source, contracts and tests, then implement the smallest complete change supported by evidence.
+- Preserve repository ownership, user data, current branch work and local architecture; avoid unrelated changes.
+- Verify changed behavior with project-native checks and report exact results. Never claim implementation or verification that did not occur.

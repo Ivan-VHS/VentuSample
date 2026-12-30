@@ -1,6 +1,9 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
-> **Product experience:** [IVHS Modern Product System 2027](docs/IVHS_MODERN_PRODUCT_SYSTEM_2027.md)
+![Ivan-VHS](assets/ivan-vhs-brand.svg)
+
+<p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
+<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
 > **Design system:** [Shared IVHS design system](design-system/README.md) · [Color](design-system/IVHS_COLOR_SYSTEM_V1.md) · [Typography](design-system/TYPOGRAPHY_SYSTEM_V1.md)
 
@@ -51,31 +54,8 @@ The desktop target is enabled when a compatible Qt 6 installation is available. 
 
 ## Project scope
 
-VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
+**Explore:** [Architecture](docs/) · [Visual atlas](docs/visual-atlas/IDENTITY.md) · [Releases](https://github.com/Ivan-VHS/VentuSample/releases) · [License](LICENSE)
 
-## Documentation
+## Ivan-VHS brand standard
 
-- [DAW engine and desktop v1](docs/DAW_ENGINE_V1.md)
-- [VentuSample visual system 2027](docs/uiux/VENTUSAMPLE_VISUAL_SYSTEM_2027.md) — unified visual treatment for the generator, DAW, production tools and dialogs.
-- [VST3 host contract](docs/VST3_PLATFORM_V1.md)
-- [Feature matrix](docs/FEATURES.md)
-- [Architecture and audio contract](docs/ARCHITECTURE.md)
-- [Feature matrix](docs/FEATURES.md)
-- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
-- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
-- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
-- [Game and OS audio packs](docs/GAME_AUDIO_PACKS.md)
-- [Generation provider policy — local only](docs/GENERATION_PROVIDER_POLICY.md)
-- [Preset collection](examples/hip-hop-presets/README.md)
-- [Documentation index](docs/README.md)
-- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
-- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
-- [Contributing](CONTRIBUTING.md)
-
-## Contributing and license
-
-Read CONTRIBUTING.md before changing generation, DSP behavior, preset schemas or pack formats. VentuSample is distributed under Apache-2.0 (LICENSE).
-
-## Polyglot Native
-
-Optional native interop module: [ABI, build instructions and project-specific boundaries](modules/polyglot-native/README.md) · [C ABI header](modules/polyglot-native/include/ivhs_polyglot.h) · [smoke test](modules/polyglot-native/tests/polyglot_smoke.c).
+VentuSample uses the canonical Ivan-VHS portfolio wordmark while keeping its audio/DSP product identity distinct.
