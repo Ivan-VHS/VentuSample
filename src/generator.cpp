@@ -2413,8 +2413,7 @@ static BatchResult generatePackImpl(
                              << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false") << "}";
                 }
                 appendSignalQuality(manifest, qualityReport, exportMetadata);
-                appendSignalQuality(manifest, qualityReport, exportMetadata);
-            appendSeedStreams(manifest, p, variation);
+                appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
                 for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                     if (route != 0u) manifest << ", ";
