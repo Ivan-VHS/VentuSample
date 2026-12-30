@@ -50,8 +50,6 @@ struct Parameters {
     int bars{4};
     int variations{8};
     int seed{2500};
-    // Optional post-arrangement render tail for natural instrument releases.
-    double renderTailSeconds{0.0};
     int swingPercent{58};
     int densityPercent{64};
     int gritPercent{22};
@@ -96,6 +94,8 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
     bool bypassMasterBus{false}; // Used only while building independently editable stems.
+    // Optional post-arrangement render tail for natural instrument releases.
+    double renderTailSeconds{0.0};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
