@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "sample_quality.hpp"
 
 #include <string>
 #include <vector>
@@ -33,6 +34,7 @@ struct CompositionReworkOptions {
     int bpm{93};
     int bars{48};
     int sampleRate{44100};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     int rootNote{0};
     int swingPercent{58};
     int energyPercent{72};
@@ -64,14 +66,64 @@ struct CompositionReworkStem {
     AudioBuffer audio;
 };
 
+struct BeatQualityIssue {
+    std::string code;
+    SampleQualitySeverity severity{SampleQualitySeverity::Info};
+    std::string dimension;
+    std::string asset;
+    std::string message;
+};
+
+struct BeatStemQualityReport {
+    std::string name;
+    std::size_t frames{0u};
+    std::size_t eventCount{0u};
+    std::size_t midiEventCount{0u};
+    std::size_t activeBars{0u};
+    double activeBarPercent{0.0};
+    bool timelineAligned{false};
+    bool eventMetadataValid{false};
+    bool passed{false};
+    SampleQualityReport signal;
+};
+
+struct BeatQualityReport {
+    bool analyzed{false};
+    bool passed{false};
+    bool productionReady{false};
+    bool arrangementValid{false};
+    bool timelineAligned{false};
+    bool requiredStemsPresent{false};
+    bool eventDurationsValid{false};
+    std::size_t expectedFrames{0u};
+    std::size_t renderedFrames{0u};
+    unsigned arrangementScore{0u};
+    unsigned completenessScore{0u};
+    unsigned signalScore{0u};
+    unsigned overallScore{0u};
+    std::string summary;
+    SampleQualityReport masterSignal;
+    std::vector<BeatStemQualityReport> stems;
+    std::vector<BeatQualityIssue> issues;
+};
+
+// Read-only, deterministic inspection of arrangement coverage, required roles,
+// shared track length, event bounds and the measured signal quality of every lane.
+[[nodiscard]] BeatQualityReport analyzeBeatQuality(
+    const CompositionReworkOptions& options,
+    const std::vector<CompositionBlock>& arrangement,
+    const std::vector<CompositionReworkStem>& stems,
+    const AudioBuffer& mix);
+
 struct CompositionReworkResult {
     AudioBuffer mix;
     std::vector<CompositionReworkStem> stems;
     std::vector<CompositionBlock> arrangement;
+    BeatQualityReport quality;
     std::string error;
 
     explicit operator bool() const noexcept {
-        return error.empty() && !mix.samples.empty();
+        return error.empty() && quality.analyzed && quality.passed && !mix.samples.empty();
     }
 };
 
