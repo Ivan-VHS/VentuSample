@@ -81,10 +81,10 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
     return {
-        "#100C08", "#21180F", "#FFF0D6", "#D7C2A0", "#A48C6E",
-        "#59422B", "#F2A848", "#FFCA75", "#1B120A",
-        "#8FC7B2", "#102019", "#3B2816", "#FFD38A",
-        "#4D2A18", "#FFF0D6"
+        "#08090B", "#111417", "#F5F6F4", "#D5D9D8", "#A4ACB0",
+        "#343A40", "#F4D34E", "#FFE27A", "#101113",
+        "#85C99A", "#102019", "#3B3520", "#F4D34E",
+        "#20252A", "#F5F6F4"
     };
 }
 
