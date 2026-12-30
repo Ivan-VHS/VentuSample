@@ -2265,7 +2265,7 @@ static BatchResult generatePackImpl(
              << "\", \"tpdf_dither\": " << (p.tpdfDither ? "true" : "false")
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
-             << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
+             << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : (p.sourceSamplePath.empty() ? std::string("provided_source_sample") : pathFromUtf8(p.sourceSamplePath).filename().string()))
              << "\",\n  \"files\": [\n";
     const auto appendSignalQuality = [](std::ostringstream& stream,
                                         const SampleQualityReport& quality,
