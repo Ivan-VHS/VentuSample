@@ -9,5 +9,5 @@
     "c",
     "cpp20"
   ],
-  "rationale": "VentuSample owns the local playback workflow in its C++20 desktop; C11 adds only a bounded PCM16 waveform envelope and Qt Multimedia remains desktop-only."
+  "rationale": "VentuSample owns local playback in its C++20 desktop; C11 adds only a bounded PCM16 waveform envelope and Qt Multimedia remains desktop-only."
 }

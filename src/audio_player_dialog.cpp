@@ -5,6 +5,8 @@
 
 #include "native_dsp/ventu_audio.h"
 
+#include "native_dsp/ventu_audio.h"
+
 #include <QAbstractItemView>
 #include <QAudioDevice>
 #include <QAudioOutput>
@@ -816,7 +818,7 @@ bool AudioPlayerDialog::loadPlaylistFromFile(const QString& path, QString* error
 
     const QDir baseDirectory = QFileInfo(path).absoluteDir();
     QStringList files;
-    files.reserve(std::min(lines.size(), kMaximumQueueSize));
+    files.reserve(std::min<qsizetype>(lines.size(), kMaximumQueueSize));
     for (const QString& rawLine : lines) {
         const QString line = rawLine.trimmed();
         if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
@@ -1043,7 +1045,7 @@ void AudioPlayerDialog::removeSelectedTrack() {
 
     if (row < currentIndex_) --currentIndex_;
     if (removedCurrent && !tracks_.isEmpty()) {
-        playlist_->setCurrentRow(std::min(row, tracks_.size() - 1));
+        playlist_->setCurrentRow(std::min(row, static_cast<int>(tracks_.size() - 1)));
     }
     updateQueueCount();
     updateTrackDisplay();
