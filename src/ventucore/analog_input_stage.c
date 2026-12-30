@@ -52,6 +52,7 @@ void ventucore_analog_input_stage_reset(VentuCoreAnalogInputStage* stage) {
     if (stage == NULL) return;
     memset(stage->previous_input, 0, sizeof(stage->previous_input));
     memset(stage->previous_output, 0, sizeof(stage->previous_output));
+    memset(stage->previous_saturation_input, 0, sizeof(stage->previous_saturation_input));
     stage->has_previous = 0u;
 }
 
@@ -87,13 +88,14 @@ int ventucore_analog_input_stage_process(
 
             if (stage->saturation_mix > 0.0) {
                 const double shaped = adaa_tanh(
-                    conditioned, stage->previous_input[channel],
-                    stage->drive, stage->has_previous != 0u);
+                    conditioned, stage->previous_saturation_input[channel],
+                    stage->drive, (stage->has_previous & (1u << channel)) != 0u);
                 conditioned += (shaped - conditioned) * stage->saturation_mix;
             }
 
             stage->previous_input[channel] = input;
-            stage->has_previous = 1u;
+            stage->previous_saturation_input[channel] = conditioned;
+            stage->has_previous |= (1u << channel);
             interleaved_samples[sample_index] = (float)conditioned;
         }
     }
