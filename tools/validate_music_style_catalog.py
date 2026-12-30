@@ -65,11 +65,14 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
         if musicbrainz_source.get("dataset_license") != "CC0-1.0":
             errors.append("MusicBrainz genre snapshot must retain its CC0-1.0 licence marker")
         pagination = musicbrainz_source.get("pagination", {})
-        offsets = pagination.get("offsets", []) if isinstance(pagination, dict) else []
-        if pagination.get("limit") != 100 or pagination.get("page_count") != 23:
-            errors.append("MusicBrainz pagination metadata must describe 23 pages of 100")
-        if offsets != list(range(0, EXPECTED_MUSICBRAINZ_COUNT, 100)):
-            errors.append("MusicBrainz pagination offsets do not cover the full snapshot")
+        if not isinstance(pagination, dict):
+            errors.append("MusicBrainz pagination metadata must be an object")
+        else:
+            offsets = pagination.get("offsets", [])
+            if pagination.get("limit") != 100 or pagination.get("page_count") != 23:
+                errors.append("MusicBrainz pagination metadata must describe 23 pages of 100")
+            if offsets != list(range(0, EXPECTED_MUSICBRAINZ_COUNT, 100)):
+                errors.append("MusicBrainz pagination offsets do not cover the full snapshot")
 
     families = catalog.get("families")
     genres = catalog.get("genres")
