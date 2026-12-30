@@ -151,6 +151,8 @@ GenerationIntelligenceResult evaluateGenerationIntelligence(
     }
 
     result.effectiveParameters = parameters;
+    result.qualityProfile = options.qualityProfile;
+    result.qualityOptions = options.qualityOptions;
     if (options.conditionFromReference) {
         ReferenceAnalysis reference;
         if (!analyzeReference(*options.referenceAudio, reference, error)) {
@@ -235,7 +237,7 @@ GenerationIntelligenceResult evaluateGenerationIntelligence(
 
     result.message = result.qualityGatePassed
         ? "recommended candidate passed the configured audio quality gate"
-        : "best measured candidate is advisory; none passed the configured audio quality gate";
+        : "BLOCKED: no generated candidate passed the automatic audio quality gate";
     if (failedCandidates > 0u) {
         result.message += " (" + std::to_string(failedCandidates) +
                           " candidate(s) could not be evaluated)";
@@ -252,10 +254,12 @@ bool renderRecommendedCandidate(
     AudioBuffer& output,
     std::string& error) {
     error.clear();
-    if (!result.valid || result.recommendedVariation < 0 ||
+    if (!result.valid || !result.qualityGatePassed ||
+        result.recommendedVariation < 0 ||
         result.recommendedIndex >= result.candidates.size() ||
-        !result.candidates[result.recommendedIndex].valid) {
-        error = "generation result does not contain a valid recommended candidate";
+        !result.candidates[result.recommendedIndex].valid ||
+        !result.candidates[result.recommendedIndex].qualityPassed) {
+        error = "BLOCKED: no candidate passed the automatic quality gate";
         return false;
     }
 
@@ -265,6 +269,15 @@ bool renderRecommendedCandidate(
         if (candidate.samples.empty() || candidate.channels < 1 ||
             candidate.sampleRate < 1) {
             error = "recommended candidate could not be re-rendered";
+            return false;
+        }
+        const auto finalQuality = analyzeSampleQuality(
+            candidate, result.qualityProfile, result.qualityOptions);
+        if (!finalQuality.valid || !finalQuality.passed) {
+            error = finalQuality.message.empty()
+                ? "BLOCKED: re-rendered candidate failed the automatic quality gate"
+                : "BLOCKED: re-rendered candidate failed automatic quality verification: " +
+                    finalQuality.message;
             return false;
         }
         output = std::move(candidate);
