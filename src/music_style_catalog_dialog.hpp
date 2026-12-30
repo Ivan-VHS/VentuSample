@@ -32,6 +32,7 @@ private:
         QString generationSupport;
         QString nativeRendererStyleId;
         QString disambiguation;
+        QString classificationConfidence;
     };
 
     bool loadCatalog(QString& error);
