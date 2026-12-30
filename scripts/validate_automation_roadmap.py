@@ -113,9 +113,13 @@ def main() -> int:
             fail("; ".join(status_errors))
         if task["priority"] not in {"P0", "P1", "P2"}:
             fail(f"task {task['id']} has an invalid priority")
-        for field in ("automation", "trigger", "current_controls", "guardrails"):
+        for field in ("automation", "trigger", "guardrails"):
             if not isinstance(task[field], list) or not task[field]:
                 fail(f"task {task['id']} must have a non-empty {field} list")
+        if not isinstance(task["current_controls"], list):
+            fail(f"task {task['id']} current_controls must be a list")
+        if task["status"] in {"active", "extend"} and not task["current_controls"]:
+            fail(f"task {task['id']} claims active coverage without evidence")
         if task["status"] in {"active", "extend"} and not task["current_controls"]:
             fail(f"task {task['id']} claims active coverage without evidence")
         for evidence in task["current_controls"]:
