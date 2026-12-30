@@ -858,19 +858,23 @@ def scan_release(
     ]
     actual_asset_set_digest = asset_set_sha256(asset_set_records)
     reproducibility = manifest["reproducibility"]
+    replay_verified, replay_asset_set_digest, replay_manifest_sha256, replay_asset_count = \
+        _verify_replay_directory(
+            root, replay_directory, manifest_relative, manifest, actual_hashes,
+            actual_asset_set_digest, findings,
+        )
     reproducibility_ok = (
         reproducibility["seed"] == manifest["seed"]
-        and reproducibility["baseline_asset_set_sha256"] == actual_asset_set_digest
-        and reproducibility["replay_asset_set_sha256"] == actual_asset_set_digest
-        and reproducibility["baseline_asset_set_sha256"] == reproducibility["replay_asset_set_sha256"]
+        and replay_verified
         and len(asset_set_records) == len(manifest["assets"])
+        and replay_asset_count == len(manifest["assets"])
         and not changed_during_scan
         and not late_missing_paths
         and not late_unlisted_paths
     )
     if not reproducibility_ok:
         _add_finding(findings, "pack.reproducibility_unverified",
-                     "Recorded baseline and replay hashes must both match the scanned asset set.")
+                     "Independent second-render evidence is missing, inconsistent or unstable.")
 
     compatibility_ok = all(item["status"] == "passed" for item in manifest["compatibility"])
     if not compatibility_ok:
@@ -920,6 +924,11 @@ def scan_release(
             "inventory_bytes": final_total_bytes,
             "asset_set_sha256": actual_asset_set_digest,
             "manifest_sha256": manifest_hash_at_start,
+            "replay_asset_set_sha256": replay_asset_set_digest,
+            "replay_manifest_sha256": replay_manifest_sha256,
+            "replay_assets_scanned": replay_asset_count,
+            "replay_verified": replay_verified,
+            "replay_verification_mode": "independent_second_render",
             "documents": document_checks,
             "reproducibility_passed": reproducibility_ok,
             "compatibility_passed": compatibility_ok,
@@ -1056,6 +1065,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--analyzer", type=Path,
                         default=Path(os.environ.get("VENTU_RELEASE_ANALYZER", "")))
     parser.add_argument("--manifest", default="ventusample-release.json")
+    parser.add_argument("--replay-directory", type=Path,
+                        help="separate directory produced by an independent second render")
     parser.add_argument("--report", type=Path)
     args = parser.parse_args(argv)
     if not str(args.analyzer):
@@ -1065,7 +1076,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{args.pack_directory.name}.vra26-report.json"
     )
     try:
-        report = scan_release(args.pack_directory, args.analyzer, args.manifest)
+        report = scan_release(
+            args.pack_directory, args.analyzer, args.manifest, args.replay_directory
+        )
         pack_root = args.pack_directory.resolve(strict=True)
         try:
             report_path.resolve().relative_to(pack_root)
@@ -1073,6 +1086,14 @@ def main(argv: list[str] | None = None) -> int:
             pass
         else:
             raise ReleaseScanError("release report must be written outside the input package")
+        if args.replay_directory is not None:
+            replay_root = args.replay_directory.resolve(strict=True)
+            try:
+                report_path.resolve().relative_to(replay_root)
+            except ValueError:
+                pass
+            else:
+                raise ReleaseScanError("release report must be written outside the replay package")
         write_report(report, report_path)
     except (ReleaseScanError, OSError, TypeError, KeyError, OverflowError) as error:
         try:
