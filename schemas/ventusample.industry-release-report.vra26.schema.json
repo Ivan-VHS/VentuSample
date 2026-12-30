@@ -30,8 +30,10 @@
       "required": [
         "pack_id", "pack_version", "profile_id", "seed", "asset_count",
         "assets_scanned", "inventory_file_count", "inventory_bytes",
-        "asset_set_sha256", "manifest_sha256", "documents",
-        "reproducibility_passed", "compatibility_passed"
+        "asset_set_sha256", "manifest_sha256", "replay_asset_set_sha256",
+        "replay_manifest_sha256", "replay_assets_scanned", "replay_verified",
+        "replay_verification_mode", "documents", "reproducibility_passed",
+        "compatibility_passed"
       ],
       "properties": {
         "pack_id": { "type": "string", "minLength": 1 },
@@ -44,6 +46,11 @@
         "inventory_bytes": { "type": "integer", "minimum": 0 },
         "asset_set_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
         "manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "replay_asset_set_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "replay_manifest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "replay_assets_scanned": { "type": "integer", "minimum": 0, "maximum": 256 },
+        "replay_verified": { "type": "boolean" },
+        "replay_verification_mode": { "const": "independent_second_render" },
         "documents": {
           "type": "object",
           "additionalProperties": false,
