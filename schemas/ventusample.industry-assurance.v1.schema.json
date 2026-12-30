@@ -15,7 +15,13 @@
     "rights_note",
     "verification_method",
     "summary",
-    "assets"
+    "assets",
+    "automatic_best_mode",
+    "human_approval_required",
+    "automatic_release_eligible",
+    "automatic_release_disposition",
+    "external_source_inputs",
+    "policy_reasons"
   ],
   "properties": {
     "schema": {
@@ -34,13 +40,23 @@
       "const": 1
     },
     "technical_disposition": {
-      "enum": ["conformant", "not_certified"]
+      "enum": [
+        "conformant",
+        "not_certified"
+      ]
     },
     "distribution_disposition": {
-      "enum": ["review_required", "ready", "rejected"]
+      "enum": [
+        "ready_for_automatic_distribution",
+        "blocked_unverified_external_source",
+        "rejected"
+      ]
     },
     "rights_status": {
-      "enum": ["not_assessed", "resolved", "unknown", "restricted"]
+      "enum": [
+        "generated_only",
+        "blocked_unverified_external_source"
+      ]
     },
     "rights_note": {
       "type": "string",
@@ -71,7 +87,9 @@
         "maximum_true_peak_estimate_dbtp",
         "true_peak_ceiling_dbtp",
         "format_profile_pass",
-        "native_quality_pass"
+        "native_quality_pass",
+        "automatically_repaired_assets",
+        "automatic_release_eligible"
       ],
       "properties": {
         "audio_assets_total": {
@@ -108,6 +126,14 @@
         },
         "native_quality_pass": {
           "const": true
+        },
+        "automatically_repaired_assets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "automatic_release_eligible": {
+          "type": "boolean"
         }
       }
     },
@@ -132,7 +158,8 @@
           "sample_peak_dbfs",
           "true_peak_estimate_dbtp",
           "rms_dbfs",
-          "dc_offset"
+          "dc_offset",
+          "automatic_repairs"
         ],
         "properties": {
           "path": {
@@ -150,10 +177,17 @@
             "minimum": 44
           },
           "sample_rate_hz": {
-            "enum": [44100, 48000, 96000]
+            "enum": [
+              44100,
+              48000,
+              96000
+            ]
           },
           "channels": {
-            "enum": [1, 2]
+            "enum": [
+              1,
+              2
+            ]
           },
           "frames": {
             "type": "integer",
@@ -171,7 +205,11 @@
             "maximum": 100
           },
           "grade": {
-            "enum": ["Usable", "Strong", "Excellent"]
+            "enum": [
+              "Usable",
+              "Strong",
+              "Excellent"
+            ]
           },
           "sample_peak_dbfs": {
             "type": "number",
@@ -193,8 +231,50 @@
             "type": "number",
             "minimum": 0,
             "maximum": 0.005
+          },
+          "automatic_repairs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "remove_dc_offset",
+                "linked_true_peak_limiter_8x"
+              ]
+            }
           }
         }
+      }
+    },
+    "automatic_best_mode": {
+      "type": "boolean",
+      "const": true
+    },
+    "human_approval_required": {
+      "const": false
+    },
+    "automatic_release_eligible": {
+      "type": "boolean"
+    },
+    "automatic_release_disposition": {
+      "enum": [
+        "eligible_generated_only_policy",
+        "blocked_unverified_external_source"
+      ]
+    },
+    "external_source_inputs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4096
+    },
+    "policy_reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "external_audio_sample_input",
+          "external_instrument_recipe_input",
+          "external_reference_audio_input"
+        ]
       }
     }
   }
