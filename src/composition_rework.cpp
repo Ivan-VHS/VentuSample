@@ -223,9 +223,12 @@ bool appendProductionLane(CompositionReworkStem& destination,
     parameters.gritPercent = options.gritPercent;
     parameters.saturationPercent = options.saturationPercent;
     parameters.stereoPercent = options.stereoPercent;
-    parameters.highPassHz = std::clamp(options.highPassHz, 0, 20'000);
-    parameters.lowPassHz = std::clamp(options.lowPassHz, 100,
-        std::max(100, static_cast<int>(options.sampleRate * 0.49)));
+    parameters.highPassHz = std::clamp(
+        options.highPassHz, 0, static_cast<int>(options.sampleRate * 0.35));
+    parameters.lowPassHz = std::clamp(
+        options.lowPassHz, parameters.highPassHz + 100,
+        std::max(parameters.highPassHz + 100,
+                 static_cast<int>(options.sampleRate * 0.49)));
     parameters.snareOffsetMs = options.snareOffsetMs;
     parameters.sampleRate = options.sampleRate;
     parameters.proceduralInstrumentPath = options.proceduralInstrumentPath;
@@ -345,8 +348,12 @@ void combineStems(CompositionReworkResult& result,
 
     Parameters master;
     master.sampleRate = options.sampleRate;
-    master.highPassHz = options.highPassHz;
-    master.lowPassHz = options.lowPassHz;
+    master.highPassHz = std::clamp(
+        options.highPassHz, 0, static_cast<int>(options.sampleRate * 0.35));
+    master.lowPassHz = std::clamp(
+        options.lowPassHz, master.highPassHz + 100,
+        std::max(master.highPassHz + 100,
+                 static_cast<int>(options.sampleRate * 0.49)));
     master.saturationPercent = options.saturationPercent;
     master.busCompressionRatio = options.busCompressionRatio;
     processMasterBus(result.mix, master);
