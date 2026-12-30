@@ -5,8 +5,8 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema", "version", "pack_id", "pack_version", "profile", "seed",
-    "assets", "documents", "reproducibility", "compatibility"
+    "schema", "version", "pack_id", "pack_version", "render_instance_id",
+    "profile", "seed", "assets", "documents", "reproducibility", "compatibility"
   ],
   "properties": {
     "schema": { "const": "ventusample.industry-release-manifest.v1" },
