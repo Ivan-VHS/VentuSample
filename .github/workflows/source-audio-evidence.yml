@@ -58,6 +58,6 @@ jobs:
       - name: Configure the native evidence tests
         run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
       - name: Build the source channel-map regression test
-        run: cmake --build build --target ventusample_audio_channel_map_v1_tests --parallel 2
+        run: cmake --build build --target ventusample_audio_evidence_tests ventusample_audio_channel_map_v1_tests --parallel 2
       - name: Run the source evidence regression tests
         run: ctest --test-dir build -R "ventusample-audio-evidence-v1|ventusample-audio-channel-map-v1" --output-on-failure
