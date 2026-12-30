@@ -21,6 +21,11 @@ struct MasteringOptions {
     // original transparent mastering path.
     double saturationDrive{1.5};
     double saturationMix{0.0};
+    // VentuCore stateful input transformer stage; disabled preserves legacy renders.
+    bool analogInputStageEnabled{false};
+    double analogInputHighPassHz{0.0};
+    double analogInputDrive{1.8};
+    double analogInputMix{0.0};
 };
 
 struct MasteringReport {
@@ -40,6 +45,9 @@ struct MasteringReport {
     bool saturationApplied{false};
     double saturationDrive{0.0};
     double saturationMix{0.0};
+    bool analogInputStageApplied{false};
+    double analogInputDrive{0.0};
+    double analogInputMix{0.0};
 };
 
 // Eight-times (default) windowed-sinc true-peak estimate in linear amplitude.
