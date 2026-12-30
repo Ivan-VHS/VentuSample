@@ -374,6 +374,9 @@ def scan_release(
         raise ReleaseScanError("native VentuSample release analyzer does not exist")
     manifest_relative = _relative_path(manifest_name, "manifest_name")
     manifest_path = _safe_file(root, manifest_relative)
+    if manifest_path.stat().st_size > 1024 * 1024:
+        raise ReleaseScanError("release manifest exceeds the 1 MiB limit")
+    manifest_hash_at_start = _hash_file(manifest_path)[1]
     manifest = _validate_manifest(_read_json(manifest_path))
     profile = manifest["profile"]
     findings: list[dict[str, str]] = []
@@ -634,21 +637,45 @@ def scan_release(
             edit_ok, item["provenance_ref"],
         ])
 
-    # Re-hash after native analysis to detect replacement during the scan.
-    for item in manifest["assets"]:
-        relative = item["path"]
-        path = inventory.get(relative)
+    # Re-hash every inventoried file and re-check the tree after native analysis.
+    # The native decoder reads files independently; this closes the ordinary TOCTOU window.
+    changed_during_scan = False
+    for relative, path in inventory.items():
         before = actual_hashes.get(relative)
-        if path is None or before is None:
+        if before is None:
             continue
         try:
             after = _hash_file(path)
         except (OSError, ReleaseScanError):
             after = None
         if after != before:
-            _add_finding(findings, "asset.changed_during_scan",
-                         "File changed while evidence was being collected.", relative)
+            changed_during_scan = True
+            _add_finding(findings, "package.file_changed_during_scan",
+                         "File changed while release evidence was being collected.", relative)
             checksum_failures += 1
+            if relative in asset_paths:
+                asset_index = asset_paths.index(relative)
+                scanned_assets[asset_index]["checksum_verified"] = False
+                policy_assets[asset_index][18] = False
+            if relative == manifest_relative:
+                _add_finding(findings, "manifest.changed_during_scan",
+                             "Release manifest changed while the scanner was running.", relative)
+            for role, document_path in manifest["documents"].items():
+                if document_path == relative:
+                    document_checks[role] = False
+                    if role == "license":
+                        rights_failures = max(1, rights_failures)
+                        provenance_complete = False
+
+    final_inventory, final_total_bytes = _inventory(root)
+    late_missing_paths = sorted(set(inventory) - set(final_inventory))
+    late_unlisted_paths = sorted(set(final_inventory) - set(inventory))
+    for relative in late_missing_paths:
+        _add_finding(findings, "package.file_removed_during_scan",
+                     "Package file disappeared while the scan was running.", relative)
+    for relative in late_unlisted_paths:
+        _add_finding(findings, "package.file_added_during_scan",
+                     "A new package file appeared while the scan was running.", relative)
 
     asset_set_records = [
         {"path": item["path"], "size_bytes": actual_hashes[item["path"]][0],
@@ -663,6 +690,9 @@ def scan_release(
         and reproducibility["replay_asset_set_sha256"] == actual_asset_set_digest
         and reproducibility["baseline_asset_set_sha256"] == reproducibility["replay_asset_set_sha256"]
         and len(asset_set_records) == len(manifest["assets"])
+        and not changed_during_scan
+        and not late_missing_paths
+        and not late_unlisted_paths
     )
     if not reproducibility_ok:
         _add_finding(findings, "pack.reproducibility_unverified",
@@ -673,8 +703,8 @@ def scan_release(
         _add_finding(findings, "pack.compatibility_failed",
                      "One or more declared DAW/sampler import tests did not pass.")
 
-    missing_count = len(missing_paths)
-    unlisted_count = len(unlisted_paths)
+    missing_count = len(missing_paths) + len(late_missing_paths)
+    unlisted_count = len(unlisted_paths) + len(late_unlisted_paths)
     provenance_complete = provenance_complete and len(scanned_assets) == len(manifest["assets"])
     pack_tuple = [
         "ventusample.industry-release-evidence.v1", PROFILE_ID,
@@ -712,10 +742,10 @@ def scan_release(
             "seed": manifest["seed"],
             "asset_count": len(manifest["assets"]),
             "assets_scanned": sum(1 for asset in scanned_assets if asset["measured_wav"]),
-            "inventory_file_count": len(inventory),
-            "inventory_bytes": total_bytes,
+            "inventory_file_count": len(final_inventory),
+            "inventory_bytes": final_total_bytes,
             "asset_set_sha256": actual_asset_set_digest,
-            "manifest_sha256": _hash_file(manifest_path)[1],
+            "manifest_sha256": manifest_hash_at_start,
             "documents": document_checks,
             "reproducibility_passed": reproducibility_ok,
             "compatibility_passed": compatibility_ok,
