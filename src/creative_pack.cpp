@@ -13,6 +13,7 @@
 #include <iomanip>
 #include <random>
 #include <sstream>
+#include <set>
 #include <system_error>
 #include <utility>
 
@@ -216,17 +217,22 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     qualityProfile.loudnessToleranceDb = 2.0;
     if (workstation.mastering.normalizeIntegratedLoudness)
         qualityProfile.targetIntegratedLufs = parameters.masteringTargetIntegratedLufs;
-    const auto quality = analyzeSampleQuality(audio, qualityProfile);
-    if (!quality.valid || !quality.passed) {
-        error = "Creative pack audio quality gate rejected " + path.filename().string()
+    const auto repair = repairSampleQualityAutomatically(audio, qualityProfile);
+    const auto& quality = repair.changed ? repair.after : repair.before;
+    if (!quality.valid || !quality.passed ||
+        quality.truePeakDbtp > qualityProfile.truePeakCeilingDbtp + 0.03 ||
+        quality.dcOffset > qualityProfile.maximumDcOffset + 1.0e-6) {
+        error = "Creative pack automatic quality gate rejected " + path.filename().string()
             + " (score " + std::to_string(quality.technicalScore) + "/100, "
             + toString(quality.grade) + ").";
         if (!quality.issues.empty())
             error += " First issue: " + quality.issues.front().code;
+        if (!repair.message.empty()) error += " " + repair.message;
         return false;
     }
 
     ++qualitySummary.auditedAssets;
+    if (repair.changed) ++qualitySummary.automaticallyRepairedAssets;
     qualitySummary.minimumTechnicalScore = std::min(
         qualitySummary.minimumTechnicalScore, quality.technicalScore);
     qualitySummary.maximumTruePeakDbtp = std::max(
@@ -237,7 +243,8 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     WavExportOptions exportOptions{};
     exportOptions.sampleFormat = WavSampleFormat::Pcm24;
     exportOptions.normalizePeak = parameters.normalizePeak;
-    exportOptions.normalizeTruePeak = parameters.normalizePeak;
+    exportOptions.normalizeTruePeak = true;
+    exportOptions.truePeakCeilingDbtp = qualityProfile.truePeakCeilingDbtp;
     exportOptions.targetPeakDbfs = parameters.targetPeakDbfs;
     exportOptions.tpdfDither = parameters.tpdfDither;
     exportOptions.ditherSeed = deriveSeed(
@@ -550,9 +557,39 @@ bool writeManifest(const CreativePackSettings& settings,
 
 } // namespace
 
+CreativePackSourcePolicyReport evaluateCreativePackSourcePolicy(
+    const Parameters& parameters,
+    const std::filesystem::path& referenceAudioPath) {
+    CreativePackSourcePolicyReport report;
+    std::set<std::string> uniqueSources;
+
+    const auto addSource = [&](const std::string& value, const char* reason) {
+        if (value.empty()) return;
+        const auto normalized = std::filesystem::path(value).lexically_normal().generic_string();
+        if (!uniqueSources.insert(normalized).second) return;
+        report.blockedReasons.emplace_back(reason);
+    };
+
+    const auto addPath = [&](const std::filesystem::path& value, const char* reason) {
+        if (value.empty()) return;
+        const auto normalized = value.lexically_normal().generic_string();
+        if (!uniqueSources.insert(normalized).second) return;
+        report.blockedReasons.emplace_back(reason);
+    };
+
+    addSource(parameters.sourceSamplePath, "external_audio_sample_input");
+    addSource(parameters.proceduralInstrumentPath, "external_instrument_recipe_input");
+    addPath(referenceAudioPath, "external_reference_audio_input");
+
+    report.externalSourceInputs = report.blockedReasons.size();
+    report.eligible = report.externalSourceInputs == 0u;
+    return report;
+}
+
 bool generateCreativePack(const CreativePackSettings& settings,
                           CreativePackResult& result) {
     result = {};
+    result.automaticBestMode = settings.automaticBestMode;
     if (settings.outputDirectory.empty()) {
         result.error = "Выбери локальную папку экспорта.";
         return false;
@@ -611,6 +648,12 @@ bool generateCreativePack(const CreativePackSettings& settings,
         result.error = issue;
         return false;
     }
+
+    result.sourcePolicy = evaluateCreativePackSourcePolicy(parameters, settings.referencePath);
+    result.automaticReleaseEligible = result.sourcePolicy.eligible;
+    result.automaticReleaseDisposition = result.automaticReleaseEligible
+        ? "eligible_generated_only_policy"
+        : "blocked_unverified_external_source";
 
     const double musicDurationSeconds = 60.0 / static_cast<double>(parameters.bpm)
         * 4.0 * static_cast<double>(parameters.bars);
