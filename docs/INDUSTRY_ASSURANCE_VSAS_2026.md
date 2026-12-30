@@ -2,112 +2,109 @@
 
 **Contract:** `ventusample.industry-assurance.v1`  
 **Policy version:** 1  
-**Primary profile implemented by the content factory:** `sample_pack_production_2026`
+**Automatically enabled profile:** `sample_pack_production_2026`
 
-## Purpose
+## Operating rule
 
-VSAS is a fail-closed release-admission system. It checks the files that were actually written to disk, not only the floating-point buffers that were sent to the exporter. A pack can be generated for review without being declared ready for commercial redistribution.
+VentuSample runs in automatic best mode. The generator, repair stage, read-back audit, integrity checks, source policy and final disposition execute without a human approval queue or a manual review state.
 
-It produces two separate outcomes:
+The release rule is deliberately fail-closed:
 
-- **Technical conformance:** every discovered WAV was structurally probed, fully decoded again, measured by the local sample-quality gate and hashed with SHA-256.
-- **Distribution clearance:** source provenance, ownership, license terms, attribution and redistribution/derivative permissions have been resolved. The current Creative Pack flow does not collect all of these declarations, so it deliberately returns `review_required`; it must not imply that a technically clean sound is legally cleared for sale.
+- Built-in procedural generation with no external audio or custom instrument inputs can become eligible for automatic local distribution after every technical gate passes.
+- Imported WAV samples, reference audio and external VTI recipes are blocked from automatic distribution. The current contract does not collect cryptographically verifiable licenses or source-chain permissions, so it does not pretend to infer them.
+- A failed or incomplete asset, failed digest, unsupported format, unrepairable signal error, or unavailable check blocks the whole pack.
+- No external marketplace, streaming service or cloud publishing account is silently accessed. This status means the local pack is ready under the declared VentuSample profile, not that a store listing has been uploaded.
 
-This is an internal, evidence-backed conformance decision against a named profile. It is not a third-party certification, an endorsement by a standards body, or a guarantee of artistic quality.
+There is no `review_required` or human-approval outcome. External sources are either supported by a future machine-verifiable rights contract or blocked automatically.
 
-## Supported profile: Sample Pack Production 2026
+This is internal profile conformance, not a third-party certification, a legal opinion or a guarantee of artistic quality.
 
-The current content-factory admission profile requires:
+## Implemented profile: Sample Pack Production 2026
 
-- RIFF/WAVE files containing uncompressed linear PCM, 24-bit.
-- 44.1 kHz, 48 kHz or 96 kHz sample rate.
-- One or two channels, according to the asset's intended role.
-- A valid, decodable file whose WAVE header, frame count and decoded PCM agree.
-- No analyzer Error-level issues, technical score of at least 75, stable repeated analysis, DC offset within the configured gate and an internal inter-sample peak estimate no higher than -1 dBTP.
-- A SHA-256 digest and byte size for every WAV in the completed pack.
+The current automatic content-factory profile requires:
 
-48 kHz / 24-bit PCM is the default production target; 44.1 kHz remains a valid compatibility rate and 96 kHz is available for workflows that benefit from it. Higher sample rate or bit depth cannot restore information missing from the source. A 32-bit float intermediate belongs to the separate studio-intermediate profile; it is not silently accepted as a PCM24 delivery pack.
+- RIFF/WAVE with uncompressed linear PCM, 24-bit.
+- 44.1 kHz, 48 kHz or 96 kHz; mono or stereo.
+- Valid container metadata, complete frames and a successful full decode.
+- A minimum technical score of 75/100, no Error-level quality issue, converged analysis, DC offset within 0.005 and VentuSample's internal inter-sample peak estimate below the conservative delivery ceiling.
+- SHA-256 and byte size for every final WAV after all corrections and re-encoding.
 
-The -1 dBTP ceiling is a conservative VentuSample sample-pack policy, not a universal law imposed on every one-shot, DAW, store or streaming service. The reported value is explicitly an internal estimate. An independently validated oversampled true-peak implementation is required before VSAS may describe it as standards-grade true-peak measurement.
+The working limiter target is more conservative than the declared `-1 dBTP` ceiling to leave margin for integer PCM24 quantization. The actual measured value remains in every per-asset evidence record.
 
-## Profiles are not interchangeable
+48 kHz / PCM24 is the default production setting; 44.1 kHz and 96 kHz remain supported. Higher sample rate or bit depth cannot restore information absent from the source.
 
-| Profile | Intended output | Applicable rule set | VSAS state |
-|---|---|---|---|
-| Sample pack production | Loops, stems, one-shots, SFX | PCM delivery, compatibility, per-file signal integrity, metadata and rights | Implemented in content-factory audit |
-| Studio intermediate | DAW hand-off / further processing | Float32 headroom, no integer dither, project/session metadata | Profile contract; separate admission implementation required |
-| Broadcast programme | Finished broadcast programme | Delivery specification plus ITU-R BS.1770 loudness measurement and EBU R 128 | Not certified by the sample-pack gate |
-| Platform master | Streaming / distributor master | The named distributor or platform's current delivery specification | Requires a versioned platform profile; no universal LUFS target |
-| Archive master | Long-term preservation | BWF metadata, source provenance, checksums and preservation metadata | Not certified until BWF metadata writing and validation are implemented |
+## Automatic best-mode pipeline
 
-EBU R 128 is a programme-loudness recommendation. Its -23 LUFS target is not a normalisation target for every kick, snare, one-shot or sample pack. Short-form, streaming and cinematic contexts have their own supplements and delivery requirements. VSAS therefore never invents a LUFS target when the selected asset/profile does not call for one.
+1. Freeze the generator inputs, seed, profile and export parameters.
+2. Render through VentuSample's existing offline DSP, rack, Living Enhancer, mastering, stem, MIDI and CineForge paths.
+3. Run the in-memory Sample Quality Gate.
+4. Apply only conservative, deterministic corrections to a working copy:
+   - remove measured DC offset;
+   - apply an 8x oversampled linked-channel true-peak limiter.
+5. Re-run the quality analysis. If the signal still fails, is clipped, silent, phase-unsafe, non-finite or outside the supported profile, stop. Never disguise unrecoverable clipping by lowering gain after the fact.
+6. Enumerate every generated WAV, including CineForge assets. Probe the WAVE structure, decode it from disk and check channels, rate and frame counts.
+7. If a safe correction is needed after export, write a new PCM24 working file, probe and decode the final bytes again, and re-run the full quality gate.
+8. Calculate SHA-256 only from the final on-disk bytes; record the digest, byte size, measurements and all automatic repair actions per asset.
+9. Write `creative_pack.json` with `ventusample.industry-assurance.v1` evidence.
+10. Publish the directory with a same-filesystem staging-to-final rename only after the complete pack passes. On failure, the staging directory is removed and no partial final package is exposed.
 
-Broadcast Wave Format is a WAV-based exchange/preservation format with broadcast metadata. A plain PCM WAV and a fully populated BWF file are not treated as equivalent by the archive or broadcast profiles.
+The repair stage does not attempt to reconstruct clipped transients, repair severe phase cancellation, infer artistic quality, or denoise/de-reverb source material. Such cases fail closed.
 
-## End-to-end admission path
+## Automatic source policy
 
-1. Freeze the selected profile, generator revision, seed and parameters.
-2. Render offline through the existing VentuSample DSP path.
-3. Run the existing in-memory `analyzeSampleQuality` gate. This is the early reject stage, not the final certificate.
-4. Enumerate every WAV in the completed pack, including CineForge-generated assets.
-5. Probe each RIFF/WAVE container and reject unsupported encoding, bit depth, sample rate, channels or malformed chunk/frame boundaries.
-6. Decode every exported file from disk again and check that the decoded sample rate, channel count and frame count match the probed header.
-7. Re-run the signal-quality gate on the decoded output. Reject failed, unconverged or over-ceiling assets.
-8. Compute SHA-256 over the actual exported bytes and bind it to the file's relative path and technical measurements.
-9. Write the evidence into `creative_pack.json` under `industry_assurance`, validated by `schemas/ventusample.industry-assurance.v1.schema.json`.
-10. Reaper applies the versioned distribution policy. Missing evidence or rights is a review state, not a passing result.
+The automatic distribution profile accepts only the built-in deterministic generator and CineForge synthesis with no external media or custom recipes. The following inputs set the release disposition to `blocked_unverified_external_source`:
 
-Any post-export WAV that cannot be opened, decoded, measured or hashed blocks technical conformance. The content factory does not repair or overwrite the rejected file automatically.
+- `Parameters::sourceSamplePath`
+- `Parameters::proceduralInstrumentPath`
+- `CreativePackSettings::referencePath`
+
+This policy is intentionally conservative. A filename, user assertion or an unverified text license is not machine-verifiable rights evidence. The generated-only state records input provenance; it is not a third-party legal certification or a warranty of non-infringement.
 
 ## Reaper policy contract
 
-`integrations/reaper/industry_assurance_v1.rpr` is the versioned policy contract for final disposition. In this increment, the native Content Factory enforces the technical gate and writes the JSON evidence; the Reaper policy is checked in CI with executable fixtures. A runtime bridge that reads each generated JSON report and invokes Reaper from the desktop release workflow is still required before claiming that the GUI itself performs the final Reaper adjudication. The policy consumes a normalized 16-field report:
+`integrations/reaper/industry_assurance_v1.rpr` defines the same automatic disposition rules. CI executes the Reaper conformance fixtures through both the reference interpreter and bytecode VM. The native VentuSample content factory applies the corresponding source and release policy in the desktop/API generation path.
+
+The normalized 16-field Reaper report is:
 
 | Index | Meaning |
 |---:|---|
 | 0 | Contract identifier |
-| 1 | Declared profile ID |
-| 2–3 | Audio assets discovered / verified after export |
+| 1 | Profile identifier |
+| 2–3 | Discovered / post-export verified WAV assets |
 | 4–5 | Failed assets / SHA-256 failures |
-| 6–7 | Missing provenance / unresolved rights |
+| 6–7 | External source inputs / unverified source-rights inputs |
 | 8 | Minimum technical score |
-| 9–10 | Maximum estimated true peak / profile ceiling, in milli-dBTP |
-| 11–12 | Format profile / native conformance checks passed |
-| 13 | Manual review items remaining |
-| 14–15 | Source provenance complete / redistribution rights resolved |
+| 9–10 | Maximum internal true-peak estimate / declared ceiling, milli-dBTP |
+| 11–12 | Format profile / native quality checks passed |
+| 13 | Automatic policy violations |
+| 14–15 | Generated-only provenance complete / automatic distribution eligible |
 
-Reaper returns one of three meaningful outcomes:
+Outcomes:
 
-- `REJECT_TECHNICAL_NONCONFORMITY`: any required file, format, quality, digest or native check fails.
-- `TECHNICALLY_CONFORMANT_REVIEW_REQUIRED`: measurable audio checks pass, but rights, provenance or human review remains unresolved.
-- `CERTIFIED_FOR_DECLARED_PROFILE`: every declared technical and distribution requirement is evidenced.
+- `REJECT_TECHNICAL_NONCONFORMITY`: missing or malformed evidence, failed quality, digest or format check.
+- `BLOCKED_AUTOMATIC_POLICY`: external source, unverified provenance or another automatic policy violation.
+- `READY_FOR_AUTOMATIC_DISTRIBUTION`: every technical and generated-only source-policy requirement is evidenced.
 
-Only `sample_pack_production_2026` is currently enabled for technical certification. The schema can represent future profile IDs, but Reaper rejects them with `REJECT_PROFILE_NOT_IMPLEMENTED` until their own measurement and delivery gates are implemented.
+Other profile identifiers are recognized by the schema but cannot pass until their own measurement and delivery gates are implemented.
 
-The final label means conformance to the selected VentuSample profile only. It must never be presented as an EBU, AES, SMPTE, distributor or third-party certificate.
+## Measurement and standards scope
 
-## What automation cannot certify
+ITU-R published **BS.1770-6 in December 2026**, superseding BS.1770-5. VentuSample's current integrated-loudness meter implements the Annex 1 K-weighting and gating workflow for mono/stereo programme measurement. The mastering path has an 8x windowed-sinc true-peak limiter/estimator, but this internal implementation has not yet been validated as a standards-grade broadcast meter against the complete ITU true-peak conformance corpus. The manifest labels it as an internal VentuSample estimate.
 
-The gate cannot objectively decide whether a loop grooves, whether a snare fits a genre, whether a melody is memorable, whether a chop is tasteful, whether a sample is original, or whether a pack is commercially useful. Those require listening, musical review and, where applicable, legal/source-rights review.
+EBU R 128 v5.0 uses `-23 LUFS` for average programme loudness. This is a broadcast programme target, not a target for each kick, snare, one-shot, or sample pack. VSAS does not normalize individual one-shots to a full-programme LUFS target.
 
-Additional perceptual checks should be profile-specific: loop seam audition, transient/tail inspection, tempo and key metadata verification, stem alignment, duplicate/near-duplicate detection, mono compatibility and DAW import tests. A manual review item must remain visible in the report; it may not be converted into PASS merely because the waveform passed numeric checks.
+Broadcast Wave Format v2 adds broadcast metadata to the WAV container. Plain PCM24 WAV is not automatically BWF. Broadcast and archive profiles remain blocked until BWF metadata writing/validation and the specific delivery gates are implemented.
+
+Platform masters, studio float intermediates and archive masters are separate profiles. A profile listed in the schema is not considered implemented merely because its identifier is recognized.
 
 ## Verification and CI
 
-The CI gate must run:
+CI is configured to run:
 
-- the native sample-quality tests;
-- the content-factory tests, including full-pack export and read-back;
-- the Reaper policy conformance fixture using both the reference interpreter and bytecode VM;
-- schema validation for the machine-readable assurance report;
-- the existing pack-manifest audit tests.
+- Native automatic quality repair tests, including repair/re-check and unrepairable-input fixtures.
+- Creative Pack generation, external-source blocking and failed-stage cleanup tests.
+- Full post-export decode/read-back, hashing and manifest checks through the content-factory test target.
+- Reaper policy conformance in the reference interpreter and VM.
+- JSON Schema syntax validation and existing pack-manifest checks.
 
-A check that was skipped, unavailable or not executed is **unverified**, never silently passed.
-
-## Standards references
-
-- [EBU R 128 — Loudness normalisation and permitted maximum level](https://tech.ebu.ch/publications/r128/) is currently listed by EBU as version 5.0 (November 2023). It recommends -23 LUFS for average **programme loudness** and uses Loudness Range and Maximum True Peak descriptors. This is a broadcast programme recommendation, not a per-one-shot or sample-pack loudness target.
-- [EBU Tech 3285 — Broadcast Wave Format](https://tech.ebu.ch/publications/tech3285/) specifies BWF v2, based on RIFF/WAVE and including the Broadcast Audio Extension and loudness metadata. A plain PCM WAV is not automatically a BWF delivery.
-- [EBU Loudness resources](https://tech.ebu.ch/loudness) list separate supplements for short-form, streaming, radio and cinematic content. Select the appropriate current supplement and delivery contract rather than copying a single LUFS number across asset types.
-
-These references are normative inputs for the relevant profiles. The sample-pack profile above remains an explicit VentuSample delivery policy; its 24-bit PCM and -1 dBTP thresholds are product policy choices, not quotations from EBU R 128 or BWF.
+A queued, skipped or unexecuted check is unverified, never a pass.
