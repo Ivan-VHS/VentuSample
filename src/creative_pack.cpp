@@ -475,8 +475,8 @@ bool generateCreativePack(const CreativePackSettings& settings,
         std::ofstream positiveFile(positivePromptPath, std::ios::binary | std::ios::trunc);
         std::ofstream negativeFile(negativePromptPath, std::ios::binary | std::ios::trunc);
         if (!positiveFile || !negativeFile) { result.error = "Не удалось создать файлы prompt-рецепта."; return false; }
-        positiveFile << result.positivePrompt << '\\n';
-        negativeFile << result.negativePrompt << '\\n';
+        positiveFile << result.positivePrompt << static_cast<char>(10);
+        negativeFile << result.negativePrompt << static_cast<char>(10);
         if (!positiveFile.good() || !negativeFile.good()) { result.error = "Ошибка записи файлов prompt-рецепта."; return false; }
     }
     result.files.push_back(positivePromptPath);

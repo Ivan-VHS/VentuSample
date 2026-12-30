@@ -1,7 +1,7 @@
 #include "creative_prompt.hpp"
 #include <cstdlib>
 #include <iostream>
-namespace { void require(bool ok,const char* m){if(!ok){std::cerr<<"FAILED: "<<m<<'\\n';std::exit(EXIT_FAILURE);}}
+namespace { void require(bool ok,const char* m){if(!ok){std::cerr<<"FAILED: "<<m<<static_cast<char>(10);std::exit(EXIT_FAILURE);}}
 void prompt(){ventu::CreativePromptRecipe r;ventu::Parameters p;p.style=ventu::Style::HarlemDipTrap;p.bpm=93;p.rootNote=5;p.bars=16;
 ventu::CreativePromptDocument d;std::string e;require(ventu::buildCreativePrompt(r,p,d,e),"valid brief composes");
 require(d.positive.find("Harlem Dip-Trap")!=std::string::npos,"genre is preserved");
@@ -21,4 +21,4 @@ void invalid(){ventu::CreativePromptRecipe r;r.punchPercent=101;ventu::Parameter
 require(!ventu::applyCreativePromptRecipe(r,p,e),"out-of-range controls are rejected");
 require(!e.empty()&&p.densityPercent==before,"validation fails closed without mutation");r.punchPercent=90;r.concept.clear();
 ventu::CreativePromptDocument d;require(!ventu::buildCreativePrompt(r,p,d,e),"empty concept is rejected");}}
-int main(){prompt();mapping();invalid();std::cout<<"Ventu creative prompt tests passed.\\n";return EXIT_SUCCESS;}
+int main(){prompt();mapping();invalid();std::cout<<"Ventu creative prompt tests passed."<<static_cast<char>(10);return EXIT_SUCCESS;}
