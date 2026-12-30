@@ -595,6 +595,17 @@ bool writeManifest(const CreativePackSettings& settings,
              << "    \"schema\": \"ventusample.industry-assurance.v1\",\n"
              << "    \"profile_id\": \"sample_pack_production_2026\",\n"
              << "    \"policy_version\": 1,\n"
+             << "    \"automatic_best_mode\": true,\n"
+             << "    \"human_approval_required\": false,\n"
+             << "    \"automatic_release_eligible\": " << (result.automaticReleaseEligible ? "true" : "false") << ",\n"
+             << "    \"automatic_release_disposition\": \"" << result.automaticReleaseDisposition << "\",\n"
+             << "    \"external_source_inputs\": " << result.sourcePolicy.externalSourceInputs << ",\n"
+             << "    \"policy_reasons\": [";
+    for (std::size_t index = 0; index < result.sourcePolicy.blockedReasons.size(); ++index) {
+        if (index != 0u) manifest << ", ";
+        manifest << "\"" << jsonEscape(result.sourcePolicy.blockedReasons[index]) << "\"";
+    }
+    manifest << "],\n"
              << "    \"technical_disposition\": \""
              << (result.audioQuality.postExportAuditPassed ? "conformant" : "not_certified") << "\",\n"
              << "    \"distribution_disposition\": \""
