@@ -60,6 +60,30 @@ class VentuNativeUiContractTests(unittest.TestCase):
         source = self.read("src/mainwindow.cpp")
         self.assertEqual(source.count("QString preferredInstalledFont("), 1)
 
+    def test_generator_wav_contract_has_single_declarations(self):
+        header = self.read("src/generator.hpp")
+        self.assertEqual(header.count("enum class WavSampleFormat"), 1)
+        self.assertEqual(header.count("WavSampleFormat exportSampleFormat"), 1)
+        metadata = header.split("struct WavExportMetadata", 1)[1].split("struct CadenceStats", 1)[0]
+        for field in (
+            "appliedGainDb", "truePeakCeilingDbtp", "qualityAudited",
+            "qualityPassed", "qualityScore", "qualityIssueCount", "qualityGrade",
+        ):
+            with self.subTest(field=field):
+                self.assertIn(field, metadata)
+        source = self.read("src/generator.cpp")
+        self.assertEqual(source.count("std::string toString(WavSampleFormat value)"), 1)
+        self.assertIn("p.studioMaximumQualityEnabled", source)
+
+    def test_cmake_targets_and_daw_sources_have_single_owners(self):
+        source = self.read("CMakeLists.txt")
+        declarations = re.findall(r"(?:add_library|add_executable)\\s*\\(\\s*([A-Za-z0-9_]+)", source)
+        self.assertEqual(len(declarations), len(set(declarations)), "CMake targets must be declared only once")
+        self.assertEqual(source.count("src/daw_engine.cpp"), 1)
+        self.assertIn("src/daw_render.cpp", source)
+        self.assertIn("src/daw_project_store.cpp", source)
+        self.assertIn("target_link_libraries(ventusample_core PUBLIC ventusample_daw", source)
+
     def test_qt_smoke_entrypoint_is_available(self):
         source = self.read("src/main.cpp")
         self.assertIn('--self-test', source)
