@@ -166,6 +166,10 @@ void testPackManifestContainsLoudness() {
     require(stream.good() || stream.eof(), "the generated manifest must be readable");
     require(manifest.find("\"loudness_standard\": \"ITU-R BS.1770-6\"") != std::string::npos,
             "the pack must declare the loudness measurement standard");
+    require(manifest.find("\"axiom_verification\": {\"schema\":\"ventusample.axiom-verifier.v1\"") != std::string::npos,
+            "every exported WAV must include its Axiom verification report");
+    require(manifest.find("\"compliant\":true") != std::string::npos,
+            "the export manifest must record a passing Axiom release gate");
     require(manifest.find("\"integrated_lufs\": null") == std::string::npos,
             "a multi-second generated loop must contain a numeric LUFS result");
     std::filesystem::remove_all(output, error);
