@@ -2122,7 +2122,7 @@ static BatchResult generatePackImpl(
     }
     manifest << "  \"measurement_basis\": \""
              << ((mastering.enabled || p.normalizePeak) ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
-    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-6 Annex 1\",\n";
+    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-6 Annex 1 (implementation target; conformance vectors pending)\",\n";
     manifest << "  \"axiom_verifier\": {\"schema\": \"ventusample.axiom-verifier.v1\", \"release_gate\": \"post-export-reopen\", \"true_peak_method\": \"VentuSample 8x windowed-sinc estimate\"},\n";
     if (p.studioMaximumQualityEnabled) {
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
