@@ -1,0 +1,27 @@
+name: Music style catalog contract
+
+on:
+  push:
+    paths:
+      - "vocabulary/music_style_catalog.v1.json"
+      - "data/music_style_catalog.v1.csv"
+      - "schemas/music-style-catalog.v1.schema.json"
+      - "tests/test_music_style_catalog.py"
+      - ".github/workflows/music-style-catalog.yml"
+  pull_request:
+    paths:
+      - "vocabulary/music_style_catalog.v1.json"
+      - "data/music_style_catalog.v1.csv"
+      - "schemas/music-style-catalog.v1.schema.json"
+      - "tests/test_music_style_catalog.py"
+      - ".github/workflows/music-style-catalog.yml"
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate music style catalog
+        run: python tests/test_music_style_catalog.py

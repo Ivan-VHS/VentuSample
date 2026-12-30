@@ -50,6 +50,13 @@
 #include <QPlainTextEdit>
 #include <QProgressBar>
 #include <QProcess>
+#include <QJsonArray>
+#include <QHeaderView>
+#include <QTableWidget>
+#include <QTableWidgetItem>
+#include <QVector>
+#include <QHash>
+#include <QAbstractItemView>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QFile>
@@ -277,6 +284,67 @@ void MainWindow::showControlCenter() {
     dialog.exec();
 }
 
+
+void MainWindow::showMusicStyleCatalog() {
+    QFile file(QStringLiteral(":/ventusample/music_style_catalog.v1.json"));
+    if (!file.open(QIODevice::ReadOnly)) {
+        QMessageBox::warning(this, QStringLiteral("Музыкальные стили"),
+            QStringLiteral("Встроенный каталог не найден: %1").arg(file.errorString()));
+        return;
+    }
+    QJsonParseError parseError{};
+    const QJsonDocument document=QJsonDocument::fromJson(file.readAll(),&parseError);
+    if(parseError.error!=QJsonParseError::NoError||!document.isObject()){
+        QMessageBox::warning(this,QStringLiteral("Музыкальные стили"),QStringLiteral("Каталог повреждён: %1").arg(parseError.errorString()));return;
+    }
+    const QJsonObject root=document.object();
+    if(root.value(QStringLiteral("schema")).toString()!=QStringLiteral("ventusample.music-style-catalog.v1")){
+        QMessageBox::warning(this,QStringLiteral("Музыкальные стили"),QStringLiteral("Версия каталога не поддерживается."));return;
+    }
+    QHash<QString,QJsonObject> directionMap,familyMap;
+    for(const QJsonValue& v:root.value("directions").toArray()){const auto x=v.toObject();directionMap.insert(x.value("id").toString(),x);}
+    for(const QJsonValue& v:root.value("families").toArray()){const auto x=v.toObject();familyMap.insert(x.value("id").toString(),x);}
+    struct CatalogRow{QString direction,family,style,searchable,tooltip;bool supported{false};};
+    QVector<CatalogRow> rows;
+    const QJsonArray styles=root.value("styles").toArray();rows.reserve(styles.size());
+    for(const QJsonValue& v:styles){
+        const auto x=v.toObject(),d=directionMap.value(x.value("direction_id").toString()),f=familyMap.value(x.value("family_id").toString());
+        const QString dn=d.value("name_ru").toString(d.value("name").toString()),fn=f.value("name_ru").toString(f.value("name").toString()),sn=x.value("name").toString();
+        QStringList aliases,profiles,sources;
+        for(const auto& y:x.value("aliases").toArray())if(y.isString())aliases.push_back(y.toString());
+        for(const auto& y:x.value("render_profile_ids").toArray())if(y.isString())profiles.push_back(y.toString());
+        for(const auto& y:x.value("source_ids").toArray())if(y.isString())sources.push_back(y.toString());
+        const QString tip=QStringLiteral("ID: %1\nИсточник: %2\nКлассификация: %3\nПрофили рендерера: %4\nСинонимы: %5")
+            .arg(x.value("id").toString()).arg(sources.join(", ")).arg(x.value("classification_method").toString())
+            .arg(profiles.isEmpty()?QStringLiteral("нет — только запись каталога"):profiles.join(", "))
+            .arg(aliases.isEmpty()?QStringLiteral("нет"):aliases.join(", "));
+        rows.push_back({dn,fn,sn,dn+" "+fn+" "+sn+" "+aliases.join(" "),tip,!profiles.isEmpty()});
+    }
+    QDialog dialog(this);dialog.setWindowTitle(QStringLiteral("VentuSample · Музыкальные стили"));dialog.resize(1180,760);
+    auto* layout=new QVBoxLayout(&dialog);auto* filterRow=new QHBoxLayout();
+    auto* search=new QLineEdit(&dialog);search->setPlaceholderText(QStringLiteral("Поиск по направлению, семейству, стилю и синонимам…"));search->setClearButtonEnabled(true);
+    auto* supported=new QCheckBox(QStringLiteral("Только 14 профилей генератора"),&dialog);
+    filterRow->addWidget(search,1);filterRow->addWidget(supported);layout->addLayout(filterRow);
+    auto* summary=new QLabel(&dialog);const auto counts=root.value("counts").toObject();
+    summary->setText(QStringLiteral("Каталог: %1 стилей · %2 семейств · %3 профилей рендерера").arg(styles.size()).arg(root.value("families").toArray().size()).arg(counts.value("ventusample_renderer_profiles").toInt()));layout->addWidget(summary);
+    auto* table=new QTableWidget(&dialog);table->setColumnCount(3);
+    table->setHorizontalHeaderLabels({QStringLiteral("Музыкальное направление"),QStringLiteral("Жанровое семейство"),QStringLiteral("Музыкальный стиль / подстиль")});
+    table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    table->setAlternatingRowColors(true);table->setSortingEnabled(false);table->verticalHeader()->setVisible(false);table->horizontalHeader()->setStretchLastSection(true);table->setWordWrap(false);layout->addWidget(table,1);
+    const auto refresh=[rows,table,search,supported,summary,total=rows.size()]{
+        const QString q=search->text().trimmed();table->setRowCount(0);int shown=0,renderable=0;
+        for(const auto& row:rows){if(supported->isChecked()&&!row.supported)continue;if(!q.isEmpty()&&!row.searchable.contains(q,Qt::CaseInsensitive))continue;
+            const int i=table->rowCount();table->insertRow(i);auto* a=new QTableWidgetItem(row.direction);auto* b=new QTableWidgetItem(row.family);auto* c=new QTableWidgetItem(row.style);
+            a->setToolTip(row.tooltip);b->setToolTip(row.tooltip);c->setToolTip(row.tooltip);table->setItem(i,0,a);table->setItem(i,1,b);table->setItem(i,2,c);++shown;if(row.supported)++renderable;
+        }
+        summary->setText(QStringLiteral("Показано %1 из %2 стилей · профилей рендерера в выборке: %3").arg(shown).arg(total).arg(renderable));
+    };
+    connect(search,&QLineEdit::textChanged,&dialog,[refresh](const QString&){refresh();});
+    connect(supported,&QCheckBox::toggled,&dialog,[refresh](bool){refresh();});refresh();
+    auto* closeButton=new QPushButton(QStringLiteral("Закрыть"),&dialog);closeButton->setDefault(true);connect(closeButton,&QPushButton::clicked,&dialog,&QDialog::accept);
+    auto* footer=new QHBoxLayout();footer->addStretch();footer->addWidget(closeButton);layout->addLayout(footer);dialog.exec();
+}
+
 void MainWindow::buildUi() {
     auto* dawMenu = menuBar()->addMenu("DAW / Аранжировка");
     dawMenu->addAction("Открыть Ventu DAW", this, [this] {
@@ -298,6 +366,9 @@ void MainWindow::buildUi() {
         dialog.exec();
     });
 #endif
+
+    auto* musicStyleMenu = menuBar()->addMenu("Музыкальные стили");
+    musicStyleMenu->addAction("Открыть трёхуровневый каталог…", this, &MainWindow::showMusicStyleCatalog);
 
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Выбрать папку экспорта…", this, [this] {

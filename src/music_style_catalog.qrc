@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/ventusample">
+    <file alias="music_style_catalog.v1.json">../vocabulary/music_style_catalog.v1.json</file>
+  </qresource>
+</RCC>

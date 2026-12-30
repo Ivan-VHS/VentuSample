@@ -57,6 +57,7 @@ private:
 
     void buildUi();
     void showControlCenter();
+    void showMusicStyleCatalog();
     void loadSettings();
     void saveSettings();
     void applyTheme();

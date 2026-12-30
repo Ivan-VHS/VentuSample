@@ -462,6 +462,7 @@ if(VENTU_BUILD_DESKTOP)
             src/control_center_dialog.cpp
             src/control_center_dialog.hpp
             src/control_center.qrc
+            src/music_style_catalog.qrc
             src/material_widgets.cpp
             src/material_widgets.hpp
             src/preset_store.cpp
@@ -605,6 +606,12 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+    find_package(Python3 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND)
+        add_test(NAME ventusample-music-style-catalog-contract
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_music_style_catalog.py)
+    endif()
+
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp

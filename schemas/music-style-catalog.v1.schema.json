@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/music-style-catalog.v1.schema.json",
+  "title": "VentuSample Music Style Catalog v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "snapshot_date",
+    "hierarchy",
+    "directions",
+    "families",
+    "styles",
+    "renderer_profiles",
+    "workstation_presets",
+    "excluded_source_terms",
+    "sources",
+    "counts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.music-style-catalog.v1"
+    },
+    "version": {
+      "const": 1
+    },
+    "snapshot_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "hierarchy": {
+      "type": "object",
+      "required": [
+        "levels",
+        "classification_note"
+      ],
+      "properties": {
+        "levels": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "required": [
+              "level",
+              "id",
+              "label",
+              "label_ru",
+              "description"
+            ],
+            "properties": {
+              "level": {
+                "type": "integer"
+              },
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "label_ru": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "classification_note": {
+          "type": "string"
+        }
+      }
+    },
+    "directions": {
+      "type": "array",
+      "minItems": 9,
+      "items": {
+        "$ref": "#/$defs/direction"
+      }
+    },
+    "families": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/family"
+      }
+    },
+    "styles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/style"
+      }
+    },
+    "renderer_profiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/renderer"
+      }
+    },
+    "workstation_presets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/preset"
+      }
+    },
+    "excluded_source_terms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "source_id",
+          "reason"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "url",
+          "license",
+          "attribution"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "snapshot_source": {
+            "type": "string"
+          },
+          "source_commit_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "snapshot_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "license": {
+            "type": "string"
+          },
+          "attribution": {
+            "type": "string"
+          },
+          "records_total": {
+            "type": "integer"
+          },
+          "records_imported": {
+            "type": "integer"
+          },
+          "records_excluded": {
+            "type": "integer"
+          },
+          "labels_total": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": [
+        "musicbrainz_source_records",
+        "musicbrainz_musical_styles",
+        "musicbrainz_non_musical_excluded",
+        "discogs_source_labels",
+        "discogs_excluded_labels",
+        "discogs_unique_supplemental_styles",
+        "ventusample_renderer_profiles",
+        "ventusample_curated_blends",
+        "workstation_presets",
+        "total_styles",
+        "total_families",
+        "styles_by_direction"
+      ],
+      "properties": {
+        "musicbrainz_source_records": {
+          "type": "integer"
+        },
+        "musicbrainz_musical_styles": {
+          "type": "integer"
+        },
+        "musicbrainz_non_musical_excluded": {
+          "type": "integer"
+        },
+        "discogs_source_labels": {
+          "type": "integer"
+        },
+        "discogs_excluded_labels": {
+          "type": "integer"
+        },
+        "discogs_unique_supplemental_styles": {
+          "type": "integer"
+        },
+        "ventusample_renderer_profiles": {
+          "type": "integer"
+        },
+        "ventusample_curated_blends": {
+          "type": "integer"
+        },
+        "workstation_presets": {
+          "type": "integer"
+        },
+        "total_styles": {
+          "type": "integer"
+        },
+        "total_families": {
+          "type": "integer"
+        },
+        "styles_by_direction": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "direction": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "name_ru",
+        "name_uk"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_ru": {
+          "type": "string"
+        },
+        "name_uk": {
+          "type": "string"
+        }
+      }
+    },
+    "family": {
+      "type": "object",
+      "required": [
+        "id",
+        "direction_id",
+        "name",
+        "name_ru",
+        "name_uk",
+        "parent_style_id",
+        "classification_method"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "direction_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_ru": {
+          "type": "string"
+        },
+        "name_uk": {
+          "type": "string"
+        },
+        "parent_style_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "classification_method": {
+          "type": "string"
+        }
+      }
+    },
+    "style": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "disambiguation",
+        "direction_id",
+        "family_id",
+        "aliases",
+        "source_ids",
+        "broader_style_ids",
+        "narrower_style_ids",
+        "fusion_of_style_ids",
+        "fusion_genre_ids",
+        "influenced_by_style_ids",
+        "influenced_style_ids",
+        "areas",
+        "wikidata_id",
+        "classification_method",
+        "classification_confidence",
+        "render_profile_ids",
+        "preset_ids",
+        "curated_tags",
+        "is_custom"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "disambiguation": {
+          "type": "string"
+        },
+        "direction_id": {
+          "type": "string"
+        },
+        "family_id": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "broader_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "narrower_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fusion_of_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fusion_genre_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "influenced_by_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "influenced_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "areas": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "wikidata_id": {
+          "type": "string"
+        },
+        "classification_method": {
+          "type": "string"
+        },
+        "classification_confidence": {
+          "type": "string"
+        },
+        "render_profile_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "preset_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "curated_tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "is_custom": {
+          "type": "boolean"
+        }
+      }
+    },
+    "renderer": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "renderer_enum",
+        "style_id",
+        "status",
+        "support",
+        "implementation_source",
+        "contract_source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "renderer_enum": {
+          "type": "string"
+        },
+        "style_id": {
+          "type": "string"
+        },
+        "status": {
+          "const": "implemented"
+        },
+        "support": {
+          "type": "string"
+        },
+        "implementation_source": {
+          "type": "string"
+        },
+        "contract_source": {
+          "type": "string"
+        }
+      }
+    },
+    "preset": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "direction_id",
+        "mapped_style_ids",
+        "kind",
+        "implementation_source"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "direction_id": {
+          "type": "string"
+        },
+        "mapped_style_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "type": "string"
+        },
+        "implementation_source": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
