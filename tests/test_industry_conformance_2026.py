@@ -145,6 +145,9 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["technical_status"], "PASS")
             self.assertEqual(report["status"], "REVIEW")
             self.assertFalse(report["commercial_release_eligible"])
+            self.assertEqual(report["reaper_policy_projection"], [
+                "REVIEW", "PASS", False, 0, 0, "missing"
+            ])
 
     def test_complete_pack_with_attestation_passes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -161,6 +164,9 @@ class IndustryConformanceTests(unittest.TestCase):
             )
             self.assertEqual(report["status"], "PASS")
             self.assertTrue(report["commercial_release_eligible"])
+            self.assertEqual(report["reaper_policy_projection"], [
+                "PASS", "PASS", True, 0, 0, "attested"
+            ])
 
     def test_unlisted_wav_blocks_pack(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
