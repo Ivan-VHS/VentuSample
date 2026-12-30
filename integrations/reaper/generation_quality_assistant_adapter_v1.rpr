@@ -5,15 +5,12 @@ import "../../_deps/Reaper/federation/ventusample/generation_assistant_v1.rpr" a
 import "../../_deps/Reaper/federation/ventusample/audio_quality_advisor_v1.rpr" as quality
 
 export craft ventu_generation_profile(
-    bpm, swing, energy, brightness, sample_affinity, human_approved
+    bpm, swing, energy, brightness, sample_affinity
 ) {
     make suggestion := generation["generation_suggest"](
         bpm, swing, energy, brightness, sample_affinity
     )
     when suggestion[0] != "OK" { yield suggestion }
-    when human_approved != true {
-        yield ["DENY", "VENTU-GEN-E001: explicit producer approval is required"]
-    }
     yield [
         "OK",
         {
@@ -26,7 +23,7 @@ export craft ventu_generation_profile(
             "bpm": bpm,
             "vas_chain": "examples/audio-scripts/neo-dipset-heavyweight.vas"
         },
-        "producer_approved_starting_profile",
+        "automatic_bounded_generation_profile",
         "offline_generation_only"
     ]
 }
