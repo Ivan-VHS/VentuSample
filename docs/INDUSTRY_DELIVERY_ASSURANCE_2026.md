@@ -74,4 +74,4 @@ The fixture tests real PCM24 WAV bytes, stable receipts, stale manifest metadata
 
 A pack is release-ready under this profile only when inspectPack(...).passed == true and its evidence receipt has been written successfully. A missing check, unsupported encoding, unresolved path, failed digest, metadata mismatch or Error-level signal-quality finding is a release blocker.
 
-This is a technical conformance decision for the selected profile, not an external certification or a promise of subjective artistic quality. The true-peak value is VentuSample's existing inter-sample estimate, not a third-party certified measurement.
+This is a technical conformance decision for the selected profile, not an external certification or a promise of subjective artistic quality. The true-peak value is VentuSample's existing inter-sample estimate, not a third-party certified measurement. The receipt is a deterministic audit snapshot, not a cryptographic signature. Any change to an asset after the audit invalidates that snapshot; run `inspectPack` again immediately before external publication and distribute the exact bytes whose hashes are recorded in the passing receipt.
