@@ -1004,6 +1004,26 @@ bool generateCreativePack(const CreativePackSettings& settings,
             return false;
         }
     }
+    std::vector<std::filesystem::path> relativeRepairedFiles;
+    relativeRepairedFiles.reserve(result.audioQuality.automaticallyRepairedFiles.size());
+    for (const auto& repairedFile : result.audioQuality.automaticallyRepairedFiles) {
+        const auto relative = std::filesystem::relative(repairedFile, stagingDirectory, existsError);
+        if (existsError || relative.empty() || relative.is_absolute()) {
+            result.error = "Не удалось безопасно подготовить автоматическую repair provenance.";
+            return false;
+        }
+        relativeRepairedFiles.push_back(relative);
+    }
+    std::vector<std::filesystem::path> relativeRepairRecordFiles;
+    relativeRepairRecordFiles.reserve(result.audioQuality.automaticRepairRecords.size());
+    for (const auto& repairRecord : result.audioQuality.automaticRepairRecords) {
+        const auto relative = std::filesystem::relative(repairRecord.filePath, stagingDirectory, existsError);
+        if (existsError || relative.empty() || relative.is_absolute()) {
+            result.error = "Не удалось безопасно подготовить пути repair evidence.";
+            return false;
+        }
+        relativeRepairRecordFiles.push_back(relative);
+    }
 
     if (std::filesystem::exists(finalPackDirectory, existsError) || existsError) {
         result.error = "Итоговая папка появилась во время генерации; публикация отменена.";
@@ -1019,16 +1039,12 @@ bool generateCreativePack(const CreativePackSettings& settings,
     for (std::size_t index = 0u; index < result.files.size(); ++index)
         result.files[index] = finalPackDirectory / relativeFiles[index];
     result.manifestPath = finalPackDirectory / result.manifestPath.filename();
-    for (auto& repairedFile : result.audioQuality.automaticallyRepairedFiles) {
-        const auto relative = std::filesystem::relative(repairedFile, stagingDirectory, existsError);
-        if (!existsError && !relative.empty() && !relative.is_absolute())
-            repairedFile = finalPackDirectory / relative;
-    }
-    for (auto& repairRecord : result.audioQuality.automaticRepairRecords) {
-        const auto relative = std::filesystem::relative(repairRecord.filePath, stagingDirectory, existsError);
-        if (!existsError && !relative.empty() && !relative.is_absolute())
-            repairRecord.filePath = finalPackDirectory / relative;
-    }
+    for (std::size_t index = 0u; index < relativeRepairedFiles.size(); ++index)
+        result.audioQuality.automaticallyRepairedFiles[index] =
+            finalPackDirectory / relativeRepairedFiles[index];
+    for (std::size_t index = 0u; index < relativeRepairRecordFiles.size(); ++index)
+        result.audioQuality.automaticRepairRecords[index].filePath =
+            finalPackDirectory / relativeRepairRecordFiles[index];
     if (!relativePreview.empty())
         result.previewPath = finalPackDirectory / relativePreview;
     stagingGuard.committed = true;
