@@ -896,13 +896,13 @@ void MainWindow::buildUi() {
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    compositionButton_ = new ventu::ui_materials::MaterialButton("ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
-    compositionButton_->setObjectName("secondaryButton");
-    compositionButton_->setMinimumHeight(48);
+    cancelButton_ = new ventu::ui_materials::MaterialButton("Отменить");
+    cancelButton_->setEnabled(false);
+    cancelButton_->setAccessibleName("Отменить текущую генерацию");
     openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
-    actionRow->addWidget(compositionButton_, 1);
+    actionRow->addWidget(cancelButton_);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
     progress_ = new QProgressBar();
@@ -1442,7 +1442,13 @@ void MainWindow::buildUi() {
         if (!integerPcm) tpdfDitherCheck_->setChecked(false);
     });
     connect(generateButton_, &QPushButton::clicked, this, &MainWindow::startGeneration);
-    connect(compositionButton_, &QPushButton::clicked, this, &MainWindow::startCompositionRework);
+    connect(cancelButton_, &QPushButton::clicked, this, [this] {
+        if (!cancelButton_->isEnabled()) return;
+        cancelRequested_.store(true, std::memory_order_relaxed);
+        cancelButton_->setEnabled(false);
+        statusLabel_->setText("Отмена запрошена · текущий файл завершится, затем пакет будет удалён.");
+        appendLog("CANCEL REQUESTED  waiting for the current WAV export boundary");
+    });
     connect(openFolderButton_, &QPushButton::clicked, this, [this] {
         const QString path = lastOutputDirectory_.isEmpty() ? outputPath_->text() : lastOutputDirectory_;
         if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));

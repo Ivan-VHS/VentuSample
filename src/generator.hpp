@@ -207,10 +207,11 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
-BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
-BatchResult generatePack(const Parameters& parameters,
-                         const std::filesystem::path& outputDirectory,
-                         const AudioBuffer* sourceSample,
-                         const MasteringOptions& masteringOptions);
+BatchResult generatePack(
+    const Parameters& parameters,
+    const std::filesystem::path& outputDirectory,
+    const std::atomic_bool* cancelRequested = nullptr,
+    ProgressCallback progress = {}
+);
 
 } // namespace ventu

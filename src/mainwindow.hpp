@@ -150,7 +150,7 @@ private:
     QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
-    QPushButton* compositionButton_{};
+    QPushButton* cancelButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
@@ -171,7 +171,7 @@ private:
     QPlainTextEdit* log_{};
     ventu::PluginManager pluginManager_;
     std::thread worker_;
-    std::optional<ventu::music::MusicalTimeline> arrangementTimebase_;
+    std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;

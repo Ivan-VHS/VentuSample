@@ -1632,11 +1632,11 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-static BatchResult generatePackImpl(
+BatchResult generatePack(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
-    const AudioBuffer* suppliedSource,
-    const MasteringOptions* suppliedMastering
+    const std::atomic_bool* cancelRequested,
+    ProgressCallback progress
 ) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
