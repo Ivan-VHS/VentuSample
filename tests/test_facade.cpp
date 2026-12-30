@@ -1,6 +1,8 @@
 #include "facade.hpp"
 
+#include <chrono>
 #include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -114,11 +116,48 @@ void testSingleFacadeDAWCommands() {
     request.takeName = "Facade Take";
     require(ventu::execute(request).success, "recording finalization should pass through facade");
 }
+
+void testFacadeUnifiedPipeline() {
+    using namespace ventu::pipeline;
+    FeedbackBus feedback;
+    diagnostics::RenderTelemetry telemetry;
+    std::vector<Event> observed;
+    const auto subscription = feedback.subscribe(
+        [&](const Event& event) { observed.push_back(event); });
+    require(subscription != 0u, "pipeline feedback listener should subscribe");
+
+    RenderRequest pipelineRequest;
+    pipelineRequest.parameters.bars = 1;
+    pipelineRequest.parameters.variations = 1;
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto output = std::filesystem::temp_directory_path()
+        / ("ventusample-facade-" + std::to_string(stamp) + ".wav");
+    pipelineRequest.outputPath = output;
+
+    ventu::FacadeRequest request;
+    request.operation = ventu::FacadeOperation::RenderToWave;
+    request.pipelineRenderRequest = &pipelineRequest;
+    request.feedbackBus = &feedback;
+    request.renderTelemetry = &telemetry;
+
+    const auto response = ventu::execute(request);
+    require(response.success && response.commitReceipt.has_value(),
+            "facade should route render-to-WAV through the unified pipeline");
+    require(response.commitReceipt->committed && std::filesystem::is_regular_file(output),
+            "unified facade should return a committed WAV receipt");
+    require(observed.size() == 4u,
+            "facade render should broadcast resolve, plan, execute and commit feedback");
+
+    std::error_code ignored;
+    std::filesystem::remove(output, ignored);
+    require(feedback.unsubscribe(subscription), "pipeline listener should unsubscribe");
+}
 }
 
 int main() {
     testSingleFacadeGenerationAndMeasurement();
     testSingleFacadeDAWCommands();
+    testFacadeUnifiedPipeline();
     std::cout << "VentuSample unified facade tests passed\n";
     return EXIT_SUCCESS;
 }
