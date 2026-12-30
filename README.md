@@ -106,4 +106,4 @@ Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable
 
 ## Contributing and license
 
-Project persistence: [Ventu DAW Project Format v1](docs/DAW_PROJECT_FORMAT_V1.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
+Project persistence: [Ventu DAW Project Format v1](docs/DAW_PROJECT_FORMAT_V1.md) · Reaper operation policy: [project_store.rpr](reaper-ops/project_store.rpr). The Reaper runtime conformance test is pinned in [its workflow](.github/workflows/reaper-project-store.yml). See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
