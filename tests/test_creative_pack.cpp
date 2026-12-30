@@ -185,7 +185,7 @@ void testCompleteApplicationPack() {
     require(!result.automaticReleaseEligible &&
             result.automaticReleaseDisposition == "blocked_unverified_external_source",
             "a reference-driven pack must remain blocked from automatic distribution");
-    require(manifest.find("\\"human_approval_required\\": false") != std::string::npos &&
+    require(manifest.find("\"human_approval_required\": false") != std::string::npos &&
             manifest.find("blocked_unverified_external_source") != std::string::npos &&
             manifest.find("generated_only") == std::string::npos,
             "automatic policy must block external sources without creating a human-review queue");
