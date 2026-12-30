@@ -2505,13 +2505,13 @@ static BatchResult generatePackImpl(
                          << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                          << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
                          << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
-                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
+                         << ", \"applied_loudness_gain_db\": " << exportMetadata.appliedLoudnessGainDb
                          << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
-                manifest << ", \"integrated_lufs_before_gain\": ";
-                if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
+                manifest << ", \"input_integrated_lufs\": ";
+                if (exportMetadata.hasInputIntegratedLufs) manifest << exportMetadata.inputIntegratedLufs;
                 else manifest << "null";
-                manifest << ", \"integrated_lufs_after_mastering\": ";
-                if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
+                manifest << ", \"output_integrated_lufs\": ";
+                if (exportMetadata.hasOutputIntegratedLufs) manifest << exportMetadata.outputIntegratedLufs;
                 else manifest << "null";
                 manifest << "}";
             }
