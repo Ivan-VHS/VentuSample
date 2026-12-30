@@ -18,6 +18,33 @@
         "notes": { "type": "string", "maxLength": 4096 }
       }
     },
+    "sources": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "status", "redistribution_allowed", "derivatives_allowed"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "status": { "enum": ["original", "licensed", "public_domain"] },
+          "source_ref": { "type": "string", "maxLength": 1024 },
+          "license_id": { "type": "string", "maxLength": 256 },
+          "redistribution_allowed": { "type": "boolean" },
+          "derivatives_allowed": { "type": "boolean" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "const": "licensed" } } },
+            "then": { "required": ["license_id"] }
+          },
+          {
+            "if": { "properties": { "status": { "enum": ["original", "public_domain"] } } },
+            "then": { "required": ["source_ref"] }
+          }
+        ]
+      }
+    },
     "assets": {
       "type": "array",
       "minItems": 1,
