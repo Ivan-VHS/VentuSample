@@ -417,7 +417,7 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
                 return bits != 8u && bits != 16u && bits != 24u && bits != 32u;
             });
     const bool invalidPolicy =
-        invalidSampleRates || invalidChannels ||
+        invalidSampleRates || invalidChannels || invalidBitDepths ||
         (policy.allowedPcmBitDepths.empty() && !policy.allowFloat32) ||
         policy.maximumFileBytes == 0u || policy.maximumFileBytes > 512ull * kMiB ||
         policy.maximumFrames == 0u || policy.maximumFrames > 20000000ull ||
