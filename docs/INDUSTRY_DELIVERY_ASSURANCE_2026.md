@@ -3,7 +3,7 @@
 **Status:** executable native delivery gate; profile thresholds are explicit and versioned.  
 **Owner:** VentuSample audio/export domain.  
 **Policy partner:** Reaper versioned policy and orchestration contracts.  
-**Execution:** local, offline, read-only inspection of completed pack files.
+**Execution:** automatically invoked by the native `generatePack()` path after all final WAV/MIDI files are written; also available as an explicit offline inspection API.
 
 ## Purpose
 
@@ -43,6 +43,7 @@ The −1 dBTP value used by the existing analyzer is a headroom warning, not a u
 6. The decoded audio is passed to the existing VentuSample analyzeSampleQuality implementation. No second peak, DC, loudness or phase analyzer is introduced.
 7. Rights metadata is evaluated as a release control. Unknown or restricted rights, missing licence/provenance evidence and absent redistribution permission block release.
 8. A deterministic receipt records the pack identity, complete format allowances and safety thresholds, rights evidence, decision, file hashes, actual WAV format, signal measurements and findings.
+9. `BatchResult.releaseEligible()` is true only when generation succeeded, the post-render audit ran, the selected profile passed, and the evidence receipt was written. The export UI lists both manifests and the receipt, and visibly warns when a generated preview/interchange pack is not production-ready.
 
 Non-audio pack assets still receive path, byte-size, SHA-256 and rights checks; audio-only checks are not fabricated for MIDI, presets or documentation.
 
@@ -57,7 +58,7 @@ For a video, broadcast, streaming or game-audio delivery, define a separate prof
 - **VentuSample** owns audio-file access, WAV parsing, bounded decoding, DSP measurement, sample quality analysis, manifests, rights records and final release evidence.
 - **Reaper** remains the canonical owner of versioned policy/orchestration contracts and cross-project conformance fixtures. It does not become a second audio decoder or DSP engine.
 - **Existing analyzers are reused:** probeWav, pack::validate, pack::sha256File and analyzeSampleQuality.
-- **No destructive repair occurs.** The gate only inspects. A corrected file must be rendered separately and audited again.
+- **No destructive repair occurs.** The gate only inspects. A corrected file must be rendered separately and audited again. A pack made from an external source sample receives an unresolved-rights record by default, so it cannot be marked redistributable until the applicable rights are resolved.
 
 ## Build and test
 
@@ -67,7 +68,7 @@ cmake --build build --target ventusample_delivery_assurance_tests --parallel 2
 ctest --test-dir build -R ventusample-industry-delivery-assurance-2026 --output-on-failure
 ~~~
 
-The fixture tests real PCM24 WAV bytes, stable receipts, stale manifest metadata, altered hashes, unresolved rights, digital silence and rejection of PCM16 under the PCM24 production profile.
+The fixture tests real PCM24 WAV bytes, stable receipts, stale manifest metadata, altered hashes, unresolved rights, digital silence and rejection of PCM16 under the PCM24 production profile. The generator integration test additionally verifies that a native 48 kHz PCM24 export is audited after rendering and that the resulting receipt and release manifest exist.
 
 ## Release rule
 
