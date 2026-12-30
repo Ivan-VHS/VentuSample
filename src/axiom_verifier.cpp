@@ -189,6 +189,9 @@ AxiomVerificationReport AxiomVerifier::adjudicate(
 ) const {
     AxiomVerificationReport report;
     report.profileId = profile.id;
+    report.truePeakCeilingDbtp = profile.truePeakCeilingDbtp;
+    report.targetIntegratedLufs = profile.targetIntegratedLufs;
+    report.loudnessToleranceDb = profile.loudnessToleranceDb;
     report.measurementBasis =
         "ITU-R BS.1770-6 Annex 1 loudness measurement; VentuSample windowed-sinc true-peak estimate; "
         "windowed stereo correlation and measured mono fold-down; FFT band-energy profile.";
@@ -383,13 +386,28 @@ std::string serializeAxiomReport(const AxiomVerificationReport& report) {
     if (report.truePeakAvailable) appendNumber(stream, report.truePeakDbtp);
     else stream << "null";
 
+    stream << ",\"true_peak_ceiling_dbtp\":";
+    appendNumber(stream, report.truePeakCeilingDbtp);
+
     stream << ",\"integrated_lufs\":";
     if (report.integratedLufs.has_value()) appendNumber(stream, *report.integratedLufs);
     else stream << "null";
+    stream << ",\"target_integrated_lufs\":";
+    if (report.targetIntegratedLufs.has_value()) appendNumber(stream, *report.targetIntegratedLufs);
+    else stream << "null";
+    stream << ",\"loudness_tolerance_lu\":";
+    appendNumber(stream, report.loudnessToleranceDb);
 
-    stream << ",\"crest_db\":";
+    stream << ",\"dynamic_range\":{\"crest_db\":";
     if (report.signal.valid) appendNumber(stream, report.signal.crestDb);
     else stream << "null";
+    stream << ",\"attack_to_body_ratio\":";
+    if (report.signal.valid) appendNumber(stream, report.signal.attackToBodyRatio);
+    else stream << "null";
+    stream << ",\"clipping_ratio\":";
+    if (report.signal.valid) appendNumber(stream, report.signal.clippingRatio);
+    else stream << "null";
+    stream << "}";
 
     stream << ",\"phase\":{\"applicable\":"
            << (report.stereoPhaseApplicable ? "true" : "false")
