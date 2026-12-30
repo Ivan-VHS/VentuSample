@@ -62,7 +62,7 @@ struct Parameters {
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{true};
@@ -81,11 +81,12 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{false};
+    bool studioMaximumQualityEnabled{false};
+    bool masteringEnabled{true};
     bool masteringNormalizeIntegratedLoudness{false};
     double masteringTargetIntegratedLufs{-14.0};
     double masteringMaxLoudnessGainDb{9.0};
-    bool livingEnhancementEnabled{false};
+    bool livingEnhancementEnabled{true};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
@@ -172,6 +173,26 @@ struct WavExportMetadata {
     bool hasInputIntegratedLufs{false};
     bool hasOutputIntegratedLufs{false};
     double appliedLoudnessGainDb{0.0};
+
+    // Fields consumed by the current generator/export manifest path.
+    double appliedGainDb{0.0};
+    bool loudnessNormalizationRequested{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
+    bool inputIntegratedLufsValid{false};
+    bool outputIntegratedLufsValid{false};
+    double targetIntegratedLufs{-14.0};
+    double requestedLoudnessGainDb{0.0};
+    double truePeakGuardReductionDb{0.0};
+    double truePeakCeilingDbtp{-1.0};
+    double loudnessNormalizationGainDb{0.0};
+    bool inputIntegratedLufsAvailable{false};
+    bool outputIntegratedLufsAvailable{false};
+    bool qualityAudited{false};
+    bool qualityPassed{false};
+    unsigned qualityScore{0u};
+    std::string qualityGrade;
+    std::size_t qualityIssueCount{0u};
 };
 
 struct CadenceStats {
