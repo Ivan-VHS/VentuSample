@@ -34,11 +34,34 @@ struct CreativePackSettings {
     ReferenceApplyOptions referenceOptions{};
 };
 
+struct CreativePackAudioEvidence {
+    std::string relativePath;
+    std::string sha256;
+    std::uint64_t fileBytes{0u};
+    std::uint64_t frames{0u};
+    std::uint32_t sampleRateHz{0u};
+    std::uint16_t channels{0u};
+    std::uint16_t bitsPerSample{0u};
+    unsigned technicalScore{0u};
+    std::string grade;
+    std::string sampleFormat;
+    double samplePeakDbfs{-120.0};
+    double truePeakEstimateDbtp{-120.0};
+    double rmsDbfs{-120.0};
+    double dcOffset{0.0};
+};
+
 struct CreativePackQualitySummary {
     std::size_t auditedAssets{0u};
     unsigned minimumTechnicalScore{100u};
     double maximumTruePeakDbtp{-120.0};
     double maximumDcOffset{0.0};
+    std::size_t postExportVerifiedAssets{0u};
+    unsigned postExportMinimumTechnicalScore{100u};
+    double postExportMaximumTruePeakDbtp{-120.0};
+    double postExportMaximumDcOffset{0.0};
+    bool postExportAuditPassed{false};
+    std::vector<CreativePackAudioEvidence> postExportAssets;
 };
 
 struct CreativePackResult {
