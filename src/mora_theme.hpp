@@ -40,7 +40,7 @@ struct Palette {
 
 inline constexpr int nativeBackdropAttribute = 38;
 inline constexpr int nativeBackdropMainWindow = 2;
-inline constexpr int spacingBasePx = 4;
+inline constexpr int spacingBasePx = 8;
 inline constexpr int minimumTargetPx = 44;
 inline constexpr int focusRingWidthPx = 2;
 inline constexpr int feedbackMotionMinMs = 90;
@@ -50,7 +50,7 @@ inline constexpr int contextMotionMaxMs = 260;
 inline constexpr int ecoMotionMaxMs = 80;
 
 inline constexpr int spacingAt(std::size_t index) noexcept {
-    constexpr int scale[] = {4, 8, 12, 16, 24, 32, 48};
+    constexpr int scale[] = {8, 16, 24, 32, 48, 64, 80};
     return scale[index < (sizeof(scale) / sizeof(scale[0]))
         ? index : (sizeof(scale) / sizeof(scale[0])) - 1];
 }
@@ -85,15 +85,34 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     // Dark, Amber, Imperial and Veles share the Sonic Violet product identity.
     return {
-        "#100E19", "#1A1727", "#F4F1FF", "#D4CDED", "#A69DBF",
-        "#49415F", "#A994FF", "#C2B5FF", "#100E19",
-        "#E7B56A", "#20182E", "#352C53", "#C2B5FF",
-        "#58D9CE", "#10231F"
+        "#0A0A0A", "#1A1A1A", "#FFFFFF", "#D0D0D0", "#8A8A8A",
+        "#3A3A3A", "#ECA75C", "#F7C58E", "#0A0A0A",
+        "#72D5A6", "#FFFFFF", "#49301D", "#ECA75C",
+        "#A895FF", "#FFFFFF"
     };
 }
 
 inline constexpr Palette palette(bool dark) noexcept {
     return palette(dark ? Theme::Dark : Theme::Light);
 }
+
+
+namespace sovereign_depth {
+inline constexpr const char page[] = "#090C12";
+inline constexpr const char surface[] = "#141B25";
+inline constexpr const char surfaceRaised[] = "#202A38";
+inline constexpr const char surfaceFloating[] = "#2B394A";
+inline constexpr const char edge[] = "#3A4B60";
+inline constexpr const char highlight[] = "rgba(255,255,255,0.08)";
+inline constexpr const char ambientShadow[] = "#03060B";
+inline constexpr const char accentPrimary[] = "#ECA75C";
+inline constexpr const char accentSecondary[] = "#A895FF";
+inline constexpr const char signalSuccess[] = "#72D5A6";
+inline constexpr int panelRadiusPx = 16;
+inline constexpr int cardRadiusPx = 13;
+inline constexpr int controlRadiusPx = 10;
+inline constexpr int elevationFastMs = 140;
+inline constexpr int elevationPanelMs = 220;
+} // namespace sovereign_depth
 
 } // namespace mora::ui

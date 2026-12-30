@@ -34,6 +34,7 @@
 #include <QFrame>
 #include <QFileInfo>
 #include <QGridLayout>
+#include <QGraphicsDropShadowEffect>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -2360,8 +2361,9 @@ void MainWindow::applyTheme() {
         }
         QMainWindow { background: %1; }
         QGroupBox {
-            background: %3; border: 1px solid %4; border-left: 3px solid %6;
-            border-radius: 12px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 %3, stop:1 %1);
+            border: 1px solid %4; border-left: 3px solid %6;
+            border-radius: 16px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
             subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
@@ -2369,8 +2371,14 @@ void MainWindow::applyTheme() {
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
             min-height: 44px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            border-radius: 11px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus, QPlainTextEdit:focus {
+            border: 1px solid %9;
+        }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 14px; background: %3; top: -1px; }
+        QTabBar::tab { padding: 10px 16px; border: 1px solid transparent; border-top-left-radius: 9px; border-top-right-radius: 9px; }
+        QTabBar::tab:selected { border-color: %4; border-bottom-color: %6; }
         QGroupBox#materialPanel::title {
             color: transparent; background: transparent; border: 0;
             padding: 0; margin: 0;
@@ -2659,21 +2667,72 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+
+        /* IVHS workstation polish: editorial hierarchy, clear controls, tactile panels. */
+        QWidget { font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Arial", sans-serif; }
+        QLabel#brandTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 22pt; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QLabel#heroTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 20pt; font-weight: 750; }
+        QGroupBox { border-radius: 12px; padding: 18px 14px 14px; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit { min-height: 42px; border-radius: 9px; padding: 8px 11px; }
+        QPushButton { min-height: 42px; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
+        QPushButton#primaryButton, QPushButton#dangerButton { min-height: 42px; border-radius: 9px; padding: 9px 17px; }
+        QTabWidget::pane { border-radius: 11px; padding: 5px; }
+        QTabBar::tab { padding: 10px 16px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        QHeaderView::section { padding: 10px 12px; font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
+        QTableView, QTableWidget { alternate-background-color: %1; border-radius: 10px; }
+        QScrollBar:vertical { width: 11px; margin: 3px; }
+        QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
+        QScrollBar:horizontal { height: 11px; margin: 3px; }
+        QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
+        QToolTip { padding: 8px 10px; border-radius: 8px; }
         QTabWidget::pane {
-            background: %1; border: 1px solid %4; border-radius: 10px; top: -1px;
+            border: 1px solid %4; border-radius: 14px; top: -1px;
+            background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 %3, stop:1 %1);
         }
         QTabBar::tab {
-            min-height: 44px; padding: 8px 16px; margin-right: 4px;
-            background: %3; color: %5; border: 1px solid %4;
-            border-top-left-radius: 8px; border-top-right-radius: 8px;
+            min-height: 34px; padding: 7px 15px; margin-right: 4px;
+            color: %5; background: %1; border: 1px solid transparent;
+            border-top-left-radius: 9px; border-top-right-radius: 9px;
         }
         QTabBar::tab:selected {
-            color: %2; background: %8; border-bottom: 2px solid %6;
+            color: %2; background: %3; border-color: %4; border-bottom-color: %6;
         }
-        QPushButton#materialButton:focus,
-        QPushButton#primaryButton:focus,
-        QPushButton#dangerButton:focus {
-            border: 2px solid %9; border-radius: 8px;
+        QTabBar::tab:hover:!selected { background: %8; color: %2; }
+        QSplitter::handle { background: %4; }
+        QSplitter::handle:hover { background: %6; }
+        QScrollBar:vertical {
+            width: 11px; margin: 4px 2px; background: transparent;
+        }
+        QScrollBar:horizontal {
+            height: 11px; margin: 2px 4px; background: transparent;
+        }
+        QScrollBar::handle:vertical, QScrollBar::handle:horizontal {
+            min-width: 30px; min-height: 30px; border-radius: 5px;
+            background: %4;
+        }
+        QScrollBar::handle:vertical:hover, QScrollBar::handle:horizontal:hover {
+            background: %6;
+        }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical,
+        QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+            width: 0; height: 0; border: 0; background: transparent;
+        }
+        QSlider::groove:horizontal {
+            height: 6px; border-radius: 3px; background: %4;
+        }
+        QSlider::handle:horizontal {
+            width: 16px; margin: -5px 0; border-radius: 8px;
+            background: %6; border: 1px solid %9;
+        }
+        QSlider::sub-page:horizontal { border-radius: 3px; background: %6; }
+        QProgressBar {
+            min-height: 8px; max-height: 12px; border: 1px solid %4;
+            border-radius: 6px; background: %3; text-align: center;
+        }
+        QProgressBar::chunk {
+            border-radius: 5px;
+            background: qlineargradient(x1:0,y1:0,x2:1,y2:0, stop:0 %6, stop:1 %7);
         }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
@@ -2701,6 +2760,16 @@ void MainWindow::applyTheme() {
     qApp->setStyleSheet(ventu::ui_theme::conceptStyleSheet(palette));
 
     setStyleSheet(scalableStyle);
+
+    // A small number of major containers get native depth; keep inner controls crisp.
+    for (QGroupBox* panel : findChildren<QGroupBox*>()) {
+        if (panel->graphicsEffect()) continue;
+        auto* shadow = new QGraphicsDropShadowEffect(panel);
+        shadow->setBlurRadius(22.0);
+        shadow->setOffset(0.0, 7.0);
+        shadow->setColor(QColor(0, 0, 0, 118));
+        panel->setGraphicsEffect(shadow);
+    }
 
     applyMaterialPalette(this,
         materialPaletteForTheme(selectedTheme));
