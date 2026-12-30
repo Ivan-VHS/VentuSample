@@ -1,7 +1,9 @@
 #include "creative_pack.hpp"
 
 #include "audio_workstation.hpp"
+#include "pack_manifest.hpp"
 #include "sample_quality.hpp"
+#include "wav_probe.hpp"
 
 
 #include <algorithm>
@@ -246,6 +248,168 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     return true;
 }
 
+bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    std::vector<fs::path> audioFiles;
+
+    for (fs::recursive_directory_iterator it(result.packDirectory, ec), end;
+         it != end; it.increment(ec)) {
+        if (ec) {
+            error = "Не удалось полностью просканировать аудиофайлы пака: " + ec.message();
+            return false;
+        }
+        const auto& entry = *it;
+        if (entry.is_symlink(ec)) {
+            error = "Пак содержит символическую ссылку; выпуск аудио-подтверждения запрещён.";
+            return false;
+        }
+        if (ec) {
+            error = "Не удалось проверить запись пака: " + ec.message();
+            return false;
+        }
+        if (!entry.is_regular_file(ec)) {
+            if (ec) {
+                error = "Не удалось проверить тип файла пака: " + ec.message();
+                return false;
+            }
+            continue;
+        }
+
+        auto extension = entry.path().extension().string();
+        std::transform(extension.begin(), extension.end(), extension.begin(),
+            [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+        if (extension == ".wav") audioFiles.push_back(entry.path());
+        if (audioFiles.size() > pack::MaxAssets) {
+            error = "Количество WAV-файлов превышает безопасный лимит манифеста.";
+            return false;
+        }
+    }
+    if (ec) {
+        error = "Ошибка обхода файлов пака: " + ec.message();
+        return false;
+    }
+    if (audioFiles.empty()) {
+        error = "В паке нет WAV-ассетов: техническое подтверждение выдать невозможно.";
+        return false;
+    }
+
+    std::sort(audioFiles.begin(), audioFiles.end());
+    result.audioQuality.postExportAssets.clear();
+    result.audioQuality.postExportVerifiedAssets = 0u;
+    result.audioQuality.postExportMinimumTechnicalScore = 100u;
+    result.audioQuality.postExportMaximumTruePeakDbtp = -120.0;
+    result.audioQuality.postExportMaximumDcOffset = 0.0;
+    result.audioQuality.postExportAuditPassed = false;
+
+    SampleQualityProfile profile;
+    profile.truePeakCeilingDbtp = -1.0;
+    profile.maximumDcOffset = 0.005;
+    profile.passingScore = 75u;
+    profile.targetIntegratedLufs.reset(); // Individual samples are not loudness-normalized by default.
+
+    for (const auto& file : audioFiles) {
+        const auto probe = audio::probeWav(file);
+        if (!probe) {
+            error = "WAV read-back rejected " + file.filename().string()
+                + ": " + probe.message;
+            return false;
+        }
+        const auto& info = probe.info;
+        const bool supportedRate = info.sampleRate == 44100u ||
+            info.sampleRate == 48000u || info.sampleRate == 96000u;
+        if (info.encoding != audio::WavEncoding::PcmInteger ||
+            info.bitsPerSample != 24u || !supportedRate ||
+            info.channels == 0u || info.channels > 2u) {
+            error = "WAV does not match the Sample Pack Production profile (linear PCM24, "
+                "44.1/48/96 kHz, mono/stereo): " + file.filename().string();
+            return false;
+        }
+
+        std::string decodeError;
+        const auto decoded = loadWave(file, decodeError);
+        if (decoded.samples.empty()) {
+            error = "Exported WAV could not be decoded for read-back: "
+                + file.filename().string() + ": " + decodeError;
+            return false;
+        }
+        if (decoded.sampleRate != static_cast<int>(info.sampleRate) ||
+            decoded.channels != static_cast<int>(info.channels) ||
+            decoded.frames() != info.totalFrames) {
+            error = "WAV header and decoded PCM disagree after export: "
+                + file.filename().string();
+            return false;
+        }
+
+        const auto quality = analyzeSampleQuality(decoded, profile);
+        if (!quality.valid || !quality.passed || !quality.converged ||
+            quality.roundSafetyCapReached ||
+            quality.truePeakDbtp > profile.truePeakCeilingDbtp + 0.001 ||
+            quality.dcOffset > profile.maximumDcOffset) {
+            error = "Post-export quality gate rejected " + file.filename().string()
+                + " (score " + std::to_string(quality.technicalScore) + "/100, "
+                + toString(quality.grade) + ", estimated true peak "
+                + std::to_string(quality.truePeakDbtp) + " dBTP).";
+            if (!quality.issues.empty())
+                error += " First issue: " + quality.issues.front().code;
+            return false;
+        }
+
+        pack::FileDigest digest;
+        std::string digestError;
+        if (!pack::sha256File(file, digest, digestError) ||
+            !pack::validSha256(digest.sha256) || digest.byteSize != info.fileBytes) {
+            error = "Post-export SHA-256 verification failed for "
+                + file.filename().string() + ": " + digestError;
+            return false;
+        }
+
+        std::string relativeError;
+        const auto relative = fs::relative(file, result.packDirectory, ec);
+        if (ec || relative.empty() || relative.is_absolute()) {
+            error = "Не удалось безопасно определить относительный путь аудио-ассета.";
+            return false;
+        }
+        (void)relativeError;
+
+        CreativePackAudioEvidence evidence;
+        evidence.relativePath = relative.generic_string();
+        evidence.sha256 = digest.sha256;
+        evidence.fileBytes = digest.byteSize;
+        evidence.frames = info.totalFrames;
+        evidence.sampleRateHz = info.sampleRate;
+        evidence.channels = info.channels;
+        evidence.bitsPerSample = info.bitsPerSample;
+        evidence.technicalScore = quality.technicalScore;
+        evidence.grade = toString(quality.grade);
+        evidence.sampleFormat = "pcm24";
+        evidence.samplePeakDbfs = quality.samplePeakDbfs;
+        evidence.truePeakEstimateDbtp = quality.truePeakDbtp;
+        evidence.rmsDbfs = quality.rmsDbfs;
+        evidence.dcOffset = quality.dcOffset;
+        result.audioQuality.postExportMinimumTechnicalScore = std::min(
+            result.audioQuality.postExportMinimumTechnicalScore, quality.technicalScore);
+        result.audioQuality.postExportMaximumTruePeakDbtp = std::max(
+            result.audioQuality.postExportMaximumTruePeakDbtp, quality.truePeakDbtp);
+        result.audioQuality.postExportMaximumDcOffset = std::max(
+            result.audioQuality.postExportMaximumDcOffset, quality.dcOffset);
+        result.audioQuality.postExportAssets.push_back(std::move(evidence));
+        ++result.audioQuality.postExportVerifiedAssets;
+
+        if (std::find(result.files.begin(), result.files.end(), file) == result.files.end())
+            result.files.push_back(file);
+    }
+
+    result.audioQuality.postExportAuditPassed =
+        result.audioQuality.postExportVerifiedAssets == audioFiles.size() &&
+        result.audioQuality.postExportAssets.size() == audioFiles.size();
+    if (!result.audioQuality.postExportAuditPassed) {
+        error = "Post-export assurance did not verify every WAV asset.";
+        return false;
+    }
+    return true;
+}
+
 bool writeMidiAsset(const std::filesystem::path& path, const AudioBuffer& audio,
                     int bpm, std::vector<std::filesystem::path>& files,
                     std::string& error) {
@@ -288,7 +452,44 @@ bool writeManifest(const CreativePackSettings& settings,
              << "    \"maximum_true_peak_dbtp\": " << result.audioQuality.maximumTruePeakDbtp << ",\n"
              << "    \"maximum_dc_offset\": " << result.audioQuality.maximumDcOffset << ",\n"
              << "    \"quality_gate_status\": \""
-             << (result.audioQuality.auditedAssets > 0u ? "passed" : "not_applicable") << "\"\n"
+             << (result.audioQuality.postExportAuditPassed ? "passed" : "failed") << "\",\n"
+             << "    \"pre_export_audited_assets\": " << result.audioQuality.auditedAssets << ",\n"
+             << "    \"post_export_verified_assets\": " << result.audioQuality.postExportVerifiedAssets << ",\n"
+             << "    \"post_export_minimum_technical_score\": " << result.audioQuality.postExportMinimumTechnicalScore << ",\n"
+             << "    \"post_export_maximum_true_peak_estimate_dbtp\": " << result.audioQuality.postExportMaximumTruePeakDbtp << ",\n"
+             << "    \"post_export_maximum_dc_offset\": " << result.audioQuality.postExportMaximumDcOffset << "\n"
+             << "  },\n"
+             << "  \"industry_assurance\": {\n"
+             << "    \"schema\": \"ventusample.industry-assurance.v1\",\n"
+             << "    \"profile_id\": \"sample_pack_production_2026\",\n"
+             << "    \"policy_version\": 1,\n"
+             << "    \"technical_disposition\": \""
+             << (result.audioQuality.postExportAuditPassed ? "conformant" : "not_certified") << "\",\n"
+             << "    \"distribution_disposition\": \"review_required\",\n"
+             << "    \"rights_status\": \"not_assessed\",\n"
+             << "    \"rights_note\": \"Resolve source ownership, license, attribution and redistribution permissions before commercial distribution.\",\n"
+             << "    \"verification_method\": [\"wav_probe\", \"full_decode_readback\", \"sample_quality_gate\", \"sha256_file\"],\n"
+             << "    \"assets\": [\n";
+    for (std::size_t index = 0; index < result.audioQuality.postExportAssets.size(); ++index) {
+        const auto& asset = result.audioQuality.postExportAssets[index];
+        manifest << "      {\n"
+                 << "        \"path\": \"" << jsonEscape(asset.relativePath) << "\",\n"
+                 << "        \"sha256\": \"" << asset.sha256 << "\",\n"
+                 << "        \"file_bytes\": " << asset.fileBytes << ",\n"
+                 << "        \"sample_rate_hz\": " << asset.sampleRateHz << ",\n"
+                 << "        \"channels\": " << asset.channels << ",\n"
+                 << "        \"frames\": " << asset.frames << ",\n"
+                 << "        \"sample_format\": \"" << asset.sampleFormat << "\",\n"
+                 << "        \"bit_depth\": " << asset.bitsPerSample << ",\n"
+                 << "        \"technical_score\": " << asset.technicalScore << ",\n"
+                 << "        \"grade\": \"" << jsonEscape(asset.grade) << "\",\n"
+                 << "        \"sample_peak_dbfs\": " << asset.samplePeakDbfs << ",\n"
+                 << "        \"true_peak_estimate_dbtp\": " << asset.truePeakEstimateDbtp << ",\n"
+                 << "        \"rms_dbfs\": " << asset.rmsDbfs << ",\n"
+                 << "        \"dc_offset\": " << asset.dcOffset << "\n"
+                 << "      }" << (index + 1u == result.audioQuality.postExportAssets.size() ? "\n" : ",\n");
+    }
+    manifest << "    ]\n"
              << "  },\n"
              << "  \"music\": {\n"
              << "    \"style\": \"" << jsonEscape(toString(parameters.style)) << "\",\n"
@@ -550,6 +751,8 @@ bool generateCreativePack(const CreativePackSettings& settings,
         for (const auto& asset : soundResult.assets)
             result.files.insert(result.files.end(), asset.files.begin(), asset.files.end());
     }
+
+    if (!auditGeneratedPackAudio(result, result.error)) return false;
 
     result.manifestPath = result.packDirectory / "creative_pack.json";
     if (!writeManifest(settings, parameters, result, result.manifestPath, result.error))
