@@ -428,6 +428,50 @@ def _check_rights(
         return False
 
 
+def _validate_native_v2_manifest(pack: dict[str, Any]) -> None:
+    """Validate the manifest currently emitted by src/generator.cpp."""
+    generator = pack.get("generator")
+    if not isinstance(generator, str) or not generator.strip():
+        raise ConformanceError("v2 manifest generator must be non-empty text")
+    parameters = pack.get("parameters")
+    files = pack.get("files")
+    if not isinstance(parameters, dict) or not isinstance(files, list):
+        raise ConformanceError("v2 manifest parameters and files must be an object and array")
+    required_parameters = {
+        "target", "bpm", "bars", "variations", "sample_rate", "export_sample_format"
+    }
+    if not required_parameters.issubset(parameters):
+        raise ConformanceError(
+            f"v2 manifest is missing parameters: {sorted(required_parameters - set(parameters))}"
+        )
+    for field in ("target", "export_sample_format"):
+        if not isinstance(parameters[field], str) or not parameters[field]:
+            raise ConformanceError(f"v2 parameters.{field} must be non-empty text")
+    for field, low, high in (("bpm", 20, 400), ("bars", 1, 64),
+                             ("variations", 1, 32), ("sample_rate", 8000, 384000)):
+        value = parameters[field]
+        if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
+            raise ConformanceError(f"v2 parameters.{field} must be an integer in {low}..{high}")
+    expected_count = parameters["variations"] * (
+        8 if parameters["target"] == "One-Shot Kit" else 1
+    )
+    if len(files) != expected_count or not 1 <= len(files) <= 256:
+        raise ConformanceError(
+            f"v2 manifest must contain exactly {expected_count} files for the requested target"
+        )
+    for index, item in enumerate(files):
+        if not isinstance(item, dict):
+            raise ConformanceError(f"v2 files[{index}] must be an object")
+        required = {
+            "file", "peak", "rms", "crest_db", "sample_rate", "sample_format",
+            "bit_depth", "true_peak_dbtp", "variation", "dither"
+        }
+        if not required.issubset(item):
+            raise ConformanceError(
+                f"v2 files[{index}] is missing fields: {sorted(required - set(item))}"
+            )
+
+
 def _read_profile(path: Path) -> dict[str, Any]:
     profile = _load_json(path, "conformance profile")
     if profile.get("schema") != "ventusample.industry-profile.v1":
@@ -477,34 +521,50 @@ def audit_pack(
             manifest_file = (root / manifest_path).resolve(strict=True)
         manifest_file.relative_to(root)
         pack = _load_json(manifest_file, "pack manifest")
-        if pack.get("schema") != "ventusample.pack.v3":
-            raise ConformanceError("industry profile requires ventusample.pack.v3")
-        try:
-            from ventusample_pack_audit import ventusample_metrics
-        except ImportError:
-            ventusample_metrics = None
-        if ventusample_metrics is not None:
-            try:
-                manifest_metrics = ventusample_metrics(pack)
-                report["manifest"] = {
-                    "schema": pack["schema"],
-                    "generator": pack.get("generator"),
-                    "declared_files": len(pack.get("files", [])),
-                    "audit": "existing_ventusample_pack_audit_passed",
-                    "metric_dimensions": len(manifest_metrics),
-                }
-            except (TypeError, ValueError, KeyError) as exc:
-                raise ConformanceError(f"existing pack audit rejected manifest: {exc}") from exc
-        else:
+        pack_schema = pack.get("schema")
+        if pack_schema not in {"ventusample.pack.v2", "ventusample.pack.v3"}:
+            raise ConformanceError("industry profile requires ventusample.pack.v2 or .v3")
+        if pack_schema == "ventusample.pack.v2":
+            _validate_native_v2_manifest(pack)
             report["manifest"] = {
-                "schema": pack["schema"],
+                "schema": pack_schema,
+                "generator": pack.get("generator"),
                 "declared_files": len(pack.get("files", [])),
-                "audit": "metadata_audit_module_unavailable",
+                "audit": "native_generator_v2_contract_passed",
             }
+        else:
+            try:
+                from ventusample_pack_audit import ventusample_metrics
+            except ImportError:
+                ventusample_metrics = None
+            if ventusample_metrics is not None:
+                try:
+                    manifest_metrics = ventusample_metrics(pack)
+                    report["manifest"] = {
+                        "schema": pack_schema,
+                        "generator": pack.get("generator"),
+                        "declared_files": len(pack.get("files", [])),
+                        "audit": "existing_ventusample_pack_audit_passed",
+                        "metric_dimensions": len(manifest_metrics),
+                    }
+                except (TypeError, ValueError, KeyError) as exc:
+                    raise ConformanceError(f"existing pack audit rejected manifest: {exc}") from exc
+            else:
+                report["manifest"] = {
+                    "schema": pack_schema,
+                    "declared_files": len(pack.get("files", [])),
+                    "audit": "metadata_audit_module_unavailable",
+                }
+                _issue(
+                    report, "MANIFEST-AUDITOR-UNAVAILABLE", "review",
+                    "The existing VentuSample pack auditor could not be imported.",
+                    "Run this tool from the repository checkout with tools/ on the Python path.",
+                )
+        if pack.get("loudness_standard") == "ITU-R BS.1770-5":
             _issue(
-                report, "MANIFEST-AUDITOR-UNAVAILABLE", "review",
-                "The existing VentuSample pack auditor could not be imported.",
-                "Run this tool from the repository checkout with tools/ on the Python path.",
+                report, "LOUDNESS-STANDARD-SUPERSEDED", "info",
+                "The manifest records ITU-R BS.1770-5; BS.1770-6 is the current in-force edition as of 2026-12-30.",
+                "Do not use this legacy field as evidence of BS.1770-6 or broadcast conformance. Sample-pack delivery does not require a LUFS target.",
             )
 
         audio_format_map = {
@@ -588,6 +648,22 @@ def audit_pack(
                     )
                 if media["sample_rate_hz"] not in profile["allowed_sample_rates_hz"]:
                     raise ConformanceError("WAV sample rate is not approved by the delivery profile")
+                if pack_schema == "ventusample.pack.v2":
+                    if item.get("sample_rate") != rate:
+                        raise ConformanceError("v2 file metadata sample_rate differs from pack parameters")
+                    if item.get("sample_format") != expected_label:
+                        raise ConformanceError("v2 file metadata sample_format differs from audio_format")
+                    if item.get("bit_depth") != expected_bits:
+                        raise ConformanceError("v2 file metadata bit_depth differs from audio_format")
+                    if item.get("dither") not in {"off", "tpdf"}:
+                        raise ConformanceError("v2 file metadata dither must be off or tpdf")
+                    if isinstance(item.get("variation"), bool) or not isinstance(item.get("variation"), int):
+                        raise ConformanceError("v2 file variation must be an integer")
+                    if not 1 <= item["variation"] <= parameters["variations"]:
+                        raise ConformanceError("v2 file variation is outside the declared variation count")
+                quality_gate = item.get("quality_gate")
+                if isinstance(quality_gate, dict) and quality_gate.get("passed") is False:
+                    raise ConformanceError("generator Sample Quality Gate marked this asset as failed")
 
                 tolerance = float(profile["manifest_metric_tolerance"])
                 for field, measured in (
@@ -740,8 +816,9 @@ def audit_pack(
             issue["severity"] == "block" for issue in report["issues"]
         )
         report["technical_status"] = "BLOCKED" if has_block else "PASS"
+        has_advisory = report["summary"]["warnings"] > 0
         report["commercial_release_eligible"] = (
-            not has_block and rights_ok and report["summary"]["files"] > 0
+            not has_block and not has_advisory and rights_ok and report["summary"]["files"] > 0
         )
         report["status"] = (
             "BLOCKED" if has_block else
