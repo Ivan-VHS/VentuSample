@@ -1,0 +1,52 @@
+name: VentuSample industry delivery assurance 2026
+
+on:
+  push:
+    branches: [main, "feature/**"]
+    paths:
+      - "distribution/industry-delivery-standard-2026.v1.json"
+      - "schemas/industry-delivery-standard-2026.v1.schema.json"
+      - "docs/INDUSTRY_DELIVERY_ASSURANCE_2026.md"
+      - "tests/test_industry_delivery_standard_2026.py"
+      - "src/sample_quality.cpp"
+      - "src/sample_quality.hpp"
+      - "tests/test_sample_quality.cpp"
+      - ".github/workflows/industry-delivery-assurance-2026.yml"
+  pull_request:
+    paths:
+      - "distribution/industry-delivery-standard-2026.v1.json"
+      - "schemas/industry-delivery-standard-2026.v1.schema.json"
+      - "docs/INDUSTRY_DELIVERY_ASSURANCE_2026.md"
+      - "tests/test_industry_delivery_standard_2026.py"
+      - "src/sample_quality.cpp"
+      - "src/sample_quality.hpp"
+      - "tests/test_sample_quality.cpp"
+      - ".github/workflows/industry-delivery-assurance-2026.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  delivery-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate machine-readable delivery contract
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -p 'test_industry_delivery_standard_2026.py' -v
+      - name: Build existing native sample-quality gate
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+          cmake --build build --target ventusample_sample_quality_tests --parallel 2
+      - name: Run native sample-quality conformance
+        run: |
+          set -euo pipefail
+          ctest --test-dir build --output-on-failure -R '^ventusample-sample-quality-gate$'
