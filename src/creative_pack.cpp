@@ -903,6 +903,14 @@ bool generateCreativePack(const CreativePackSettings& settings,
         }
         relativeFiles.push_back(relative);
     }
+    std::filesystem::path relativePreview;
+    if (!result.previewPath.empty()) {
+        relativePreview = std::filesystem::relative(result.previewPath, stagingDirectory, existsError);
+        if (existsError || relativePreview.empty() || relativePreview.is_absolute()) {
+            result.error = "Не удалось безопасно подготовить preview для атомарной публикации.";
+            return false;
+        }
+    }
 
     if (std::filesystem::exists(finalPackDirectory, existsError) || existsError) {
         result.error = "Итоговая папка появилась во время генерации; публикация отменена.";
@@ -918,9 +926,8 @@ bool generateCreativePack(const CreativePackSettings& settings,
     for (std::size_t index = 0u; index < result.files.size(); ++index)
         result.files[index] = finalPackDirectory / relativeFiles[index];
     result.manifestPath = finalPackDirectory / result.manifestPath.filename();
-    if (!result.previewPath.empty())
-        result.previewPath = finalPackDirectory / std::filesystem::relative(
-            result.previewPath, stagingDirectory, existsError);
+    if (!relativePreview.empty())
+        result.previewPath = finalPackDirectory / relativePreview;
     stagingGuard.committed = true;
     result.success = true;
     return true;
