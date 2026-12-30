@@ -2097,6 +2097,13 @@ static BatchResult generatePackImpl(
             if (phaseRisk && audio.channels == 2) {
                 reduceStereoSideEnergy(audio, 0.5);
                 exportMetadata.automaticRemediationActions.push_back("stereo_side_energy_reduced_50_percent");
+                const auto retryStereoMaster = masterAudio(audio, mastering);
+                if (!retryStereoMaster.valid) {
+                    error = retryStereoMaster.message.empty()
+                        ? "Automatic stereo remediation mastering failed." : retryStereoMaster.message;
+                    return false;
+                }
+                masteringReport = retryStereoMaster;
                 changed = true;
             }
             if (!changed) {
@@ -2116,6 +2123,10 @@ static BatchResult generatePackImpl(
             }
             return false;
         }
+
+        // The final post-remediation measurement is the authoritative output evidence.
+        masteringReport.outputTruePeakDbtp = qualityReport.truePeakDbtp;
+        masteringReport.outputDcOffset = qualityReport.dcOffset;
 
         exportMetadata.qualityAudited = true;
         exportMetadata.qualityPassed = qualityReport.passed;
