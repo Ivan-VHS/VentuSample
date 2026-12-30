@@ -420,6 +420,18 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputDcOffset = outputMetrics.dcOffset;
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
+
+    // Publish the actual post-mastering loudness receipt. A missing value is
+    // intentional for one-shots or material below the integrated gate.
+    AudioBuffer outputLoudnessBuffer;
+    outputLoudnessBuffer.sampleRate = audio.sampleRate;
+    outputLoudnessBuffer.channels = audio.channels;
+    outputLoudnessBuffer.samples = processed;
+    const auto outputLoudness = analyzeIntegratedLoudness(outputLoudnessBuffer);
+    if (outputLoudness.valid) {
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
+
     audio.samples = std::move(processed);
     report.saturationApplied = options.saturationMix > 0.0;
     report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
