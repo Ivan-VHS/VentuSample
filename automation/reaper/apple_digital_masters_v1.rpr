@@ -118,7 +118,7 @@ export craft apple_adm_resampling_policy_valid(source_rate, delivery_rate, mode)
 
 export craft apple_adm_report_shape_valid(report) {
     when kind(report) != "map" { yield false }
-    when report.schema != APPLE_ADM_SCHEMA { yield false }
+    when not ("schema" in report) or report.schema != APPLE_ADM_SCHEMA { yield false }
     when not ("file_stem" in report) or
          not ("container" in report) or
          not ("delivery_bit_depth" in report) or
@@ -242,7 +242,7 @@ export craft apple_adm_evaluate(report) {
     make mix_ready := apple_adm_mix_review_complete(report)
     make lufs_advisory := apple_adm_lufs_in_recommended_band(report)
     make external_listening_ready := report.aac_roundtrip_checked and report.apple_devices_checked
-    make status := "blocked_delivery"
+    vary status := "blocked_delivery"
 
     when technical_ready and not mix_ready {
         change status := "needs_human_mix_review"
