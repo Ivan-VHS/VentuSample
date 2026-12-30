@@ -39,14 +39,17 @@ class FeedbackBus final {
 public:
     using Listener = std::function<void(const Event&)>;
 
+    [[nodiscard]] std::uint64_t beginOperation() noexcept;
     [[nodiscard]] std::uint64_t subscribe(Listener listener);
     [[nodiscard]] bool unsubscribe(std::uint64_t subscriptionId);
-    [[nodiscard]] DeliveryReport publish(const Event& event) const noexcept;
+    [[nodiscard]] DeliveryReport publish(Event event) const noexcept;
 
 private:
     mutable std::mutex mutex_;
     std::map<std::uint64_t, Listener> listeners_;
     std::uint64_t nextSubscriptionId_{1u};
+    std::atomic<std::uint64_t> nextOperationId_{1u};
+    mutable std::atomic<std::uint64_t> nextEventSequence_{1u};
 };
 
 struct RenderRequest final {
@@ -123,8 +126,6 @@ private:
 
     FeedbackBus& feedback_;
     diagnostics::RenderTelemetry* telemetry_;
-    std::atomic<std::uint64_t> nextOperationId_{1u};
-    mutable std::atomic<std::uint64_t> nextEventSequence_{1u};
 };
 
 } // namespace ventu::pipeline
