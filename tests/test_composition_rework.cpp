@@ -92,6 +92,118 @@ int main() {
     require(first.arrangement.size() >= 5u,
             "8-bar render should contain named composition sections");
 
+    require(first.quality.analyzed && first.quality.passed,
+            "the integrated Beat Quality Control gate should pass a valid composition");
+    require(first.quality.timelineAligned && first.quality.requiredStemsPresent &&
+            first.quality.eventDurationsValid && first.quality.audioRegionsQualityValid &&
+            first.quality.signalQualityValid,
+            "BQC should verify the shared timeline, required roles, PCM regions and signal quality");
+    const auto expectedTrackFrames = static_cast<std::size_t>(std::llround(
+        (static_cast<double>(options.bars * 4) * 60.0 / options.bpm +
+         options.renderTailSeconds) * options.sampleRate));
+    require(first.quality.expectedFrames == expectedTrackFrames &&
+            first.quality.renderedFrames == expectedTrackFrames &&
+            first.mix.frames() == expectedTrackFrames,
+            "all stems and master must include the same musical form plus the complete release tail");
+    require(first.quality.stems.size() == first.stems.size(),
+            "BQC should measure every exported stem independently");
+    for (const auto& stem : first.stems) {
+        require(!stem.audio.audioRegions.empty(),
+                "each rendered instrument stem should expose exact PCM event regions");
+        require(std::all_of(stem.audio.audioRegions.begin(), stem.audio.audioRegions.end(),
+            [&stem](const ventu::AudioRegionEvent& region) {
+                return region.durationFrames > 0u &&
+                    region.frame < stem.audio.frames() &&
+                    region.durationFrames <= stem.audio.frames() - region.frame &&
+                    region.requestedDurationFrames == region.durationFrames;
+            }), "each per-sound PCM region must stay within its complete track timeline");
+        const auto quality = std::find_if(first.quality.stems.begin(), first.quality.stems.end(),
+            [&stem](const ventu::BeatStemQualityReport& report) { return report.name == stem.name; });
+        require(quality != first.quality.stems.end() &&
+                quality->audioRegionsQualityPassed &&
+                quality->audioRegionsPassed == quality->audioRegionCount &&
+                quality->audioRegionsFailed == 0u,
+                "every individual sound region must pass PCM integrity checks");
+    }
+    require(!first.quality.productionReady,
+            "22.05 kHz output must be marked preview-only, not Hi-Fi production-ready");
+    require(first.mix.samples.back() == 0.0F,
+            "the final master sample should be faded to zero to prevent an export click");
+
+    auto shortenedStems = first.stems;
+    shortenedStems.front().audio.samples.resize(
+        shortenedStems.front().audio.samples.size() - 2u);
+    const auto misaligned = ventu::analyzeBeatQuality(
+        options, first.arrangement, shortenedStems, first.mix);
+    require(!misaligned.passed && !misaligned.timelineAligned,
+            "BQC must reject a stem whose duration differs from the master");
+    require(std::any_of(misaligned.issues.begin(), misaligned.issues.end(),
+        [](const ventu::BeatQualityIssue& issue) {
+            return issue.code == "beat.stem.timeline_mismatch";
+        }), "a duration mismatch must have a stable diagnostic code");
+
+    auto missingKick = first.stems;
+    missingKick.erase(std::remove_if(missingKick.begin(), missingKick.end(),
+        [](const ventu::CompositionReworkStem& stem) { return stem.name == "Kick"; }),
+        missingKick.end());
+    const auto incomplete = ventu::analyzeBeatQuality(
+        options, first.arrangement, missingKick, first.mix);
+    require(!incomplete.passed && !incomplete.requiredStemsPresent,
+            "BQC must reject a beat with a missing required instrument stem");
+
+    auto invalidEvents = first.stems;
+    auto eventStem = std::find_if(invalidEvents.begin(), invalidEvents.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.midiNotes.empty(); });
+    require(eventStem != invalidEvents.end(), "fixture should contain MIDI note durations");
+    eventStem->audio.midiNotes.front().durationFrames = eventStem->audio.frames() + 1u;
+    const auto badDuration = ventu::analyzeBeatQuality(
+        options, first.arrangement, invalidEvents, first.mix);
+    require(!badDuration.passed && !badDuration.eventDurationsValid,
+            "BQC must reject a MIDI event that runs past the end of its track");
+
+    auto invalidRegions = first.stems;
+    auto regionStem = std::find_if(invalidRegions.begin(), invalidRegions.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.audioRegions.empty(); });
+    require(regionStem != invalidRegions.end(), "fixture should contain exact PCM sound regions");
+    regionStem->audio.audioRegions.front().durationFrames = regionStem->audio.frames() + 1u;
+    const auto badRegion = ventu::analyzeBeatQuality(
+        options, first.arrangement, invalidRegions, first.mix);
+    require(!badRegion.passed && !badRegion.eventDurationsValid,
+            "BQC must reject a rendered PCM sound whose region runs beyond the track");
+
+    auto truncatedSound = first.stems;
+    auto truncatedStem = std::find_if(truncatedSound.begin(), truncatedSound.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.audioRegions.empty(); });
+    require(truncatedStem != truncatedSound.end(), "fixture should contain renderable PCM sounds");
+    ++truncatedStem->audio.audioRegions.front().requestedDurationFrames;
+    const auto truncatedReport = ventu::analyzeBeatQuality(
+        options, first.arrangement, truncatedSound, first.mix);
+    require(!truncatedReport.passed && !truncatedReport.eventDurationsValid,
+            "BQC must reject a sound whose intended release was cut by a section or track boundary");
+
+    auto clippedSound = first.stems;
+    auto clippedStem = std::find_if(clippedSound.begin(), clippedSound.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.audioRegions.empty(); });
+    require(clippedStem != clippedSound.end(), "fixture should contain individual PCM sounds");
+    const std::size_t clippedSample = clippedStem->audio.audioRegions.front().frame * 2u;
+    clippedStem->audio.samples[clippedSample] = 1.0F;
+    const auto badSoundQuality = ventu::analyzeBeatQuality(
+        options, first.arrangement, clippedSound, first.mix);
+    require(!badSoundQuality.passed && !badSoundQuality.audioRegionsQualityValid,
+            "BQC must reject clipping inside an individual rendered sound even when stem timing is valid");
+    require(std::any_of(badSoundQuality.issues.begin(), badSoundQuality.issues.end(),
+        [](const ventu::BeatQualityIssue& issue) {
+            return issue.code == "beat.audio_region.quality_failed";
+        }), "individual sound failures must expose a stable diagnostic code");
+
+    auto productionOptions = options;
+    productionOptions.bars = 4;
+    productionOptions.sampleRate = 44100;
+    productionOptions.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    const auto productionRender = ventu::renderCompositionRework(productionOptions);
+    require(static_cast<bool>(productionRender) && productionRender.quality.productionReady,
+            "44.1 kHz PCM24 composition should pass the Hi-Fi production profile");
+
     bool hasMelody = false;
     bool hasBass = false;
     bool hasDrums = false;

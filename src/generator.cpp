@@ -137,9 +137,19 @@ void addStereo(AudioBuffer& audio, std::size_t frame, double value, double pan, 
     audio.samples[base + 1] += static_cast<float>(value * right);
 }
 
+void recordAudioRegion(AudioBuffer& audio, std::size_t start,
+                        std::size_t requestedFrames,
+                        std::size_t intendedFrames = 0u) {
+    if (requestedFrames == 0u || start >= audio.frames()) return;
+    const std::size_t intended = intendedFrames > 0u ? intendedFrames : requestedFrames;
+    const std::size_t duration = std::min(requestedFrames, audio.frames() - start);
+    if (duration > 0u) audio.audioRegions.push_back({start, duration, intended});
+}
+
 void addKick(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.48);
+    recordAudioRegion(audio, start, length);
     double phase = 0.0;
     const double click = uniform(rng, 0.03, 0.12);
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
@@ -156,6 +166,7 @@ void addKick(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rn
 void addSnare(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double pan, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.32);
+    recordAudioRegion(audio, start, length);
     double previous = 0.0;
     double phase = 0.0;
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
@@ -173,6 +184,7 @@ void addSnare(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& r
 void addHat(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double pan, double width, double decay = 0.055) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * decay);
+    recordAudioRegion(audio, start, length);
     double previous = 0.0;
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
         const double t = static_cast<double>(i) / rate;
@@ -190,6 +202,7 @@ void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& pi
             std::mt19937& noiseRng, double pan, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.19);
+    recordAudioRegion(audio, start, length);
     const double f = uniform(pitchRng, 620.0, 1450.0);
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
         const double t = static_cast<double>(i) / rate;
@@ -275,6 +288,8 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                 audio.samples[destination] += rendered.samples[source];
                 audio.samples[destination + 1u] += rendered.samples[source + 1u];
             }
+            recordAudioRegion(audio, start, renderFrames,
+                              requestedDuration + release);
             return;
         }
     }
@@ -328,6 +343,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                   (wave + noise) * env * releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
+    recordAudioRegion(audio, start, length, requestedLength);
 }
 
 void addBass(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
@@ -354,6 +370,7 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
                       releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
+    recordAudioRegion(audio, start, length, requestedLength);
 }
 
 bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
@@ -439,10 +456,12 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             const std::size_t frames = std::min(maxOutputFrames, availableOutputFrames);
             const double pan = (step % 2u == 0u ? -0.12 : 0.12) * width;
 
+            std::size_t renderedFrames = 0u;
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                renderedFrames = frame + 1u;
                 double left = resampler.sample(
                     source, sourceStart, sourceLength, sourcePosition, 0u);
                 double right = source.channels == 2
@@ -466,6 +485,8 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 output.samples[destination + 1u] += static_cast<float>(
                     right * envelope * panR * 1.41421356237);
             }
+            recordAudioRegion(output, outputStart, renderedFrames,
+                              std::min(maxOutputFrames, availableOutputFrames));
         }
     }
     return true;
@@ -743,6 +764,9 @@ std::string validate(const Parameters& p) {
     if (p.exportSampleFormat == WavSampleFormat::Float32 && p.tpdfDither)
         return "TPDF dithering is only available for PCM16/PCM24 export.";
     if (p.bpm < 60 || p.bpm > 190) return "BPM должен находиться в диапазоне 60–190.";
+    if (!std::isfinite(p.renderTailSeconds) ||
+        p.renderTailSeconds < 0.0 || p.renderTailSeconds > 2.0)
+        return "Render tail must be finite and between 0 and 2 seconds.";
     if (p.rootNote < 0 || p.rootNote > 11) return "Тональность должна быть в диапазоне 0–11.";
     if (p.bars < 1 || p.bars > 16) return "Длина должна составлять 1–16 тактов.";
     if (p.variations < 1 || p.variations > 32) return "Количество вариантов должно быть в диапазоне 1–32.";
@@ -805,7 +829,9 @@ std::string validate(const Parameters& p) {
         return "TPDF-дизеринг применим только к PCM16/PCM24.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
-    const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
+    const double durationSeconds =
+        (p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars) +
+        p.renderTailSeconds;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
     const double estimatedBytes = durationSeconds * p.sampleRate * 6.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
@@ -1008,7 +1034,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
         renderSourceSample = &resampledSourceSample;
     }
     const bool kitHit = !oneShot.empty();
-    const double duration = kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
+    const double duration =
+        (kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars) + p.renderTailSeconds;
     const auto frameCount = static_cast<std::size_t>(std::max(1.0, std::ceil(duration * p.sampleRate)));
     audio.samples.assign(frameCount * 2, 0.0F);
     std::mt19937 patternRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Pattern));

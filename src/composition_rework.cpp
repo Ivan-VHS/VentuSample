@@ -145,6 +145,8 @@ void renderTexture(CompositionReworkStem& stem, const CompositionReworkOptions& 
         stem.audio.samples[index] += static_cast<float>(sample * 0.93);
         stem.audio.samples[index + 1u] += static_cast<float>(sample * 0.87);
     }
+    if (frames > 0u)
+        stem.audio.audioRegions.push_back({0u, frames, frames});
 }
 
 void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
@@ -167,6 +169,10 @@ void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
         const int slice = kCrateOrder[phraseIndex];
         const std::size_t sourceStart = static_cast<std::size_t>(slice) * sliceFrames;
         const std::size_t outputStart = static_cast<std::size_t>(bar) * barFrames;
+        if (outputStart < stem.audio.frames()) {
+            const std::size_t regionFrames = std::min(barFrames, stem.audio.frames() - outputStart);
+            stem.audio.audioRegions.push_back({outputStart, regionFrames, regionFrames});
+        }
         for (std::size_t frame = 0u; frame < barFrames && outputStart + frame < stem.audio.frames(); ++frame) {
             const double rawPosition = static_cast<double>(frame) *
                 static_cast<double>(sliceFrames) / static_cast<double>(barFrames) * pitchRatio;
@@ -213,6 +219,7 @@ bool appendProductionLane(CompositionReworkStem& destination,
     parameters.bpm = options.bpm;
     parameters.rootNote = options.rootNote;
     parameters.bars = block.barCount;
+    parameters.renderTailSeconds = options.renderTailSeconds;
     parameters.variations = 1;
     parameters.seed = static_cast<int>(options.seed % 2'000'000'000u);
     parameters.swingPercent = options.swingPercent;
@@ -300,6 +307,20 @@ bool appendProductionLane(CompositionReworkStem& destination,
         if (event < phrase.frames() && firstFrame + event < destination.audio.frames())
             destination.audio.eventFrames.push_back(firstFrame + event);
     }
+    for (const auto& sourceRegion : phrase.audioRegions) {
+        if (sourceRegion.frame >= copyFrames || sourceRegion.durationFrames == 0u) continue;
+        const std::size_t destinationFrame = firstFrame + sourceRegion.frame;
+        if (destinationFrame >= destination.audio.frames()) continue;
+        const std::size_t duration = std::min({
+            sourceRegion.durationFrames,
+            copyFrames - sourceRegion.frame,
+            destination.audio.frames() - destinationFrame
+        });
+        if (duration > 0u)
+            destination.audio.audioRegions.push_back({
+                destinationFrame, duration, sourceRegion.requestedDurationFrames
+            });
+    }
     for (auto note : phrase.midiNotes) {
         if (note.frame < phrase.frames() && firstFrame + note.frame < destination.audio.frames()) {
             note.frame += firstFrame;
@@ -351,6 +372,8 @@ void combineStems(CompositionReworkResult& result,
                                     stem.audio.midiNotes.begin(), stem.audio.midiNotes.end());
         result.mix.eventFrames.insert(result.mix.eventFrames.end(),
                                       stem.audio.eventFrames.begin(), stem.audio.eventFrames.end());
+        result.mix.audioRegions.insert(result.mix.audioRegions.end(),
+                                       stem.audio.audioRegions.begin(), stem.audio.audioRegions.end());
     }
 
     Parameters master;
@@ -375,11 +398,39 @@ void combineStems(CompositionReworkResult& result,
             sample = static_cast<float>(static_cast<double>(sample) * scale);
     }
     std::sort(result.mix.eventFrames.begin(), result.mix.eventFrames.end());
+    std::stable_sort(result.mix.audioRegions.begin(), result.mix.audioRegions.end(),
+        [](const AudioRegionEvent& left, const AudioRegionEvent& right) {
+            if (left.frame != right.frame) return left.frame < right.frame;
+            return left.durationFrames < right.durationFrames;
+        });
     std::stable_sort(result.mix.midiNotes.begin(), result.mix.midiNotes.end(),
         [](const MidiNoteEvent& left, const MidiNoteEvent& right) {
             if (left.frame != right.frame) return left.frame < right.frame;
             return static_cast<int>(left.part) < static_cast<int>(right.part);
         });
+}
+
+
+
+// A deterministic 20 ms release prevents a continuous texture from ending on a
+// non-zero final sample and producing a click in the exported WAV.
+void applyFinalTailFade(AudioBuffer& audio) {
+    if (audio.channels != 2 || audio.sampleRate <= 0) return;
+    const std::size_t frames = audio.frames();
+    if (frames < 2u) return;
+    const std::size_t fadeFrames = std::min<std::size_t>(
+        frames, std::max<std::size_t>(2u, static_cast<std::size_t>(audio.sampleRate) / 50u));
+    const std::size_t fadeStart = frames - fadeFrames;
+    for (std::size_t frame = fadeStart; frame < frames; ++frame) {
+        const double position = static_cast<double>(frames - 1u - frame) /
+            static_cast<double>(fadeFrames - 1u);
+        const double gain = position * position * (3.0 - 2.0 * position);
+        const std::size_t offset = frame * 2u;
+        audio.samples[offset] = static_cast<float>(
+            static_cast<double>(audio.samples[offset]) * gain);
+        audio.samples[offset + 1u] = static_cast<float>(
+            static_cast<double>(audio.samples[offset + 1u]) * gain);
+    }
 }
 
 } // namespace
@@ -390,8 +441,16 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
     if (options.bars != 4 && options.bars != 8 && options.bars != 16 &&
         options.bars != 32 && options.bars != 48)
         return "Composition length must be 4, 8, 16, 32 or 48 bars";
-    if (options.sampleRate < 22050 || options.sampleRate > 48000)
-        return "Sample rate must be between 22050 and 48000 Hz";
+    if (options.sampleRate != 22050 && options.sampleRate != 44100 &&
+        options.sampleRate != 48000)
+        return "Sample rate must be one of the supported 22050, 44100 or 48000 Hz profiles";
+    if (options.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        options.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        options.exportSampleFormat != WavSampleFormat::Float32)
+        return "Unsupported WAV export format";
+    if (!std::isfinite(options.renderTailSeconds) ||
+        options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0)
+        return "The composition release tail must be between 1.25 and 2 seconds";
     if (options.rootNote < 0 || options.rootNote > 11)
         return "Root note must be a pitch class from 0 to 11";
     if (options.swingPercent < 50 || options.swingPercent > 68)
@@ -432,7 +491,8 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
     }
     const double seconds = static_cast<double>(options.bars * 4) * 60.0 /
                            static_cast<double>(options.bpm);
-    const double requestedFrames = seconds * static_cast<double>(options.sampleRate);
+    const double requestedFrames =
+        (seconds + options.renderTailSeconds) * static_cast<double>(options.sampleRate);
     if (!std::isfinite(requestedFrames) || requestedFrames < 1.0 ||
         requestedFrames > static_cast<double>(kMaxFrames)) {
         return "Composition exceeds the bounded offline render size";
@@ -453,6 +513,427 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
     return {};
 }
 
+
+BeatQualityReport analyzeBeatQuality(
+    const CompositionReworkOptions& options,
+    const std::vector<CompositionBlock>& arrangement,
+    const std::vector<CompositionReworkStem>& stems,
+    const AudioBuffer& mix) {
+    BeatQualityReport report;
+    const auto addIssue = [&report](std::string code, SampleQualitySeverity severity,
+                                    std::string dimension, std::string asset,
+                                    std::string message) {
+        report.issues.push_back({std::move(code), severity, std::move(dimension),
+                                 std::move(asset), std::move(message)});
+    };
+
+    const bool supportedBars = options.bars == 4 || options.bars == 8 ||
+        options.bars == 16 || options.bars == 32 || options.bars == 48;
+    const bool supportedSampleRate = options.sampleRate == 22050 ||
+        options.sampleRate == 44100 || options.sampleRate == 48000;
+    const bool supportedSampleFormat =
+        options.exportSampleFormat == WavSampleFormat::Pcm16 ||
+        options.exportSampleFormat == WavSampleFormat::Pcm24 ||
+        options.exportSampleFormat == WavSampleFormat::Float32;
+    if (options.bpm < 60 || options.bpm > 190 || !supportedBars ||
+        !supportedSampleRate || !supportedSampleFormat ||
+        !std::isfinite(options.renderTailSeconds) ||
+        options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0) {
+        addIssue("beat.request.invalid", SampleQualitySeverity::Error, "request",
+                 "beat", "Tempo, bar count or sample rate is outside the supported composition profile.");
+        report.summary = "REJECTED: invalid Beat Quality Control request.";
+        return report;
+    }
+
+    const double requestedFrames = (
+        static_cast<double>(options.bars * 4) * 60.0 /
+        static_cast<double>(options.bpm) + options.renderTailSeconds) *
+        static_cast<double>(options.sampleRate);
+    if (!std::isfinite(requestedFrames) || requestedFrames < 1.0 ||
+        requestedFrames > static_cast<double>(kMaxFrames)) {
+        addIssue("beat.timeline.expected_length_invalid", SampleQualitySeverity::Error,
+                 "timeline", "master", "The expected musical timeline exceeds the supported render bounds.");
+        report.summary = "REJECTED: invalid expected track duration.";
+        return report;
+    }
+
+    report.analyzed = true;
+    report.expectedFrames = static_cast<std::size_t>(std::llround(requestedFrames));
+    report.renderedFrames = mix.channels > 0
+        ? mix.samples.size() / static_cast<std::size_t>(mix.channels) : 0u;
+
+    std::size_t nextBar = 0u;
+    report.arrangementValid = !arrangement.empty();
+    const std::size_t totalBars = static_cast<std::size_t>(options.bars);
+    for (const auto& block : arrangement) {
+        if (block.firstBar < 0 || block.barCount <= 0 ||
+            static_cast<std::size_t>(block.firstBar) != nextBar ||
+            block.label.empty() || nextBar > totalBars ||
+            static_cast<std::size_t>(block.barCount) > totalBars - nextBar) {
+            report.arrangementValid = false;
+            break;
+        }
+        nextBar += static_cast<std::size_t>(block.barCount);
+    }
+    report.arrangementValid = report.arrangementValid && nextBar == totalBars;
+    if (!report.arrangementValid) {
+        addIssue("beat.arrangement.coverage_mismatch", SampleQualitySeverity::Error,
+                 "content", "arrangement",
+                 "Named sections must be ordered, contiguous, non-overlapping and cover the requested bar count.");
+    }
+
+    const auto validTimelineAudio = [&options, &report](const AudioBuffer& audio) {
+        return audio.channels == 2 && audio.sampleRate == options.sampleRate &&
+            !audio.samples.empty() && audio.samples.size() % 2u == 0u &&
+            audio.frames() == report.expectedFrames;
+    };
+    report.timelineAligned = validTimelineAudio(mix);
+    if (!report.timelineAligned) {
+        addIssue("beat.master.timeline_mismatch", SampleQualitySeverity::Error,
+                 "timeline", "master",
+                 "Master length, channel count or sample rate does not match the requested musical timeline.");
+    }
+
+    std::vector<std::string> requiredNames;
+    if (options.includeChords) requiredNames.emplace_back("Harmony");
+    if (options.includeLead) requiredNames.emplace_back("Main Motif");
+    if (options.includeBass) requiredNames.emplace_back("Bassline");
+    if (options.includeDrums) {
+        requiredNames.emplace_back("Kick");
+        requiredNames.emplace_back("Snare");
+        requiredNames.emplace_back("Hi_Hat_Percussion");
+    }
+    if (options.includeTexture) requiredNames.emplace_back("Vinyl Texture");
+
+    report.requiredStemsPresent = true;
+    for (const auto& required : requiredNames) {
+        const auto count = std::count_if(stems.begin(), stems.end(),
+            [&required](const CompositionReworkStem& stem) { return stem.name == required; });
+        if (count != 1) {
+            report.requiredStemsPresent = false;
+            addIssue("beat.content.required_stem_missing", SampleQualitySeverity::Error,
+                     "content", required,
+                     "An enabled musical role is missing or appears more than once.");
+        }
+    }
+
+    SampleQualityProfile stemProfile;
+    stemProfile.minimumRmsDbfs = -80.0;
+    stemProfile.truePeakCeilingDbtp = -0.5;
+    stemProfile.passingScore = 55u;
+    SampleQualityProfile masterProfile;
+    masterProfile.minimumRmsDbfs = -72.0;
+    masterProfile.truePeakCeilingDbtp = -0.3;
+    masterProfile.passingScore = 65u;
+    SampleQualityOptions analysisOptions;
+    analysisOptions.maxRounds = 654u;
+    analysisOptions.stableRounds = 2u;
+
+    unsigned signalTotal = 0u;
+    unsigned signalCount = 0u;
+    bool allStemSignalsPassed = true;
+    bool allEventMetadataValid = true;
+    bool allAudioRegionsQualityPassed = true;
+
+    for (const auto& stem : stems) {
+        BeatStemQualityReport stemReport;
+        stemReport.name = stem.name;
+        stemReport.frames = stem.audio.channels > 0
+            ? stem.audio.samples.size() / static_cast<std::size_t>(stem.audio.channels) : 0u;
+        stemReport.eventCount = stem.audio.eventFrames.size();
+        stemReport.audioRegionCount = stem.audio.audioRegions.size();
+        stemReport.midiEventCount = stem.audio.midiNotes.size();
+        stemReport.timelineAligned = validTimelineAudio(stem.audio);
+        if (!stemReport.timelineAligned) {
+            addIssue("beat.stem.timeline_mismatch", SampleQualitySeverity::Error,
+                     "timeline", stem.name,
+                     "Stem duration, channel count or sample rate differs from the master timeline.");
+        }
+
+        const bool eventfulRole = stem.name != "Vinyl Texture" &&
+                                  stem.name != "Source Rework";
+        stemReport.eventMetadataValid = stemReport.timelineAligned;
+        std::vector<bool> activeBars(totalBars, false);
+
+        if (stemReport.timelineAligned) {
+            const std::size_t frames = stemReport.frames;
+            for (const std::size_t eventFrame : stem.audio.eventFrames) {
+                if (eventFrame >= frames) {
+                    stemReport.eventMetadataValid = false;
+                    continue;
+                }
+                const std::size_t bar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(eventFrame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(std::max<std::size_t>(1u, frames))));
+                activeBars[bar] = true;
+            }
+
+            for (const auto& note : stem.audio.midiNotes) {
+                const bool noteValid = note.frame < frames && note.durationFrames > 0u &&
+                    note.durationFrames <= frames - std::min(note.frame, frames) &&
+                    note.note >= 0 && note.note <= 127 &&
+                    note.velocity >= 1 && note.velocity <= 127 && note.channel <= 15u;
+                if (!noteValid) {
+                    stemReport.eventMetadataValid = false;
+                    continue;
+                }
+                const std::size_t bar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(note.frame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(std::max<std::size_t>(1u, frames))));
+                activeBars[bar] = true;
+            }
+
+            // Exact PCM regions are supplied by the sound generators, not inferred
+            // from MIDI. Validate the duration and inspect every sample in every sound.
+            long double regionRmsTotal = 0.0L;
+            std::size_t measuredRegions = 0u;
+            double maxRegionPeak = 0.0;
+            for (const auto& region : stem.audio.audioRegions) {
+                const bool regionValid = region.frame < frames &&
+                    region.durationFrames > 0u &&
+                    region.durationFrames <= frames - std::min(region.frame, frames) &&
+                    region.requestedDurationFrames > 0u &&
+                    region.requestedDurationFrames == region.durationFrames;
+                if (!regionValid) {
+                    stemReport.eventMetadataValid = false;
+                    ++stemReport.audioRegionsFailed;
+                    continue;
+                }
+
+                const std::size_t firstBar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(region.frame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(frames)));
+                const std::size_t lastFrame = region.frame + region.durationFrames - 1u;
+                const std::size_t lastBar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(lastFrame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(frames)));
+                for (std::size_t bar = firstBar; bar <= lastBar; ++bar)
+                    activeBars[bar] = true;
+
+                long double sampleSum = 0.0L;
+                long double sampleEnergy = 0.0L;
+                std::size_t sampleCount = 0u;
+                double regionPeak = 0.0;
+                bool finiteRegion = true;
+                bool clippedRegion = false;
+                for (std::size_t frame = region.frame;
+                     frame < region.frame + region.durationFrames; ++frame) {
+                    for (std::size_t channel = 0u; channel < channels; ++channel) {
+                        const double sample = static_cast<double>(
+                            stem.audio.samples[frame * channels + channel]);
+                        if (!std::isfinite(sample)) {
+                            finiteRegion = false;
+                            continue;
+                        }
+                        sampleSum += sample;
+                        sampleEnergy += static_cast<long double>(sample) * sample;
+                        regionPeak = std::max(regionPeak, std::abs(sample));
+                        clippedRegion = clippedRegion || std::abs(sample) >= 0.999;
+                        ++sampleCount;
+                    }
+                }
+
+                if (sampleCount == 0u) {
+                    ++stemReport.audioRegionsFailed;
+                    continue;
+                }
+                const double regionRms = std::sqrt(static_cast<double>(
+                    sampleEnergy / static_cast<long double>(sampleCount)));
+                const double dcOffset = std::abs(static_cast<double>(
+                    sampleSum / static_cast<long double>(sampleCount)));
+                regionRmsTotal += static_cast<long double>(regionRms);
+                ++measuredRegions;
+                maxRegionPeak = std::max(maxRegionPeak, regionPeak);
+
+                const bool silentRegion = regionRms <= 1.0e-7;
+                const bool excessiveDc = dcOffset > 0.05;
+                const bool passedRegion = finiteRegion && !clippedRegion &&
+                    !silentRegion && !excessiveDc;
+                if (passedRegion) {
+                    ++stemReport.audioRegionsPassed;
+                } else {
+                    ++stemReport.audioRegionsFailed;
+                }
+                if (dcOffset > 0.005 && !excessiveDc) {
+                    addIssue("beat.audio_region.dc_offset", SampleQualitySeverity::Warning,
+                             "hi_fi", stem.name,
+                             "At least one sound region has measurable DC offset above the preferred threshold.");
+                }
+            }
+            if (measuredRegions > 0u) {
+                const double meanRegionRms = static_cast<double>(
+                    regionRmsTotal / static_cast<long double>(measuredRegions));
+                stemReport.meanRegionRmsDbfs = meanRegionRms > 0.0
+                    ? 20.0 * std::log10(meanRegionRms) : -120.0;
+            }
+            stemReport.maxRegionPeakDbfs = maxRegionPeak > 0.0
+                ? 20.0 * std::log10(maxRegionPeak) : -120.0;
+
+            // Read the rendered PCM to measure actual audible bar occupancy.
+            const std::size_t channels = static_cast<std::size_t>(stem.audio.channels);
+            for (std::size_t bar = 0u; bar < totalBars; ++bar) {
+                const std::size_t first = static_cast<std::size_t>(
+                    static_cast<long double>(frames) * static_cast<long double>(bar) /
+                    static_cast<long double>(totalBars));
+                const std::size_t last = static_cast<std::size_t>(
+                    static_cast<long double>(frames) * static_cast<long double>(bar + 1u) /
+                    static_cast<long double>(totalBars));
+                long double energy = 0.0L;
+                std::size_t sampleCount = 0u;
+                for (std::size_t frame = first; frame < last; ++frame) {
+                    for (std::size_t channel = 0u; channel < channels; ++channel) {
+                        const long double sample = static_cast<long double>(
+                            stem.audio.samples[frame * channels + channel]);
+                        energy += sample * sample;
+                        ++sampleCount;
+                    }
+                }
+                if (sampleCount > 0u) {
+                    const double rms = std::sqrt(static_cast<double>(
+                        energy / static_cast<long double>(sampleCount)));
+                    if (rms > 1.0e-5) activeBars[bar] = true;
+                }
+            }
+        }
+
+        stemReport.activeBars = static_cast<std::size_t>(
+            std::count(activeBars.begin(), activeBars.end(), true));
+        stemReport.activeBarPercent = 100.0 * static_cast<double>(stemReport.activeBars) /
+            static_cast<double>(totalBars);
+
+        if (eventfulRole && stemReport.audioRegionCount == 0u) {
+            stemReport.eventMetadataValid = false;
+            addIssue("beat.audio_regions.missing", SampleQualitySeverity::Error,
+                     "content", stem.name,
+                     "The musical stem has no exact rendered PCM event-region metadata.");
+        }
+        stemReport.audioRegionsQualityPassed =
+            stemReport.audioRegionsFailed == 0u &&
+            (!eventfulRole || stemReport.audioRegionCount > 0u) &&
+            stemReport.audioRegionsPassed == stemReport.audioRegionCount;
+        if (!stemReport.audioRegionsQualityPassed) {
+            allAudioRegionsQualityPassed = false;
+            addIssue("beat.audio_region.quality_failed", SampleQualitySeverity::Error,
+                     "hi_fi", stem.name,
+                     "At least one rendered sound region is silent, non-finite, clipped, excessively DC-offset, truncated or outside the track.");
+        }
+        if (eventfulRole && stemReport.eventCount == 0u &&
+            stemReport.midiEventCount == 0u) {
+            stemReport.eventMetadataValid = false;
+            addIssue("beat.events.missing", SampleQualitySeverity::Error,
+                     "content", stem.name,
+                     "The musical stem has no scheduled onset or MIDI-note evidence.");
+        }
+        if (!stemReport.eventMetadataValid) {
+            allEventMetadataValid = false;
+            addIssue("beat.events.out_of_bounds", SampleQualitySeverity::Error,
+                     "timing", stem.name,
+                     "An onset, MIDI note or exact PCM region is invalid, has zero duration, was truncated or extends beyond the track.");
+        } else if (eventfulRole && stemReport.activeBars == 0u) {
+            addIssue("beat.stem.silent", SampleQualitySeverity::Error,
+                     "content", stem.name, "The stem has no measurable audible bar activity.");
+        } else if (eventfulRole && stemReport.activeBarPercent < 20.0) {
+            addIssue("beat.stem.low_occupancy", SampleQualitySeverity::Warning,
+                     "density", stem.name,
+                     "The stem is active in fewer than one fifth of bars; review the intended arrangement gaps.");
+        }
+
+        if (stemReport.timelineAligned)
+            stemReport.signal = analyzeSampleQuality(stem.audio, stemProfile, analysisOptions);
+        stemReport.passed = stemReport.timelineAligned && stemReport.eventMetadataValid &&
+            stemReport.audioRegionsQualityPassed &&
+            stemReport.signal.valid && stemReport.signal.passed;
+        allStemSignalsPassed = allStemSignalsPassed &&
+            stemReport.timelineAligned && stemReport.signal.valid && stemReport.signal.passed;
+        if (stemReport.signal.valid) {
+            signalTotal += stemReport.signal.technicalScore;
+            ++signalCount;
+        } else {
+            addIssue("beat.stem.signal_invalid", SampleQualitySeverity::Error,
+                     "hi_fi", stem.name, "The stem could not be measured as a valid audio signal.");
+        }
+        if (stemReport.signal.valid && !stemReport.signal.passed) {
+            addIssue("beat.stem.signal_rejected", SampleQualitySeverity::Error,
+                     "hi_fi", stem.name, "The stem did not pass the technical signal-quality profile.");
+        }
+        report.stems.push_back(std::move(stemReport));
+    }
+
+    if (validTimelineAudio(mix))
+        report.masterSignal = analyzeSampleQuality(mix, masterProfile, analysisOptions);
+    if (!report.masterSignal.valid) {
+        addIssue("beat.master.signal_invalid", SampleQualitySeverity::Error,
+                 "hi_fi", "master", "The master could not be measured as a valid audio signal.");
+    } else {
+        signalTotal += report.masterSignal.technicalScore;
+        ++signalCount;
+        if (!report.masterSignal.passed) {
+            addIssue("beat.master.signal_rejected", SampleQualitySeverity::Error,
+                     "hi_fi", "master", "The master did not pass the technical signal-quality profile.");
+        }
+    }
+
+    report.eventDurationsValid = allEventMetadataValid;
+    report.audioRegionsQualityValid = allAudioRegionsQualityPassed;
+    report.signalQualityValid = allStemSignalsPassed &&
+        report.masterSignal.valid && report.masterSignal.passed;
+    report.timelineAligned = report.timelineAligned &&
+        std::all_of(report.stems.begin(), report.stems.end(),
+            [](const BeatStemQualityReport& stem) { return stem.timelineAligned; });
+
+    report.arrangementScore = report.arrangementValid ? 100u : 0u;
+    report.completenessScore = report.requiredStemsPresent && report.eventDurationsValid &&
+        report.audioRegionsQualityValid ? 100u : 0u;
+    report.signalScore = signalCount == 0u ? 0u : signalTotal / signalCount;
+    report.overallScore = (
+        report.arrangementScore * 30u +
+        (report.timelineAligned ? 100u : 0u) * 25u +
+        report.completenessScore * 20u +
+        report.signalScore * 25u) / 100u;
+
+    const bool hasError = std::any_of(report.issues.begin(), report.issues.end(),
+        [](const BeatQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Error;
+        });
+    report.passed = report.arrangementValid && report.timelineAligned &&
+        report.requiredStemsPresent && report.eventDurationsValid &&
+        report.audioRegionsQualityValid && report.signalQualityValid && !hasError;
+
+    const bool hiFiRate = options.sampleRate >= 44100;
+    const bool hiFiFormat = options.exportSampleFormat != WavSampleFormat::Pcm16;
+    report.productionReady = report.passed && hiFiRate && hiFiFormat;
+    if (!hiFiRate) {
+        addIssue("beat.hifi.preview_rate", SampleQualitySeverity::Warning,
+                 "hi_fi", "master",
+                 "Sample rate below 44.1 kHz: keep this render labelled as a preview.");
+    }
+    if (!hiFiFormat) {
+        addIssue("beat.hifi.preview_bit_depth", SampleQualitySeverity::Warning,
+                 "hi_fi", "export",
+                 "PCM16 is preview delivery; use PCM24 or Float32 for the Hi-Fi export.");
+    }
+
+    if (!report.passed) {
+        report.summary = "REJECTED: Beat Quality Control found a structural, timing or signal-quality failure.";
+        const auto firstError = std::find_if(report.issues.begin(), report.issues.end(),
+            [](const BeatQualityIssue& issue) {
+                return issue.severity == SampleQualitySeverity::Error;
+            });
+        if (firstError != report.issues.end())
+            report.summary += " First issue: " + firstError->code + " (" + firstError->asset + ").";
+    } else if (!report.productionReady) {
+        report.summary = "REVIEW: composition and signal checks passed, but the export profile is preview-only.";
+    } else {
+        report.summary = "READY: arrangement, required stems, event bounds and every stem/master signal passed the Hi-Fi production gate.";
+    }
+    return report;
+}
+
+
 CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& options,
                                                  const AudioBuffer* source) {
     CompositionReworkResult result;
@@ -462,7 +943,8 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
     const double beatsPerMinute = static_cast<double>(options.bpm);
     const double framesPerBeat = 60.0 * static_cast<double>(options.sampleRate) / beatsPerMinute;
     const double totalBeats = static_cast<double>(options.bars * 4);
-    const std::size_t totalFrames = static_cast<std::size_t>(std::llround(totalBeats * framesPerBeat));
+    const std::size_t totalFrames = static_cast<std::size_t>(std::llround(
+        totalBeats * framesPerBeat + options.renderTailSeconds * options.sampleRate));
     if (totalFrames == 0u || totalFrames > kMaxFrames) {
         result.error = "Composition frame count is outside the safe render bound";
         return result;
@@ -520,8 +1002,15 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
         result.error = "No composition layers were rendered";
         return result;
     }
+    for (auto& stem : result.stems) applyFinalTailFade(stem.audio);
     combineStems(result, options);
-    if (result.mix.samples.empty()) result.error = "Composition renderer returned empty audio";
+    if (result.mix.samples.empty()) {
+        result.error = "Composition renderer returned empty audio";
+        return result;
+    }
+    applyFinalTailFade(result.mix);
+    result.quality = analyzeBeatQuality(options, result.arrangement, result.stems, result.mix);
+    if (!result.quality.passed) result.error = result.quality.summary;
     return result;
 }
 

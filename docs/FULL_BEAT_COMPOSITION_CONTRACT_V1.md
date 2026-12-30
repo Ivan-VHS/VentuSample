@@ -99,3 +99,28 @@ Passing engineering checks is necessary but not sufficient for a production musi
 A human listening review must still confirm groove, musicality, sound selection, transitions,
 mix translation and genre identity on headphones, monitors and mono playback. Do not label
 a render as release-ready solely because its WAV file was written successfully.
+
+
+## Beat Quality Control v1
+
+Every full-beat render is inspected before the desktop workflow writes its master, stems, MIDI or manifest. The native report reuses the existing `sample_quality` analyser rather than creating a second signal-quality implementation.
+
+The mandatory checks are:
+
+1. **Musical content:** every enabled role must exist exactly once. The standard profile expects Harmony, Main Motif, Bassline, Kick, Snare, Hi_Hat_Percussion and Vinyl Texture; Source Rework is optional.
+2. **Arrangement completeness:** named sections must be non-empty, ordered, contiguous, non-overlapping and cover the requested bar count exactly.
+3. **Timeline integrity:** master and every stem must be stereo, use the requested sample rate and contain exactly the expected number of frames for BPM, bar count and the shared 1.25-second release tail.
+4. **Event duration and placement:** every scheduled onset must sit inside its stem; every MIDI note must have a non-zero duration and end at or before the shared track boundary. Audible bar occupancy is measured from rendered PCM so event metadata cannot disguise a silent stem.
+5. **Per-stem and master Hi-Fi checks:** each stem and the combined master are measured independently for clipping, true peak, RMS, crest factor, DC offset, stereo phase/mono fold-down and spectrum using `sample_quality`.
+6. **Clean file ending:** each section render reserves a shared 1.25-second post-arrangement tail so instrument and drum releases survive section boundaries; all stems and the master use that exact same full track length. A deterministic 20 ms final fade is then applied at the actual end of the exported track.
+7. **Delivery profile:** 44.1 kHz or above and PCM24/Float32 are marked Hi-Fi production-ready. Lower sample rates and PCM16 remain available as previews, but are explicitly labelled `PREVIEW / REVIEW` in the UI and manifest.
+
+The report records issue codes, affected asset, onset, PCM-region and MIDI counts, audible active-bar coverage, timeline alignment and technical score for every stem and the master. Structural errors, missing required roles, out-of-range events, timeline mismatches, silent musical stems and failed signal profiles reject the render before export. Low occupancy is reported for review rather than automatically rejected because sparse intros, breaks and outros can be intentional.
+
+### Event-duration measurement
+
+The audio model carries exact PCM region metadata for every generated kick, snare, hat, percussion hit, pitched instrument voice, bass note and source chop. Each region records its start frame, intended duration and actual rendered duration, including the generated release where applicable. The composition renderer offsets these regions into the song timeline. BQC rejects zero-length regions, invalid starts, regions truncated at a phrase/track boundary and any region whose end extends beyond its stem or master. It also checks each region's PCM samples for non-finite values, clipping, silence and excessive DC offset. MIDI note lengths and scheduled onset frames are checked independently; PCM region metadata is not inferred from MIDI. Whole-stem Hi-Fi analysis additionally measures peak/true peak, RMS, crest, spectral balance and stereo integrity.
+
+### Artistic review boundary
+
+A passing technical report proves content, timeline and measured signal integrity; it does not prove that a groove, sample choice, motif or genre interpretation is artistically successful. Human listening review remains required before calling a beat release-ready.

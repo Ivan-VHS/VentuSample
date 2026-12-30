@@ -94,6 +94,8 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
     bool bypassMasterBus{false}; // Used only while building independently editable stems.
+    // Optional post-arrangement render tail for natural instrument releases.
+    double renderTailSeconds{0.0};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
@@ -112,6 +114,13 @@ struct MidiNoteEvent {
     MidiPart part{MidiPart::Melody};
 };
 
+struct AudioRegionEvent {
+    // Actual PCM span plus the intended span before track/section clipping.
+    std::size_t frame{0u};
+    std::size_t durationFrames{0u};
+    std::size_t requestedDurationFrames{0u};
+};
+
 struct AudioBuffer {
     int sampleRate{48000};
     int channels{2};
@@ -119,6 +128,8 @@ struct AudioBuffer {
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
     std::vector<std::size_t> eventFrames;
     std::vector<MidiNoteEvent> midiNotes;
+    /* Exact per-event PCM spans, independent from MIDI note durations. */
+    std::vector<AudioRegionEvent> audioRegions;
     std::size_t frames() const noexcept { return samples.size() / static_cast<std::size_t>(channels); }
 };
 

@@ -2978,10 +2978,14 @@ void MainWindow::startCompositionRework() {
     options.bars = 48;
     constexpr double beatCount = 48.0 * 4.0;
     constexpr double maximumRenderFrames = 5'600'000.0;
+    const double renderDurationSeconds =
+        beatCount * 60.0 / static_cast<double>(p.bpm) + options.renderTailSeconds;
     const int memorySafeRate = static_cast<int>(std::floor(
-        maximumRenderFrames * static_cast<double>(p.bpm) / (beatCount * 60.0)));
-    options.sampleRate = std::clamp(
-        std::min(p.sampleRate, std::min(44100, memorySafeRate)), 22050, 44100);
+        maximumRenderFrames / renderDurationSeconds));
+    const int requestedStandardRate = p.sampleRate >= 44100 ? 44100 : 22050;
+    const int memorySafeStandardRate = memorySafeRate >= 44100 ? 44100 : 22050;
+    options.sampleRate = std::min(requestedStandardRate, memorySafeStandardRate);
+    options.exportSampleFormat = p.exportSampleFormat;
     options.rootNote = p.rootNote;
     options.swingPercent = std::clamp(p.swingPercent, 50, 68);
     options.energyPercent = 100;
@@ -3091,9 +3095,15 @@ void MainWindow::startCompositionRework() {
             QStringList exportedPaths;
             QString errorText;
             int stemCount = 0;
+            unsigned qualityScore = 0u;
+            bool productionReady = false;
+            QString qualitySummary;
             try {
                 const ventu::AudioBuffer* source = sourceAudio ? &*sourceAudio : nullptr;
                 auto result = ventu::renderCompositionRework(options, source);
+                qualityScore = result.quality.overallScore;
+                productionReady = result.quality.productionReady;
+                qualitySummary = q(result.quality.summary);
                 if (!result) {
                     errorText = q(result.error);
                 } else {
@@ -3165,6 +3175,48 @@ void MainWindow::startCompositionRework() {
                                      << "  \"scale\": \"" << scaleLabel.toUtf8().constData() << "\",\n"
                                      << "  \"source_reworked\": "
                                      << (source != nullptr && options.sourceBlendPercent > 0 ? "true" : "false") << ",\n"
+                                     << "  \"quality_control\": {\n"
+                                     << "    \"schema\": \"ventusample.beat-quality.v1\",\n"
+                                     << "    \"passed\": " << (result.quality.passed ? "true" : "false") << ",\n"
+                                     << "    \"production_ready\": " << (result.quality.productionReady ? "true" : "false") << ",\n"
+                                     << "    \"overall_score\": " << result.quality.overallScore << ",\n"
+                                     << "    \"arrangement_valid\": " << (result.quality.arrangementValid ? "true" : "false") << ",\n"
+                                     << "    \"required_stems_present\": " << (result.quality.requiredStemsPresent ? "true" : "false") << ",\n"
+                                     << "    \"timeline_aligned\": " << (result.quality.timelineAligned ? "true" : "false") << ",\n"
+                                     << "    \"event_durations_valid\": " << (result.quality.eventDurationsValid ? "true" : "false") << ",\n"
+                                     << "    \"audio_regions_quality_valid\": " << (result.quality.audioRegionsQualityValid ? "true" : "false") << ",\n"
+                                     << "    \"signal_quality_valid\": " << (result.quality.signalQualityValid ? "true" : "false") << ",\n"
+                                     << "    \"master_signal_score\": " << result.quality.masterSignal.technicalScore << ",\n"
+                                     << "    \"expected_frames\": " << result.quality.expectedFrames << ",\n"
+                                     << "    \"rendered_frames\": " << result.quality.renderedFrames << ",\n"
+                                     << "    \"musical_duration_seconds\": " << (static_cast<double>(options.bars * 4) * 60.0 / options.bpm) << ",\n"
+                                     << "    \"release_tail_seconds\": " << options.renderTailSeconds << ",\n"
+                                     << "    \"stems\": [";
+                            for (std::size_t index = 0u; index < result.quality.stems.size(); ++index) {
+                                const auto& stemQuality = result.quality.stems[index];
+                                if (index != 0u) manifest << ", ";
+                                manifest << "{\"name\": \"" << stemQuality.name
+                                         << "\", \"passed\": " << (stemQuality.passed ? "true" : "false")
+                                         << ", \"technical_score\": " << stemQuality.signal.technicalScore
+                                         << ", \"event_count\": " << stemQuality.eventCount
+                                         << ", \"audio_region_count\": " << stemQuality.audioRegionCount
+                                         << ", \"audio_regions_passed\": " << stemQuality.audioRegionsPassed
+                                         << ", \"audio_regions_failed\": " << stemQuality.audioRegionsFailed
+                                         << ", \"audio_regions_quality_passed\": " << (stemQuality.audioRegionsQualityPassed ? "true" : "false")
+                                         << ", \"region_mean_rms_dbfs\": " << stemQuality.meanRegionRmsDbfs
+                                         << ", \"region_max_peak_dbfs\": " << stemQuality.maxRegionPeakDbfs
+                                         << ", \"midi_event_count\": " << stemQuality.midiEventCount
+                                         << ", \"active_bars\": " << stemQuality.activeBars
+                                         << ", \"active_bar_percent\": " << stemQuality.activeBarPercent
+                                         << ", \"timeline_aligned\": " << (stemQuality.timelineAligned ? "true" : "false")
+                                         << "}";
+                            }
+                            manifest << "], \"issues\": [";
+                            for (std::size_t index = 0u; index < result.quality.issues.size(); ++index) {
+                                if (index != 0u) manifest << ", ";
+                                manifest << "\"" << result.quality.issues[index].code << "\"";
+                            }
+                            manifest << "]\n  },\n"
                                      << "  \"stems\": [";
                             for (std::size_t index = 0u; index < result.stems.size(); ++index) {
                                 if (index != 0u) manifest << ", ";
@@ -3207,7 +3259,7 @@ void MainWindow::startCompositionRework() {
 
             QMetaObject::invokeMethod(this,
                 [this, exportedPaths, errorText, targetPath, options,
-                 stemCount, keyLabel, scaleLabel] {
+                 stemCount, keyLabel, scaleLabel, qualityScore, productionReady, qualitySummary] {
                     if (worker_.joinable()) worker_.join();
                     setBusy(false);
                     if (!errorText.isEmpty()) {
@@ -3224,8 +3276,10 @@ void MainWindow::startCompositionRework() {
                         "Full Beat · %1 тактов · %2 BPM · %3 · %4 · %5 раздельных стемов · seed %6")
                         .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel)
                         .arg(stemCount).arg(options.seed));
-                    statusLabel_->setText(QString("Готово · полный мастер, %1 стемов, MIDI (если включён) и карта формы сохранены.")
-                        .arg(stemCount));
+                    statusLabel_->setText(QString("Готово · полный мастер и %1 стемов сохранены · %2.")
+                        .arg(stemCount).arg(productionReady ? "HI-FI PRODUCTION READY" : "PREVIEW / REVIEW"));
+                    appendLog(QString("BQC  %1/100 · %2")
+                        .arg(qualityScore).arg(qualitySummary));
                     appendLog(QString("FULL BEAT DONE  %1 WAV stems · mix · MIDI · arrangement manifest")
                         .arg(stemCount));
                     openFolderButton_->setEnabled(true);
