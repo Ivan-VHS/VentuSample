@@ -88,6 +88,13 @@ int main() {
             first.quality.eventDurationsValid && first.quality.audioRegionsQualityValid &&
             first.quality.signalQualityValid,
             "BQC should verify the shared timeline, required roles, PCM regions and signal quality");
+    const auto expectedTrackFrames = static_cast<std::size_t>(std::llround(
+        (static_cast<double>(options.bars * 4) * 60.0 / options.bpm +
+         options.renderTailSeconds) * options.sampleRate));
+    require(first.quality.expectedFrames == expectedTrackFrames &&
+            first.quality.renderedFrames == expectedTrackFrames &&
+            first.mix.frames() == expectedTrackFrames,
+            "all stems and master must include the same musical form plus the complete release tail");
     require(first.quality.stems.size() == first.stems.size(),
             "BQC should measure every exported stem independently");
     for (const auto& stem : first.stems) {
