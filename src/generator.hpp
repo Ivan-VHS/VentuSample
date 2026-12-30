@@ -89,11 +89,11 @@ struct Parameters {
     double masteringTargetIntegratedLufs{-14.0};
     double masteringMaxLoudnessGainDb{9.0};
     bool livingEnhancementEnabled{false};
-    bool bypassMasterBus{false}; // Used only while building independently editable stems.
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
+    bool bypassMasterBus{false}; // Used only while building independently editable stems.
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
