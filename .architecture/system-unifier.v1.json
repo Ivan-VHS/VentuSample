@@ -44,6 +44,31 @@
     "music-engine",
     "audio-preview",
     "reaper-bridge",
+    "repository-path-policy",
+    "native-dsp",
+    "musical-time",
+    "daw-engine",
+    "spatial-audio",
+    "utka-master-suite",
+    "vst3-host",
+    "occasion-planner",
+    "atomic-quantum",
+    "careguard",
+    "audio-telemetry",
+    "reaper-audio-bridge",
+    "stochastic-router",
+    "audio-evidence",
+    "audio-archive-evidence",
+    "game-audio",
+    "neuro-runtime",
+    "signal-analysis",
+    "budget-planner",
+    "trill-drill-will",
+    "cue-timeline",
+    "dsp-kernels",
+    "audio-intelligence",
+    "project-services",
+    "engine-core",
     "workstation-shell"
   ],
   "boundaries": {
@@ -61,5 +86,6 @@
     "src/mainwindow.cpp",
     "tests/test_system_unifier.cpp",
     "CMakeLists.txt"
-  ]
+  ],
+  "module_count": 44
 }

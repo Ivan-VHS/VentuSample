@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`SystemUnifier` is the single control-plane registry and feedback hub for the VentuSample modular monolith. It describes the actual workstation composition: project graph, source library, chopping, musical-time/groove, tone generation, processors, routing, analysis, mastering, offline render, export, presets, quality, composition rework and optional companions.
+`SystemUnifier` is the single control-plane registry and feedback hub for the VentuSample modular monolith. Its standard catalog registers 44 connected user-facing, internal-library and composition-group modules. It describes the actual workstation composition: project graph, source library, chopping, musical-time/groove, tone generation, processors, routing, analysis, mastering, offline render, export, presets, quality, composition rework and optional companions.
 
 This is a composition boundary, not a second audio engine, dynamic plugin loader, service daemon or replacement for CrateGraph.
 
@@ -26,4 +26,4 @@ VentuSample keeps the canonical audio graph, C++20/C11 DSP, deterministic offlin
 
 ## Verification
 
-`tests/test_system_unifier.cpp` covers catalog registration, dependency graph validation, missing nodes, cycles, state transitions, feedback fan-out, re-entrant unsubscribe, handler isolation and bounded history. The target is part of the repository's canonical CMake/CTest graph.
+`tests/test_system_unifier.cpp` covers the 44-entry catalog, dependency graph validation, missing nodes, cycles, state transitions, feedback fan-out, re-entrant unsubscribe, handler isolation and bounded history. The production build libraries are represented individually; the `dsp-kernels`, `audio-intelligence`, `project-services` and `engine-core` nodes compose those libraries without creating a second implementation. The target is part of the repository's canonical CMake/CTest graph.

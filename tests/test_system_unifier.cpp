@@ -10,7 +10,7 @@ namespace {
 void testStandardCatalogAndGraph() {
     ventu::SystemUnifier unifier;
     const auto catalog = ventu::standardModuleCatalog(false, false, false);
-    assert(catalog.size() >= 18u);
+    assert(catalog.size() == 44u);
 
     std::string error;
     for (const auto& module : catalog)
