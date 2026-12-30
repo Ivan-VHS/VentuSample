@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "repository": "Ivan-VHS/VentuSample",
   "product": "VentuSample Workstation",
-  "status": "existing-native-ui",
+  "status": "existing-native-ui-command-palette-integrated",
   "primary_surface": "src/mainwindow.cpp",
   "renderer": {
     "framework": "Qt 6 Widgets + QPainter native surfaces",
@@ -55,18 +55,20 @@
     "arrangement timeline",
     "mixer",
     "audio analysis",
-    "offline render and export"
+    "offline render and export",
+    "Native command palette and visible Presets/WAV Analysis menu actions"
   ],
   "guardrails": [
     "Real-time audio threads never block on UI work.",
     "Do not allocate or perform file I/O in real-time DSP callbacks.",
     "Waveforms and meters show measured audio, not decorative motion.",
-    "Render completion requires a verified output receipt."
+    "Render completion requires a verified output receipt.",
+    "The native command palette is the canonical shortcut to existing enabled Qt actions; it is not a second command model."
   ],
   "next_steps": [
-    "Refine the main shell into a crate browser, dominant edit canvas and contextual inspector.",
-    "Add a reusable Qt timeline/zoom/selection layer while preserving domain-specific waveform and note colors.",
-    "Use Qt Quick only for a bounded panel after profiling demonstrates a real benefit; keep the main Workstation native Widgets."
+    "Build the Qt desktop target and verify there are no duplicate member declarations.",
+    "Add an action inventory test for the command palette and newly exposed Presets/WAV Analysis menu actions.",
+    "Keep real-time audio thread restrictions and verified render receipts unchanged."
   ],
   "validation": [
     "Configure and build with CMake and Qt 6 on each supported platform.",
