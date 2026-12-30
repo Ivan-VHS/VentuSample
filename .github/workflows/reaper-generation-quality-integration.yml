@@ -12,6 +12,12 @@ on:
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
+      - "src/wav_probe.*"
+      - "tools/ventusample_release_analyze.cpp"
+      - "tools/ventusample_release_scanner.py"
+      - "tools/emit_vra26_policy_input.py"
+      - "tools/create_vra26_fixture.py"
+      - "tests/test_industry_release_scanner.py"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
       - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
@@ -27,6 +33,12 @@ on:
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
+      - "src/wav_probe.*"
+      - "tools/ventusample_release_analyze.cpp"
+      - "tools/ventusample_release_scanner.py"
+      - "tools/emit_vra26_policy_input.py"
+      - "tools/create_vra26_fixture.py"
+      - "tests/test_industry_release_scanner.py"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
       - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
@@ -100,3 +112,37 @@ jobs:
         run: cmake --build build --target ventusample_sample_quality_tests --parallel 2
       - name: Run the native Sample Quality Gate regression suite
         run: ctest --test-dir build -R ventusample-sample-quality-gate --output-on-failure
+
+      - name: Build the native VRA-26 WAV analysis executable
+        run: cmake --build build --target ventusample_release_analyze --parallel 2
+      - name: Create a disposable 24-bit PCM release fixture
+        run: python tools/create_vra26_fixture.py --output build/vra26-fixture
+      - name: Scan the fixture from disk and write the VRA-26 Release Report
+        run: |
+          set -euo pipefail
+          python tools/ventusample_release_scanner.py build/vra26-fixture \
+            --analyzer build/ventusample_release_analyze \
+            --report build/vra26-release-report.json
+      - name: Generate Reaper policy input from the SHA-256 verified report
+        run: |
+          python tools/emit_vra26_policy_input.py build/vra26-release-report.json \
+            --output vra26-release-policy.generated.rpr
+      - name: Check generated report-to-policy adapter
+        working-directory: _deps/Reaper
+        run: python -m reaper --check ../../vra26-release-policy.generated.rpr
+      - name: Execute generated release admission through the reference interpreter
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper ../../vra26-release-policy.generated.rpr | tee ../../vra26-policy-treewalk.txt
+          grep -qx "VENTUSAMPLE_VRA26_RELEASE_POLICY:READY" ../../vra26-policy-treewalk.txt
+      - name: Execute generated release admission through the bytecode VM
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm ../../vra26-release-policy.generated.rpr | tee ../../vra26-policy-vm.txt
+          grep -qx "VENTUSAMPLE_VRA26_RELEASE_POLICY:READY" ../../vra26-policy-vm.txt
+      - name: Run the end-to-end native file scanner tests
+        run: ctest --test-dir build -R ventusample-industry-release-scanner --output-on-failure
