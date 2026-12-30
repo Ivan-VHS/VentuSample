@@ -13,7 +13,9 @@
     "max_event_detail_bytes": 2048,
     "callbacks_run_outside_registry_mutex": true,
     "callbacks_are_reentrant": true,
-    "failing_subscriber_does_not_stop_fanout": true
+    "failing_subscriber_does_not_stop_fanout": true,
+    "state_update_and_feedback_event_are_atomic": true,
+    "state_callbacks_run_outside_registry_mutex": true
   },
   "control_plane": [
     "module-registration",

@@ -14,7 +14,7 @@ Module health is explicit: `disabled`, `ready`, `busy`, `degraded` or `failed`. 
 
 ## Feedback contract
 
-All user-facing workstation log messages and module state changes are published through one bounded feedback channel. Subscribers receive a monotonically sequenced event and can unsubscribe or publish another event from inside a callback. Handlers run outside the registry mutex; one failing handler does not prevent fan-out to the rest.
+All user-facing workstation log messages and module state changes are published through one bounded feedback channel. Subscribers receive a monotonically sequenced event and can unsubscribe or publish another event from inside a callback. Handlers run outside the registry mutex; one failing handler does not prevent fan-out to the rest. A module state change and its sequenced feedback event are committed under the same lock, so the event cannot carry a stale health snapshot.
 
 The event history is capped at 256 entries. Identifiers and event details have explicit size limits. The desktop UI consumes events through Qt's queued invocation mechanism, so background render results never touch widgets directly.
 

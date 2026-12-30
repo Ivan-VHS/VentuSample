@@ -7,6 +7,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -81,6 +82,9 @@ private:
 
     static bool validIdentifier(std::string_view value) noexcept;
     static bool validHealth(ModuleHealth health) noexcept;
+    bool recordFeedback(std::string_view source, std::string_view topic,
+                        std::string detail,
+                        std::optional<ModuleHealth> nextHealth);
 
     mutable std::mutex mutex_;
     std::map<std::string, ModuleEntry, std::less<>> modules_;

@@ -16,6 +16,7 @@
 #endif
 
 #include <QApplication>
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QColor>
 #include <QDialogButtonBox>

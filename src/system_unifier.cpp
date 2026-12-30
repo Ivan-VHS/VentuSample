@@ -138,24 +138,20 @@ bool SystemUnifier::setModuleState(std::string_view moduleId, ModuleHealth healt
         detail.size() > kMaxDetailBytes || containsNul(detail)) {
         return false;
     }
-
-    {
-        std::lock_guard lock(mutex_);
-        const auto found = modules_.find(moduleId);
-        if (found == modules_.end()) return false;
-        if (health == ModuleHealth::Disabled && !found->second.descriptor.optional)
-            return false;
-        found->second.health = health;
-        found->second.detail = detail;
-    }
-
-    return publish(moduleId, "module-state", std::move(detail));
+    return recordFeedback(moduleId, "module-state", std::move(detail), health);
 }
 
 bool SystemUnifier::publish(std::string_view source, std::string_view topic,
                             std::string detail) {
+    return recordFeedback(source, topic, std::move(detail), std::nullopt);
+}
+
+bool SystemUnifier::recordFeedback(std::string_view source, std::string_view topic,
+                                   std::string detail,
+                                   std::optional<ModuleHealth> nextHealth) {
     if (!validIdentifier(source) || !validIdentifier(topic) ||
-        detail.size() > kMaxDetailBytes || containsNul(detail)) {
+        detail.size() > kMaxDetailBytes || containsNul(detail) ||
+        (nextHealth && !validHealth(*nextHealth))) {
         return false;
     }
 
@@ -167,6 +163,12 @@ bool SystemUnifier::publish(std::string_view source, std::string_view topic,
         if (module == modules_.end() ||
             nextSequence_ == std::numeric_limits<std::uint64_t>::max()) {
             return false;
+        }
+        if (nextHealth) {
+            if (*nextHealth == ModuleHealth::Disabled && !module->second.descriptor.optional)
+                return false;
+            module->second.health = *nextHealth;
+            module->second.detail = detail;
         }
 
         event.sequence = nextSequence_++;
