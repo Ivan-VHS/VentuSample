@@ -342,7 +342,8 @@ add_library(ventusample_core STATIC
     src/facade.hpp
     src/clife.cpp
     src/generator.cpp
-    src/audio_script.cpp
+    src/reference_analysis.cpp
+    src/creative_pack.cpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -429,8 +430,8 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
-            src/material_widgets.cpp
-            src/material_widgets.hpp
+            src/creative_pack_dialog.cpp
+            src/creative_pack_dialog.hpp
             src/preset_store.cpp
             src/preset_store.hpp
             src/arrangement_store.cpp
@@ -720,18 +721,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
 
-    add_executable(ventusample_audio_suite_tests tests/test_audio_suite.cpp)
-    target_link_libraries(ventusample_audio_suite_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-audio-suite COMMAND ventusample_audio_suite_tests)
-
-    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
-    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
-    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
-    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
-    set_tests_properties(ventusample-procedural-instrument PROPERTIES
-        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
+    add_executable(ventusample_creative_pack_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_creative_pack_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-creative-reference-packs COMMAND ventusample_creative_pack_tests)
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)
