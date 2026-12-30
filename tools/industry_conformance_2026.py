@@ -574,6 +574,10 @@ def audit_pack(
             raise ConformanceError(
                 "parameters.export_sample_format does not agree with pack audio_format"
             )
+        if parameters.get("export_sample_format") != expected_label:
+            raise ConformanceError(
+                "parameters.export_sample_format does not agree with pack audio_format"
+            )
         if audio_format not in profile["allowed_audio_formats"]:
             _issue(
                 report, "FORMAT-NOT-APPROVED", "block",
