@@ -22,6 +22,7 @@ on:
       - "tests/test_creative_pack.cpp"
       - "schemas/ventusample.industry-assurance.v1.schema.json"
       - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
+      - "docs/SAMPLE_QUALITY_GATE.md"
       - "CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   pull_request:
@@ -45,6 +46,7 @@ on:
       - "tests/test_creative_pack.cpp"
       - "schemas/ventusample.industry-assurance.v1.schema.json"
       - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
+      - "docs/SAMPLE_QUALITY_GATE.md"
       - "CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   workflow_dispatch:
