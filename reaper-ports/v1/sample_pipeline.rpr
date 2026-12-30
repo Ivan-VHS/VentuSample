@@ -78,7 +78,7 @@ export craft industry_asset_evidence_valid(asset) {
     when kind(asset[13]) != "text" { yield false }
     when not integer_in_range(asset[14], 0, 16) or not integer_in_range(asset[15], 0, 12) { yield false }
     when not integer_in_range(asset[16], 0, 20000000) { yield false }
-    when kind(asset[17]) != "text" or asset[17] == "" { yield false }
+    when kind(asset[17]) != "text" or size(asset[17]) != 64 { yield false }
     when kind(asset[18]) != "boolean" or kind(asset[19]) != "boolean" or kind(asset[20]) != "boolean" or kind(asset[21]) != "boolean" { yield false }
     when kind(asset[22]) != "number" or asset[22] < 0 or asset[22] > 1 { yield false }
     when kind(asset[23]) != "boolean" or kind(asset[24]) != "text" or asset[24] == "" { yield false }
