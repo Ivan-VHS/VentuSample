@@ -826,11 +826,14 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_ventusample_pack_audit.py -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)
+        add_test(NAME ventusample-product-direction
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_product_direction.py)
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
         set_tests_properties(
             ventusample-pack-audit
             ventusample-media-preservation
             ventusample-lco-sonification
+            ventusample-product-direction
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         )
     endif()
