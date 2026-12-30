@@ -317,21 +317,6 @@ foreach(target ventusample_spatial_audio ventusample_musical_time ventusample_oc
 endforeach()
 
 
-# Offline binaural spatial rendering; no audio-device or network API.
-add_library(ventusample_spatial_audio STATIC
-    src/native_dsp/spatial_audio.c
-    src/native_dsp/spatial_audio.h
-)
-target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
-set_target_properties(ventusample_spatial_audio PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
-if(UNIX)
-    target_link_libraries(ventusample_spatial_audio PUBLIC m)
-endif()
-if(MSVC)
-    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /sdl)
-else()
-    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
 
 add_library(ventusample_core STATIC
     src/facade.cpp
