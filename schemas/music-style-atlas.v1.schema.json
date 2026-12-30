@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/music-style-atlas.v1.schema.json",
+  "title": "VentuSample Music Style Atlas v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "snapshot_date",
+    "title",
+    "description",
+    "source_catalog",
+    "native_profiles",
+    "hierarchy",
+    "classification_statuses",
+    "entry_count",
+    "entries"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.music-style-atlas.v1"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^1\\."
+    },
+    "snapshot_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_catalog": {
+      "type": "object",
+      "required": [
+        "name",
+        "url",
+        "documentation_url",
+        "retrieved_date",
+        "imported_entries",
+        "attribution"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "documentation_url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "retrieved_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "imported_entries": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attribution": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "native_profiles": {
+      "type": "object",
+      "required": [
+        "owner",
+        "total",
+        "note"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string"
+        },
+        "total": {
+          "const": 14
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "hierarchy": {
+      "type": "array",
+      "const": [
+        "family",
+        "genre",
+        "style"
+      ]
+    },
+    "classification_statuses": {
+      "type": "object",
+      "required": [
+        "classified_by_rule",
+        "provisional",
+        "review_required",
+        "native_profile_curated"
+      ],
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "entry_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 2200,
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "family",
+        "genre",
+        "style",
+        "source_name",
+        "source",
+        "source_id",
+        "source_url",
+        "generation_support",
+        "native_profile_id",
+        "classification_status",
+        "aliases"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100
+        },
+        "family": {
+          "type": "string",
+          "minLength": 1
+        },
+        "genre": {
+          "type": "string",
+          "minLength": 1
+        },
+        "style": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "enum": [
+            "musicbrainz",
+            "ventusample-native"
+          ]
+        },
+        "source_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string"
+        },
+        "generation_support": {
+          "enum": [
+            "catalog_only",
+            "native_profile"
+          ]
+        },
+        "native_profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "classification_status": {
+          "enum": [
+            "classified_by_rule",
+            "provisional",
+            "review_required",
+            "native_profile_curated"
+          ]
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "musicbrainz"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^mb:"
+              },
+              "source_url": {
+                "pattern": "^https://musicbrainz\\.org/genre/"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "ventusample-native"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "id": {
+                "pattern": "^ventusample:"
+              },
+              "generation_support": {
+                "const": "native_profile"
+              },
+              "classification_status": {
+                "const": "native_profile_curated"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "generation_support": {
+                "const": "catalog_only"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "native_profile_id": {
+                "const": "none"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "generation_support": {
+                "const": "native_profile"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "native_profile_id": {
+                "not": {
+                  "const": "none"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
