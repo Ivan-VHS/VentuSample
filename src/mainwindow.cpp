@@ -886,6 +886,43 @@ void MainWindow::buildUi() {
     instrumentGrid->addWidget(proceduralBrowse, 0, 3);
     studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
 
+    auto* intelligenceGrid = new QGridLayout();
+    generationIntelligenceCheck_ = new ventu::ui_materials::MaterialToggle(
+        "Включить Quality Autopilot");
+    generationIntelligenceCheck_->setChecked(false);
+    generationIntelligenceCheck_->setAccessibleName("Автоматический подбор качества генерации");
+    generationIntelligenceCheck_->setToolTip(
+        "Локально рендерит несколько контролируемых вариантов и выбирает лучший "
+        "по техническому качеству сигнала и выбранной творческой цели.");
+    generationIntentBox_ = new QComboBox();
+    generationIntentBox_->addItem("Balanced · сбалансированный", static_cast<int>(ventu::GenerationIntent::Balanced));
+    generationIntentBox_->addItem("Punch · панч и атака", static_cast<int>(ventu::GenerationIntent::Punch));
+    generationIntentBox_->addItem("Warm · тёплый тон", static_cast<int>(ventu::GenerationIntent::Warm));
+    generationIntentBox_->addItem("Wide · стереопространство", static_cast<int>(ventu::GenerationIntent::Wide));
+    generationIntentBox_->setAccessibleName("Цель автоматического поиска генерации");
+    generationCandidateCountSpin_ = new QSpinBox();
+    generationCandidateCountSpin_->setRange(1, static_cast<int>(ventu::kMaximumGenerationCandidates));
+    generationCandidateCountSpin_->setValue(6);
+    generationCandidateCountSpin_->setSuffix(" вариантов");
+    generationCandidateCountSpin_->setAccessibleName("Количество вариантов для Quality Autopilot");
+    auto* intentLabel = new QLabel("ЦЕЛЬ ЗВУЧАНИЯ");
+    intentLabel->setBuddy(generationIntentBox_);
+    auto* candidatesLabel = new QLabel("ГЛУБИНА ПОИСКА");
+    candidatesLabel->setBuddy(generationCandidateCountSpin_);
+    auto* intelligenceHint = new QLabel(
+        "Проверяет пиковый уровень, RMS, crest, DC, клиппинг, фазу, моносовместимость "
+        "и спектральный баланс. Лучший набор параметров применяется к следующему экспорту. "
+        "Обработка локальная; исходный звук не перезаписывается.");
+    intelligenceHint->setObjectName("mutedText");
+    intelligenceHint->setWordWrap(true);
+    intelligenceGrid->addWidget(generationIntelligenceCheck_, 0, 0, 1, 3);
+    intelligenceGrid->addWidget(intentLabel, 1, 0);
+    intelligenceGrid->addWidget(generationIntentBox_, 1, 1, 1, 2);
+    intelligenceGrid->addWidget(candidatesLabel, 2, 0);
+    intelligenceGrid->addWidget(generationCandidateCountSpin_, 2, 1, 1, 2);
+    intelligenceGrid->addWidget(intelligenceHint, 3, 0, 1, 3);
+    studioLayout->addWidget(makeCard("07  /  SMART GENERATION · QUALITY AUTOPILOT", intelligenceGrid));
+
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
     responsiveExportPathLayout_ = pathRow;
@@ -953,15 +990,7 @@ void MainWindow::buildUi() {
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
-    renderLayout->addWidget(makeCard("06  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
-    renderLayout->addStretch(1);
-    generatorPages->addTab(setupPage, QStringLiteral("01  PROFILE"));
-    generatorPages->addTab(rhythmPage, QStringLiteral("02  RHYTHM"));
-    generatorPages->addTab(processingPage, QStringLiteral("03  PROCESS"));
-    generatorPages->addTab(sourcePage, QStringLiteral("04  CHOP / SOURCE"));
-    generatorPages->addTab(renderPage, QStringLiteral("05  RENDER / PRINT"));
-    generatorPages->tabBar()->hide();
-    studioLayout->addWidget(generatorPages, 1);
+    studioLayout->addWidget(makeCard("08  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
 
     auto* studioScroll = new QScrollArea();
     studioScroll->setWidgetResizable(true);
@@ -1693,7 +1722,14 @@ void MainWindow::loadSettings() {
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
-    normalizePeakCheck_->setChecked(settings.value("normalize_peak", true).toBool());
+    normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
+    generationIntelligenceCheck_->setChecked(
+        settings.value("generation_intelligence", false).toBool());
+    generationIntentBox_->setCurrentIndex(std::clamp(
+        settings.value("generation_intent", 0).toInt(), 0, 3));
+    generationCandidateCountSpin_->setValue(std::clamp(
+        settings.value("generation_candidates", 6).toInt(), 1,
+        static_cast<int>(ventu::kMaximumGenerationCandidates)));
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
     masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
     livingEnhancementCheck_->setChecked(settings.value("living_enhancement_enabled", true).toBool());
@@ -1784,7 +1820,9 @@ void MainWindow::saveSettings() {
     settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
-    settings.setValue("studio_maximum_quality", maximumQualityCheck_->isChecked());
+    settings.setValue("generation_intelligence", generationIntelligenceCheck_->isChecked());
+    settings.setValue("generation_intent", generationIntentBox_->currentIndex());
+    settings.setValue("generation_candidates", generationCandidateCountSpin_->value());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
     settings.setValue("mastering_enabled", masteringCheck_->isChecked());
     settings.setValue("living_enhancement_enabled", livingEnhancementCheck_->isChecked());
@@ -2626,10 +2664,22 @@ void MainWindow::startGeneration() {
         return;
     }
     const QString canonical = QDir::cleanPath(destination);
+    const bool useQualityAutopilot = generationIntelligenceCheck_->isChecked();
+    ventu::GenerationIntelligenceOptions intelligenceOptions;
+    intelligenceOptions.candidateCount = static_cast<std::size_t>(
+        generationCandidateCountSpin_->value());
+    intelligenceOptions.intent = static_cast<ventu::GenerationIntent>(
+        std::clamp(generationIntentBox_->currentData().toInt(), 0, 3));
+    QString confirmation = QString(
+        "Сгенерировать %1 вариаций профиля %2 и сохранить в:\\n%3 ?")
+        .arg(p.variations).arg(q(ventu::toString(p.style)), canonical);
+    if (useQualityAutopilot) {
+        confirmation += QString(
+            "\\n\\nПеред экспортом Quality Autopilot проверит до %1 вариантов и подберёт параметры.")
+            .arg(static_cast<qulonglong>(intelligenceOptions.candidateCount));
+    }
     const auto reply = QMessageBox::question(this, "Создать набор сэмплов",
-        QString("Сгенерировать %1 вариаций профиля %2 и сохранить в:\n%3 ?")
-            .arg(p.variations).arg(q(ventu::toString(p.style)), canonical),
-        QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
+        confirmation, QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
     if (reply != QMessageBox::Yes) return;
 
     saveSettings();
@@ -2656,12 +2706,37 @@ void MainWindow::startGeneration() {
         .arg(exportFormat, p.tpdfDither ? QStringLiteral("on") : QStringLiteral("off")));
 
     try {
-        worker_ = std::thread([this, p, canonical] {
+        worker_ = std::thread([this, p, canonical, useQualityAutopilot, intelligenceOptions] {
             ventu::BatchResult result;
             try {
-                result = ventu::generatePack(
-                    p, pathFromQString(canonical), &cancelRequested_,
-                    [this](std::size_t completed, std::size_t total) {
+                auto exportParameters = p;
+                if (useQualityAutopilot) {
+                    const auto search = ventu::optimizeGeneration(
+                        p, intelligenceOptions, nullptr, &cancelRequested_);
+                    if (search.cancelled) {
+                        result.cancelled = true;
+                    } else if (!search.valid) {
+                        result.error = "Quality Autopilot: " + search.error;
+                    } else {
+                        exportParameters = search.selectedParameters;
+                        const auto& selected = search.candidates[search.selectedCandidateIndex];
+                        const QString searchSummary = QString(
+                            "QUALITY AUTOPILOT · %1/%2 · %3 · score %4/100 · technical %5/100")
+                            .arg(static_cast<qulonglong>(search.selectedCandidateIndex + 1u))
+                            .arg(static_cast<qulonglong>(search.candidates.size()))
+                            .arg(QString::fromStdString(selected.candidateId))
+                            .arg(search.selectedScore, 0, 'f', 1)
+                            .arg(search.quality.technicalScore);
+                        QMetaObject::invokeMethod(this, [this, searchSummary] {
+                            appendLog(searchSummary);
+                            if (statusLabel_) statusLabel_->setText(searchSummary);
+                        }, Qt::QueuedConnection);
+                    }
+                }
+                if (!result.cancelled && result.error.empty()) {
+                    result = ventu::generatePack(
+                        exportParameters, pathFromQString(canonical), &cancelRequested_,
+                        [this](std::size_t completed, std::size_t total) {
                         QMetaObject::invokeMethod(this, [this, completed, total] {
                             if (progress_) {
                                 progress_->setRange(0, static_cast<int>(total));
@@ -2673,8 +2748,9 @@ void MainWindow::startGeneration() {
                                     .arg(static_cast<qulonglong>(total)));
                             }
                         }, Qt::QueuedConnection);
-                    }
-                );
+                        }
+                    );
+                }
             } catch (const std::exception& exception) {
                 result.error = std::string("Необработанная ошибка рендеринга: ") + exception.what();
             } catch (...) {

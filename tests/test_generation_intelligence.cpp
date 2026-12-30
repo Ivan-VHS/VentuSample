@@ -1,12 +1,14 @@
 #include "generation_intelligence.hpp"
 
+#include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <string>
 #include <vector>
 
 namespace {
-
 void require(bool condition, const char* message) {
     if (!condition) {
         std::cerr << "FAILED: " << message << '\n';
@@ -14,101 +16,95 @@ void require(bool condition, const char* message) {
     }
 }
 
-void testDeterministicBoundedCandidateSearch() {
+ventu::Parameters shortLoopParameters() {
     ventu::Parameters parameters;
     parameters.sampleRate = 22050;
-    parameters.lowPassHz = 10000;
-    parameters.bpm = 120;
+    parameters.bpm = 110;
     parameters.bars = 1;
     parameters.variations = 1;
-    parameters.microHumanize = false;
-    parameters.target = ventu::Target::FullLoop;
+    parameters.lowPassHz = 9000;
+    parameters.seed = 0x13579BDF;
+    return parameters;
+}
 
-    const auto original = parameters;
-    const ventu::GenerationIntelligenceOptions options{3u, 70u};
+void testCandidateBudgetValidation() {
+    ventu::GenerationIntelligenceOptions options;
+    std::string error;
+
+    options.candidateCount = 0u;
+    require(!ventu::validateGenerationIntelligenceOptions(options, error),
+            "zero candidates must be rejected");
+
+    options.candidateCount = ventu::kMaximumGenerationCandidates + 1u;
+    require(!ventu::validateGenerationIntelligenceOptions(options, error),
+            "candidate budgets above the hard limit must be rejected");
+
+    options.candidateCount = 3u;
+    options.mutationStepPercent = 0;
+    require(!ventu::validateGenerationIntelligenceOptions(options, error),
+            "zero mutation step must be rejected");
+
+    options.mutationStepPercent = 8;
+    require(ventu::validateGenerationIntelligenceOptions(options, error),
+            "a bounded candidate budget and mutation step must be accepted");
+}
+
+void testSearchProducesDeterministicAuditedCandidates() {
+    const auto parameters = shortLoopParameters();
+    ventu::GenerationIntelligenceOptions options;
+    options.candidateCount = 3u;
+    options.intent = ventu::GenerationIntent::Punch;
+
     const auto first = ventu::optimizeGeneration(parameters, options);
     const auto second = ventu::optimizeGeneration(parameters, options);
 
-    require(first.valid, "a valid local candidate search should complete");
-    require(first.candidates.size() == 3u, "the candidate budget should be respected");
-    require(first.selectedCandidate < first.candidates.size(),
-            "the selected candidate index must be valid");
-    require(first.quality.valid, "the selected render should have a quality report");
-    require(parameters.densityPercent == original.densityPercent &&
-            parameters.gritPercent == original.gritPercent &&
-            parameters.saturationPercent == original.saturationPercent &&
-            parameters.stereoPercent == original.stereoPercent,
-            "candidate search must not mutate caller settings");
-    require(first.recommendedParameters.densityPercent ==
-                second.recommendedParameters.densityPercent &&
-            first.recommendedParameters.gritPercent ==
-                second.recommendedParameters.gritPercent &&
-            first.recommendedParameters.saturationPercent ==
-                second.recommendedParameters.saturationPercent &&
-            first.recommendedParameters.stereoPercent ==
-                second.recommendedParameters.stereoPercent &&
-            first.candidates[first.selectedCandidate].technicalScore ==
-                second.candidates[second.selectedCandidate].technicalScore,
-            "candidate ranking and recommendations must be deterministic");
+    require(first.valid && second.valid,
+            "valid generation settings should produce a selected candidate");
+    require(first.candidates.size() == 3u,
+            "the search must evaluate exactly the requested number of candidates");
+    require(first.audio.channels == 2 && first.audio.sampleRate == parameters.sampleRate,
+            "the selected audio must retain the requested stereo format and sample rate");
+    require(!first.audio.samples.empty(),
+            "the selected candidate must contain rendered samples");
+    require(first.candidates[0].candidateId == "baseline",
+            "candidate zero must preserve the baseline parameters");
+    require(first.candidates[1].parameters.densityPercent ==
+                std::max(0, parameters.densityPercent - options.mutationStepPercent),
+            "candidate one must apply the documented negative density mutation");
+    require(first.candidates[2].parameters.densityPercent ==
+                std::min(100, parameters.densityPercent + options.mutationStepPercent),
+            "candidate two must apply the documented positive density mutation");
+    require(first.candidates[0].valid && first.candidates[1].valid &&
+                first.candidates[2].valid,
+            "every rendered candidate must carry a valid quality assessment");
+    require(first.selectedCandidateIndex < first.candidates.size(),
+            "the selected candidate index must reference an evaluated candidate");
+    require(first.audio.samples == second.audio.samples &&
+                first.selectedCandidateIndex == second.selectedCandidateIndex &&
+                std::abs(first.selectedScore - second.selectedScore) < 1.0e-12,
+            "the same parameters, options and seed must produce the same selection");
+    require(first.candidates[first.selectedCandidateIndex].quality.valid,
+            "the selected result must retain its complete quality evidence");
 }
 
-void testSourceSampleIsReadOnlyAndRateMatched() {
-    ventu::Parameters parameters;
-    parameters.sampleRate = 22050;
-    parameters.lowPassHz = 10000;
-    parameters.bpm = 120;
-    parameters.bars = 1;
-    parameters.variations = 1;
-    parameters.target = ventu::Target::FullLoop;
-    parameters.sourceMixPercent = 35;
+void testInvalidGenerationSettingsFailWithoutPartialSelection() {
+    auto parameters = shortLoopParameters();
+    parameters.bars = 0;
 
-    ventu::AudioBuffer source;
-    source.sampleRate = parameters.sampleRate;
-    source.channels = 2;
-    source.samples.resize(22050u * 2u);
-    for (std::size_t frame = 0u; frame < 22050u; ++frame) {
-        const float value = static_cast<float>(
-            0.2 * std::sin(2.0 * 3.14159265358979323846 * 220.0 *
-                           static_cast<double>(frame) / source.sampleRate));
-        source.samples[frame * 2u] = value;
-        source.samples[frame * 2u + 1u] = value;
-    }
-    const auto original = source.samples;
-    const auto report = ventu::optimizeGeneration(
-        parameters, ventu::GenerationIntelligenceOptions{2u, 70u}, &source);
-    require(report.valid, "a valid source sample should participate in local comparison");
-    require(source.samples == original, "candidate comparison must not mutate source audio");
-
-    source.sampleRate = 44100;
-    const auto rejected = ventu::optimizeGeneration(parameters, {}, &source);
-    require(!rejected.valid, "implicit source resampling must be rejected");
+    const auto result = ventu::optimizeGeneration(parameters);
+    require(!result.valid,
+            "invalid generator settings must not produce a selected result");
+    require(result.audio.samples.empty(),
+            "failed optimization must not publish a partial audio candidate");
+    require(!result.error.empty(),
+            "failed optimization must return a useful diagnostic");
 }
-
-void testInvalidBudgetsAndUnsupportedKitAggregation() {
-    ventu::Parameters parameters;
-    const auto noCandidates = ventu::optimizeGeneration(
-        parameters, ventu::GenerationIntelligenceOptions{0u, 75u});
-    require(!noCandidates.valid, "zero candidate budget must be rejected");
-
-    const auto excessiveBudget = ventu::optimizeGeneration(
-        parameters, ventu::GenerationIntelligenceOptions{9u, 75u});
-    require(!excessiveBudget.valid, "candidate budget above eight must be rejected");
-    const auto zeroThreshold = ventu::optimizeGeneration(
-        parameters, ventu::GenerationIntelligenceOptions{1u, 0u});
-    require(!zeroThreshold.valid, "a zero technical threshold must be rejected");
-
-    parameters.target = ventu::Target::OneShotKit;
-    const auto kit = ventu::optimizeGeneration(parameters);
-    require(!kit.valid && kit.message.find("kit-level aggregate") != std::string::npos,
-            "one-shot kits must not be represented by a misleading single-hit score");
 }
-
-} // namespace
 
 int main() {
-    testDeterministicBoundedCandidateSearch();
-    testSourceSampleIsReadOnlyAndRateMatched();
-    testInvalidBudgetsAndUnsupportedKitAggregation();
+    testCandidateBudgetValidation();
+    testSearchProducesDeterministicAuditedCandidates();
+    testInvalidGenerationSettingsFailWithoutPartialSelection();
     std::cout << "VentuSample generation intelligence tests passed.\n";
     return 0;
 }

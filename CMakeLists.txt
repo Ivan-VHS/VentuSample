@@ -404,8 +404,9 @@ add_library(ventusample_core STATIC
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
-    src/ai/audio_production_ai.cpp
-    src/ai/audio_production_ai.hpp
+    src/sample_quality.cpp
+    src/generation_intelligence.cpp
+    src/generation_intelligence.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
@@ -862,9 +863,13 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
-    add_executable(ventusample_generation_advisor_tests tests/test_generation_advisor.cpp)
-    target_link_libraries(ventusample_generation_advisor_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-generation-advisor COMMAND ventusample_generation_advisor_tests)
+
+    add_executable(ventusample_generation_intelligence_tests
+        tests/test_generation_intelligence.cpp)
+    target_link_libraries(ventusample_generation_intelligence_tests PRIVATE
+        ventusample_core)
+    add_test(NAME ventusample-generation-intelligence
+        COMMAND ventusample_generation_intelligence_tests)
 endif()
 
 # Trill Drill Will: deterministic phrase maps and arrangement sections.

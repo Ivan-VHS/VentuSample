@@ -2,51 +2,62 @@
 
 #include "sample_quality.hpp"
 
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
 namespace ventu {
 
-struct GenerationIntelligenceOptions {
-    unsigned candidateBudget{4u};
-    unsigned minimumTechnicalScore{75u};
+inline constexpr std::size_t kMaximumGenerationCandidates = 12u;
+
+enum class GenerationIntent : std::uint8_t {
+    Balanced,
+    Punch,
+    Warm,
+    Wide
 };
 
-struct GenerationCandidateReport {
-    unsigned ordinal{0u};
-    unsigned technicalScore{0u};
-    bool qualityGatePassed{false};
-    bool cadenceAnalyzed{false};
-    double cadenceAccuracyPercent{0.0};
-    double truePeakDbtp{-120.0};
-    int densityPercent{0};
-    int gritPercent{0};
-    int saturationPercent{0};
-    int stereoPercent{0};
-    std::string profile;
+struct GenerationIntelligenceOptions {
+    std::size_t candidateCount{9u};
+    int mutationStepPercent{8};
+    GenerationIntent intent{GenerationIntent::Balanced};
+    SampleQualityProfile qualityProfile{};
+    SampleQualityOptions qualityOptions{};
+};
+
+struct GenerationCandidateAssessment {
+    std::string candidateId;
+    int variation{0};
+    Parameters parameters;
+    bool valid{false};
+    double score{-1.0};
+    double intentFitScore{0.0};
+    SampleQualityReport quality;
+    std::string message;
+};
+
+struct GenerationIntelligenceResult {
+    bool valid{false};
+    std::size_t selectedCandidateIndex{0u};
+    double selectedScore{-1.0};
+    Parameters selectedParameters;
+    AudioBuffer audio;
+    SampleQualityReport quality;
+    std::vector<GenerationCandidateAssessment> candidates;
+    bool cancelled{false};
     std::string error;
 };
 
-struct GenerationIntelligenceReport {
-    bool valid{false};
-    bool qualityGatePassed{false};
-    std::string message;
-    Parameters recommendedParameters;
-    std::size_t selectedCandidate{0u};
-    SampleQualityReport quality;
-    CadenceStats cadence;
-    std::vector<GenerationCandidateReport> candidates;
-    std::vector<std::string> recommendations;
-};
+bool validateGenerationIntelligenceOptions(
+    const GenerationIntelligenceOptions& options,
+    std::string& error);
 
-// Deterministic, local candidate search. This is a transparent heuristic
-// assistant, not neural inference or a claim of subjective musical judgment.
-// It never changes the caller's parameters or source audio and never exports.
-GenerationIntelligenceReport optimizeGeneration(
+GenerationIntelligenceResult optimizeGeneration(
     const Parameters& parameters,
     const GenerationIntelligenceOptions& options = {},
-    const AudioBuffer* sourceSample = nullptr
-);
+    const AudioBuffer* sourceSample = nullptr,
+    const std::atomic_bool* cancelRequested = nullptr);
 
 } // namespace ventu

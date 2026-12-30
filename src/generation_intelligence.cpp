@@ -1,208 +1,241 @@
 #include "generation_intelligence.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <cstdint>
+#include <limits>
 #include <utility>
 
 namespace ventu {
 namespace {
 
-struct CandidateProfile {
-    const char* name;
-    int densityDelta;
-    int gritDelta;
-    int saturationDelta;
-    int stereoDelta;
+struct CandidateMutation {
+    const char* id;
+    int density;
+    int saturation;
+    int grit;
+    int stereo;
+    int swing;
 };
 
-constexpr std::array<CandidateProfile, 4> kCandidateProfiles{{
-    {"current settings", 0, 0, 0, 0},
-    {"clean headroom", -4, -8, -12, -6},
-    {"transient impact", 8, 2, 4, 0},
-    {"phase-safe width", 0, -2, -4, -14},
-}};
+constexpr CandidateMutation kMutations[] = {
+    {"baseline", 0, 0, 0, 0, 0},
+    {"density-down", -1, 0, 0, 0, 0},
+    {"density-up", 1, 0, 0, 0, 0},
+    {"saturation-down", 0, -1, 0, 0, 0},
+    {"saturation-up", 0, 1, 0, 0, 0},
+    {"grit-down", 0, 0, -1, 0, 0},
+    {"grit-up", 0, 0, 1, 0, 0},
+    {"stereo-down", 0, 0, 0, -1, 0},
+    {"stereo-up", 0, 0, 0, 1, 0},
+    {"swing-down", 0, 0, 0, 0, -1},
+    {"swing-up", 0, 0, 0, 0, 1},
+    {"density-and-saturation-up", 1, 1, 0, 0, 0}
+};
 
 int boundedPercent(int value) noexcept {
     return std::clamp(value, 0, 100);
 }
 
-bool betterCandidate(const GenerationCandidateReport& candidate,
-                     const GenerationCandidateReport& current) noexcept {
-    if (candidate.qualityGatePassed != current.qualityGatePassed)
-        return candidate.qualityGatePassed;
-    if (candidate.technicalScore != current.technicalScore)
-        return candidate.technicalScore > current.technicalScore;
-    if (candidate.cadenceAnalyzed != current.cadenceAnalyzed)
-        return candidate.cadenceAnalyzed;
-    if (candidate.cadenceAnalyzed &&
-        candidate.cadenceAccuracyPercent != current.cadenceAccuracyPercent)
-        return candidate.cadenceAccuracyPercent > current.cadenceAccuracyPercent;
-    return candidate.ordinal < current.ordinal;
+Parameters makeCandidate(const Parameters& source,
+                         const CandidateMutation& mutation,
+                         int step) {
+    Parameters candidate = source;
+    candidate.densityPercent = boundedPercent(
+        candidate.densityPercent + mutation.density * step);
+    candidate.saturationPercent = boundedPercent(
+        candidate.saturationPercent + mutation.saturation * step);
+    candidate.gritPercent = boundedPercent(
+        candidate.gritPercent + mutation.grit * step);
+    candidate.stereoPercent = boundedPercent(
+        candidate.stereoPercent + mutation.stereo * step);
+    candidate.swingPercent = boundedPercent(
+        candidate.swingPercent + mutation.swing * std::max(1, step / 2));
+    return candidate;
 }
 
-void appendQualityGuidance(GenerationIntelligenceReport& report) {
-    for (const auto& issue : report.quality.issues) {
-        if (issue.severity == SampleQualitySeverity::Info ||
-            issue.recommendation.empty()) continue;
-        if (std::find(report.recommendations.begin(), report.recommendations.end(),
-                      issue.recommendation) == report.recommendations.end()) {
-            report.recommendations.push_back(issue.recommendation);
-        }
+double fitAround(double value, double target, double tolerance) noexcept {
+    if (!std::isfinite(value) || !std::isfinite(target) ||
+        !std::isfinite(tolerance) || tolerance <= 0.0) {
+        return 50.0;
     }
+    return std::clamp(100.0 - std::abs(value - target) / tolerance * 100.0,
+                      0.0, 100.0);
+}
+
+double scoreIntentFit(const SampleQualityReport& quality,
+                      GenerationIntent intent) noexcept {
+    const double crestFit = fitAround(quality.crestDb, 10.0, 10.0);
+
+    switch (intent) {
+    case GenerationIntent::Balanced: {
+        const double stereoFit = quality.stereoCorrelationValid
+            ? fitAround(quality.stereoCorrelation, 0.70, 1.40)
+            : 50.0;
+        return crestFit * 0.65 + stereoFit * 0.35;
+    }
+    case GenerationIntent::Punch: {
+        const double transientFit = fitAround(
+            quality.attackToBodyRatio, 0.65, 0.75);
+        return crestFit * 0.60 + transientFit * 0.40;
+    }
+    case GenerationIntent::Warm: {
+        const double centroidFit = quality.spectrum.valid
+            ? fitAround(quality.spectrum.centroidHz, 2600.0, 5200.0)
+            : 50.0;
+        const double lowEnergy = quality.spectrum.valid
+            ? quality.spectrum.bandEnergyRatio[0] +
+                  quality.spectrum.bandEnergyRatio[1]
+            : 0.0;
+        const double lowFit = quality.spectrum.valid
+            ? fitAround(lowEnergy, 0.50, 0.50)
+            : 50.0;
+        return centroidFit * 0.65 + lowFit * 0.35;
+    }
+    case GenerationIntent::Wide: {
+        const double correlationFit = quality.stereoCorrelationValid
+            ? fitAround(quality.stereoCorrelation, 0.72, 0.80)
+            : 50.0;
+        const double monoFit = quality.monoFoldDownAvailable
+            ? fitAround(quality.monoFoldDownRmsRatio, 0.80, 0.80)
+            : 50.0;
+        return correlationFit * 0.70 + monoFit * 0.30;
+    }
+    }
+    return 50.0;
+}
+
+bool validIntent(GenerationIntent intent) noexcept {
+    return intent == GenerationIntent::Balanced ||
+           intent == GenerationIntent::Punch ||
+           intent == GenerationIntent::Warm ||
+           intent == GenerationIntent::Wide;
 }
 
 } // namespace
 
-GenerationIntelligenceReport optimizeGeneration(
+bool validateGenerationIntelligenceOptions(
+    const GenerationIntelligenceOptions& options,
+    std::string& error) {
+    error.clear();
+    if (options.candidateCount == 0u ||
+        options.candidateCount > kMaximumGenerationCandidates) {
+        error = "candidate count must be between 1 and 12.";
+        return false;
+    }
+    if (options.mutationStepPercent < 1 ||
+        options.mutationStepPercent > 20) {
+        error = "mutation step must be between 1 and 20 percent.";
+        return false;
+    }
+    if (!validIntent(options.intent)) {
+        error = "generation intent is not supported.";
+        return false;
+    }
+    if (!validateSampleQualitySettings(
+            options.qualityProfile, options.qualityOptions, error)) {
+        error = "invalid quality profile: " + error;
+        return false;
+    }
+    return true;
+}
+
+GenerationIntelligenceResult optimizeGeneration(
     const Parameters& parameters,
     const GenerationIntelligenceOptions& options,
-    const AudioBuffer* sourceSample
-) {
-    GenerationIntelligenceReport report;
-    report.recommendedParameters = parameters;
+    const AudioBuffer* sourceSample,
+    const std::atomic_bool* cancelRequested) {
+    GenerationIntelligenceResult result;
 
-    if (options.candidateBudget < 1u || options.candidateBudget > 8u) {
-        report.message = "Candidate budget must be between 1 and 8.";
-        return report;
+    if (!validateGenerationIntelligenceOptions(options, result.error)) {
+        return result;
     }
-    if (options.minimumTechnicalScore < 1u || options.minimumTechnicalScore > 100u) {
-        report.message = "Minimum technical score must be between 1 and 100.";
-        return report;
-    }
-    if (const auto validation = validate(parameters); !validation.empty()) {
-        report.message = "Generation settings are invalid: " + validation;
-        return report;
-    }
-    if (parameters.target == Target::OneShotKit) {
-        report.message =
-            "The current optimizer scores one rendered loop or layer at a time; "
-            "a multi-file one-shot kit needs a kit-level aggregate report.";
-        return report;
-    }
-    SampleQualityProfile qualityProfile;
-    qualityProfile.passingScore = options.minimumTechnicalScore;
-    const SampleQualityOptions analysisOptions{654u, 2u};
 
-    if (sourceSample != nullptr) {
-        if (sourceSample->sampleRate != parameters.sampleRate) {
-            report.message =
-                "Source sample rate must match the generation rate; resampling is not implicit.";
-            return report;
+    const std::string parameterError = validate(parameters);
+    if (!parameterError.empty()) {
+        result.error = "invalid generation parameters: " + parameterError;
+        return result;
+    }
+
+    result.candidates.reserve(options.candidateCount);
+
+    for (std::size_t index = 0u; index < options.candidateCount; ++index) {
+        if (cancelRequested && cancelRequested->load(std::memory_order_relaxed)) {
+            result.valid = false;
+            result.cancelled = true;
+            result.audio = {};
+            result.selectedScore = -1.0;
+            result.error.clear();
+            return result;
         }
-        const auto sourceQuality = analyzeSampleQuality(*sourceSample, qualityProfile, analysisOptions);
-        if (!sourceQuality.valid) {
-            report.message = "Source sample cannot be analyzed: " + sourceQuality.message;
-            return report;
-        }
-    }
 
-    report.candidates.reserve(options.candidateBudget);
-    bool hasCandidate = false;
-    std::size_t bestIndex = 0u;
+        const auto& mutation = kMutations[index];
+        GenerationCandidateAssessment assessment;
+        assessment.candidateId = mutation.id;
+        // Every parameter candidate uses variation zero so the selected render
+        // is byte-for-byte reproducible as the first pack variation.
+        assessment.variation = 0;
+        assessment.parameters = makeCandidate(
+            parameters, mutation, options.mutationStepPercent);
 
-    for (unsigned index = 0u; index < options.candidateBudget; ++index) {
-        const auto& profile = kCandidateProfiles[index % kCandidateProfiles.size()];
-        Parameters candidateParameters = parameters;
-        candidateParameters.densityPercent =
-            boundedPercent(candidateParameters.densityPercent + profile.densityDelta);
-        candidateParameters.gritPercent =
-            boundedPercent(candidateParameters.gritPercent + profile.gritDelta);
-        candidateParameters.saturationPercent =
-            boundedPercent(candidateParameters.saturationPercent + profile.saturationDelta);
-        candidateParameters.stereoPercent =
-            boundedPercent(candidateParameters.stereoPercent + profile.stereoDelta);
-
-        GenerationCandidateReport candidate;
-        candidate.ordinal = index + 1u;
-        candidate.profile = profile.name;
-        candidate.densityPercent = candidateParameters.densityPercent;
-        candidate.gritPercent = candidateParameters.gritPercent;
-        candidate.saturationPercent = candidateParameters.saturationPercent;
-        candidate.stereoPercent = candidateParameters.stereoPercent;
-
-        if (const auto validation = validate(candidateParameters); !validation.empty()) {
-            candidate.error = validation;
-            report.candidates.push_back(std::move(candidate));
+        const std::string candidateError = validate(assessment.parameters);
+        if (!candidateError.empty()) {
+            assessment.message = "candidate rejected: " + candidateError;
+            result.candidates.push_back(std::move(assessment));
             continue;
         }
 
-        const auto audio = render(candidateParameters, static_cast<int>(index), {}, sourceSample);
-        if (audio.samples.empty()) {
-            candidate.error = "Renderer returned an empty audio buffer.";
-            report.candidates.push_back(std::move(candidate));
+        AudioBuffer audio = render(
+            assessment.parameters, assessment.variation, {}, sourceSample);
+        if (audio.samples.empty() ||
+            (audio.channels != 1 && audio.channels != 2) ||
+            audio.sampleRate < 8000 || audio.sampleRate > 192000 ||
+            audio.samples.size() % static_cast<std::size_t>(audio.channels) != 0u) {
+            assessment.message = "renderer returned an empty or malformed audio buffer.";
+            result.candidates.push_back(std::move(assessment));
             continue;
         }
 
-        auto quality = analyzeSampleQuality(audio, qualityProfile, analysisOptions);
-        if (!quality.valid) {
-            candidate.error = quality.message.empty()
-                ? "Rendered audio did not pass structural analysis."
-                : quality.message;
-            report.candidates.push_back(std::move(candidate));
+        assessment.quality = analyzeSampleQuality(
+            audio, options.qualityProfile, options.qualityOptions);
+        if (!assessment.quality.valid) {
+            assessment.message = assessment.quality.message.empty()
+                ? "audio quality analysis rejected the rendered candidate."
+                : assessment.quality.message;
+            result.candidates.push_back(std::move(assessment));
             continue;
         }
 
-        auto cadence = analyzeCadence(audio, candidateParameters.bpm,
-                                      candidateParameters.swingPercent);
-        candidate.technicalScore = quality.technicalScore;
-        candidate.qualityGatePassed = quality.passed &&
-            quality.technicalScore >= options.minimumTechnicalScore;
-        candidate.cadenceAnalyzed = cadence.valid && cadence.analyzed;
-        candidate.cadenceAccuracyPercent = candidate.cadenceAnalyzed
-            ? cadence.gridAccuracyPercent : 0.0;
-        candidate.truePeakDbtp = quality.truePeakDbtp;
+        assessment.valid = true;
+        assessment.intentFitScore = scoreIntentFit(
+            assessment.quality, options.intent);
+        assessment.score =
+            static_cast<double>(assessment.quality.technicalScore) * 0.85 +
+            assessment.intentFitScore * 0.15;
+        assessment.message = assessment.quality.passed
+            ? "rendered and passed the configured quality gate."
+            : "rendered; quality evidence is valid but the configured quality gate did not pass.";
 
-        report.candidates.push_back(candidate);
-        const std::size_t candidateIndex = report.candidates.size() - 1u;
-        if (!hasCandidate ||
-            betterCandidate(report.candidates[candidateIndex],
-                            report.candidates[bestIndex])) {
-            hasCandidate = true;
-            bestIndex = candidateIndex;
-            report.quality = std::move(quality);
-            report.cadence = std::move(cadence);
-            report.recommendedParameters = std::move(candidateParameters);
+        const bool isFirstValid = !result.valid;
+        const bool isBetter = assessment.score > result.selectedScore;
+        if (isFirstValid || isBetter) {
+            result.valid = true;
+            result.selectedCandidateIndex = index;
+            result.selectedScore = assessment.score;
+            result.selectedParameters = assessment.parameters;
+            result.audio = std::move(audio);
+            result.quality = assessment.quality;
         }
+
+        result.candidates.push_back(std::move(assessment));
     }
 
-    if (!hasCandidate) {
-        report.message = "No candidate could be rendered and analyzed.";
-        report.recommendations.emplace_back(
-            "Check the selected instrument, source sample and generation settings.");
-        return report;
+    if (!result.valid) {
+        result.error = "no candidate produced an audio buffer with valid quality evidence.";
+        return result;
     }
 
-    report.valid = true;
-    report.selectedCandidate = bestIndex;
-    report.qualityGatePassed = report.candidates[bestIndex].qualityGatePassed;
-    appendQualityGuidance(report);
-
-    if (!report.qualityGatePassed) {
-        report.message =
-            "The best candidate did not meet the technical quality gate. "
-            "No export was started; review the diagnostics before publishing.";
-        if (report.recommendations.empty()) {
-            report.recommendations.emplace_back(
-                "Adjust the source or processing settings, then run the local comparison again.");
-        }
-    } else {
-        report.message =
-            "Local candidate comparison completed. The recommended settings are ready "
-            "for review; export remains an explicit user action.";
-    }
-
-    if (report.cadence.valid && !report.cadence.analyzed) {
-        report.recommendations.emplace_back(
-            "This target produced no scheduled note events; rhythm-grid accuracy is informational.");
-    } else if (report.cadence.analyzed &&
-               report.cadence.gridAccuracyPercent < 95.0) {
-        report.recommendations.emplace_back(
-            "Review off-grid note events and swing settings before treating the rhythm as final.");
-    }
-
-    return report;
+    result.error.clear();
+    return result;
 }
 
 } // namespace ventu

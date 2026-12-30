@@ -123,9 +123,9 @@ private:
     QCheckBox* masteringCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
-    QCheckBox* masteringCheck_{};
-    QCheckBox* livingEnhancementCheck_{};
-    QComboBox* exportFormatBox_{};
+    QCheckBox* generationIntelligenceCheck_{};
+    QComboBox* generationIntentBox_{};
+    QSpinBox* generationCandidateCountSpin_{};
     QDoubleSpinBox* targetPeakSpin_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
