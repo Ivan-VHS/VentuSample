@@ -1843,6 +1843,32 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
+namespace {
+
+bool hasQualityIssue(const SampleQualityReport& report, const char* code) {
+    return std::any_of(report.issues.begin(), report.issues.end(),
+        [code](const SampleQualityIssue& issue) {
+            return issue.code == code;
+        });
+}
+
+void reduceStereoSideEnergy(AudioBuffer& audio, double scale) {
+    if (audio.channels != 2 || !std::isfinite(scale)) return;
+    scale = std::clamp(scale, 0.0, 1.0);
+    for (std::size_t frame = 0u; frame < audio.frames(); ++frame) {
+        const auto leftIndex = frame * 2u;
+        const auto rightIndex = leftIndex + 1u;
+        const double left = static_cast<double>(audio.samples[leftIndex]);
+        const double right = static_cast<double>(audio.samples[rightIndex]);
+        const double mid = (left + right) * 0.5;
+        const double side = (left - right) * 0.5 * scale;
+        audio.samples[leftIndex] = static_cast<float>(mid + side);
+        audio.samples[rightIndex] = static_cast<float>(mid - side);
+    }
+}
+
+} // namespace
+
 static BatchResult generatePackImpl(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
@@ -1939,21 +1965,31 @@ static BatchResult generatePackImpl(
     }
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
-    if (suppliedMastering == nullptr) {
-        mastering.enabled = p.masteringEnabled;
-        if (mastering.enabled) {
-            const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
-            mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
-            mastering.saturationMix = 0.30 * saturationAmount;
-            mastering.oversampling = 8u;
-        }
+    if (suppliedMastering == nullptr && p.masteringEnabled) {
+        const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
+        mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
+        mastering.saturationMix = 0.30 * saturationAmount;
     }
+    // Delivery safety is always active. User mastering controls shape the sound,
+    // but cannot disable DC removal or the linked 8x true-peak ceiling.
+    mastering.enabled = true;
+    mastering.removeDc = true;
+    mastering.oversampling = 8u;
+    mastering.ceilingDbtp = std::min(mastering.ceilingDbtp, -1.0);
+
+    SampleQualityProfile deliveryQualityProfile;
+    deliveryQualityProfile.maximumDcOffset = 0.001;
+    deliveryQualityProfile.truePeakCeilingDbtp = mastering.ceilingDbtp;
+    deliveryQualityProfile.monoCorrelationFloor = -0.25;
+    deliveryQualityProfile.passingScore = 75u;
+
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
                                            WavExportMetadata& exportMetadata,
                                            MasteringReport& masteringReport,
                                            WavExportOptions& exportOptions,
+                                           SampleQualityReport& qualityReport,
                                            std::string& error) -> bool {
         if (p.stochasticEnabled) {
             StochasticConfig config{};
@@ -2004,9 +2040,89 @@ static BatchResult generatePackImpl(
         masteringReport = masterAudio(audio, mastering);
         if (!masteringReport.valid) {
             error = masteringReport.message.empty()
-                ? "Mastering stage rejected the rendered audio." : masteringReport.message;
+                ? "Automatic delivery mastering rejected the rendered audio." : masteringReport.message;
             return false;
         }
+
+        // Deterministic auto-remediation loop: only transformations with a
+        // bounded, measurable safety effect are applied. No approval stage.
+        unsigned remediationPasses = 0u;
+        bool qualitySettled = false;
+        for (unsigned pass = 0u; pass < 4u; ++pass) {
+            qualityReport = analyzeSampleQuality(audio, deliveryQualityProfile);
+            if (!qualityReport.valid) {
+                error = qualityReport.message.empty()
+                    ? "Automatic quality analysis rejected the render." : qualityReport.message;
+                return false;
+            }
+
+            const bool dcRisk = hasQualityIssue(qualityReport, "sample.signal.dc_offset");
+            const bool peakRisk =
+                hasQualityIssue(qualityReport, "sample.peak.true_peak_headroom");
+            const bool clippingRisk =
+                hasQualityIssue(qualityReport, "sample.peak.clipping");
+            const bool phaseRisk =
+                hasQualityIssue(qualityReport, "sample.stereo.phase_cancellation");
+
+            if (qualityReport.passed && !dcRisk && !peakRisk && !phaseRisk) {
+                qualitySettled = true;
+                break;
+            }
+            if (clippingRisk) {
+                error = "Automatic quality gate detected clipped samples that cannot be reconstructed safely.";
+                break;
+            }
+            if (pass == 3u) break;
+
+            bool changed = false;
+            if (dcRisk || peakRisk) {
+                if (peakRisk) {
+                    mastering.ceilingDbtp = std::min(mastering.ceilingDbtp, -1.5 - 0.5 * pass);
+                    deliveryQualityProfile.truePeakCeilingDbtp = mastering.ceilingDbtp;
+                    exportMetadata.automaticRemediationActions.push_back("linked_true_peak_ceiling_tightened");
+                }
+                if (dcRisk) {
+                    mastering.removeDc = true;
+                    exportMetadata.automaticRemediationActions.push_back("per_channel_dc_offset_removed");
+                }
+                const auto retryMaster = masterAudio(audio, mastering);
+                if (!retryMaster.valid) {
+                    error = retryMaster.message.empty()
+                        ? "Automatic mastering remediation failed." : retryMaster.message;
+                    return false;
+                }
+                masteringReport = retryMaster;
+                changed = true;
+            }
+            if (phaseRisk && audio.channels == 2) {
+                reduceStereoSideEnergy(audio, 0.5);
+                exportMetadata.automaticRemediationActions.push_back("stereo_side_energy_reduced_50_percent");
+                changed = true;
+            }
+            if (!changed) {
+                error = "Automatic quality gate found a non-remediable delivery defect; the render was blocked.";
+                break;
+            }
+            ++remediationPasses;
+        }
+
+        qualityReport = analyzeSampleQuality(audio, deliveryQualityProfile);
+        if (!qualitySettled && !(qualityReport.valid && qualityReport.passed &&
+              !hasQualityIssue(qualityReport, "sample.signal.dc_offset") &&
+              !hasQualityIssue(qualityReport, "sample.peak.true_peak_headroom") &&
+              !hasQualityIssue(qualityReport, "sample.stereo.phase_cancellation"))) {
+            if (error.empty()) {
+                error = "Automatic quality convergence failed after bounded remediation.";
+            }
+            return false;
+        }
+
+        exportMetadata.qualityAudited = true;
+        exportMetadata.qualityPassed = qualityReport.passed;
+        exportMetadata.qualityScore = qualityReport.technicalScore;
+        exportMetadata.qualityGrade = toString(qualityReport.grade);
+        exportMetadata.qualityIssueCount = qualityReport.issues.size();
+        exportMetadata.automaticRemediationPasses = remediationPasses;
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.normalizeTruePeak = p.normalizePeak;
@@ -2152,7 +2268,8 @@ static BatchResult generatePackImpl(
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
     const auto appendSignalQuality = [](std::ostringstream& stream,
-                                        const SampleQualityReport& quality) {
+                                        const SampleQualityReport& quality,
+                                        const WavExportMetadata& metadata) {
         stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
                << ", \"valid\": " << (quality.valid ? "true" : "false")
                << ", \"passed\": " << (quality.passed ? "true" : "false")
@@ -2194,6 +2311,16 @@ static BatchResult generatePackImpl(
                    << "\", \"recommendation\": \"" << jsonEscape(issue.recommendation)
                    << "\"}";
         }
+        stream << "]}, \"automatic_remediation\": {\"status\": \""
+               << (quality.passed ? "converged" : "blocked")
+               << "\", \"passes\": " << metadata.automaticRemediationPasses
+               << ", \"actions\": [";
+        for (std::size_t index = 0u; index < metadata.automaticRemediationActions.size(); ++index) {
+            if (index != 0u) stream << ", ";
+            stream << "\""
+                   << jsonEscape(metadata.automaticRemediationActions[index])
+                   << "\"";
+        }
         stream << "]}";
     };
     bool first = true;
@@ -2217,8 +2344,10 @@ static BatchResult generatePackImpl(
                 WavExportMetadata exportMetadata;
                 MasteringReport masteringReport;
                 WavExportOptions exportOptions;
+                SampleQualityReport qualityReport;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
-                                           exportMetadata, masteringReport, exportOptions, error) ||
+                                           exportMetadata, masteringReport, exportOptions,
+                                           qualityReport, error) ||
                     !writeWave(path, audio, error, exportOptions, nullptr)) {
                     result.error = error;
                     return result;
@@ -2283,7 +2412,9 @@ static BatchResult generatePackImpl(
                              << ", \"loudness_normalization_skipped\": "
                              << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false") << "}";
                 }
-                appendSeedStreams(manifest, p, variation);
+                appendSignalQuality(manifest, qualityReport, exportMetadata);
+                appendSignalQuality(manifest, qualityReport, exportMetadata);
+            appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
                 for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
                     if (route != 0u) manifest << ", ";
@@ -2301,8 +2432,10 @@ static BatchResult generatePackImpl(
             WavExportMetadata exportMetadata;
             MasteringReport masteringReport;
             WavExportOptions exportOptions;
+            SampleQualityReport qualityReport;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
-                                       exportMetadata, masteringReport, exportOptions, error) ||
+                                       exportMetadata, masteringReport, exportOptions,
+                                       qualityReport, error) ||
                 !writeWave(path, audio, error, exportOptions, nullptr)) {
                 result.error = error;
                 return result;
@@ -2385,6 +2518,7 @@ static BatchResult generatePackImpl(
                          << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
                          << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
             }
+            appendSignalQuality(manifest, qualityReport, exportMetadata);
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";
             for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
