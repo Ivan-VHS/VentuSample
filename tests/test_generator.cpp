@@ -806,10 +806,10 @@ void testMidiExport() {
     require(std::filesystem::is_regular_file(pack.midiFiles.front()),
             "pack export should create a MIDI sidecar next to the WAV");
     require(manifest.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos &&
-            manifest.find("\"sample_format\": \"PCM24\"") != std::string::npos,
+            manifest.find("\"sample_format\": \"pcm24\"") != std::string::npos,
             "pack manifest must record the actual high-resolution WAV format");
     require(manifest.find("\"export_midi\"") == std::string::npos,
-            "MIDI sidecars must not change the published v2 manifest contract");
+            "MIDI sidecars must not change the published v3 manifest contract");
 
     std::filesystem::remove_all(directory, ec);
 
