@@ -86,6 +86,7 @@ struct KickParameters {
 };
 // Renders one deterministic mono kick into caller-owned memory. The function
 // performs no heap allocation and is suitable for offline render workers.
+// Invalid requests are rejected before output is modified.
 bool renderKick(std::span<float> output, std::uint32_t sampleRate,
                 const KickParameters& parameters = {},
                 std::uint32_t seed = 0x7E95761Eu) noexcept;
