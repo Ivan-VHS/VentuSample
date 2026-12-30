@@ -30,8 +30,8 @@ assert(quality["ai_assist_admission"](local_model_request) == "deny-local-model-
 assert(quality["ai_assist_admission"](["ventusample.creative-assist-profile.v1", "offline_worker", "deterministic_guidance", 2500, false, true, false], true) == "deny-external-audio-upload", "external audio upload must fail")
 assert(quality["ai_assist_admission"](["ventusample.creative-assist-profile.v1", "audio_callback", "deterministic_guidance", 2500, false, false, true], true) == "deny-ai-context", "AI must stay outside the audio callback")
 
-assert(quality["plugin_chain_admission"]([reviewed_vst3]) == "admit-reviewed-local-plugin-chain", "reviewed local VST3 metadata must pass policy")
-assert(quality["plugin_chain_admission"]([unsafe_vst3]) == "deny-unreviewed-or-unsafe-plugin", "unreviewed VST3 metadata must fail policy")
+assert(quality["plugin_chain_admission"]([reviewed_vst3]) == "admit-verified-local-plugin-chain", "machine-verified local VST3 metadata must pass policy")
+assert(quality["plugin_chain_admission"]([unsafe_vst3]) == "deny-unverified-or-unsafe-plugin", "unverified VST3 metadata must fail policy")
 assert(quality["vst3_plugin_admission"](reviewed_vst3, callback_safe) == "admit-realtime-safe-callback", "VST3 callback must satisfy bounded real-time policy")
 assert(quality["vst3_plugin_admission"](reviewed_vst3, callback_unsafe) == "deny-allocation-in-callback", "allocation in a VST3 callback must be rejected")
 
