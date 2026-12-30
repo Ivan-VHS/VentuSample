@@ -153,7 +153,7 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["status"], "REVIEW")
             self.assertFalse(report["commercial_release_eligible"])
             self.assertEqual(report["reaper_policy_projection"], [
-                "REVIEW", "PASS", False, 0, 0, "missing"
+                "REVIEW", "PASS", False, 0, 1, "missing"
             ])
 
     def test_complete_pack_with_attestation_passes(self) -> None:
