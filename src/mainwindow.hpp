@@ -6,6 +6,7 @@
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
+#include "creative_session.hpp"
 
 #ifdef VENTU_HAS_MULTIMEDIA
 #include "audio_player_widget.hpp"
@@ -72,6 +73,11 @@ private:
     void applyParametersUndoable(const ventu::Parameters& parameters, const QString& label);
     void savePreset();
     void loadPreset();
+    void saveCreativeSession();
+    void loadCreativeSession();
+    bool runPersistenceSelfTest(QString& error);
+    bool saveCreativeSessionToFile(const QString& path, QString& error);
+    bool loadCreativeSessionFromFile(const QString& path, QString& error);
     void capturePresetA();
     void capturePresetB();
     void switchPresetSlots();
@@ -180,7 +186,6 @@ private:
     int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
