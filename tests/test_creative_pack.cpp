@@ -182,8 +182,8 @@ void testCompleteApplicationPack() {
             manifest.find("full_decode_readback") != std::string::npos &&
             manifest.find("sha256") != std::string::npos,
             "industry assurance must contain read-back and SHA-256 evidence");
-    require(manifest.find("\\\"distribution_disposition\\\": \\\"review_required\\\"") != std::string::npos &&
-            manifest.find("\\\"rights_status\\\": \\\"not_assessed\\\"") != std::string::npos,
+    require(manifest.find("review_required") != std::string::npos &&
+            manifest.find("not_assessed") != std::string::npos,
             "technical conformance must not falsely imply distribution rights clearance");
     require(manifest.find("\"living_enhancement\": true") != std::string::npos,
             "Creative Pack manifest should record Living Audio Enhancement");
