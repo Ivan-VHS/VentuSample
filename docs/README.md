@@ -11,8 +11,6 @@
 - [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
 - [Production concept catalogue — 133](PRODUCTION_CONCEPTS_133.md) — stable native concept IDs, family lookup and evidence-backed implementation maturity.
 
-
-
 ## 🧸 Kids’ Corner
 
 ## CRATE Studio integration map
@@ -38,14 +36,16 @@
 
 ## Verification and governance
 
-- [Deterministic seed streams](DETERMINISTIC_SEED_STREAMS_V1.md) — reproducible random domains and per-file seed metadata.
-- [Engineering baseline](ENGINEERING_BASELINE.md) — CMake/CTest and release evidence.
-- [Engineering governance](ENGINEERING_GOVERNANCE_V1.md) — source of truth, file hygiene and ownership.
-- [Architectural restructuring](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component ownership and migration gates.
-- [Architecture Decision Records](adr/README.md) — accepted offline-core, DSP and desktop boundaries.
-- [Contribution guide](../CONTRIBUTING.md) · [Security policy](../SECURITY.md).
+## Engineering governance
 
-## Browse by topic
+- [Engineering governance v1](ENGINEERING_GOVERNANCE_V1.md) — source-of-truth map, CMake/CTest, file hygiene and release rules.
+- [Architecture Decision Records](adr/README.md) — engine, DSP, desktop and domain-adapted six-circle decisions.
+- [ADR-0003 — Domain-adapted six-circle architecture](adr/0003-domain-adapted-six-circle-architecture.md) — accepted six-layer ownership, dependency rules, non-goals and verification gates.
+- [ADR-0004 — User-authorized intent–pact architecture](adr/0004-user-authorized-intent-pact-architecture.md) — proposed intent interpretation, inspectable plans, user authorization and local-first execution boundaries.
+- [Mathematical traceability](../math/README.md) — selected formula-to-code contracts.
+- [Architectural restructuring program](ARCHITECTURAL_RESTRUCTURING_PROGRAM_V1.md) — component isolation and migration gates.
+
+## Implementation maturity
 
 - [Audio pipeline and DSP](clusters/audio-dsp.md)
 - [Studio, presets and plugin workflows](clusters/studio-workflows.md)
@@ -97,8 +97,7 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
 - [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
-- [Browse by topic
-
+## Browse by topic
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
 - [Quality and engineering evidence](clusters/quality-engineering.md) · [Integration, governance and planning](clusters/integration-governance.md)
