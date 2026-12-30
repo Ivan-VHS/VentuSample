@@ -358,6 +358,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/sovereign_beat_77.cpp
+    src/sovereign_beat_77.hpp
     src/music_reference.cpp
     src/music_reference.hpp
     src/procedural_instrument.cpp
@@ -450,8 +452,6 @@ add_library(ventusample_creative_pack STATIC
     src/cineforge.hpp
     src/creative_pack.cpp
     src/creative_pack.hpp
-    src/sovereign_beat_77.cpp
-    src/sovereign_beat_77.hpp
 )
 target_include_directories(ventusample_creative_pack PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_link_libraries(ventusample_creative_pack PUBLIC ventusample_core)
