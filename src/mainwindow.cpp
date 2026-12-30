@@ -400,8 +400,8 @@ void applyMaterialPalette(QWidget* root,
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     setWindowTitle("VentuSample — рабочая станция аудиопаков");
-    setMinimumSize(fitLandscapeWindow(QSize(680, 460)));
-    resize(fitLandscapeWindow(QSize(1480, 880)));
+    setMinimumSize(720, 520);
+    resize(1320, 900);
     buildUi();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
@@ -773,7 +773,7 @@ void MainWindow::buildUi() {
         {QStringLiteral("Segoe UI Variable"), QStringLiteral("Segoe UI Semibold"), QStringLiteral("Segoe UI")},
         QStringLiteral("Arial"));
     auto* title = new QLabel("VENTUSAMPLE");
-    title->setFont(QFont(brandFont, 18, QFont::DemiBold));
+    title->setFont(QFont(brandFont, 24, QFont::DemiBold));
     title->setObjectName("brandTitle");
     auto* subtitle = new QLabel("CRATEGRAPH  /  SAMPLE WORKSTATION  /  OFFLINE DSP");
     subtitle->setObjectName("brandSubtitle");
@@ -805,10 +805,9 @@ void MainWindow::buildUi() {
         if (tabs_ && workstationTabIndex_ >= 0) tabs_->setCurrentIndex(workstationTabIndex_);
     });
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Mora · Technical Atlas", "mora");
-    themeBox_->addItem("Светлая", "light");
-    themeBox_->addItem("Тёмная", "dark");
-    themeBox_->setAccessibleName("Цветовая схема");
+    themeBox_->addItem("MORA Light", "light");
+    themeBox_->addItem("MORA Dark", "dark");
+    themeBox_->setAccessibleName("Режим оформления MORA");
     themeBox_->setMinimumHeight(44);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
     beatIndicator_ = new QLabel("● BPM SYNC");
@@ -824,7 +823,7 @@ void MainWindow::buildUi() {
     auto* hero = new QHBoxLayout();
     auto* heroText = new QVBoxLayout();
     auto* heroTitle = new QLabel("Собери собственный звук.");
-    heroTitle->setFont(QFont(sectionFont, 18, QFont::DemiBold));
+    heroTitle->setFont(QFont(sectionFont, 24, QFont::DemiBold));
     heroTitle->setObjectName("heroTitle");
     auto* heroSub = new QLabel("Создавайте лупы, мелодии, ударные паттерны, басовые партии и наборы одиночных сэмплов по точным параметрам.");
     heroSub->setObjectName("heroSubtitle");
@@ -1837,15 +1836,13 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "moss"
-            ? QStringLiteral("moss")
-            : savedTheme == "light"
-                ? QStringLiteral("light")
-                : savedTheme == "lobster"
-                    ? QStringLiteral("lobster")
-                    : savedTheme == "imperial"
-                        ? QStringLiteral("imperial")
-                        : QStringLiteral("studio");
+        const QString canonicalTheme = savedTheme == "light"
+            ? QStringLiteral("light")
+            : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
+                ? QStringLiteral("dark")
+                : settings.contains("dark")
+                    ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                    : QStringLiteral("dark");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
@@ -1870,10 +1867,11 @@ void MainWindow::loadSettings() {
     }
     settings.endGroup();
     settings.beginGroup("ui");
-    int savedFontSize = settings.value("font_size", 14).toInt();
-    const int fontScaleVersion = settings.value("font_scale_version", 3).toInt();
+    int savedFontSize = settings.value("font_size", 12).toInt();
+    const int fontScaleVersion = settings.value("font_scale_version", 1).toInt();
     if (fontScaleVersion < 3) {
-        if (savedFontSize > 32) savedFontSize = (savedFontSize + 2) / 5;
+        // Older saved sizes were calibrated too large for the new readable scale.
+        savedFontSize = 12;
         settings.setValue("font_scale_version", 3);
     }
     interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize);
@@ -2043,15 +2041,9 @@ void MainWindow::updateBeatSync() {
 
 void MainWindow::applyTheme() {
     const QString selectedTheme = themeBox_->currentData().toString();
-    const auto theme = selectedTheme == QStringLiteral("crategraph")
-        ? mora::ui::Theme::CrateGraph
-        : selectedTheme == QStringLiteral("imperial")
-            ? mora::ui::Theme::Imperial
-            : selectedTheme == QStringLiteral("dark")
-                ? mora::ui::Theme::Dark
-                : selectedTheme == QStringLiteral("light")
-                    ? mora::ui::Theme::Light
-                    : mora::ui::Theme::Amber;
+    const auto theme = selectedTheme == QStringLiteral("light")
+        ? mora::ui::Theme::Light
+        : mora::ui::Theme::Dark;
     const auto palette = mora::ui::palette(theme);
     if (auto* brandStripe = findChild<QWidget*>(QStringLiteral("brandStripe"))) {
         const char* stripeColors[] = {
@@ -2120,19 +2112,24 @@ void MainWindow::applyTheme() {
             color: %5; border-top: 1px solid %14;
         }
         QMainWindow::separator { background: %4; width: 1px; height: 1px; }
+        QWidget {
+            background: %1;
+            color: %2;
+            font-family: "Segoe UI", "Arial", "DejaVu Sans";
+            font-size: 12pt;
+        }
+        QMainWindow { background: %1; }
         QGroupBox {
             background: %3; border: 1px solid %4; border-left: 3px solid %6;
             border-radius: 4px; margin-top: 14px; padding: 16px 13px 13px; font-weight: 650;
         }
         QGroupBox::title {
-            subcontrol-origin: margin; left: 12px; padding: 0 8px;
-            color: %5; background: %1;
-            font-family: "Segoe UI", "Arial", "DejaVu Sans";
-            font-size: 10pt; font-weight: 750;
+            subcontrol-origin: margin; left: 12px; padding: 0 7px; color: %5;
+            font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 12pt; font-weight: 700;
         }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit {
-            min-height: 40px; background: %3; color: %2; border: 1px solid %4;
-            border-radius: 3px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
+            min-height: 44px; background: %3; color: %2; border: 1px solid %4;
+            border-radius: 10px; padding: 8px 10px; selection-background-color: %8; selection-color: %2;
         }
         QGroupBox#materialPanel::title {
             color: transparent; background: transparent; border: 0;
@@ -2226,8 +2223,8 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-radius: 3px;
-            padding: 10px 16px; min-height: 30px;
+            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
+            padding: 10px 16px; min-height: 44px;
         }
         QPushButton#primaryButton { background: %6; color: %11; border: 1px solid %6; font-weight: 750; }
         QPushButton#primaryButton:hover { background: %7; border-color: %7; color: %12; }
@@ -2235,17 +2232,17 @@ void MainWindow::applyTheme() {
         QPushButton#dangerButton:hover { border-color: %10; }
         QSlider::groove:horizontal { height: 5px; background: %4; border-radius: 3px; }
         QSlider::sub-page:horizontal { background: %6; border-radius: 3px; }
-        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 3px; }
-        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 3px; min-height: 10px; text-align: center; }
-        QProgressBar::chunk { background: %6; border-radius: 3px; }
-        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 5px 9px; font-size: 9px; font-weight: 800; }
-        QLabel#brandTitle { color: %6; font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 22px; font-weight: 800; }
-        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 10px; font-weight: 700; }
-        QLabel#heroTitle { color: %5; font-family: "Segoe UI", "Arial", "DejaVu Sans"; font-size: 20px; font-weight: 750; }
+        QSlider::handle:horizontal { background: %3; border: 2px solid %6; width: 17px; margin: -7px 0; border-radius: 8px; }
+        QProgressBar { background: %1; color: %2; border: 1px solid %4; border-radius: 7px; min-height: 10px; text-align: center; }
+        QProgressBar::chunk { background: %6; border-radius: 6px; }
+        QLabel#paletteBadge { color: %11; background: %6; border: 1px solid %6; border-radius: 9px; padding: 5px 9px; font-size: 13px; font-weight: 800; }
+        QLabel#brandTitle { color: %6; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 30px; font-weight: 800; }
+        QLabel#brandSubtitle, QLabel#fieldLabel { color: %5; font-size: 14px; font-weight: 700; }
+        QLabel#heroTitle { color: %5; font-family: "Georgia", "Cambria", "Times New Roman"; font-size: 28px; font-weight: 750; }
         QLabel#heroSubtitle, QLabel#mutedText { color: %13; }
-        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 9px 13px; font-size: 10px; font-weight: 800; }
-        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 3px; padding: 5px 8px; font-size: 9px; font-weight: 800; }
-        QTabWidget::pane { border: 1px solid %4; border-radius: 4px; top: -1px; }
+        QLabel#statusPill { color: %11; background: %6; border: 1px solid %6; border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 800; }
+        QLabel#beatIndicator { color: %11; background: %6; border: 1px solid %6; border-radius: 8px; padding: 5px 8px; font-size: 12px; font-weight: 800; }
+        QTabWidget::pane { border: 1px solid %4; border-radius: 12px; top: -1px; }
         QTabBar::tab { background: %3; color: %5; border: 1px solid %4; padding: 11px 17px; margin-right: 5px; border-top-left-radius: 10px; border-top-right-radius: 10px; }
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
@@ -2387,26 +2384,6 @@ void MainWindow::applyTheme() {
     QString scalableStyle = style;
     scalableStyle.replace(QStringLiteral("font-size: 12pt"),
                           QString("font-size: %1pt").arg(interfaceFontSize_));
-    scalableStyle += QStringLiteral("\n") + ventu::ui_theme::conceptStyleSheet(palette);
-
-    QPalette appPalette = qApp->palette();
-    appPalette.setColor(QPalette::Window, QColor(page));
-    appPalette.setColor(QPalette::WindowText, QColor(ink));
-    appPalette.setColor(QPalette::Base, QColor(surface));
-    appPalette.setColor(QPalette::AlternateBase, QColor(page));
-    appPalette.setColor(QPalette::Text, QColor(ink));
-    appPalette.setColor(QPalette::Button, QColor(surface));
-    appPalette.setColor(QPalette::ButtonText, QColor(ink));
-    appPalette.setColor(QPalette::Highlight, QColor(accent));
-    appPalette.setColor(QPalette::HighlightedText, QColor(onAccent));
-    appPalette.setColor(QPalette::Mid, QColor(border));
-    appPalette.setColor(QPalette::Midlight, QColor(border));
-    appPalette.setColor(QPalette::PlaceholderText, QColor(muted));
-    appPalette.setColor(QPalette::Link, QColor(accent));
-    appPalette.setColor(QPalette::BrightText, QColor(accentHover));
-    qApp->setPalette(appPalette);
-    qApp->setStyleSheet(ventu::ui_theme::conceptStyleSheet(palette));
-
     setStyleSheet(scalableStyle);
 
     applyMaterialPalette(this,
@@ -2426,7 +2403,7 @@ void MainWindow::adjustInterfaceFont(int delta) {
 }
 
 void MainWindow::resetInterfaceFont() {
-    interfaceFontSize_ = 14;
+    interfaceFontSize_ = 12;
     applyTheme();
     saveSettings();
     statusLabel_->setText("Размер интерфейса сброшен: 12 pt");
