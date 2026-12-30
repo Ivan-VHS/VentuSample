@@ -16,6 +16,7 @@ typedef struct VentuCoreAnalogInputStage {
     double saturation_mix;
     double previous_input[VENTUCORE_ANALOG_MAX_CHANNELS];
     double previous_output[VENTUCORE_ANALOG_MAX_CHANNELS];
+    double previous_saturation_input[VENTUCORE_ANALOG_MAX_CHANNELS];
     uint32_t sample_rate;
     uint32_t channels;
     uint32_t has_previous;
