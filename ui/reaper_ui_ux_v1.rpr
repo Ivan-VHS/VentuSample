@@ -146,6 +146,66 @@ export craft product_ui_status_valid(status) {
     yield contains(["success", "warning", "error", "info", "pending", "unavailable"], status)
 }
 
+
+# Spatial material intent for the native workstation surface layer.
+export craft product_ui_spatial_material_catalog() {
+    yield [
+        ["studio-graphite", [0.018, 0.021, 0.026], 0.10, 0.74, 1, [0, 0, 0]],
+        ["warm-bronze", [0.48, 0.27, 0.10], 0.90, 0.29, 1, [0, 0, 0]],
+        ["meter-silver", [0.72, 0.75, 0.78], 0.78, 0.35, 1, [0, 0, 0]]
+    ]
+}
+
+export craft product_ui_spatial_material_valid(material) {
+    when kind(material) != "list" or size(material) != 6 or
+         kind(material[0]) != "text" or size(trim(material[0])) == 0 or
+         kind(material[1]) != "list" or size(material[1]) != 3 or
+         kind(material[5]) != "list" or size(material[5]) != 3 { yield false }
+    each channel in material[1] {
+        when kind(channel) != "number" or channel < 0 or channel > 1 { yield false }
+    }
+    each glow in material[5] {
+        when kind(glow) != "number" or glow < 0 or glow > 16 { yield false }
+    }
+    when kind(material[2]) != "number" or material[2] < 0 or material[2] > 1 or
+         kind(material[3]) != "number" or material[3] < 0.04 or material[3] > 1 or
+         kind(material[4]) != "number" or material[4] < 0 or material[4] > 1 { yield false }
+    yield true
+}
+
+export craft product_ui_spatial_material_catalog_valid() {
+    make catalog := product_ui_spatial_material_catalog()
+    when kind(catalog) != "list" or size(catalog) < 2 or size(catalog) > 16 { yield false }
+    vary ids := []
+    each material in catalog {
+        when not product_ui_spatial_material_valid(material) { yield false }
+        change ids := push(ids, material[0])
+    }
+    yield product_ui_unique(ids)
+}
+
+export craft product_ui_spatial_render_contract() {
+    yield [
+        "reaper.product-ui-spatial-profile.v1", PRODUCT_UI_ID, "reaper.ui-spatial.v1",
+        "vulkan-1.3-pbr", "capability-snapshot-required", "current-native-renderer-fallback",
+        ["ray-traced-soft", "variance-shadow-map", "percentage-closer-filtering", "none"],
+        ["msdf", "sdf", "native-text"], ["gpu-compute-spring", "host-spring"],
+        ["linear-hdr-composite", "sdr-premultiplied-alpha"]
+    ]
+}
+
+export craft product_ui_spatial_render_contract_valid() {
+    make profile := product_ui_spatial_render_contract()
+    yield kind(profile) == "list" and size(profile) == 10 and
+          profile[0] == "reaper.product-ui-spatial-profile.v1" and
+          profile[1] == PRODUCT_UI_ID and profile[2] == "reaper.ui-spatial.v1" and
+          profile[4] == "capability-snapshot-required" and
+          profile[5] == "current-native-renderer-fallback"
+}
+
+assert(product_ui_spatial_material_catalog_valid(), "spatial material catalog is invalid")
+assert(product_ui_spatial_render_contract_valid(), "spatial renderer contract is invalid")
+
 # Executable contract checks.
 assert(product_ui_profile_contract_valid(), "product UI profile is malformed")
 assert(product_ui_page_valid("library"), "first product route is missing")
