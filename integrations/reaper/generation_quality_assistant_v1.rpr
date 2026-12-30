@@ -3,22 +3,18 @@
 
 import "generation_quality_assistant_adapter_v1.rpr" as adapter
 
-make refused := adapter["ventu_generation_profile"](
-    93, 0.61, 0.82, 0.38, 0.94, false
-)
-assert(refused[0] == "DENY", "unreviewed neural suggestions must not enter the generator profile")
-
 make admitted := adapter["ventu_generation_profile"](
-    93, 0.61, 0.82, 0.38, 0.94, true
+    93, 0.61, 0.82, 0.38, 0.94
 )
-assert(admitted[0] == "OK", "producer-approved controls must produce a Ventu generator profile")
+assert(admitted[0] == "OK", "valid bounded controls automatically enter the generator profile")
 assert(admitted[1].schema == "ventusample.generator-controls.v1", "the generator interchange schema must be stable")
 assert(admitted[1].bpm == 93, "the requested tempo must survive mapping")
-assert(admitted[1].vas_chain == "examples/audio-scripts/neo-dipset-heavyweight.vas", "the approved profile must name its reviewed VAS rack")
+assert(admitted[1].vas_chain == "examples/audio-scripts/neo-dipset-heavyweight.vas", "the profile must name its VAS rack")
+assert(admitted[2] == "automatic_bounded_generation_profile", "the profile is admitted by deterministic bounds, not a human review")
 assert(admitted[3] == "offline_generation_only", "the adapter must retain offline ownership")
 
 make wrong_tempo := adapter["ventu_generation_profile"](
-    30, 0.61, 0.82, 0.38, 0.94, true
+    30, 0.61, 0.82, 0.38, 0.94
 )
 assert(wrong_tempo[0] == "ERR", "invalid tempo must be rejected before generator admission")
 
