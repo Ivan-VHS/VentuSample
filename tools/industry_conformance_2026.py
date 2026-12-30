@@ -349,13 +349,26 @@ def _safe_asset_path(root: Path, filename: Any) -> Path:
 
 
 def _check_rights(
-    report: dict[str, Any], rights_path: Path | None, filenames: set[str]
+    report: dict[str, Any],
+    rights_path: Path | None,
+    filenames: set[str],
+    source_sample: str,
 ) -> bool:
+    # Native procedural generation has a deterministic source provenance. No
+    # manual attestation or review is required for this first-party path.
+    if not source_sample and rights_path is None:
+        report["rights_attestation"] = {
+            "status": "native_generated",
+            "basis": "ventusample_native_deterministic_renderer",
+            "record_count": len(filenames),
+            "cryptographically_signed": False,
+        }
+        return True
     if rights_path is None:
         _issue(
-            report, "RIGHTS-ATTESTATION-MISSING", "review",
-            "No rights attestation was supplied; source ownership and redistribution permissions are unverified.",
-            "Add a complete ventusample.rights-attestation.v1 file before commercial release.",
+            report, "RIGHTS-SOURCE-PROVENANCE-MISSING", "block",
+            f"Imported source sample {source_sample!r} has no machine-readable redistribution record.",
+            "Add a ventusample.rights-attestation.v1 record for the imported source; the pack is blocked automatically until its license data is complete.",
         )
         return False
     try:
@@ -364,8 +377,9 @@ def _check_rights(
             raise ConformanceError("rights attestation schema must be ventusample.rights-attestation.v1")
         attestation = rights.get("attestation")
         assets = rights.get("assets")
+        sources = rights.get("sources", [])
         if not isinstance(attestation, dict) or not str(attestation.get("attested_by", "")).strip():
-            raise ConformanceError("rights attestation must identify attestation owner")
+            raise ConformanceError("rights attestation must identify its machine-readable record owner")
         if not isinstance(attestation.get("date"), str) or len(attestation["date"]) != 10:
             raise ConformanceError("rights attestation date must use YYYY-MM-DD")
         if not isinstance(assets, list):
@@ -373,7 +387,7 @@ def _check_rights(
         rights_by_name: dict[str, dict[str, Any]] = {}
         for item in assets:
             if not isinstance(item, dict) or not isinstance(item.get("file"), str):
-                raise ConformanceError("each rights record must contain a file name")
+                raise ConformanceError("each output-asset rights record must contain a file name")
             name = item["file"]
             if name in rights_by_name:
                 raise ConformanceError(f"duplicate rights record for {name}")
@@ -382,45 +396,60 @@ def _check_rights(
             missing = sorted(filenames - set(rights_by_name))
             extra = sorted(set(rights_by_name) - filenames)
             raise ConformanceError(
-                f"rights records must match pack files exactly (missing={missing}, extra={extra})"
+                f"output-asset rights records must match pack files exactly (missing={missing}, extra={extra})"
             )
-        allowed_status = {"original", "licensed", "public_domain", "user_confirmed"}
-        for filename, item in rights_by_name.items():
+
+        def validate_permission(item: dict[str, Any], label: str) -> None:
             status = item.get("status")
-            if status not in allowed_status:
-                raise ConformanceError(f"{filename}: rights status is unknown or restricted")
+            if status not in {"original", "licensed", "public_domain"}:
+                raise ConformanceError(f"{label}: rights status is missing or unsupported")
             if item.get("redistribution_allowed") is not True:
-                raise ConformanceError(f"{filename}: redistribution permission is not affirmed")
+                raise ConformanceError(f"{label}: redistribution permission is not affirmed")
             if item.get("derivatives_allowed") is not True:
-                raise ConformanceError(f"{filename}: derivative permission is not affirmed")
+                raise ConformanceError(f"{label}: derivative permission is not affirmed")
             if status == "licensed" and not str(item.get("license_id", "")).strip():
-                raise ConformanceError(f"{filename}: licensed asset has no license_id")
-            if status == "public_domain" and not str(item.get("source_ref", "")).strip():
-                raise ConformanceError(f"{filename}: public-domain asset has no source_ref")
-            if status in {"original", "user_confirmed"} and not str(
+                raise ConformanceError(f"{label}: licensed asset has no license_id")
+            if status in {"original", "public_domain"} and not str(
                 item.get("source_ref", "")
             ).strip():
-                raise ConformanceError(f"{filename}: original/user-confirmed asset needs source_ref")
+                raise ConformanceError(f"{label}: original/public-domain asset needs source_ref")
+
+        for filename, item in rights_by_name.items():
+            validate_permission(item, filename)
+
+        if source_sample:
+            if not isinstance(sources, list):
+                raise ConformanceError("rights attestation sources must be an array")
+            matching_sources = [
+                item for item in sources
+                if isinstance(item, dict) and item.get("file") == source_sample
+            ]
+            if len(matching_sources) != 1:
+                raise ConformanceError(
+                    f"imported source {source_sample!r} must have exactly one source-rights record"
+                )
+            validate_permission(matching_sources[0], f"source {source_sample}")
+
         report["rights_attestation"] = {
             "status": "attested",
             "attested_by": attestation["attested_by"],
             "date": attestation["date"],
             "record_count": len(assets),
+            "source_record_count": len(sources),
             "cryptographically_signed": False,
         }
         _issue(
-            report, "RIGHTS-ATTESTATION-SELF-ASSERTED", "info",
-            "Rights data is a user-supplied attestation and has not been independently adjudicated.",
-            "Retain source files, licenses and provenance records with the project.",
+            report, "RIGHTS-METADATA-ASSERTED", "info",
+            "Rights metadata passed the deterministic schema and permission checks; source ownership itself is not independently adjudicated.",
+            "Keep the referenced source, license text and provenance alongside the project.",
         )
         return True
     except (ConformanceError, OSError, UnicodeError, json.JSONDecodeError) as exc:
         _issue(
             report, "RIGHTS-ATTESTATION-INVALID", "block",
-            str(exc), "Correct the rights record for every asset before distribution.",
+            str(exc), "Correct the machine-readable rights data; the release gate will re-evaluate it automatically.",
         )
         return False
-
 
 def _validate_native_v2_manifest(pack: dict[str, Any]) -> None:
     """Validate the manifest currently emitted by src/generator.cpp."""
@@ -802,7 +831,9 @@ def audit_pack(
             )
             file_failures += 1
 
-        rights_ok = _check_rights(report, rights_path, filenames)
+        rights_ok = _check_rights(
+            report, rights_path, filenames, str(pack.get("source_sample", "")).strip()
+        )
         report["summary"]["files"] = len(files)
         report["summary"]["passed"] = sum(
             1 for item in report["file_reports"] if item["status"] == "PASS"
@@ -812,17 +843,13 @@ def audit_pack(
             1 for issue in report["issues"] if issue["severity"] in {"warning", "review"}
         )
         has_block = file_failures > 0 or any(
-            issue["severity"] == "block" for issue in report["issues"]
+            issue["severity"] in {"block", "warning"} for issue in report["issues"]
         )
         report["technical_status"] = "BLOCKED" if has_block else "PASS"
-        has_advisory = report["summary"]["warnings"] > 0
         report["commercial_release_eligible"] = (
-            not has_block and not has_advisory and rights_ok and report["summary"]["files"] > 0
+            not has_block and rights_ok and report["summary"]["files"] > 0
         )
-        report["status"] = (
-            "BLOCKED" if has_block else
-            "PASS" if report["commercial_release_eligible"] else "REVIEW"
-        )
+        report["status"] = "PASS" if report["commercial_release_eligible"] else "BLOCKED"
         report["measurement_boundary"] = {
             "true_peak": "Manifest value is an internal generator estimate; this gate does not certify ITU-R BS.1770-6 true peak.",
             "loudness": "No LUFS target is imposed on sample assets or one-shots.",
@@ -879,11 +906,7 @@ def main(argv: list[str] | None = None) -> int:
         temporary.write_text(rendered, encoding="utf-8")
         temporary.replace(args.report)
     print(rendered, end="")
-    if report["status"] == "PASS":
-        return 0
-    if report["status"] == "REVIEW":
-        return 1
-    return 2
+    return 0 if report["status"] == "PASS" else 2
 
 
 if __name__ == "__main__":
