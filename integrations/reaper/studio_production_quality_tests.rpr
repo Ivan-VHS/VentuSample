@@ -62,8 +62,8 @@ assert(studio.local_neural_model_admission(neural_model, offline_ai_profile) == 
 assert(not studio.local_neural_model_valid(neural_model_with_network), "network-capable neural model is rejected")
 assert(studio.vst3_effect_disposition(trusted_vst3) == "ELIGIBLE_FOR_EXPLICIT_USER_SELECTED_IN_PROCESS_LOAD", "trusted effect may be explicitly selected")
 assert(studio.vst3_effect_disposition(untrusted_vst3) == "QUARANTINE_UNTRUSTED_PLUGIN", "untrusted VST3 is quarantined")
-assert(studio.self_improvement_disposition(weak_quality, quality, false) == "PREVIEW_CANDIDATE_ONLY", "self-improvement proposes rather than overwrites")
-assert(studio.self_improvement_disposition(weak_quality, quality, true) == "SAVE_AS_NEW_VERSIONED_PROFILE", "approved improvement is versioned")
+assert(studio.self_improvement_disposition(weak_quality, quality)[0] == "SAVE_AS_NEW_VERSIONED_PROFILE", "passing improvements are versioned automatically without human review")
+assert(studio.self_improvement_disposition(quality, weak_quality) == "REJECT_CANDIDATE_QUALITY", "failed candidates are never promoted")
 assert(studio.export_admission(export, quality) == "ADMIT_LOCAL_ATOMIC_EXPORT", "quality-approved PCM24 export admitted")
 assert(studio.export_admission(external_export, quality) == "REJECT_EXPORT_APPROVAL_OR_PROVENANCE", "network destination rejected")
 
