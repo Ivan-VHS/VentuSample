@@ -27,11 +27,11 @@ The default profile is intentionally conservative and predictable:
 | Pack consistency | Each audio asset matches the pack-declared sample rate |
 | Integrity | Actual byte size and SHA-256 match the manifest |
 | Audio metadata | Header rate, channel count, frame count and bit depth match the manifest |
-| Signal integrity | Existing Sample Quality Gate passes, including no Error-level findings |
+| Signal integrity | Existing Sample Quality Gate passes, including no Error-level findings; estimated true peak must not exceed the profile hard ceiling of 0 dBTP |
 | Rights | No unknown/restricted assets; redistribution permission must be explicit |
 | Evidence | Deterministic ventusample.delivery-receipt.v1.json |
 
-The profile can be customized for a named delivery target. PCM16 compatibility files and Float32 interchange renders should use separately named profiles rather than being silently accepted as PCM24 production assets.
+The −1 dBTP value used by the existing analyzer is a headroom warning, not a universal loudness rule. The release profile separately blocks an estimated true peak above 0 dBTP. Both values are recorded in the receipt. The profile can be customized for a named delivery target; a changed profile should receive a new stable profile ID. PCM16 compatibility files and Float32 interchange renders should use separately named profiles rather than being silently accepted as PCM24 production assets.
 
 ## Checks performed against real files
 
@@ -42,7 +42,7 @@ The profile can be customized for a named delivery target. PCM16 compatibility f
 5. Audio payload is decoded in bounded blocks. NaN and infinity in Float32 files are rejected.
 6. The decoded audio is passed to the existing VentuSample analyzeSampleQuality implementation. No second peak, DC, loudness or phase analyzer is introduced.
 7. Rights metadata is evaluated as a release control. Unknown or restricted rights, missing licence/provenance evidence and absent redistribution permission block release.
-8. A deterministic receipt records the profile, decision, file hashes, actual WAV format, signal measurements and findings.
+8. A deterministic receipt records the pack identity, complete format allowances and safety thresholds, rights evidence, decision, file hashes, actual WAV format, signal measurements and findings.
 
 Non-audio pack assets still receive path, byte-size, SHA-256 and rights checks; audio-only checks are not fabricated for MIDI, presets or documentation.
 
@@ -73,4 +73,4 @@ The fixture tests real PCM24 WAV bytes, stable receipts, stale manifest metadata
 
 A pack is release-ready under this profile only when inspectPack(...).passed == true and its evidence receipt has been written successfully. A missing check, unsupported encoding, unresolved path, failed digest, metadata mismatch or Error-level signal-quality finding is a release blocker.
 
-This is a technical conformance decision for the selected profile, not an external certification or a promise of subjective artistic quality.
+This is a technical conformance decision for the selected profile, not an external certification or a promise of subjective artistic quality. The true-peak value is VentuSample's existing inter-sample estimate, not a third-party certified measurement.
