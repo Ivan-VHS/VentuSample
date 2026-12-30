@@ -8,7 +8,6 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "material_widgets.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -18,11 +17,7 @@
 #include <QDialogButtonBox>
 #include <QDialog>
 #include <QCheckBox>
-#include <QDialog>
-#include <QDialogButtonBox>
-#include <QFontDatabase>
-#include <QMenuBar>
-#include <QTimer>
+#include <QCoreApplication>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -303,10 +298,13 @@ private:
 };
 
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
-QString preferredInstalledFont(const QStringList& candidates, const QString& fallback) {
-    const QStringList installed = QFontDatabase::families();
-    for (const auto& candidate : candidates) {
-        if (installed.contains(candidate, Qt::CaseInsensitive)) return candidate;
+
+QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
+    const QStringList installed = QFontDatabase().families();
+    for (const QString& candidate : preferred) {
+        for (const QString& family : installed) {
+            if (family.compare(candidate, Qt::CaseInsensitive) == 0) return family;
+        }
     }
     return fallback;
 }

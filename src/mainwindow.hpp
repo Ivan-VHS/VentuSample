@@ -78,7 +78,7 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
-    void analyzeWavSource();
+    void showPlugins(const QString& selected = {});
     void startGeneration();
     void startFullSongGeneration();
     void setBusy(bool busy);

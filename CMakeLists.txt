@@ -323,24 +323,14 @@ add_library(ventusample_core STATIC
     src/facade.hpp
     src/clife.cpp
     src/generator.cpp
-    src/sample_resampler.cpp
-    src/sample_resampler.hpp
-    src/procedural_instrument.cpp
-    src/procedural_instrument.hpp
+    src/audio_script.cpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/audio_workstation.cpp
-    src/audio_workstation.hpp
-    src/live_humanizer.cpp
-    src/live_humanizer.hpp
-    src/live_humanizer_catalog.inc
-    src/daw_engine.cpp
-    src/daw_engine.hpp
-    src/daw_render.cpp
-    src/daw_render.hpp
+    src/cineforge.cpp
+    src/stochastic_routing.cpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp

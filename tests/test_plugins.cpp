@@ -474,7 +474,7 @@ void testExecutionBudgetsAndHealthBasics() {
 
 }
 
-void testOutputBudgetAccounting() {
+void testExecutionBudgetsAndHealth() {
     ventu::PluginManager manager;
     ventu::PluginDescriptor descriptor{
         "budget-check", "Budget Check", "Tests", "1.0.0",

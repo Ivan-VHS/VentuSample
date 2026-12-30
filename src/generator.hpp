@@ -12,8 +12,6 @@ namespace ventu {
 
 struct MasteringOptions;
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
-
 enum class Style {
     BoomBap, EastCoast, HarlemDipTrap, GUnit, ModernTrap, AtlantaTrap,
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
@@ -208,11 +206,10 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
                const WavExportOptions& options = {}, WavExportMetadata* metadata = nullptr);
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error);
-BatchResult generatePack(
-    const Parameters& parameters,
-    const std::filesystem::path& outputDirectory,
-    const std::atomic_bool* cancelRequested = nullptr,
-    ProgressCallback progress = {}
-);
+BatchResult generatePack(const Parameters& parameters, const std::filesystem::path& outputDirectory);
+BatchResult generatePack(const Parameters& parameters,
+                         const std::filesystem::path& outputDirectory,
+                         const AudioBuffer* sourceSample,
+                         const MasteringOptions& masteringOptions);
 
 } // namespace ventu

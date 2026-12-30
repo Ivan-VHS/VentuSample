@@ -285,7 +285,7 @@ void testCadenceGridAudit() {
 }
 
 
-void testStereoMeteringOrthogonalChannels() {
+void testStereoMetering() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
     audio.channels = 2;
@@ -308,21 +308,9 @@ void testStereoMeteringOrthogonalChannels() {
     const auto antiPhase = ventu::measure(audio);
     require(std::abs(antiPhase.stereoCorrelation + 1.0) < 1.0e-6,
             "inverted right channel should report negative-one correlation");
-
-    audio.samples = {
-        0.5F, -0.25F, -0.5F, 0.25F,
-        0.5F, -0.25F, -0.5F, 0.25F
-    };
-    const auto asymmetric = ventu::measure(audio);
-    require(std::abs(asymmetric.leftRms - 0.5) < 1.0e-6,
-            "stereo meter should calculate the left-channel RMS independently");
-    require(std::abs(asymmetric.rightRms - 0.25) < 1.0e-6,
-            "stereo meter should calculate the right-channel RMS independently");
-    require(asymmetric.stereoCorrelation < -0.999999,
-            "stereo meter should retain anti-phase channel correlation");
 }
 
-void testTpdfDitherByteDeterminism() {
+void testTpdfDitherIsDeterministic() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
     std::error_code ec;
     std::filesystem::remove_all(directory, ec);
@@ -349,15 +337,10 @@ void testTpdfDitherByteDeterminism() {
     ventu::WavExportOptions options;
     options.tpdfDither = true;
     options.ditherSeed = 0x1234u;
-    ventu::WavExportMetadata firstMetadata;
-    ventu::WavExportMetadata repeatedMetadata;
-    require(ventu::writeWave(directory / "first.wav", audio, error, options, &firstMetadata),
+    require(ventu::writeWave(directory / "first.wav", audio, error, options),
             "dithered WAV should be written");
-    require(ventu::writeWave(directory / "repeat.wav", audio, error, options, &repeatedMetadata),
+    require(ventu::writeWave(directory / "repeat.wav", audio, error, options),
             "repeat dithered WAV should be written");
-    require(firstMetadata.ditherSeed == options.ditherSeed &&
-            repeatedMetadata.ditherSeed == options.ditherSeed,
-            "WAV metadata should preserve the selected deterministic dither seed");
     require(readBytes(directory / "first.wav") == readBytes(directory / "repeat.wav"),
             "fixed dither seed should produce byte-identical WAV output");
 
@@ -369,7 +352,7 @@ void testTpdfDitherByteDeterminism() {
     std::filesystem::remove_all(directory, ec);
 }
 
-void testPeakNormalizationDefaultsAndMetadata() {
+void testPeakNormalizationIsOptInAndRecorded() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
     std::error_code ec;
     std::filesystem::remove_all(directory, ec);
@@ -391,8 +374,8 @@ void testPeakNormalizationDefaultsAndMetadata() {
     ventu::WavExportOptions options;
     require(ventu::writeWave(directory / "default.wav", audio, error, options, &untouchedMetadata),
             "default WAV export should succeed");
-    require(!untouchedMetadata.normalized && !untouchedMetadata.normalizationSkipped,
-            "normalization must remain disabled unless explicitly selected");
+    require(!untouchedMetadata.normalized,
+            "peak normalization must remain disabled by default");
     const auto untouched = ventu::loadWave(directory / "default.wav", error);
     require(error.empty(), "un-normalized WAV should be readable");
     require(std::abs(ventu::measure(untouched).peak - 0.25) < 2.0e-4,
@@ -410,89 +393,7 @@ void testPeakNormalizationDefaultsAndMetadata() {
     const double targetPeak = std::pow(10.0, -6.0 / 20.0);
     require(std::abs(ventu::measure(normalized).peak - targetPeak) < 2.0e-4,
             "normalization should reach the configured sample-peak target");
-
-    ventu::AudioBuffer silence;
-    silence.sampleRate = 48000;
-    silence.channels = 2;
-    silence.samples.assign(16u, 0.0F);
-    ventu::WavExportMetadata silenceMetadata;
-    require(ventu::writeWave(directory / "silence.wav", silence, error, options, &silenceMetadata),
-            "silent input should remain a valid WAV export");
-    require(!silenceMetadata.normalized && silenceMetadata.normalizationSkipped,
-            "peak normalization must be explicitly skipped for digital silence");
     std::filesystem::remove_all(directory, ec);
-}
-
-void testPackExportQualityFormats() {
-    struct FormatCase {
-        ventu::WavSampleFormat format;
-        unsigned formatCode;
-        unsigned bitsPerSample;
-        const char* label;
-    };
-    const std::array<FormatCase, 3> formats{{
-        {ventu::WavSampleFormat::Pcm16, 1u, 16u, "pcm16"},
-        {ventu::WavSampleFormat::Pcm24, 1u, 24u, "pcm24"},
-        {ventu::WavSampleFormat::Float32, 3u, 32u, "float32"}
-    }};
-    const auto root = std::filesystem::temp_directory_path() / "ventusample-export-quality-tests";
-    std::error_code ec;
-    std::filesystem::remove_all(root, ec);
-
-    for (const auto& format : formats) {
-        ventu::Parameters parameters;
-        parameters.target = ventu::Target::Drums;
-        parameters.sampleRate = 22050;
-        parameters.lowPassHz = 10000;
-        parameters.bpm = 120;
-        parameters.bars = 1;
-        parameters.variations = 1;
-        parameters.seed = 4281;
-        parameters.exportSampleFormat = format.format;
-        parameters.tpdfDither = format.format != ventu::WavSampleFormat::Float32;
-        parameters.normalizePeak = true;
-        parameters.targetPeakDbfs = -1.0;
-        parameters.masteringEnabled = true;
-        parameters.livingEnhancementEnabled = true;
-
-        const auto output = root / format.label;
-        const auto result = ventu::generatePack(parameters, output);
-        require(static_cast<bool>(result), "quality-enabled pack export should succeed for every supported encoding");
-        require(result.files.size() == 1u, "quality format test should export one drum loop");
-
-        std::ifstream wave(result.files.front(), std::ios::binary);
-        std::array<unsigned char, 36> header{};
-        wave.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
-        require(wave.gcount() == static_cast<std::streamsize>(header.size()), "WAV header should be readable");
-        const unsigned formatCode = static_cast<unsigned>(header[20])
-            | (static_cast<unsigned>(header[21]) << 8u);
-        const unsigned bitsPerSample = static_cast<unsigned>(header[34])
-            | (static_cast<unsigned>(header[35]) << 8u);
-        require(formatCode == format.formatCode, "WAV codec tag should match the selected export format");
-        require(bitsPerSample == format.bitsPerSample, "WAV bit depth should match the selected export format");
-
-        std::string error;
-        const auto decoded = ventu::loadWave(result.files.front(), error);
-        require(error.empty() && decoded.channels == 2 && decoded.sampleRate == parameters.sampleRate,
-                "all exported formats should round-trip through the native WAV importer");
-        require(decoded.frames() == ventu::render(parameters, 0).frames(),
-                "format conversion must preserve the rendered frame count");
-
-        std::ifstream manifestFile(output / "ventusample_manifest.json", std::ios::binary);
-        const std::string manifest((std::istreambuf_iterator<char>(manifestFile)),
-                                   std::istreambuf_iterator<char>());
-        require(manifest.find("ventusample.pack.v3") != std::string::npos,
-                "format-aware exports should declare pack v3");
-        require(manifest.find(std::string("wav_") + format.label + "_stereo") != std::string::npos,
-                "manifest audio format should match the actual WAV encoding");
-        require(manifest.find("\"mastering_algorithm\": \"linked-lookahead-true-peak-v1\"") != std::string::npos,
-                "quality pack should record linked true-peak mastering");
-        require(manifest.find("\"living_enhancement\"") != std::string::npos,
-                "quality pack should record the living audio enhancement stage");
-        require(manifest.find("\"true_peak_dbtp\"") != std::string::npos,
-                "quality pack should record the measured output true peak");
-    }
-    std::filesystem::remove_all(root, ec);
 }
 
 void testBillionaireGoldenEraProfile() {

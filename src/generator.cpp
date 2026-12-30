@@ -1581,9 +1581,13 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          static_cast<std::uint8_t>(note.note), static_cast<std::uint8_t>(note.velocity), 1u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(note.velocity),
+                          static_cast<std::uint8_t>(1u)});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          static_cast<std::uint8_t>(note.note), 0u, 0u});
+                          static_cast<std::uint8_t>(note.note),
+                          static_cast<std::uint8_t>(0u),
+                          static_cast<std::uint8_t>(0u)});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;
@@ -1673,11 +1677,11 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
-BatchResult generatePack(
+static BatchResult generatePackImpl(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
-    const std::atomic_bool* cancelRequested,
-    ProgressCallback progress
+    const AudioBuffer* suppliedSource,
+    const MasteringOptions* suppliedMastering
 ) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
@@ -1768,18 +1772,6 @@ BatchResult generatePack(
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
     if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
-    if (p.studioMaximumQualityEnabled) {
-        mastering.enabled = true;
-        mastering.removeDc = true;
-        mastering.ceilingDbtp = -1.0;
-        mastering.lookaheadMs = 5.0;
-        mastering.releaseMs = 110.0;
-        mastering.oversampling = 8u;
-        mastering.normalizeIntegratedLufs = true;
-        mastering.targetIntegratedLufs = -11.0;
-        mastering.maxIntegratedGainDb = 9.0;
-        mastering.maxIntegratedCutDb = 12.0;
-    }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -2249,19 +2241,14 @@ BatchResult generatePack(
 
 
 BatchResult generatePack(const Parameters& parameters,
-                         const std::filesystem::path& outputDirectory,
-                         const std::atomic_bool* cancelRequested,
-                         ProgressCallback progress) {
-    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr,
-                            cancelRequested, progress);
+                         const std::filesystem::path& outputDirectory) {
+    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr);
 }
 
 BatchResult generatePack(const Parameters& parameters,
                          const std::filesystem::path& outputDirectory,
                          const AudioBuffer* sourceSample,
-                         const MasteringOptions& masteringOptions,
-                         const std::atomic_bool* cancelRequested,
-                         ProgressCallback progress) {
+                         const MasteringOptions& masteringOptions) {
     if (sourceSample != nullptr &&
         (sourceSample->channels != 2 || sourceSample->sampleRate <= 0 ||
          sourceSample->samples.empty() || sourceSample->samples.size() % 2u != 0u)) {
@@ -2269,8 +2256,7 @@ BatchResult generatePack(const Parameters& parameters,
         invalid.error = "Source sample must be a non-empty, valid stereo audio buffer.";
         return invalid;
     }
-    return generatePackImpl(parameters, outputDirectory, nullptr, {},
-                             sourceSample, &masteringOptions);
+    return generatePackImpl(parameters, outputDirectory, sourceSample, &masteringOptions);
 }
 
 } // namespace ventu

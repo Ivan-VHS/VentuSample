@@ -71,10 +71,7 @@ def main() -> int:
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
-    file_schema = schema["properties"]["files"]["items"]
-    file_properties = file_schema["properties"]
-    required_file_fields = set(file_schema["required"])
-    allowed_file_fields = set(file_properties)
+    file_properties = schema["properties"]["files"]["items"]["properties"]
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
