@@ -228,7 +228,12 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
-# Independent domain and runtime modules are defined above and reused by dependent targets.
+# Independent domain modules were declared once above; apply their strict warning policy.
+if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
 
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
@@ -400,8 +405,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/sample_quality.cpp
     src/sample_quality.hpp
-    src/generation_advisor.cpp
-    src/generation_advisor.hpp
+    src/sample_workbench.cpp
+    src/sample_workbench.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
