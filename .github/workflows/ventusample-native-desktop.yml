@@ -11,7 +11,7 @@ on:
       - "schemas/**"
       - ".github/workflows/ventusample-native-desktop.yml"
   push:
-    branches: [main]
+    branches: [main, "fix/**"]
     paths:
       - "CMakeLists.txt"
       - "cmake/**"
