@@ -79,11 +79,16 @@ struct BeatStemQualityReport {
     std::size_t frames{0u};
     std::size_t eventCount{0u};
     std::size_t audioRegionCount{0u};
+    std::size_t audioRegionsPassed{0u};
+    std::size_t audioRegionsFailed{0u};
     std::size_t midiEventCount{0u};
     std::size_t activeBars{0u};
     double activeBarPercent{0.0};
+    double meanRegionRmsDbfs{-120.0};
+    double maxRegionPeakDbfs{-120.0};
     bool timelineAligned{false};
     bool eventMetadataValid{false};
+    bool audioRegionsQualityPassed{false};
     bool passed{false};
     SampleQualityReport signal;
 };
@@ -96,6 +101,7 @@ struct BeatQualityReport {
     bool timelineAligned{false};
     bool requiredStemsPresent{false};
     bool eventDurationsValid{false};
+    bool audioRegionsQualityValid{false};
     std::size_t expectedFrames{0u};
     std::size_t renderedFrames{0u};
     unsigned arrangementScore{0u};
