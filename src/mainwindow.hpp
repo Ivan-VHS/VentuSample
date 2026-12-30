@@ -150,7 +150,6 @@ private:
     ventu::PluginManager pluginManager_{};
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
-    QComboBox* exportFormatBox_{};
     QLineEdit* sourceSamplePath_{};
     QLineEdit* proceduralInstrumentPath_{};
     QSlider* sourceMixSlider_{};
