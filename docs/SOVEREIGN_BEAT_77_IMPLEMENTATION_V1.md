@@ -27,6 +27,16 @@ The pack preserves four asset roles:
 The one-shot cap is 16 roles per variation, keeping the worst-case
 16-variation export within 256 WAV assets for the one-shot lane.
 
+## Native generator coverage
+
+The lower-level `generatePack()` API uses the same compiled catalogue and
+fails closed if it is not canonical. Every native loop, melody, drum, bass and
+one-shot export writes the same `sovereign_beat` block into
+`ventusample_manifest.json`; no separate desktop-only path can skip it.
+The native `OneShotKit` now exports the same 16 dedicated hit roles and reports
+the matching file count in progress/cancellation receipts. Its test verifies
+the complete 77-entry manifest and every added one-shot output.
+
 ## Coverage semantics
 
 “Resolved” means the feature has an explicit renderer, asset, parameter,
