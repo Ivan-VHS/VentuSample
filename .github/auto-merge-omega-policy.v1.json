@@ -11,10 +11,9 @@
   "include_all_current_head_commit_statuses": true,
   "allow_fork_prs": false,
   "required_workflows": [
-    "Native audio engine build evidence",
-    "CodeQL Security Analysis",
-    "Beelzebul repository guard",
-    "Repository Security Assurance",
+    "VentuSample CI",
+    "CodeQL",
+    "Repository quality",
     "Secret history scan",
     "Fast Feedback Quality Gate",
     "Orchestration Contract"
