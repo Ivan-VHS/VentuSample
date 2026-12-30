@@ -1,0 +1,294 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/industry-delivery-standard-2026.v1.schema.json",
+  "title": "VentuSample Industry Delivery Standard 2026 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "standard_year",
+    "effective_date",
+    "status",
+    "scope",
+    "positioning",
+    "global_delivery",
+    "profiles",
+    "manifest",
+    "quality_decision",
+    "limits",
+    "references"
+  ],
+  "properties": {
+    "schema": { "const": "ventusample.industry-delivery-standard.v1" },
+    "version": { "const": 1 },
+    "standard_year": { "const": 2026 },
+    "effective_date": { "type": "string", "format": "date" },
+    "status": { "const": "project-house-standard" },
+    "scope": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "positioning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["claim", "rule"],
+      "properties": {
+        "claim": { "type": "string", "minLength": 1 },
+        "rule": { "type": "string", "minLength": 1 }
+      }
+    },
+    "global_delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "container", "encoding", "bit_depth", "preferred_sample_rate_hz",
+        "accepted_sample_rates_hz", "accepted_channels", "internal_render_format",
+        "true_peak", "signal_integrity", "loudness", "export"
+      ],
+      "properties": {
+        "container": { "const": "WAV" },
+        "encoding": { "const": "integer_pcm" },
+        "bit_depth": { "const": 24 },
+        "preferred_sample_rate_hz": { "const": 48000 },
+        "accepted_sample_rates_hz": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": [44100, 48000, 88200, 96000] }
+        },
+        "accepted_channels": {
+          "type": "array", "minItems": 1, "uniqueItems": true,
+          "items": { "enum": [1, 2] }
+        },
+        "internal_render_format": { "const": "float32" },
+        "true_peak": {
+          "type": "object", "additionalProperties": false,
+          "required": ["maximum_dbtp", "measurement", "minimum_oversampling_factor", "evidence_required"],
+          "properties": {
+            "maximum_dbtp": { "type": "number", "maximum": -1.0 },
+            "measurement": { "type": "string", "minLength": 1 },
+            "minimum_oversampling_factor": { "type": "integer", "minimum": 4 },
+            "evidence_required": { "const": true }
+          }
+        },
+        "signal_integrity": {
+          "type": "object", "additionalProperties": false,
+          "required": ["clipped_sample_count", "maximum_absolute_dc_offset", "digital_silence_allowed", "mono_fold_down_check", "phase_correlation_is_advisory"],
+          "properties": {
+            "clipped_sample_count": { "const": 0 },
+            "maximum_absolute_dc_offset": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.01 },
+            "digital_silence_allowed": { "const": false },
+            "mono_fold_down_check": { "const": true },
+            "phase_correlation_is_advisory": { "const": true }
+          }
+        },
+        "loudness": {
+          "type": "object", "additionalProperties": false,
+          "required": ["mode", "target_lufs", "integrated_lufs", "normalization"],
+          "properties": {
+            "mode": { "const": "preserve_source_dynamics" },
+            "target_lufs": { "type": "null" },
+            "integrated_lufs": { "type": "string", "minLength": 1 },
+            "normalization": { "type": "string", "minLength": 1 }
+          }
+        },
+        "export": {
+          "type": "object", "additionalProperties": false,
+          "required": ["default_format", "float32", "pcm16", "dither", "resampling"],
+          "properties": {
+            "default_format": { "const": "WAV PCM 24-bit" },
+            "float32": { "type": "string", "minLength": 1 },
+            "pcm16": { "type": "string", "minLength": 1 },
+            "dither": { "type": "string", "minLength": 1 },
+            "resampling": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "profiles": {
+      "type": "object", "additionalProperties": false,
+      "required": ["one_shot", "loop", "stem_bundle", "broadcast_programme", "splice_sounds_2026"],
+      "properties": {
+        "one_shot": { "$ref": "#/$defs/oneShot" },
+        "loop": { "$ref": "#/$defs/loop" },
+        "stem_bundle": { "$ref": "#/$defs/stems" },
+        "broadcast_programme": { "$ref": "#/$defs/broadcast" },
+        "splice_sounds_2026": { "$ref": "#/$defs/splice" }
+      }
+    },
+    "manifest": {
+      "type": "object", "additionalProperties": false,
+      "required": ["filename", "schema", "required_pack_fields", "required_asset_fields", "optional_music_fields", "rights_release_statuses", "rights_must_allow_redistribution", "rights_must_allow_derivatives", "unknown_or_restricted_rights", "sha256_must_match_file_bytes", "paths_must_be_relative_and_contained", "duplicate_asset_ids_or_paths"],
+      "properties": {
+        "filename": { "const": "ventusample_manifest.json" },
+        "schema": { "const": "ventusample.pack-manifest.v1" },
+        "required_pack_fields": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "required_asset_fields": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "optional_music_fields": { "type": "array", "items": { "type": "string" } },
+        "rights_release_statuses": { "const": ["original", "licensed", "public_domain"] },
+        "rights_must_allow_redistribution": { "const": true },
+        "rights_must_allow_derivatives": { "const": true },
+        "unknown_or_restricted_rights": { "const": "hard_fail" },
+        "sha256_must_match_file_bytes": { "const": true },
+        "paths_must_be_relative_and_contained": { "const": true },
+        "duplicate_asset_ids_or_paths": { "const": "hard_fail" }
+      }
+    },
+    "quality_decision": {
+      "type": "object", "additionalProperties": false,
+      "required": ["technical_score", "release_statuses", "pass_requires", "hold_conditions", "fail_conditions", "receipt"],
+      "properties": {
+        "technical_score": { "const": "diagnostic_only" },
+        "release_statuses": { "const": ["PASS", "HOLD", "FAIL"] },
+        "pass_requires": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "hold_conditions": { "type": "array", "items": { "type": "string" } },
+        "fail_conditions": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "receipt": {
+          "type": "object", "additionalProperties": false,
+          "required": ["filename", "include_profile_id_and_version", "include_toolchain_versions", "include_asset_sha256", "include_measurement_method_and_values", "include_issue_codes_and_remediation", "include_human_review_identity_and_timestamp", "signed_release_receipt"],
+          "properties": {
+            "filename": { "const": "ventusample_quality_receipt.json" },
+            "include_profile_id_and_version": { "const": true },
+            "include_toolchain_versions": { "const": true },
+            "include_asset_sha256": { "const": true },
+            "include_measurement_method_and_values": { "const": true },
+            "include_issue_codes_and_remediation": { "const": true },
+            "include_human_review_identity_and_timestamp": { "const": true },
+            "signed_release_receipt": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "limits": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "references": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["name", "url", "use"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "url": { "type": "string", "format": "uri" },
+          "use": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "samplePackBase": {
+      "type": "object",
+      "required": ["asset_kind", "inherits", "loudness"],
+      "properties": {
+        "asset_kind": { "type": "string", "minLength": 1 },
+        "inherits": { "const": "global_delivery" },
+        "loudness": { "type": "string", "minLength": 1 }
+      }
+    },
+    "oneShot": {
+      "allOf": [
+        { "$ref": "#/$defs/samplePackBase" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["duration_policy", "transient_policy", "stereo_policy"],
+          "properties": {
+            "asset_kind": { "const": "one_shot" },
+            "inherits": { "const": "global_delivery" },
+            "duration_policy": {
+              "type": "object", "additionalProperties": false,
+              "required": ["minimum_seconds", "maximum_seconds", "classification"],
+              "properties": {
+                "minimum_seconds": { "type": "number", "exclusiveMinimum": 0 },
+                "maximum_seconds": { "type": "number", "exclusiveMinimum": 0 },
+                "classification": { "type": "string", "minLength": 1 }
+              }
+            },
+            "loudness": { "const": "preserve_source_dynamics" },
+            "transient_policy": { "type": "string", "minLength": 1 },
+            "stereo_policy": { "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "loop": {
+      "allOf": [
+        { "$ref": "#/$defs/samplePackBase" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["required_metadata", "tempo_bpm", "grid_alignment"],
+          "properties": {
+            "asset_kind": { "const": "loop" },
+            "inherits": { "const": "global_delivery" },
+            "loudness": { "const": "preserve_source_dynamics" },
+            "required_metadata": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "tempo_bpm": {
+              "type": "object", "additionalProperties": false,
+              "required": ["minimum", "maximum"],
+              "properties": {
+                "minimum": { "type": "integer", "minimum": 1 },
+                "maximum": { "type": "integer", "minimum": 1 }
+              }
+            },
+            "grid_alignment": {
+              "type": "object", "additionalProperties": false,
+              "required": ["formula", "tolerance_frames", "automated_seam_check", "manual_loop_audition"],
+              "properties": {
+                "formula": { "type": "string", "minLength": 1 },
+                "tolerance_frames": { "const": 1 },
+                "automated_seam_check": { "const": "advisory" },
+                "manual_loop_audition": { "const": true }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "stems": {
+      "allOf": [
+        { "$ref": "#/$defs/samplePackBase" },
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["bundle_invariants", "alignment_tolerance_frames"],
+          "properties": {
+            "asset_kind": { "const": "stem" },
+            "inherits": { "const": "global_delivery" },
+            "loudness": { "const": "preserve_relative_stem_balance" },
+            "bundle_invariants": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+            "alignment_tolerance_frames": { "const": 0 }
+          }
+        }
+      ]
+    },
+    "broadcast": {
+      "type": "object", "additionalProperties": false,
+      "required": ["asset_kind", "container", "loudness"],
+      "properties": {
+        "asset_kind": { "const": "broadcast_programme" },
+        "container": { "const": "WAV/BWF PCM" },
+        "loudness": {
+          "type": "object", "additionalProperties": false,
+          "required": ["standard", "integrated_target_lufs", "maximum_true_peak_dbtp", "scope_note"],
+          "properties": {
+            "standard": { "const": "EBU R 128" },
+            "integrated_target_lufs": { "const": -23.0 },
+            "maximum_true_peak_dbtp": { "const": -1.0 },
+            "scope_note": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "splice": {
+      "type": "object", "additionalProperties": false,
+      "required": ["destination", "inherits", "content_origin", "release_gate"],
+      "properties": {
+        "destination": { "const": "Splice Sounds" },
+        "inherits": { "const": "global_delivery" },
+        "content_origin": {
+          "type": "object", "additionalProperties": false,
+          "required": ["generative_ai_audio_allowed", "human_made_content_required", "unlicensed_derivatives_allowed", "policy_source"],
+          "properties": {
+            "generative_ai_audio_allowed": { "const": false },
+            "human_made_content_required": { "const": true },
+            "unlicensed_derivatives_allowed": { "const": false },
+            "policy_source": { "type": "string", "minLength": 1 }
+          }
+        },
+        "release_gate": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    }
+  }
+}
