@@ -163,6 +163,16 @@ struct WavExportMetadata {
     double loudnessGainDb{0.0};
     double loudnessInputTruePeakDbtp{-240.0};
     double loudnessOutputTruePeakDbtp{-240.0};
+    double appliedGainDb{0.0};
+    double requestedLoudnessGainDb{0.0};
+    double truePeakGuardReductionDb{0.0};
+    double targetIntegratedLufs{-14.0};
+    double truePeakCeilingDbtp{-1.0};
+    bool loudnessNormalizationRequested{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
+    bool inputIntegratedLufsValid{false};
+    bool outputIntegratedLufsValid{false};
     std::uint32_t ditherSeed{0u};
     bool mastered{false};
     double inputTruePeakDbtp{-240.0};
