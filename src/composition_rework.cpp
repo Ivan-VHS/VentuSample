@@ -609,6 +609,7 @@ BeatQualityReport analyzeBeatQuality(
     unsigned signalCount = 0u;
     bool allStemSignalsPassed = true;
     bool allEventMetadataValid = true;
+    bool allAudioRegionsQualityPassed = true;
 
     for (const auto& stem : stems) {
         BeatStemQualityReport stemReport;
@@ -661,15 +662,20 @@ BeatQualityReport analyzeBeatQuality(
             }
 
             // Exact PCM regions are supplied by the sound generators, not inferred
-            // from MIDI. Validate their complete rendered extents against the track.
+            // from MIDI. Validate the duration and inspect every sample in every sound.
+            long double regionRmsTotal = 0.0L;
+            std::size_t measuredRegions = 0u;
+            double maxRegionPeak = 0.0;
             for (const auto& region : stem.audio.audioRegions) {
                 const bool regionValid = region.frame < frames &&
                     region.durationFrames > 0u &&
                     region.durationFrames <= frames - std::min(region.frame, frames);
                 if (!regionValid) {
                     stemReport.eventMetadataValid = false;
+                    ++stemReport.audioRegionsFailed;
                     continue;
                 }
+
                 const std::size_t firstBar = std::min(totalBars - 1u,
                     static_cast<std::size_t>(
                         static_cast<long double>(region.frame) * static_cast<long double>(totalBars) /
@@ -681,7 +687,65 @@ BeatQualityReport analyzeBeatQuality(
                         static_cast<long double>(frames)));
                 for (std::size_t bar = firstBar; bar <= lastBar; ++bar)
                     activeBars[bar] = true;
+
+                long double sampleSum = 0.0L;
+                long double sampleEnergy = 0.0L;
+                std::size_t sampleCount = 0u;
+                double regionPeak = 0.0;
+                bool finiteRegion = true;
+                bool clippedRegion = false;
+                for (std::size_t frame = region.frame;
+                     frame < region.frame + region.durationFrames; ++frame) {
+                    for (std::size_t channel = 0u; channel < channels; ++channel) {
+                        const double sample = static_cast<double>(
+                            stem.audio.samples[frame * channels + channel]);
+                        if (!std::isfinite(sample)) {
+                            finiteRegion = false;
+                            continue;
+                        }
+                        sampleSum += sample;
+                        sampleEnergy += static_cast<long double>(sample) * sample;
+                        regionPeak = std::max(regionPeak, std::abs(sample));
+                        clippedRegion = clippedRegion || std::abs(sample) >= 0.999;
+                        ++sampleCount;
+                    }
+                }
+
+                if (sampleCount == 0u) {
+                    ++stemReport.audioRegionsFailed;
+                    continue;
+                }
+                const double regionRms = std::sqrt(static_cast<double>(
+                    sampleEnergy / static_cast<long double>(sampleCount)));
+                const double dcOffset = std::abs(static_cast<double>(
+                    sampleSum / static_cast<long double>(sampleCount)));
+                regionRmsTotal += static_cast<long double>(regionRms);
+                ++measuredRegions;
+                maxRegionPeak = std::max(maxRegionPeak, regionPeak);
+
+                const bool silentRegion = regionRms <= 1.0e-7;
+                const bool excessiveDc = dcOffset > 0.05;
+                const bool passedRegion = finiteRegion && !clippedRegion &&
+                    !silentRegion && !excessiveDc;
+                if (passedRegion) {
+                    ++stemReport.audioRegionsPassed;
+                } else {
+                    ++stemReport.audioRegionsFailed;
+                }
+                if (dcOffset > 0.005 && !excessiveDc) {
+                    addIssue("beat.audio_region.dc_offset", SampleQualitySeverity::Warning,
+                             "hi_fi", stem.name,
+                             "At least one sound region has measurable DC offset above the preferred threshold.");
+                }
             }
+            if (measuredRegions > 0u) {
+                const double meanRegionRms = static_cast<double>(
+                    regionRmsTotal / static_cast<long double>(measuredRegions));
+                stemReport.meanRegionRmsDbfs = meanRegionRms > 0.0
+                    ? 20.0 * std::log10(meanRegionRms) : -120.0;
+            }
+            stemReport.maxRegionPeakDbfs = maxRegionPeak > 0.0
+                ? 20.0 * std::log10(maxRegionPeak) : -120.0;
 
             // Read the rendered PCM to measure actual audible bar occupancy.
             const std::size_t channels = static_cast<std::size_t>(stem.audio.channels);
@@ -721,6 +785,16 @@ BeatQualityReport analyzeBeatQuality(
                      "content", stem.name,
                      "The musical stem has no exact rendered PCM event-region metadata.");
         }
+        stemReport.audioRegionsQualityPassed =
+            stemReport.audioRegionsFailed == 0u &&
+            (!eventfulRole || stemReport.audioRegionCount > 0u) &&
+            stemReport.audioRegionsPassed == stemReport.audioRegionCount;
+        if (!stemReport.audioRegionsQualityPassed) {
+            allAudioRegionsQualityPassed = false;
+            addIssue("beat.audio_region.quality_failed", SampleQualitySeverity::Error,
+                     "hi_fi", stem.name,
+                     "At least one rendered sound region is silent, non-finite, clipped, excessively DC-offset or outside the track.");
+        }
         if (eventfulRole && stemReport.eventCount == 0u &&
             stemReport.midiEventCount == 0u) {
             stemReport.eventMetadataValid = false;
@@ -745,6 +819,7 @@ BeatQualityReport analyzeBeatQuality(
         if (stemReport.timelineAligned)
             stemReport.signal = analyzeSampleQuality(stem.audio, stemProfile, analysisOptions);
         stemReport.passed = stemReport.timelineAligned && stemReport.eventMetadataValid &&
+            stemReport.audioRegionsQualityPassed &&
             stemReport.signal.valid && stemReport.signal.passed;
         allStemSignalsPassed = allStemSignalsPassed && stemReport.passed;
         if (stemReport.signal.valid) {
@@ -776,13 +851,14 @@ BeatQualityReport analyzeBeatQuality(
     }
 
     report.eventDurationsValid = allEventMetadataValid;
+    report.audioRegionsQualityValid = allAudioRegionsQualityPassed;
     report.timelineAligned = report.timelineAligned &&
         std::all_of(report.stems.begin(), report.stems.end(),
             [](const BeatStemQualityReport& stem) { return stem.timelineAligned; });
 
     report.arrangementScore = report.arrangementValid ? 100u : 0u;
-    report.completenessScore = report.requiredStemsPresent && report.eventDurationsValid
-        ? 100u : 0u;
+    report.completenessScore = report.requiredStemsPresent && report.eventDurationsValid &&
+        report.audioRegionsQualityValid ? 100u : 0u;
     report.signalScore = signalCount == 0u ? 0u : signalTotal / signalCount;
     report.overallScore = (
         report.arrangementScore * 30u +
@@ -796,7 +872,7 @@ BeatQualityReport analyzeBeatQuality(
         });
     report.passed = report.arrangementValid && report.timelineAligned &&
         report.requiredStemsPresent && report.eventDurationsValid &&
-        allStemSignalsPassed && report.masterSignal.valid &&
+        report.audioRegionsQualityValid && allStemSignalsPassed && report.masterSignal.valid &&
         report.masterSignal.passed && !hasError;
 
     const bool hiFiRate = options.sampleRate >= 44100;
