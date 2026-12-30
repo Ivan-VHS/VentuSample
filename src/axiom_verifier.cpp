@@ -150,18 +150,21 @@ AxiomProfile makeAxiomProfile(AxiomProfileKind kind) {
         profile.id = "axiom.oneshot.v1";
         profile.sampleQuality.minimumDurationSeconds = 0.01;
         profile.sampleQuality.maximumDurationSeconds = 30.0;
+        profile.truePeakCeilingDbtp = 0.0;
         profile.requireIntegratedLufs = false;
         break;
     case AxiomProfileKind::Loop:
         profile.id = "axiom.loop.v1";
         profile.sampleQuality.minimumDurationSeconds = 0.05;
         profile.sampleQuality.maximumDurationSeconds = 120.0;
+        profile.truePeakCeilingDbtp = 0.0;
         profile.requireIntegratedLufs = false;
         break;
     case AxiomProfileKind::BeatMaster:
         profile.id = "axiom.beat-master.v1";
         profile.sampleQuality.minimumDurationSeconds = 0.25;
         profile.sampleQuality.maximumDurationSeconds = 600.0;
+        profile.truePeakCeilingDbtp = -1.0;
         profile.requireIntegratedLufs = false;
         break;
     case AxiomProfileKind::SpotifyStreamingMaster:
