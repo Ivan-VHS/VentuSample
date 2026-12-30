@@ -154,7 +154,11 @@ void testRealFilePassesAndReceiptIsStable()
     assert(first.assets.front().wav->bitsPerSample == 24u);
     assert(first.assets.front().quality.has_value());
     assert(first.assets.front().quality->passed);
-    assert(delivery::receiptJson(first) == delivery::receiptJson(second));
+    const auto receipt = delivery::receiptJson(first);
+    assert(receipt == delivery::receiptJson(second));
+    assert(receipt.find("\"pack_id\": \"delivery-gate-fixture\"") != std::string::npos);
+    assert(receipt.find("\"maximum_true_peak_dbtp\": 0") != std::string::npos);
+    assert(receipt.find("\"redistribution_allowed\": true") != std::string::npos);
 
     std::string error;
     assert(delivery::writeReceipt(root, first, error));
