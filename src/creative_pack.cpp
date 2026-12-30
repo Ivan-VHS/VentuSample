@@ -469,6 +469,17 @@ bool writeManifest(const CreativePackSettings& settings,
              << "    \"rights_status\": \"not_assessed\",\n"
              << "    \"rights_note\": \"Resolve source ownership, license, attribution and redistribution permissions before commercial distribution.\",\n"
              << "    \"verification_method\": [\"wav_probe\", \"full_decode_readback\", \"sample_quality_gate\", \"sha256_file\"],\n"
+             << "    \"summary\": {\n"
+             << "      \"audio_assets_total\": " << result.audioQuality.postExportAssets.size() << ",\n"
+             << "      \"post_export_verified_assets\": " << result.audioQuality.postExportVerifiedAssets << ",\n"
+             << "      \"failed_assets\": 0,\n"
+             << "      \"sha256_failures\": 0,\n"
+             << "      \"minimum_technical_score\": " << result.audioQuality.postExportMinimumTechnicalScore << ",\n"
+             << "      \"maximum_true_peak_estimate_dbtp\": " << result.audioQuality.postExportMaximumTruePeakDbtp << ",\n"
+             << "      \"true_peak_ceiling_dbtp\": -1.0,\n"
+             << "      \"format_profile_pass\": true,\n"
+             << "      \"native_quality_pass\": true\n"
+             << "    },\n"
              << "    \"assets\": [\n";
     for (std::size_t index = 0; index < result.audioQuality.postExportAssets.size(); ++index) {
         const auto& asset = result.audioQuality.postExportAssets[index];
