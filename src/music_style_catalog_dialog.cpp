@@ -222,7 +222,9 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
     const QJsonArray familyArray = root.value(QStringLiteral("families")).toArray();
     const QJsonArray genreArray = root.value(QStringLiteral("genres")).toArray();
     const QJsonArray styleArray = root.value(QStringLiteral("styles")).toArray();
-    if (familyArray.isEmpty() || genreArray.isEmpty() || styleArray.isEmpty()) {
+    const QJsonArray musicBrainzArray = root.value(QStringLiteral("musicbrainz_genres")).toArray();
+    if (familyArray.isEmpty() || genreArray.isEmpty() || styleArray.isEmpty() ||
+        musicBrainzArray.size() != 2233) {
         error = QStringLiteral("В каталоге отсутствуют семейства, жанры или стили.");
         return false;
     }
@@ -265,8 +267,13 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
         genreInfo.insert(id, {familyId, label});
     }
 
-    entries_.reserve(styleArray.size());
+    entries_.reserve(styleArray.size() + musicBrainzArray.size());
     QHash<QString, bool> styleIds;
+    QHash<QString, int> knownStyleRows;
+    const auto normalizedLabel = [](const QString& value) {
+        return value.normalized(QString::NormalizationForm_KC)
+            .toCaseFolded().simplified();
+    };
     for (const QJsonValue& value : styleArray) {
         if (!value.isObject()) {
             error = QStringLiteral("Запись музыкального стиля имеет неверный формат.");
@@ -307,11 +314,67 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
         entry.familyLabel = familyLabels.value(entry.familyId);
         entry.genreLabel = genre->label;
         styleIds.insert(entry.styleId, true);
+        const int row = static_cast<int>(entries_.size());
+        knownStyleRows.insert(normalizedLabel(entry.styleLabel), row);
+        for (const QString& alias : entry.aliases) {
+            knownStyleRows.insert(normalizedLabel(alias), row);
+        }
         entries_.push_back(std::move(entry));
     }
 
-    if (entries_.size() < 757) {
-        error = QStringLiteral("Каталог содержит меньше записей, чем ожидает эта версия.");
+    QHash<QString, bool> musicBrainzIds;
+    for (const QJsonValue& value : musicBrainzArray) {
+        if (!value.isObject()) {
+            error = QStringLiteral("Запись MusicBrainz имеет неверный формат.");
+            entries_.clear();
+            return false;
+        }
+
+        const QJsonObject genre = value.toObject();
+        const QString sourceId = objectString(genre, "id");
+        const QString label = objectString(genre, "name");
+        const QString genreId = objectString(genre, "genre_id");
+        const QString key = normalizedLabel(label);
+        const auto parentGenre = genreInfo.constFind(genreId);
+        if (sourceId.isEmpty() || label.isEmpty() ||
+            musicBrainzIds.contains(sourceId) || parentGenre == genreInfo.cend()) {
+            error = QStringLiteral("MusicBrainz: повторный ID, пустое название или неизвестная группа жанров.");
+            entries_.clear();
+            return false;
+        }
+        musicBrainzIds.insert(sourceId, true);
+
+        const int existingRow = knownStyleRows.value(key, -1);
+        if (existingRow >= 0 && existingRow < entries_.size()) {
+            StyleEntry& existing = entries_[existingRow];
+            if (existing.styleLabel != label && !existing.aliases.contains(label)) {
+                existing.aliases.push_back(label);
+            }
+            if (!genre.value(QStringLiteral("disambiguation")).toString().trimmed().isEmpty()) {
+                existing.disambiguation = genre.value(QStringLiteral("disambiguation")).toString().trimmed();
+            }
+            continue;
+        }
+
+        StyleEntry entry;
+        entry.styleId = QStringLiteral("musicbrainz_") + sourceId;
+        entry.styleLabel = label;
+        entry.disambiguation = genre.value(QStringLiteral("disambiguation")).toString().trimmed();
+        entry.genreId = genreId;
+        entry.genreLabel = parentGenre->label;
+        entry.familyId = parentGenre->familyId;
+        entry.familyLabel = familyLabels.value(entry.familyId);
+        entry.generationSupport = QStringLiteral("catalog_only");
+        entry.entryKind = objectString(genre, "entry_kind");
+        if (entry.entryKind.isEmpty()) entry.entryKind = QStringLiteral("musical_style");
+
+        const int row = static_cast<int>(entries_.size());
+        knownStyleRows.insert(key, row);
+        entries_.push_back(std::move(entry));
+    }
+
+    if (entries_.size() < 2490 || musicBrainzIds.size() != 2233) {
+        error = QStringLiteral("Объединённый каталог не прошёл контроль покрытия источников.");
         entries_.clear();
         return false;
     }
@@ -357,7 +420,8 @@ void MusicStyleCatalogDialog::applyFilters() {
         if (!queryMatches) {
             queryMatches = entry.familyLabel.contains(query, Qt::CaseInsensitive) ||
                 entry.genreLabel.contains(query, Qt::CaseInsensitive) ||
-                entry.styleLabel.contains(query, Qt::CaseInsensitive);
+                entry.styleLabel.contains(query, Qt::CaseInsensitive) ||
+                entry.disambiguation.contains(query, Qt::CaseInsensitive);
             if (!queryMatches) {
                 queryMatches = std::any_of(
                     entry.aliases.cbegin(), entry.aliases.cend(),
@@ -420,8 +484,13 @@ QString MusicStyleCatalogDialog::describeEntry(const StyleEntry& entry) const {
         return QStringLiteral("Музыкальный дескриптор. Он доступен для поиска и описания, "
                               "но не объявлен отдельным жанром или нативным ритмическим профилем.");
     }
-    return QStringLiteral("Каталожный стиль. Название можно передать как описание стиля "
-                          "в Music Engine; отдельный нативный ритмический профиль не заявлен.");
+    QString description = QStringLiteral(
+        "Каталожный стиль. Название передаётся как стилевое описание в Music Engine; "
+        "отдельный нативный ритмический профиль не заявлен.");
+    if (!entry.disambiguation.isEmpty()) {
+        description += QStringLiteral(" Пояснение источника: %1").arg(entry.disambiguation);
+    }
+    return description;
 }
 
 bool MusicStyleCatalogDialog::chooseStyle(
