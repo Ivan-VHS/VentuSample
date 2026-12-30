@@ -4,12 +4,16 @@
 
 #include <thread>
 
+namespace ventu { struct CreativePromptRecipe; }
+
 class QCheckBox;
 class QComboBox;
 class QLineEdit;
 class QPushButton;
 class QLabel;
 class QSpinBox;
+class QSlider;
+class QPlainTextEdit;
 
 class CreativePackDialog final : public QDialog {
     Q_OBJECT
@@ -18,11 +22,25 @@ public:
     ~CreativePackDialog() override;
 
 private:
+    ventu::CreativePromptRecipe promptRecipe() const;
+    void composePrompt();
     void chooseReference();
     void chooseOutput();
     void updateModeControls();
     void generate();
 
+    QLineEdit* concept_{};
+    QLineEdit* mood_{};
+    QLineEdit* sampleTexture_{};
+    QLineEdit* drumFeel_{};
+    QLineEdit* bassCharacter_{};
+    QLineEdit* arrangement_{};
+    QSlider* energy_{};
+    QSlider* swing_{};
+    QSlider* grit_{};
+    QSlider* punch_{};
+    QPlainTextEdit* positivePrompt_{};
+    QPlainTextEdit* negativePrompt_{};
     QLineEdit* packName_{};
     QComboBox* domain_{};
     QComboBox* mode_{};

@@ -383,6 +383,12 @@ add_library(ventusample_core STATIC
     src/genre_contract.hpp
     src/creative_identity_catalog.hpp
     src/generator.hpp
+    src/cineforge.cpp
+    src/cineforge.hpp
+    src/creative_prompt.cpp
+    src/creative_prompt.hpp
+    src/creative_pack.cpp
+    src/creative_pack.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
     src/builtin_plugins.cpp
@@ -478,6 +484,8 @@ if(VENTU_BUILD_DESKTOP)
             src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
+            src/creative_pack_dialog.cpp
+            src/creative_pack_dialog.hpp
             src/stochastic_dialog.cpp
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
@@ -877,6 +885,14 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_generation_intelligence_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generation-intelligence
         COMMAND ventusample_generation_intelligence_tests)
+
+    add_executable(ventusample_creative_prompt_tests tests/test_creative_prompt.cpp)
+    target_link_libraries(ventusample_creative_prompt_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-creative-prompt COMMAND ventusample_creative_prompt_tests)
+
+    add_executable(ventusample_creative_pack_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_creative_pack_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-creative-pack COMMAND ventusample_creative_pack_tests)
 endif()
 
 # Trill Drill Will: deterministic phrase maps and arrangement sections.

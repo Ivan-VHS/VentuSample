@@ -131,6 +131,16 @@ void testCompleteApplicationPack() {
             "successful reference pack should include its analysis receipt");
     require(std::filesystem::exists(result.manifestPath),
             "creative pack manifest should exist");
+    require(!result.positivePrompt.empty() && !result.negativePrompt.empty(),
+            "pack should retain both generated prompt layers");
+    require(std::filesystem::exists(result.packDirectory / "Prompts" / "positive_prompt.txt") &&
+            std::filesystem::exists(result.packDirectory / "Prompts" / "negative_prompt.txt"),
+            "pack should export editable positive and negative prompt files");
+    const auto promptManifest = readFile(result.manifestPath);
+    require(promptManifest.find("deterministic-procedural") != std::string::npos &&
+            promptManifest.find("structured-recipe") != std::string::npos &&
+            promptManifest.find("prompt_recipe") != std::string::npos,
+            "manifest should declare prompt provenance and backend boundaries");
     require(result.files.size() >= 70u,
             "complete pack should include music, stems, one-shots and CineForge layers");
 

@@ -1,8 +1,15 @@
 #include "creative_pack_dialog.hpp"
 
 #include "creative_pack.hpp"
+#include "creative_prompt.hpp"
 
+#include <QApplication>
 #include <QByteArray>
+#include <QClipboard>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QPlainTextEdit>
+#include <QSlider>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFileDialog>
@@ -61,7 +68,9 @@ QStringList keyNames() {
 CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("VentuSample — Creative Pack Foundry");
     setMinimumSize(680, 700);
-    resize(780, 800);
+    resize(1120, 1040);
+    setMinimumSize(980, 900);
+    setStyleSheet("QDialog{background:#090A0C;color:#F4F4F2;} QGroupBox{background:rgba(30,31,35,235);border:1px solid rgba(255,230,0,95);border-radius:12px;margin-top:14px;padding:12px;font-weight:700;} QGroupBox::title{subcontrol-origin:margin;left:14px;padding:0 6px;color:#FFE600;} QLineEdit,QPlainTextEdit,QComboBox,QSpinBox{background:#111216;color:#F4F4F2;border:1px solid #45474E;border-radius:7px;padding:7px;} QPushButton{background:#24252A;color:#F4F4F2;border:1px solid #686A70;border-radius:8px;padding:9px;font-weight:700;} QPushButton:hover{border-color:#FFE600;} QSlider::groove:horizontal{background:#3A3B41;height:5px;border-radius:2px;} QSlider::sub-page:horizontal{background:#FFE600;} QSlider::handle:horizontal{background:#FFE600;width:14px;margin:-5px 0;border-radius:7px;}");
 
     auto* root = new QVBoxLayout(this);
     auto* title = new QLabel("CREATIVE PACK FOUNDRY");
@@ -72,6 +81,36 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     description->setWordWrap(true);
     root->addWidget(title);
     root->addWidget(description);
+
+    auto* promptBox=new QGroupBox("PROMPT LAB / CONCEPT → SOUND DNA → EDITABLE PROMPT",this);
+    auto* promptLayout=new QGridLayout(promptBox);
+    concept_=new QLineEdit("Nocturnal East Coast story with a cinematic edge",promptBox);concept_->setMaxLength(360);
+    mood_=new QLineEdit("Nocturnal, confident, heavyweight",promptBox);
+    sampleTexture_=new QLineEdit("Pitched soul and gospel vinyl chops",promptBox);
+    drumFeel_=new QLineEdit("Swung East Coast boom-bap with modern trap hats",promptBox);
+    bassCharacter_=new QLineEdit("Saturated mono sub with tight 808 accents",promptBox);
+    arrangement_=new QLineEdit("DJ intro, verse pocket, wide hook, stripped bridge, decisive outro",promptBox);
+    promptLayout->addWidget(new QLabel("CONCEPT"),0,0);promptLayout->addWidget(concept_,0,1,1,3);
+    promptLayout->addWidget(new QLabel("MOOD"),1,0);promptLayout->addWidget(mood_,1,1);
+    promptLayout->addWidget(new QLabel("SAMPLE TEXTURE"),1,2);promptLayout->addWidget(sampleTexture_,1,3);
+    promptLayout->addWidget(new QLabel("DRUM FEEL"),2,0);promptLayout->addWidget(drumFeel_,2,1);
+    promptLayout->addWidget(new QLabel("BASS CHARACTER"),2,2);promptLayout->addWidget(bassCharacter_,2,3);
+    promptLayout->addWidget(new QLabel("ARRANGEMENT"),3,0);promptLayout->addWidget(arrangement_,3,1,1,3);
+    const auto addSlider=[promptBox,promptLayout](const QString& name,int row,int initial,QSlider** out){
+        promptLayout->addWidget(new QLabel(name,promptBox),row,0);*out=new QSlider(Qt::Horizontal,promptBox);
+        (*out)->setRange(0,100);(*out)->setValue(initial);promptLayout->addWidget(*out,row,1,1,2);
+        auto* value=new QLabel(QString::number(initial)+"%",promptBox);value->setMinimumWidth(42);promptLayout->addWidget(value,row,3);
+        QObject::connect(*out,&QSlider::valueChanged,value,[value](int v){value->setText(QString::number(v)+"%");});
+    };
+    addSlider("ENERGY",4,78,&energy_);addSlider("SWING",5,58,&swing_);
+    addSlider("GRIT / SATURATION",6,42,&grit_);addSlider("TRANSIENT PUNCH",7,84,&punch_);
+    positivePrompt_=new QPlainTextEdit(promptBox);positivePrompt_->setMinimumHeight(68);
+    negativePrompt_=new QPlainTextEdit(promptBox);negativePrompt_->setMaximumHeight(54);
+    promptLayout->addWidget(new QLabel("POSITIVE PROMPT"),8,0);promptLayout->addWidget(positivePrompt_,8,1,1,3);
+    promptLayout->addWidget(new QLabel("NEGATIVE PROMPT"),9,0);promptLayout->addWidget(negativePrompt_,9,1,1,3);
+    auto* compose=new QPushButton("COMPOSE / REFRESH PROMPT",promptBox);
+    auto* copy=new QPushButton("COPY POSITIVE PROMPT",promptBox);
+    promptLayout->addWidget(compose,10,1);promptLayout->addWidget(copy,10,2);root->addWidget(promptBox);
 
     auto* form = new QFormLayout();
     packName_ = new QLineEdit("Ventu Creative Pack");
@@ -179,6 +218,8 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     actions->addWidget(closeButton_);
     root->addLayout(actions);
 
+    connect(compose,&QPushButton::clicked,this,[this]{composePrompt();});
+    connect(copy,&QPushButton::clicked,this,[this]{QApplication::clipboard()->setText(positivePrompt_->toPlainText());status_->setText("Prompt copied to clipboard.");});
     connect(referenceBrowse, &QPushButton::clicked, this, [this] { chooseReference(); });
     connect(outputBrowse, &QPushButton::clicked, this, [this] { chooseOutput(); });
     connect(mode_, qOverload<int>(&QComboBox::currentIndexChanged),
@@ -186,12 +227,28 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     connect(generateButton_, &QPushButton::clicked, this, [this] { generate(); });
     connect(closeButton_, &QPushButton::clicked, this, &QDialog::accept);
     updateModeControls();
+    composePrompt();
 }
 
 CreativePackDialog::~CreativePackDialog() {
     if (worker_.joinable()) worker_.join();
 }
 
+ventu::CreativePromptRecipe CreativePackDialog::promptRecipe() const {
+    ventu::CreativePromptRecipe r;
+    const auto read=[](const QLineEdit* e){const QByteArray b=e->text().trimmed().toUtf8();return std::string(b.constData(),static_cast<std::size_t>(b.size()));};
+    r.concept=read(concept_);r.mood=read(mood_);r.sampleTexture=read(sampleTexture_);
+    r.drumFeel=read(drumFeel_);r.bassCharacter=read(bassCharacter_);r.arrangement=read(arrangement_);
+    r.energyPercent=energy_->value();r.swingAmountPercent=swing_->value();r.gritPercent=grit_->value();r.punchPercent=punch_->value();return r;
+}
+void CreativePackDialog::composePrompt() {
+    ventu::Parameters p;p.style=static_cast<ventu::Style>(style_->currentIndex());p.bpm=bpm_->value();
+    p.rootNote=key_->currentIndex();p.scale=static_cast<ventu::Scale>(scale_->currentIndex());p.bars=bars_->value();
+    ventu::CreativePromptDocument d;std::string error;
+    if(!ventu::buildCreativePrompt(promptRecipe(),p,d,error)){status_->setText("Prompt error: "+QString::fromStdString(error));return;}
+    positivePrompt_->setPlainText(QString::fromStdString(d.positive));negativePrompt_->setPlainText(QString::fromStdString(d.negative));
+    status_->setText("Prompt composed · recipe controls are connected to the offline renderer.");
+}
 void CreativePackDialog::chooseReference() {
     const QString path = QFileDialog::getOpenFileName(
         this, "Выбрать аудиореференс", referencePath_->text(),
@@ -240,6 +297,11 @@ void CreativePackDialog::generate() {
     settings.packName.assign(nameBytes.constData(), static_cast<std::size_t>(nameBytes.size()));
     settings.domain = static_cast<ventu::CineForgeDomain>(domain_->currentData().toInt());
     settings.mode = selectedMode;
+    settings.promptRecipe=promptRecipe();
+    const QByteArray positiveBytes=positivePrompt_->toPlainText().trimmed().toUtf8();
+    const QByteArray negativeBytes=negativePrompt_->toPlainText().trimmed().toUtf8();
+    settings.positivePrompt.assign(positiveBytes.constData(),static_cast<std::size_t>(positiveBytes.size()));
+    settings.negativePrompt.assign(negativeBytes.constData(),static_cast<std::size_t>(negativeBytes.size()));
     settings.music.style = static_cast<ventu::Style>(style_->currentIndex());
     settings.music.target = ventu::Target::FullLoop;
     settings.music.bpm = bpm_->value();
