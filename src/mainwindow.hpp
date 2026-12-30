@@ -55,9 +55,7 @@ private:
     };
 
     void buildUi();
-    void updateResponsiveLayout();
-    void fitToScreen(QScreen* screen);
-    void showControlCenter();
+    void refreshWorkspaceInspector();
     void loadSettings();
     void saveSettings();
     void applyTheme();
@@ -162,8 +160,12 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
-    QAction* restoreViewAction_{};
-    std::optional<ViewSnapshot> viewSnapshot_;
+    QListWidget* sectionNav_{};
+    QLabel* inspectorStyle_{};
+    QLabel* inspectorTarget_{};
+    QLabel* inspectorTempo_{};
+    QLabel* inspectorFormat_{};
+    QLabel* inspectorOutput_{};
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};
