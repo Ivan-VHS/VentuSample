@@ -324,7 +324,6 @@ foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusamp
 endforeach()
 
 
-
 add_library(ventusample_core STATIC
     src/facade.cpp
     src/facade.hpp

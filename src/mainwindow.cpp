@@ -1,5 +1,4 @@
 #include "mainwindow.hpp"
-#include <QPalette>
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
@@ -492,14 +491,11 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
-#ifdef VENTU_HAS_MULTIMEDIA
-    fileMenu->addAction("Открыть аудиоплеер…", this, [this] {
-        if (tabs_ && audioPlayer_) {
-            tabs_->setCurrentWidget(audioPlayer_);
-            audioPlayer_->openFiles();
-        }
+    auto* languageMenu = menuBar()->addMenu("Язык и сценарии");
+    languageMenu->addAction("Ventu Audio Script — редактор и офлайн-рендер…", this, [this] {
+        AudioScriptDialog dialog(this);
+        dialog.exec();
     });
-#endif
 
     undoStack_ = new QUndoStack(this);
     auto* editMenu = menuBar()->addMenu("Изменить");

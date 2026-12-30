@@ -1,5 +1,4 @@
 #include "audio_script_dialog.hpp"
-#include <QPalette>
 
 #include "audio_script.hpp"
 #include "generator.hpp"
@@ -60,7 +59,7 @@ AudioScriptDialog::AudioScriptDialog(QWidget* parent) : QDialog(parent) {
         QStringLiteral("Bounded source → compile diagnostics → transactional offline DSP → WAV render"),
         this);
     subtitle->setWordWrap(true);
-    subtitle->setStyleSheet(QStringLiteral("color:%1;font-weight:650;").arg(palette().color(QPalette::Highlight).name()));
+    subtitle->setStyleSheet(QStringLiteral("color:#6b91c7;"));
     root->addWidget(heading);
     root->addWidget(subtitle);
 
@@ -97,8 +96,7 @@ AudioScriptDialog::AudioScriptDialog(QWidget* parent) : QDialog(parent) {
     outputPath_->setAccessibleName(QStringLiteral("Выходной WAV"));
     outputButton_ = new QPushButton(QStringLiteral("Путь экспорта…"), this);
     executeButton_ = new QPushButton(QStringLiteral("ВЫПОЛНИТЬ И ЭКСПОРТИРОВАТЬ"), this);
-    executeButton_->setObjectName(QStringLiteral("primaryButton"));
-    executeButton_->setStyleSheet(QStringLiteral("font-weight:800;padding:9px;"));
+    executeButton_->setStyleSheet(QStringLiteral("font-weight:800;background:#174ea6;color:white;padding:9px;"));
     outputRow->addWidget(outputPath_, 1);
     outputRow->addWidget(outputButton_);
     outputRow->addWidget(executeButton_);
@@ -287,8 +285,8 @@ void AudioScriptDialog::executeScript() {
             QMetaObject::invokeMethod(this, [this, success, result = std::move(result)] {
                 status_->setText(result);
                 status_->setStyleSheet(success
-                    ? QStringLiteral("color:%1;font-weight:750;").arg(palette().color(QPalette::Highlight).name())
-                    : QStringLiteral("color:%1;font-weight:750;").arg(palette().color(QPalette::Text).name()));
+                    ? QStringLiteral("color:#167a44;font-weight:700;")
+                    : QStringLiteral("color:#b3261e;font-weight:700;"));
                 setBusy(false);
             }, Qt::QueuedConnection);
         });
