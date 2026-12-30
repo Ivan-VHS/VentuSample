@@ -707,15 +707,6 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "pcm16";
-    case WavSampleFormat::Pcm24: return "pcm24";
-    case WavSampleFormat::Float32: return "float32";
-    }
-    return "pcm24";
-}
-
 std::string toString(Timbre value) {
     switch (value) {
     case Timbre::Keys: return "Keys";
@@ -728,15 +719,6 @@ std::string toString(Timbre value) {
     }
     return "Keys";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "PCM16";
-    case WavSampleFormat::Pcm24: return "PCM24";
-    case WavSampleFormat::Float32: return "Float32";
-    }
-    return "PCM16";
-}
-
 std::string toString(WavSampleFormat value) {
     switch (value) {
     case WavSampleFormat::Pcm16: return "pcm16";
