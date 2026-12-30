@@ -78,11 +78,11 @@ export craft render_job_valid(job) {
     yield job[4] == true and job[5] == false
 }
 
-export craft render_admission(job, destination_local, user_approved) {
+export craft render_admission(job, destination_local, render_requested) {
     when not render_job_valid(job) { yield "deny-invalid-render-job" }
-    when kind(destination_local) != "boolean" or kind(user_approved) != "boolean" { yield "deny-invalid-render-authority" }
+    when kind(destination_local) != "boolean" or kind(render_requested) != "boolean" { yield "deny-invalid-render-authority" }
     when destination_local != true { yield "deny-external-destination" }
-    when user_approved != true { yield "deny-user-approval" }
+    when render_requested != true { yield "deny-render-not-user-initiated" }
     yield "dispatch-offline-render-worker"
 }
 
