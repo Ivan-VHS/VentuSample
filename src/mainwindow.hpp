@@ -132,8 +132,6 @@ private:
     QDoubleSpinBox* targetIntegratedLufsSpin_{};
     QDoubleSpinBox* maxLoudnessGainSpin_{};
     QDoubleSpinBox* truePeakCeilingSpin_{};
-    QCheckBox* masteringCheck_{};
-    QCheckBox* livingEnhancementCheck_{};
     QSlider* livingWarmthSlider_{};
     QSlider* livingTransientPunchSlider_{};
     QSlider* livingStereoWidthSlider_{};
