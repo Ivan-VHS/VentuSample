@@ -15,7 +15,8 @@
 | CMake target | Responsibility | Dependency rule |
 |---|---|---|
 | `ventusample_pytyliki_dsp` | C11 compatibility DSP kernels | Independent low-level offline primitives |
-| `ventusample_daw` | Multitrack project graph, transport, take comping, bus mixer, automation and bounded recording capture | Standalone C++20 library; Qt device I/O and optional Steinberg VST3 are outer adapters |
+| `ventusample_repository_path_policy` | Bounded C11 relative-path validation for native catalogue navigation | No Qt or DSP dependency; filesystem containment is enforced by the Qt adapter |
+| `ventusample_musical_time` | Bounded 960-PPQ tempo, meter, section and frame-coordinate model | Standard-library-only C++20 leaf; no DSP, Qt, file or device dependency |
 | `ventusample_stochastic_router` | Seeded stochastic plans and offline buffer routing | Uses shared `AudioBuffer`/parameter value types; no generator implementation dependency |
 | `ventusample_budget_planner` | Deterministic bounded UAH budget allocation | Standard-library-only C++20 leaf; independent of generator, DSP, plugin host, Reaper and Qt |
 | `ventusample_audio_evidence` | Validated signal evidence and canonical JSON | Independent contract library; transitively linked by core for compatibility |

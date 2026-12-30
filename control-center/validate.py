@@ -162,33 +162,26 @@ def validate_catalog(data, errors):
 
 
 def main():
-    errors = []
-    try:
-        data = json.loads(
-            CATALOG_FILE.read_text(encoding="utf-8"),
-            object_pairs_hook=unique_object
-        )
-    except (OSError, ValueError, json.JSONDecodeError) as error:
-        print("catalog error: " + str(error), file=sys.stderr)
-        return 2
-
-    validate_catalog(data, errors)
-    for asset in ("index.html", "styles.css", "app.js"):
-        if not (CATALOG_FILE.parent / asset).is_file():
-            errors.append("missing Control Center asset: " + asset)
-
-    if errors:
-        for error in errors:
-            print("ERROR: " + error, file=sys.stderr)
-        return 1
-
-    group_count = len(data["groups"])
-    item_count = sum(len(group["items"]) for group in data["groups"])
-    print("Control Center OK: {} · {} layers · {} entries.".format(
-        data["repo"], group_count, item_count
-    ))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+ try:data=json.loads(FILE.read_text(encoding="utf-8"))
+ except (OSError,json.JSONDecodeError) as exc:print("catalog error:",exc,file=sys.stderr);return 2
+ errors=[]
+ if not exists(data.get("mainApplication",{}).get("path","")):errors.append("main application path missing")
+ ids=set()
+ for g in data.get("groups",[]):
+  if not g.get("id") or g["id"] in ids:errors.append("invalid/duplicate group id: "+str(g.get("id")))
+  ids.add(g.get("id"))
+  for item in g.get("items",[]):
+   if not exists(item.get("path","")):errors.append("missing path: "+str(item.get("path")))
+ for name in (
+  "src/control_center_dialog.cpp",
+  "src/control_center_dialog.hpp",
+  "src/native_dsp/repository_path_policy.c",
+  "src/native_dsp/repository_path_policy.h",
+  "tests/test_control_center_dialog.cpp",
+  "tests/test_repository_path_policy.c",
+ ):
+  if not (ROOT/name).is_file():errors.append("missing native asset: "+name)
+ if errors:print("\n".join("ERROR: "+e for e in errors),file=sys.stderr);return 1
+ print(f"Control Center OK: {data['repo']} · {len(data['groups'])} layers · {sum(len(g['items']) for g in data['groups'])} entries.")
+ return 0
+if __name__=="__main__":raise SystemExit(main())

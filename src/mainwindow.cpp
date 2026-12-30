@@ -16,6 +16,7 @@
 #include "audio_player_dialog.hpp"
 #endif
 #include "material_widgets.hpp"
+#include "control_center_dialog.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -333,13 +334,19 @@ void MainWindow::buildUi() {
     redoAction->setShortcut(QKeySequence::Redo);
     editMenu->addAction(redoAction);
 
-    auto* arrangementMenu = menuBar()->addMenu("Композиция");
-    arrangementMenu->addAction("Загрузить музыкальную карту…", this,
-                               &MainWindow::loadArrangementTimebase);
-    arrangementMenu->addAction("Сохранить музыкальную карту…", this,
-                               &MainWindow::saveArrangementTimebase);
-    arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
-                               &MainWindow::resetArrangementTimebase);
+    auto* viewMenu = menuBar()->addMenu("Вид и навигация");
+    viewMenu->addAction("Открыть нативный Control Center…", this, &MainWindow::showControlCenter);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
+    viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
+    viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
+    viewMenu->addSeparator();
+    viewMenu->addAction("Показать / скрыть список файлов", this, [this] {
+        if (filesList_) filesList_->setVisible(!filesList_->isVisible());
+    });
+    viewMenu->addAction("Показать / скрыть журнал", this, [this] {
+        if (log_) log_->setVisible(!log_->isVisible());
+    });
 
     auto* structureMenu = menuBar()->addMenu("Структура и объекты");
     connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
