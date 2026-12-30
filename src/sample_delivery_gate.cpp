@@ -416,7 +416,8 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
             [](std::uint16_t bits) {
                 return bits != 8u && bits != 16u && bits != 24u && bits != 32u;
             });
-    if (invalidSampleRates || invalidChannels ||
+    const bool invalidPolicy =
+        invalidSampleRates || invalidChannels ||
         (policy.allowedPcmBitDepths.empty() && !policy.allowFloat32) ||
         policy.maximumFileBytes == 0u || policy.maximumFileBytes > 512ull * kMiB ||
         policy.maximumFrames == 0u || policy.maximumFrames > 20000000ull ||
@@ -425,12 +426,14 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
         !std::isfinite(policy.maximumTruePeakDbtp) ||
         policy.maximumTruePeakDbtp < -24.0 || policy.maximumTruePeakDbtp > 0.0 ||
         !validateSampleQualitySettings(policy.quality, policy.qualityOptions,
-                                       qualitySettingsError)) {
+                                       qualitySettingsError);
+    if (invalidPolicy) {
         addFinding(result.findings, "delivery.policy.invalid", "policy",
                    qualitySettingsError.empty()
                        ? "Delivery policy has empty format allowances or invalid safety limits."
                        : "Sample quality settings are invalid: " + qualitySettingsError,
                    "Define explicit, bounded format and quality thresholds before auditing.", true);
+        return result;
     }
 
     std::error_code rootError;
