@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import struct
@@ -32,7 +33,7 @@ def write_pcm24_stereo(path: Path, frames: int = 96_000) -> None:
 
 def pack_manifest(filename: str) -> dict:
     return {
-        "schema": "ventusample.pack.v2",
+        "schema": "ventusample.pack.v3",
         "generator": "VentuSample-test",
         "audio_format": "wav_pcm24_stereo",
         "parameters": {
@@ -79,7 +80,7 @@ def pack_manifest(filename: str) -> dict:
             "musical_key": "C Natural Minor",
             "scale": "Natural Minor",
             "mode_family": "minor",
-            "seed_streams": {"pattern": 1},
+            "seed_streams": {\n                "algorithm": "vhs-domain-mix32-mt19937-v1",\n                "pattern": 1,\n                "pitch": 2,\n                "envelope": 3,\n                "noise": 4,\n                "modulation": 5,\n                "jitter": 6\n            },
             "sample_rate": 48000,
             "sample_format": "pcm24",
             "bit_depth": 24,
@@ -114,6 +115,7 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["channels"], 2)
             self.assertEqual(report["frames"], 96_000)
             self.assertEqual(len(report["sha256"]), 64)
+            self.assertEqual(report["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(report["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertGreater(report["sample_peak_linear"], 0.19)
             self.assertEqual(report["true_peak_measurement"], "not_measured_by_this_gate")
