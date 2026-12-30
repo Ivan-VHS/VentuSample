@@ -31,6 +31,7 @@ private:
         QString entryKind;
         QString generationSupport;
         QString nativeRendererStyleId;
+        QString disambiguation;
     };
 
     bool loadCatalog(QString& error);
