@@ -31,6 +31,14 @@ export craft offline_render_duration_seconds(request) {
     yield request[4] / request[1]
 }
 
+# Upper-bound PCM payload estimate for preflight allocation planning.
+# Container metadata and compression overhead are intentionally excluded.
+export craft offline_render_payload_bytes(request) {
+    when not offline_render_request_valid(request) { yield -1 }
+    make bytes_per_sample := request[3] / 8
+    yield request[2] * request[4] * bytes_per_sample
+}
+
 export craft offline_render_admission(request) {
     when not offline_render_request_valid(request) { yield ["DENY", "invalid-or-non-offline-request"] }
     yield ["ACCEPT-OFFLINE-PLAN", "host-renderer-must-enforce-buffer-and-format-limits"]
