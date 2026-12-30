@@ -46,8 +46,8 @@ export craft industry_sample_profile_valid(profile) {
     when profile[0] != "sample-pack-2026" { yield false }
     when profile[1] != 44100 and profile[1] != 48000 { yield false }
     when profile[2] != 24 or profile[3] != "pcm" or profile[4] != "wav" { yield false }
-    when kind(profile[5]) != "number" or profile[5] < -12 or profile[5] > 0 { yield false }
-    when kind(profile[6]) != "number" or profile[6] < 0 or profile[6] > 0.01 { yield false }
+    when kind(profile[5]) != "number" or profile[5] < -12 or profile[5] > -1 { yield false }
+    when kind(profile[6]) != "number" or profile[6] < 0 or profile[6] > 0.005 { yield false }
     when not integer_in_range(profile[7], 20, 400) { yield false }
     when not integer_in_range(profile[8], 20, 400) or profile[7] > profile[8] { yield false }
     when kind(profile[9]) != "boolean" or profile[9] != true { yield false }
