@@ -1,0 +1,53 @@
+{
+  "schema": "reaper.ecosystem.integration.v1",
+  "version": "1.0.0",
+  "updated_at": "2026-12-30",
+  "toolchain": {
+    "repository": "Ivan-VHS/Reaper",
+    "path": "ecosystem/Reaper",
+    "pinned_commit": "feb5293fcedcd3c987ce2ec32b7ffb8259902f6e",
+    "source_extension": ".rpr",
+    "flow_operator": "::",
+    "minimum_python": "3.10",
+    "install": "python -m pip install --no-deps -e ecosystem/Reaper",
+    "check": "python -m reaper --check ecosystem/Reaper/tests/repository_fabric_v1.rpr",
+    "conformance": "python -m reaper ecosystem/Reaper/tests/repository_fabric_v1.rpr"
+  },
+  "integration_model": "canonical-reaper-source-with-versioned-domain-adapters",
+  "project": {
+    "id": "ventusample",
+    "role": "Deterministic offline audio generation, DSP, sample processing and production workflows",
+    "namespaces": [
+      "std.audio",
+      "std.music"
+    ],
+    "adapter_state": "partial",
+    "native_boundaries": [
+      "C11 DSP primitives",
+      "C++20 offline generation and orchestration",
+      "PCM and sample-format compatibility"
+    ],
+    "reaper_targets": [
+      "seeded generation plans and bounded profiles",
+      "sample/pack metadata and musical timebase",
+      "offline render orchestration and export validation"
+    ],
+    "constraints": [
+      "audio algorithms remain owned by VentuSample and are called through versioned adapters",
+      "do not route Reaper control through real-time audio callbacks",
+      "real-time execution requires separate bounded allocation, locking, scheduling and xrun qualification",
+      "preserve deterministic seeds, PCM layouts, sample-rate bounds and golden output tolerances"
+    ]
+  },
+  "migration": {
+    "target": "repository-owned executable application, GUI/CLI behavior, tests, validators, generators and automation logic authored in Reaper .rpr",
+    "method": "vertical slices with deterministic audio goldens, numerical tolerance checks, malformed metadata fixtures and differential renders",
+    "legacy_retirement": "blocked until all evidence gates pass",
+    "third_party": "retain third-party code and licenses; do not copy or rewrite it"
+  },
+  "effects": {
+    "default": "pure",
+    "offline_audio": "audio.offline through explicit adapter",
+    "realtime_audio": "audio.realtime remains separately gated"
+  }
+}

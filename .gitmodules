@@ -1,0 +1,4 @@
+[submodule "ecosystem/Reaper"]
+	path = ecosystem/Reaper
+	url = https://github.com/Ivan-VHS/Reaper.git
+	branch = main
