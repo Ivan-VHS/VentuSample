@@ -1,0 +1,26 @@
+# First executable Ventu audio-graph frontend fixture.
+project dak.notification_pack
+language ventu.audio-graph/v1
+target offline_render
+clock sample_rate 48000 Hz
+format pcm16 stereo
+
+budget {
+  input_bytes at_most 16 MiB
+  output_bytes at_most 32 MiB
+  max_frames at_most 960000
+  working_set at_most 64 MiB
+  max_nodes at_most 64
+  max_parallel_branches at_most 4
+}
+
+seed algorithm splitmix64 version 1 value 42
+
+graph notification {
+  source tone = oscillator(frequency: 880 Hz, frames: 9600)
+  node env = envelope(attack: 8 ms, release: 120 ms)
+  node shape = multiply(tone, env)
+  node gain = gain(shape, db: -12 dB)
+  output pcm = quantize(gain, format: pcm16)
+  export pcm as local_asset("notification.wav")
+}
