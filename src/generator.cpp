@@ -2264,8 +2264,7 @@ static BatchResult generatePackImpl(
                     return result;
                 }
                 const auto stats = measureAfterExportGain(audio, exportMetadata);
-                const auto loudness = analyzeIntegratedLoudness(audio, exportMetadata.appliedGainDb);
-                result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
+                    result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (!first) manifest << ",\n";
                 first = false;
@@ -2275,9 +2274,9 @@ static BatchResult generatePackImpl(
                          << ", \"sample_rate\": " << audio.sampleRate
                          << ", \"sample_format\": \"" << sampleFormat
                          << "\", \"bit_depth\": " << sampleBitDepth
-                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
+                         << ", \"true_peak_dbtp\": " << axiomReport.truePeakDbtp;
                 manifest << ", \"integrated_lufs\": ";
-                if (loudness.integratedLufs.has_value())
+                if (axiomReport.integratedLufs.has_value())
                     manifest << *loudness.integratedLufs;
                 else
                     manifest << "null";
@@ -2364,7 +2363,6 @@ static BatchResult generatePackImpl(
                 result.midiFiles.push_back(midiPath);
             }
             const auto stats = measureAfterExportGain(audio, exportMetadata);
-            const auto loudness = analyzeIntegratedLoudness(audio, exportMetadata.appliedGainDb);
             result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
             result.files.push_back(path);
             if (!first) manifest << ",\n";
@@ -2375,9 +2373,9 @@ static BatchResult generatePackImpl(
                          << ", \"sample_rate\": " << audio.sampleRate
                          << ", \"sample_format\": \"" << sampleFormat
                          << "\", \"bit_depth\": " << sampleBitDepth
-                         << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
+                         << ", \"true_peak_dbtp\": " << axiomReport.truePeakDbtp;
             manifest << ", \"integrated_lufs\": ";
-            if (loudness.integratedLufs.has_value())
+            if (axiomReport.integratedLufs.has_value())
                 manifest << *loudness.integratedLufs;
             else
                 manifest << "null";
