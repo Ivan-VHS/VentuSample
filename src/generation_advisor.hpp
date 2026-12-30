@@ -3,51 +3,57 @@
 #include "generator.hpp"
 #include "sample_quality.hpp"
 
-#include <cstdint>
 #include <string>
-#include <string_view>
 #include <vector>
 
 namespace ventu {
 
-struct GenerationAdvice final {
-    bool valid{false};
-    Parameters parameters{};
-    std::string summary;
-    std::vector<std::string> matchedTerms;
-    std::vector<std::string> recommendations;
+enum class GenerationAdviceKind {
+    ParameterAdjustment,
+    TruePeakProtection,
+    DcOffsetCorrection,
+    StereoCompatibility,
+    LowEndReview,
+    LoudnessReview
 };
 
-// Deterministic, local brief analysis. It does not call a remote model or alter files.
-[[nodiscard]] GenerationAdvice adviseGeneration(
-    std::string_view creativeBrief, const Parameters& current);
+struct GenerationParameterChange {
+    std::string parameter;
+    int before{0};
+    int after{0};
+};
 
-struct GenerationImprovementOptions final {
-    // Includes the untouched baseline; hard-capped to eight total renders.
-    unsigned candidateLimit{6u};
-    double minimumScoreGain{1.0};
+struct GenerationAdvice {
+    std::string code;
+    GenerationAdviceKind kind{GenerationAdviceKind::ParameterAdjustment};
+    std::string rationale;
+    double evidenceStrength{0.0};
+    std::vector<GenerationParameterChange> changes;
+};
+
+struct GenerationAdvisorOptions {
     SampleQualityProfile qualityProfile{};
+    unsigned maximumRecommendations{6u};
 };
 
-struct GenerationImprovementResult final {
+struct GenerationAdvisorReport {
     bool valid{false};
-    bool improved{false};
-    std::string message;
-    unsigned candidatesEvaluated{0u};
-    std::uint32_t baselineScore{0u};
-    std::uint32_t bestScore{0u};
-    Parameters selectedParameters{};
-    SampleQualityReport baselineQuality{};
-    SampleQualityReport bestQuality{};
-    std::vector<std::string> changes;
+    std::string error;
+    SampleQualityReport quality;
+    Parameters proposedParameters;
+    std::vector<GenerationAdvice> recommendations;
+
+    [[nodiscard]] bool hasParameterChanges() const noexcept;
 };
 
-// Bounded best-of search over the existing deterministic renderer.
-// Source audio is read-only; no files are written and the caller's parameters
-// are never modified. Neural inference and network access are not involved.
-[[nodiscard]] GenerationImprovementResult improveGeneration(
-    const Parameters& base,
-    const GenerationImprovementOptions& options = {},
-    const AudioBuffer* sourceSample = nullptr);
+// Deterministic, local-only technical advice. The input PCM is never modified.
+// The proposed parameters are a reviewable copy; no change is applied to the
+// caller's project or source audio.
+[[nodiscard]] GenerationAdvisorReport adviseGeneration(
+    const AudioBuffer& renderedAudio,
+    const Parameters& requestedParameters,
+    const GenerationAdvisorOptions& options = {});
+
+[[nodiscard]] const char* toString(GenerationAdviceKind kind) noexcept;
 
 } // namespace ventu
