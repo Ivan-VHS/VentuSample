@@ -67,7 +67,10 @@ struct AxiomVerificationReport {
 
     bool truePeakAvailable{false};
     double truePeakDbtp{-240.0};
+    double truePeakCeilingDbtp{0.0};
     std::optional<double> integratedLufs;
+    std::optional<double> targetIntegratedLufs;
+    double loudnessToleranceDb{1.5};
     std::optional<double> phaseMinimumCorrelation;
     std::optional<double> phaseMeanCorrelation;
     std::optional<double> phaseMaximumCorrelation;
