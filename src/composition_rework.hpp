@@ -34,7 +34,6 @@ struct CompositionReworkOptions {
     int bpm{93};
     int bars{48};
     int sampleRate{44100};
-    double renderTailSeconds{1.25};
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     int rootNote{0};
     int swingPercent{58};
@@ -59,6 +58,7 @@ struct CompositionReworkOptions {
     bool includeChords{true};
     bool includeLead{true};
     bool includeTexture{true};
+    double renderTailSeconds{1.25};
 };
 
 struct CompositionReworkStem {
