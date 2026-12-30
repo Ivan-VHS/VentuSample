@@ -103,6 +103,19 @@ FacadeResponse execute(const FacadeRequest& request) {
         response.message = response.batch.error;
         return response;
 
+    case FacadeOperation::RenderToWave: {
+        if (request.pipelineRenderRequest == nullptr || request.feedbackBus == nullptr) {
+            response.message = "pipeline render request and feedback bus are required";
+            return response;
+        }
+        pipeline::Unifier unifier(*request.feedbackBus, request.renderTelemetry);
+        pipeline::Diagnostic diagnostic;
+        response.commitReceipt = unifier.renderToWave(*request.pipelineRenderRequest, diagnostic);
+        response.success = response.commitReceipt->committed;
+        response.message = diagnostic.message;
+        return response;
+    }
+
     case FacadeOperation::ValidateProject:
         if (request.project == nullptr) {
             response.message = "DAW project is required";
