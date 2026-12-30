@@ -2,6 +2,14 @@
 
 ## Product boundary
 
+VentuSample owns offline DSP, sample synthesis, composition rendering and audio export.
+Reaper owns the cross-project musical/session contracts, orchestration and evidence policy;
+it does not synthesize audio or run interpreter work in an audio callback. This follows
+Reaper's delegated audio capability boundary: a Reaper adapter or catalogue entry is not
+evidence of a live editing bridge. The two products share versioned composition metadata
+and acceptance evidence without duplicating the DSP engine.
+
+
 A full beat is a complete instrumental arrangement, not a one-shot, transition effect,
 short loop, or loose collection of sound events. The Full Beat Composer uses the native
 offline C++20 composition engine. It does not substitute an external procedural script,
