@@ -80,7 +80,15 @@ def pack_manifest(filename: str) -> dict:
             "musical_key": "C Natural Minor",
             "scale": "Natural Minor",
             "mode_family": "minor",
-            "seed_streams": {\n                "algorithm": "vhs-domain-mix32-mt19937-v1",\n                "pattern": 1,\n                "pitch": 2,\n                "envelope": 3,\n                "noise": 4,\n                "modulation": 5,\n                "jitter": 6\n            },
+            "seed_streams": {
+                "algorithm": "vhs-domain-mix32-mt19937-v1",
+                "pattern": 1,
+                "pitch": 2,
+                "envelope": 3,
+                "noise": 4,
+                "modulation": 5,
+                "jitter": 6
+            },
             "sample_rate": 48000,
             "sample_format": "pcm24",
             "bit_depth": 24,
@@ -115,7 +123,6 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["channels"], 2)
             self.assertEqual(report["frames"], 96_000)
             self.assertEqual(len(report["sha256"]), 64)
-            self.assertEqual(report["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertEqual(report["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertGreater(report["sample_peak_linear"], 0.19)
             self.assertEqual(report["true_peak_measurement"], "not_measured_by_this_gate")
@@ -167,6 +174,24 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["reaper_policy_projection"], [
                 "PASS", "PASS", True, 0, 0, "attested"
             ])
+
+    def test_native_generator_v2_manifest_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_pcm24_stereo(root / "loop.wav")
+            manifest = pack_manifest("loop.wav")
+            manifest["schema"] = "ventusample.pack.v2"
+            (root / "ventusample_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8"
+            )
+            rights = root / "rights.json"
+            rights.write_text(json.dumps(rights_attestation("loop.wav")), encoding="utf-8")
+            report = audit_pack(
+                root, Path("ventusample_manifest.json"), PROFILE, rights
+            )
+            self.assertEqual(report["technical_status"], "PASS")
+            self.assertEqual(report["status"], "PASS")
+            self.assertEqual(report["manifest"]["audit"], "native_generator_v2_contract_passed")
 
     def test_unlisted_wav_blocks_pack(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
