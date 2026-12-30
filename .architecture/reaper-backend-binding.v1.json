@@ -12,7 +12,14 @@
     "contract": "reaper.backend-federation/v1",
     "contract_version": 1,
     "abi": "Reaper native C ABI bridge where linked; versioned offline audio contracts",
-    "ownership": "Reaper owns shared typed orchestration and capability admission; VentuSample owns offline audio domain rules, DSP graph/rendering and preset state; Pytyliki may provide independently verified native kernels."
+    "ownership": "Reaper owns shared typed orchestration and capability admission; VentuSample owns offline audio domain rules, DSP graph/rendering and preset state; Pytyliki may provide independently verified native kernels.",
+    "pinned_contract": {
+      "repository": "Ivan-VHS/Reaper",
+      "path": "federation/ventusample/offline_pipeline_v1.rpr",
+      "revision": "35ac3712af3015fcc31491aec169d4541b011b0c",
+      "binding_id": "RPR-FED-005",
+      "maturity": "pull-request"
+    }
   },
   "binding": {
     "id": "RPR-FED-005",
@@ -28,6 +35,17 @@
       "preset_storage",
       "bounded_render_jobs",
       "audio_error_contracts"
+    ],
+    "contract_capabilities": [
+      "bounded_render_request_validation",
+      "deterministic_effect_chain_admission",
+      "acyclic_routing_graph_admission",
+      "queue_backpressure_policy",
+      "cooperative_cancellation_policy",
+      "bounded_retry_admission",
+      "monotonic_deadline_admission",
+      "idempotent_operation_replay",
+      "optimistic_generation_conflicts"
     ]
   },
   "execution_policy": {
@@ -49,7 +67,7 @@
   "maturity": {
     "binding": "specified",
     "runtime_integration": "existing-tested-path",
-    "implementation_claim": "This manifest describes an integration boundary; it does not claim every listed capability is complete."
+    "implementation_claim": "The Reaper-owned .rpr admission and conformance contract is implemented and pinned for integration. Native render execution, persistent queue storage, worker scheduling, actual peak-memory measurement and real-time DSP remain VentuSample responsibilities and are not claimed by this manifest."
   },
   "evidence": [
     "integrations/reaper/audio_contract.rpr",
@@ -57,6 +75,9 @@
     "src/preset_store.cpp",
     "src/runtime_transaction.cpp",
     "tests/test_runtime_transaction.cpp",
-    ".architecture/backend-engineering.v1.json"
+    ".architecture/backend-engineering.v1.json",
+    "automation/reaper/offline_pipeline_adapter_v1.rpr",
+    ".github/workflows/reaper-language.yml",
+    "docs/REAPER_LANGUAGE_INTEGRATION.md"
   ]
 }
