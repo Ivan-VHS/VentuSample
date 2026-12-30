@@ -2,6 +2,7 @@
 
 #include "audio_diagnostics.hpp"
 #include "audio_loudness.hpp"
+#include "mastering.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -469,6 +470,77 @@ SampleQualityReport analyzeSampleQuality(const AudioBuffer& audio,
     }
 
     return stableReport;
+}
+
+SampleQualityRepairReport repairSampleQualityAutomatically(
+    AudioBuffer& audio,
+    const SampleQualityProfile& profile,
+    const SampleQualityOptions& options) {
+    SampleQualityRepairReport result;
+    result.before = analyzeSampleQuality(audio, profile, options);
+    result.after = result.before;
+
+    if (!result.before.valid) {
+        result.message = "automatic repair rejected invalid audio input";
+        return result;
+    }
+
+    const bool needsDcRemoval = result.before.dcOffset > profile.maximumDcOffset;
+    const bool needsTruePeakControl =
+        result.before.truePeakDbtp > profile.truePeakCeilingDbtp + 0.001;
+    if (!needsDcRemoval && !needsTruePeakControl) {
+        result.message = result.before.passed
+            ? "automatic quality check passed; no repair required"
+            : "automatic quality check failed; no safe correction applies";
+        return result;
+    }
+
+    const bool hasUnrepairableError = std::any_of(
+        result.before.issues.begin(), result.before.issues.end(),
+        [](const SampleQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Error;
+        });
+    if (hasUnrepairableError) {
+        result.message = "automatic repair refused to disguise a non-repairable signal error";
+        return result;
+    }
+
+    AudioBuffer candidate = audio;
+    MasteringOptions mastering;
+    mastering.enabled = true;
+    mastering.removeDc = needsDcRemoval;
+    mastering.ceilingDbtp = profile.truePeakCeilingDbtp;
+    mastering.lookaheadMs = 5.0;
+    mastering.releaseMs = 80.0;
+    mastering.oversampling = 8u;
+
+    const auto masteringReport = masterAudio(candidate, mastering);
+    result.attempted = true;
+    if (!masteringReport.valid || !masteringReport.processed) {
+        result.message = masteringReport.message.empty()
+            ? "automatic mastering correction failed"
+            : masteringReport.message;
+        return result;
+    }
+
+    result.after = analyzeSampleQuality(candidate, profile, options);
+    const bool dcWithinLimit =
+        result.after.dcOffset <= profile.maximumDcOffset + 1.0e-6;
+    const bool peakWithinLimit =
+        result.after.truePeakDbtp <= profile.truePeakCeilingDbtp + 0.03;
+    if (!result.after.valid || !result.after.passed ||
+        result.after.roundSafetyCapReached || !result.after.converged ||
+        !dcWithinLimit || !peakWithinLimit) {
+        result.message = "automatic correction did not meet every post-repair quality constraint";
+        return result;
+    }
+
+    if (needsDcRemoval) result.actions.emplace_back("remove_dc_offset");
+    if (needsTruePeakControl) result.actions.emplace_back("linked_true_peak_limiter_8x");
+    audio = std::move(candidate);
+    result.changed = true;
+    result.message = "automatic corrections applied and independently re-analyzed";
+    return result;
 }
 
 const char* toString(SampleQualityGrade grade) noexcept {
