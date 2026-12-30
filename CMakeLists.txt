@@ -805,6 +805,7 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-audio-production-ai COMMAND ventusample_audio_production_ai_tests)
     add_executable(ventusample_audio_script_tests tests/test_audio_script.cpp)
     target_link_libraries(ventusample_audio_script_tests PRIVATE ventusample_core)
+    target_compile_definitions(ventusample_audio_script_tests PRIVATE VENTU_SOURCE_DIR=\"${CMAKE_CURRENT_SOURCE_DIR}\")
     add_test(NAME ventusample-audio-script-v1 COMMAND ventusample_audio_script_tests)
     set_tests_properties(ventusample-audio-script-v1 PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"

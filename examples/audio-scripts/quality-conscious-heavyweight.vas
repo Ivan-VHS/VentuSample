@@ -1,0 +1,24 @@
+# Ventu Audio Script v1 — heavyweight body with restrained saturation.
+# Run through the unified offline workstation path. The host may explicitly add
+# Living Audio Enhancer and linked-channel mastering after this typed rack.
+audio "Ventu / Heavyweight Body and Clarity" {
+    chain {
+        plugin "quantum:pion-punch" {
+            amount = 0.42;
+            tone = 0.48;
+            rate = 0.18;
+            mix = 0.52;
+        }
+
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.24;
+            tone = 0.55;
+            rate = 0.20;
+            wet = 0.28;
+            width = 0.50;
+        }
+
+        plugin "quantum:coherence-meter" {
+        }
+    }
+}
