@@ -50,6 +50,12 @@ The working limiter target is more conservative than the declared `-1 dBTP` ceil
 
 The repair stage does not attempt to reconstruct clipped transients, repair severe phase cancellation, infer artistic quality, or denoise/de-reverb source material. Such cases fail closed.
 
+## Reaper policy execution boundary
+
+`integrations/reaper/industry_assurance_v1.rpr` is an executable policy contract. CI runs its positive and negative fixtures through both the Reaper reference interpreter and bytecode VM. The native Content Factory enforces the same versioned source and release predicates directly in the production render/export path.
+
+The current desktop binary does not invoke the Reaper runtime as a per-pack subprocess or embedded evaluator. Reaper participation is therefore an executable policy/conformance gate in CI, while native VentuSample performs the actual local release admission. No runtime invocation is claimed until a dedicated native bridge for loading and executing this policy is implemented.
+
 ## Automatic source policy
 
 The automatic distribution profile accepts only the built-in deterministic generator and CineForge synthesis with no external media or custom recipes. The following inputs set the release disposition to `blocked_unverified_external_source`:
