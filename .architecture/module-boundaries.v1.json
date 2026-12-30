@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "module-map-aligned-with-current-source-paths; native-ci-pending",
+  "status": "core-source-ownership-aligned-and-offline-unifier-integrated; full-workstation-migration-and-native-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -91,7 +91,10 @@
         "src/octa8.hpp",
         "src/verse_product_catalog.cpp",
         "src/verse_product_catalog.hpp",
-        "src/daw_render.cpp"
+        "src/daw_render.cpp",
+        "src/pipeline_unifier.cpp",
+        "src/pipeline_unifier.hpp",
+        "src/facade.cpp"
       ],
       "role": "Aggregate offline generator, local generation-intelligence and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
       "depends_on": [
@@ -103,7 +106,9 @@
         "daw-engine"
       ],
       "tests": [
-        "tests/test_daw_render.cpp"
+        "tests/test_daw_render.cpp",
+        "tests/test_pipeline_unifier.cpp",
+        "tests/test_facade.cpp"
       ]
     },
     {
@@ -180,7 +185,9 @@
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
     "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
     "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources.",
-    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist."
+    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist.",
+    "The DAW engine has one source owner in ventusample_daw; ventusample_core links that target rather than compiling daw_engine.cpp a second time.",
+    "The offline resolve-plan-execute-commit pipeline is composed in ventusample_core through src/pipeline_unifier.cpp and exposed through src/facade.cpp."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
