@@ -104,6 +104,8 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
+The [three-level music style catalogue](docs/MUSIC_STYLE_CATALOG.md) provides the **Family → Genre → Style** browser. Its versioned vocabulary is in [catalog/music-style-catalog.v1.json](catalog/music-style-catalog.v1.json); it is validated by `python tools/validate_music_style_catalog.py`.
+
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
