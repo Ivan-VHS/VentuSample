@@ -42,6 +42,12 @@ make bad_profile := [
     14, 14, 0, 0, 0, 0, 92, -1200, -1000,
     true, true, 0, true, true
 ]
+make studio_intermediate := [
+    "ventusample.industry-assurance.v1",
+    "studio_intermediate_2026",
+    14, 14, 0, 0, 0, 0, 92, -1200, -1000,
+    true, true, 0, true, true
+]
 
 assert(assurance.assurance_report_valid(clean_report), "complete assurance evidence is valid")
 assert(assurance.assurance_technical_disposition(clean_report) == "TECHNICALLY_CONFORMANT",
@@ -61,5 +67,8 @@ assert(assurance.assurance_final_disposition(low_score) == "REJECT_TECHNICAL_NON
 assert(assurance.assurance_final_disposition(over_ceiling) == "REJECT_TECHNICAL_NONCONFORMITY",
        "a peak over the selected profile ceiling is rejected")
 assert(not assurance.assurance_report_valid(bad_profile), "unknown profiles are rejected")
+assert(assurance.assurance_report_valid(studio_intermediate), "future profile IDs have a valid report envelope")
+assert(assurance.assurance_final_disposition(studio_intermediate) == "REJECT_PROFILE_NOT_IMPLEMENTED",
+       "declared profiles cannot be certified before their policy is implemented")
 
 emit "VENTUSAMPLE_INDUSTRY_ASSURANCE_V1:PASS"
