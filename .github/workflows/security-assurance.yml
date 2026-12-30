@@ -43,10 +43,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out current repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
 
       - name: Check out Pytyliki for federation audit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: Ivan-VHS/Pytyliki
@@ -54,7 +54,7 @@ jobs:
           path: .federation/Pytyliki
 
       - name: Check out Reaper for federation audit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: Ivan-VHS/Reaper
@@ -62,7 +62,7 @@ jobs:
           path: .federation/Reaper
 
       - name: Check out OPlague for federation audit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: Ivan-VHS/OPlague
@@ -70,7 +70,7 @@ jobs:
           path: .federation/OPlague
 
       - name: Check out VentuSample for federation audit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
           repository: Ivan-VHS/VentuSample
