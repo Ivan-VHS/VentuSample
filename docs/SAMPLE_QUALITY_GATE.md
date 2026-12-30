@@ -19,7 +19,7 @@ The report includes:
 - Per-channel DC-offset maximum and clipped-sample ratio.
 - Opening 50 ms RMS relative to whole-file RMS as a transient/body indicator.
 - Stereo correlation and a mono fold-down RMS ratio to expose cancellation risks.
-- Integrated loudness when the signal is long enough and supported by the existing BS.1770-5 analyzer.
+- Integrated loudness when the signal is long enough and supported by the current BS.1770-6 Annex 1 mono/stereo measurement path.
 - A bounded 4096-point maximum radix-2 FFT profile: spectral centroid, flatness and normalized energy in sub, low, mid, upper-mid and air bands.
 
 The spectrum is descriptive, not a genre-neutral target curve. A low centroid may be correct for a sub or bass sample. Absence of integrated LUFS for a sub-400 ms one-shot is reported as informational, never as a fabricated number or an automatic failure.
@@ -46,17 +46,17 @@ The score is a deterministic engineering heuristic, not a trained perceptual-qua
 
 `SampleQualityOptions.maxRounds` accepts a caller-supplied budget ceiling from **654** through **6,548,531,251**. It is not a request to burn that many identical complete scans. The analyzer compares repeated reports and exits as soon as the configured number of consecutive full reports agrees (default: three). At most eight full analysis passes are executed in one call; a safety-cap warning is emitted if the evidence does not converge. This prevents an enormous user-supplied ceiling from becoming a CPU-denial-of-service vector.
 
-The repeated passes validate deterministic report convergence; they do not iteratively repair the audio. The current gate is read-only and returns recommendations. Any future repair workflow must operate on a separate working copy, show the proposed transformation, preserve the original and re-run the gate against before/after evidence.
+The repeated passes validate deterministic report convergence; they do not iteratively repair the audio. `analyzeSampleQuality` remains read-only. The separate `repairSampleQualityAutomatically` API works on a candidate copy, removes DC offset and applies an 8x linked true-peak limiter only when safe, then re-runs the gate before replacing the caller's working buffer. It refuses clipping and any Error-level defect, and never edits an imported source file in place. Creative Pack uses this API in automatic best mode and retains per-file remediation evidence.
 
 ## Desktop workflow
 
-Open **Диагностика и анализ → Проверить качество WAV…**. Ventu imports a bounded PCM16, PCM24 or IEEE Float32 WAV through the existing audio-suite reader, runs the local gate, logs a compact result and shows issue-specific recommendations. The current desktop report is a WAV inspection flow, not a live-input meter or background watcher.
+Open **Диагностика и анализ → Проверить качество WAV…**. Ventu imports a bounded PCM16, PCM24 or IEEE Float32 WAV through the existing audio-suite reader, runs the local gate, logs a compact result and shows issue-specific recommendations. The current desktop diagnostic report is a WAV inspection flow, not a live-input meter or background watcher. Creative Pack's automatic repair/re-read/hash pipeline is a separate release path governed by VSAS.
 
 ## Current limits
 
 - No neural audio embedding, semantic similarity, genre recognition or musicality score.
 - No claim of Suno-level generation or mastering; this gate only measures properties implemented in the local signal path.
-- No automatic destructive repair, loudness normalization, denoising, de-clicking or de-reverberation.
+- No automatic de-clipping, denoising, de-clicking, de-reverberation, phase reconstruction or arbitrary tone repair. The only automatic corrections in the Creative Pack release path are DC removal and linked true-peak limiting on a working copy; failed re-analysis blocks publication.
 - Estimated true peak is based on Ventu's existing inter-sample peak estimator; it is not represented as an external certification.
 - Spectrum analysis uses a bounded mid-file window and is a diagnostic snapshot, not a full time-frequency or perceptual masking analysis.
 - Build, test and UI validation must be tied to a specific revision and platform. An unrun check remains unverified.
