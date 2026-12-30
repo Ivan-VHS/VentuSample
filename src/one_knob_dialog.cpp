@@ -1,4 +1,5 @@
 #include "one_knob_dialog.hpp"
+#include <QPalette>
 
 #include "audio_loudness.hpp"
 
@@ -51,14 +52,14 @@ public:
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter p(this);
-        p.fillRect(rect(), QColor("#151113"));
-        p.setPen(QColor("#57474A"));
+        p.fillRect(rect(), palette().base().color());
+        p.setPen(palette().mid().color());
         const QRect area = rect().adjusted(12, 24, -12, -12);
         p.drawLine(area.left(), area.center().y(), area.right(), area.center().y());
-        p.setPen(QColor("#F2C14E"));
+        p.setPen(palette().highlight().color());
         p.drawText(12, 17, title_);
         if (!audio_ || audio_->samples.empty() || audio_->channels < 1) {
-            p.setPen(QColor("#B8AAAD"));
+            p.setPen(palette().color(QPalette::PlaceholderText));
             p.drawText(area, Qt::AlignCenter, QStringLiteral("Добавьте WAV-стемы"));
             return;
         }
@@ -95,7 +96,7 @@ OneKnobDialog::OneKnobDialog(QWidget* parent) : QDialog(parent) {
     resize(1060, 760);
     auto* root = new QVBoxLayout(this);
     auto* title = new QLabel(QStringLiteral("ONE  /  POST · MIX · MASTER"));
-    title->setStyleSheet("font-size:22px;font-weight:700;letter-spacing:2px;color:#F2C14E;");
+    title->setStyleSheet(QStringLiteral("font-size:22px;font-weight:750;letter-spacing:1.6px;color:%1;").arg(palette().color(QPalette::Highlight).name()));
     root->addWidget(title);
 
     auto* actions = new QHBoxLayout;
@@ -172,7 +173,7 @@ OneKnobDialog::OneKnobDialog(QWidget* parent) : QDialog(parent) {
     truePeakLabel_ = new QLabel(QStringLiteral("TP —"));
     gainReductionLabel_ = new QLabel(QStringLiteral("GR —"));
     for (auto* label : {inputLufsLabel_, outputLufsLabel_, truePeakLabel_, gainReductionLabel_}) {
-        label->setStyleSheet("color:#F2C14E;font-weight:600;padding:8px;background:#211A1C;");
+        label->setStyleSheet(QStringLiteral("color:%1;font-weight:700;padding:8px;background:%2;border:1px solid %3;border-radius:8px;").arg(palette().color(QPalette::Highlight).name(), palette().color(QPalette::Base).name(), palette().color(QPalette::Mid).name()));
         metrics->addWidget(label);
     }
     root->addLayout(metrics);
@@ -401,6 +402,8 @@ void OneKnobDialog::invalidateProcessed() {
 
 void OneKnobDialog::setStatus(const QString& text, bool warning) {
     statusLabel_->setText(text);
-    statusLabel_->setStyleSheet(warning ? "color:#E8A06A;" : "color:#D8CCCE;");
+    statusLabel_->setStyleSheet(warning
+        ? QStringLiteral("color:%1;font-weight:750;").arg(palette().color(QPalette::BrightText).name())
+        : QStringLiteral("color:%1;").arg(palette().color(QPalette::PlaceholderText).name()));
 }
 } // namespace ventu

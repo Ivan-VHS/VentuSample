@@ -3,21 +3,34 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QFont>
+#include <QFontDatabase>
+#include <QStringList>
 #include <cstdio>
-#ifdef _WIN32
-#include <windows.h>
-#endif
 
 int main(int argc, char* argv[]) {
-#ifdef _WIN32
-    // Request Per-Monitor V2 scaling before Qt creates the first native window.
-    (void)SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
-#endif
     QApplication app(argc, argv);
     QCoreApplication::setOrganizationName("Ivan-VHS");
     QCoreApplication::setApplicationName("VentuSample");
     QCoreApplication::setApplicationVersion("0.2.0");
-    QApplication::setFont(QFont("Segoe UI", 10));
+    QFont applicationFont = QApplication::font();
+    const QStringList installedFonts = QFontDatabase().families();
+    const QStringList preferredFonts{
+        QStringLiteral("Inter"),
+        QStringLiteral("SF Pro Text"),
+        QStringLiteral("Segoe UI Variable"),
+        QStringLiteral("Segoe UI"),
+        QStringLiteral("Noto Sans"),
+        QStringLiteral("Ubuntu"),
+        QStringLiteral("DejaVu Sans")
+    };
+    for (const QString& family : preferredFonts) {
+        if (installedFonts.contains(family, Qt::CaseInsensitive)) {
+            applicationFont.setFamily(family);
+            break;
+        }
+    }
+    applicationFont.setPointSizeF(10.0);
+    QApplication::setFont(applicationFont);
     if (app.arguments().contains(QStringLiteral("--self-test"))) {
         // Construct the real window and all UI/domain adapters, but do not
         // show it or start the event loop. CI uses this to catch packaging

@@ -1,4 +1,5 @@
 #include "audio_player_dialog.hpp"
+#include <QPalette>
 
 #include "native_dsp/ventu_audio.h"
 
@@ -151,24 +152,22 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.fillRect(rect(), QColor("#171113"));
-    const QRectF area = QRectF(rect()).adjusted(12.0, 10.0, -12.0, -10.0);
+    painter.fillRect(rect(), palette().base().color());
 
-    painter.setPen(QPen(QColor("#514044"), 1.0, Qt::DotLine));
-    for (int line = 1; line < 4; ++line) {
-        const qreal y = area.top() + area.height() * line / 4.0;
-        painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
-    }
-    painter.setPen(QPen(QColor("#765D61"), 1.0));
+    const QRectF area = QRectF(rect()).adjusted(12.0, 10.0, -12.0, -10.0);
+    QColor axis = palette().mid().color();
+    axis.setAlpha(95);
+    painter.setPen(QPen(axis, 1.0));
     painter.drawLine(QPointF(area.left(), area.center().y()),
                      QPointF(area.right(), area.center().y()));
 
     if (minimum_.empty() || minimum_.size() != maximum_.size()) {
-        painter.setPen(QColor("#AA9DA0"));
+        painter.setPen(palette().color(QPalette::PlaceholderText));
         painter.drawText(area, Qt::AlignCenter,
                          QStringLiteral("WAVEFORM PREVIEW  /  PCM16 WAV"));
     } else {
-        painter.setPen(QPen(QColor("#E36B6C"), 1.0, Qt::SolidLine, Qt::RoundCap));
+        painter.setPen(QPen(palette().highlight().color(), 1.2,
+                            Qt::SolidLine, Qt::RoundCap));
         const qreal center = area.center().y();
         const qreal amplitude = area.height() * 0.46;
         const qreal step = area.width() /
@@ -181,8 +180,8 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
         }
     }
 
+    painter.setPen(QPen(palette().text().color(), 1.5));
     const qreal playheadX = area.left() + area.width() * playhead_;
-    painter.setPen(QPen(QColor("#FFF4F3"), 1.5));
     painter.drawLine(QPointF(playheadX, area.top()),
                      QPointF(playheadX, area.bottom()));
 }
@@ -307,65 +306,78 @@ void AudioPlayerDialog::buildUi() {
     setMinimumSize(900, 640);
     resize(1180, 780);
 
+    const QPalette playerPalette = palette();
+    const QString playerPage = playerPalette.color(QPalette::Window).name();
+    const QString playerSurface = playerPalette.color(QPalette::Base).name();
+    const QString playerText = playerPalette.color(QPalette::Text).name();
+    const QString playerMuted = playerPalette.color(QPalette::PlaceholderText).name();
+    const QString playerBorder = playerPalette.color(QPalette::Mid).name();
+    const QString playerAccent = playerPalette.color(QPalette::Highlight).name();
+    const QString playerOnAccent = playerPalette.color(QPalette::HighlightedText).name();
+    const QString playerSelection = playerPalette.color(QPalette::Highlight).darker(145).name();
     setStyleSheet(QStringLiteral(R"(
         QDialog {
-            background: #100d0e;
-            color: #f4eeee;
+            background: %1;
+            color: %2;
             font-family: "Segoe UI", "Inter", sans-serif;
             font-size: 10pt;
         }
-        QLabel { color: #f4eeee; }
+        QLabel { color: %2; }
         QLabel#eyebrow {
-            color: #ed7773;
+            color: %6;
             font-size: 8pt;
-            font-weight: 700;
+            font-weight: 750;
             letter-spacing: 2px;
         }
         QLabel#trackTitle {
-            color: #fff9f7;
+            color: %2;
             font-size: 19pt;
-            font-weight: 700;
+            font-weight: 750;
         }
-        QLabel#mutedText { color: #aa9da0; }
-        QLabel#statusText { color: #d7b8b7; font-size: 9pt; }
+        QLabel#mutedText { color: %4; }
+        QLabel#statusText { color: %4; font-size: 9pt; }
         QFrame#playerCard {
-            background: #191416;
-            border: 1px solid #39292b;
+            background: %3;
+            border: 1px solid %5;
             border-radius: 14px;
         }
         QPushButton {
-            background: #241c1e;
-            color: #f1e8e8;
-            border: 1px solid #493638;
+            background: %3;
+            color: %2;
+            border: 1px solid %5;
             border-radius: 9px;
             padding: 8px 12px;
         }
         QPushButton:hover {
-            background: #312326;
-            border-color: #a34f50;
+            background: %9;
+            border-color: %6;
         }
-        QPushButton:pressed { background: #4a292b; }
-        QPushButton:disabled { color: #75696b; background: #191517; border-color: #2b2224; }
+        QPushButton:pressed { background: %5; }
+        QPushButton:disabled {
+            color: %4;
+            background: %1;
+            border-color: %5;
+        }
         QPushButton#playButton {
-            background: #d95759;
-            color: #fffafa;
-            border: 1px solid #f07875;
+            background: %6;
+            color: %7;
+            border: 1px solid %6;
             border-radius: 13px;
             min-width: 78px;
             min-height: 48px;
             font-size: 12pt;
             font-weight: 800;
         }
-        QPushButton#playButton:hover { background: #eb6969; }
+        QPushButton#playButton:hover { background: %8; }
         QPushButton[active="true"] {
-            background: #542a2d;
-            border-color: #e36b6c;
-            color: #fff4f3;
+            background: %9;
+            border-color: %6;
+            color: %2;
         }
         QListWidget {
-            background: #120f10;
-            color: #e9dfdf;
-            border: 1px solid #36292b;
+            background: %1;
+            color: %2;
+            border: 1px solid %5;
             border-radius: 10px;
             outline: none;
             padding: 6px;
@@ -373,31 +385,33 @@ void AudioPlayerDialog::buildUi() {
         QListWidget::item {
             min-height: 38px;
             padding: 8px 10px;
-            border-bottom: 1px solid #282022;
+            border-bottom: 1px solid %5;
             border-radius: 6px;
         }
         QListWidget::item:selected {
-            background: #382326;
-            color: #fff8f7;
-            border: 1px solid #985254;
+            background: %9;
+            color: %2;
+            border: 1px solid %6;
         }
         QSlider::groove:horizontal {
             height: 5px;
-            background: #423436;
+            background: %5;
             border-radius: 2px;
         }
         QSlider::sub-page:horizontal {
-            background: #df6665;
+            background: %6;
             border-radius: 2px;
         }
         QSlider::handle:horizontal {
             width: 15px;
             margin: -6px 0;
             border-radius: 7px;
-            background: #fff0ed;
-            border: 2px solid #df6665;
+            background: %2;
+            border: 2px solid %6;
         }
-    )"));
+    )").arg(playerPage, playerText, playerSurface, playerMuted,
+            playerBorder, playerAccent, playerOnAccent, playerAccent,
+            playerSelection));
 
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(22, 20, 22, 20);
