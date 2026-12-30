@@ -10,7 +10,7 @@
 namespace {
 void require(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(EXIT_FAILURE);
     }
 }
@@ -52,11 +52,11 @@ int main() {
     require(!json.empty() && error.empty(), "valid measured map must serialize");
     require(json.find("ventusample.source-channel-map.v1") != std::string::npos,
             "sidecar must carry a versioned schema");
-    require(json.find("\\\"frame\\\":48000") != std::string::npos,
+    require(json.find("\"frame\":48000") != std::string::npos,
             "sidecar must preserve the measured stereo-to-mono transition frame");
-    require(json.find("\\\"start_frame\\\":48000") != std::string::npos,
+    require(json.find("\"start_frame\":48000") != std::string::npos,
             "sidecar must preserve the first mono-dominant window start");
-    require(json.find("\\\"musical_grid_inferred\\\":false") != std::string::npos,
+    require(json.find("\"musical_grid_inferred\":false") != std::string::npos,
             "sidecar must declare that no musical grid was inferred");
     require(json == ventu::evidence::canonicalChannelMapJsonV1(
                 measured, std::string(64, 'b'), error),
@@ -102,6 +102,6 @@ int main() {
                 silence.data(), sampleRate, 2u, 9600u, 1u).valid,
             "sub-millisecond windows must be rejected");
 
-    std::cout << "VentuSample source channel map v1 tests passed.\\n";
+    std::cout << "VentuSample source channel map v1 tests passed.\n";
     return 0;
 }
