@@ -7,7 +7,8 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "sound_completion_dialog.hpp"
+#include "arrangement_store.hpp"
+#include "musical_time.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -81,11 +82,7 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
-#include <cmath>
-#include <fstream>
-#include <sstream>
-#include <system_error>
-
+#include <utility>
 
 namespace {
 
@@ -498,171 +495,17 @@ void MainWindow::buildUi() {
         dialog.exec();
     });
 
-    undoStack_ = new QUndoStack(this);
-    auto* editMenu = menuBar()->addMenu("Изменить");
-    auto* cutAction = editMenu->addAction("Вырезать");
-    cutAction->setShortcut(QKeySequence::Cut);
-    connect(cutAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->cut();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->cut();
-    });
-    auto* copyAction = editMenu->addAction("Копировать");
-    copyAction->setShortcut(QKeySequence::Copy);
-    connect(copyAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->copy();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->copy();
-    });
-    auto* pasteAction = editMenu->addAction("Вставить");
-    pasteAction->setShortcut(QKeySequence::Paste);
-    connect(pasteAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->paste();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->paste();
-    });
-    auto* selectAllAction = editMenu->addAction("Выделить всё");
-    selectAllAction->setShortcut(QKeySequence::SelectAll);
-    connect(selectAllAction, &QAction::triggered, this, [this] {
-        QWidget* focus = QApplication::focusWidget();
-        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
-        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
-    });
-    editMenu->addSeparator();
-    auto* undoAction = undoStack_->createUndoAction(this, "Отменить применение пресета");
-    undoAction->setShortcut(QKeySequence::Undo);
-    editMenu->addAction(undoAction);
-    auto* redoAction = undoStack_->createRedoAction(this, "Повторить применение пресета");
-    redoAction->setShortcut(QKeySequence::Redo);
-    editMenu->addAction(redoAction);
+    auto* arrangementMenu = menuBar()->addMenu("Композиция");
+    arrangementMenu->addAction("Загрузить музыкальную карту…", this,
+                               &MainWindow::loadArrangementTimebase);
+    arrangementMenu->addAction("Сохранить музыкальную карту…", this,
+                               &MainWindow::saveArrangementTimebase);
+    arrangementMenu->addAction("Сбросить карту к текущим параметрам", this,
+                               &MainWindow::resetArrangementTimebase);
 
-    auto* viewMenu = menuBar()->addMenu("Вид и навигация");
-    viewMenu->addAction("Открыть нативный Control Center…", this, &MainWindow::showControlCenter);
-    viewMenu->addSeparator();
-    viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
-    viewMenu->addAction("Уменьшить интерфейс", this, [this] { adjustInterfaceFont(-1); });
-    viewMenu->addAction("Сбросить размер интерфейса", this, &MainWindow::resetInterfaceFont);
-    viewMenu->addSeparator();
-    viewMenu->addAction("Показать / скрыть список файлов", this, [this] {
-        if (filesList_) filesList_->setVisible(!filesList_->isVisible());
-    });
-    viewMenu->addAction("Показать / скрыть журнал", this, [this] {
-        if (log_) log_->setVisible(!log_->isVisible());
-    });
-
-    auto* structureMenu = menuBar()->addMenu("Структура и объекты");
-    connect(structureMenu, &QMenu::aboutToShow, this, [this, structureMenu] {
-        structureMenu->clear();
-        if (!tabs_ || tabs_->count() == 0) {
-            auto* unavailable = structureMenu->addAction("Разделы ещё не загружены");
-            unavailable->setEnabled(false);
-            return;
-        }
-        for (int index = 0; index < tabs_->count(); ++index) {
-            const QString label = tabs_->tabText(index);
-            auto* action = structureMenu->addAction(label);
-            action->setCheckable(true);
-            action->setChecked(index == tabs_->currentIndex());
-            connect(action, &QAction::triggered, this, [this, index] {
-                if (tabs_ && index < tabs_->count()) tabs_->setCurrentIndex(index);
-            });
-        }
-    });
-
-    auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
-    processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
-#ifdef VENTU_HAS_MULTIMEDIA
-    processMenu->addAction("Открыть Playback Deck", this, [this] {
-        if (tabs_ && audioPlayer_) tabs_->setCurrentWidget(audioPlayer_);
-    });
-#endif
-
-    auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
-    analysisMenu->addAction("Перейти к единой стойке плагинов…", this, [this] {
-        if (tabs_ && workstationTabIndex_ >= 0)
-            tabs_->setCurrentIndex(workstationTabIndex_);
-    });
-    analysisMenu->addAction("Проверить качество WAV…", this, [this] {
-        const QString selected = QFileDialog::getOpenFileName(
-            this, "Проверить качество сэмпла или звука", lastOutputDirectory_,
-            "Поддерживаемый WAV (*.wav *.wave)");
-        if (selected.isEmpty()) return;
-
-        ventu::AudioSuiteBuffer imported;
-        std::string error;
-        if (!ventu::loadWav(pathFromQString(selected), imported, error)) {
-            QMessageBox::warning(this, "Ventu Quality Gate",
-                                 "Не удалось прочитать WAV:\n" + q(error));
-            return;
-        }
-
-        ventu::AudioBuffer audio;
-        audio.sampleRate = imported.sampleRate;
-        audio.channels = 2;
-        audio.samples.reserve(imported.frames() * 2u);
-        for (std::size_t frame = 0u; frame < imported.frames(); ++frame) {
-            audio.samples.push_back(imported.left[frame]);
-            audio.samples.push_back(imported.right[frame]);
-        }
-
-        const auto report = ventu::analyzeSampleQuality(audio);
-        QString details = QString(
-            "%1\nТехнический индекс: %2/100 (%3)\n"
-            "Формат: %4 Hz · %5 ch · %6 кадров · %7 s\n"
-            "Peak: %8 dBFS · True peak estimate: %9 dBTP\n"
-            "RMS: %10 dBFS · Crest: %11 dB\n"
-            "DC offset: %12 · Clipping ratio: %13\n"
-            "LUFS: %14\n"
-            "Stereo correlation: %15\n"
-            "Mono fold-down RMS ratio: %16\n"
-            "Spectral centroid: %17 Hz · Flatness: %18\n"
-            "Проверочных проходов: %19 (лимит %20) · Сходимость: %21\n"
-            "Результат относится к техническому качеству сигнала, а не к субъективной музыкальности."
-        )
-            .arg(report.passed ? QStringLiteral("ПРОВЕРКА ПРОЙДЕНА") : QStringLiteral("ТРЕБУЕТ ВНИМАНИЯ"))
-            .arg(report.technicalScore)
-            .arg(QString::fromLatin1(ventu::toString(report.grade)))
-            .arg(report.sampleRate)
-            .arg(report.channels)
-            .arg(static_cast<qulonglong>(report.frames))
-            .arg(report.durationSeconds, 0, 'f', 3)
-            .arg(report.samplePeakDbfs, 0, 'f', 2)
-            .arg(report.truePeakDbtp, 0, 'f', 2)
-            .arg(report.rmsDbfs, 0, 'f', 2)
-            .arg(report.crestDb, 0, 'f', 2)
-            .arg(report.dcOffset, 0, 'f', 6)
-            .arg(report.clippingRatio, 0, 'f', 8)
-            .arg(report.integratedLufs.has_value()
-                ? QString::number(*report.integratedLufs, 'f', 2) + " LUFS"
-                : QStringLiteral("не рассчитан (короткий сигнал / gate)"))
-            .arg(report.stereoCorrelationValid
-                ? QString::number(report.stereoCorrelation, 'f', 3) : QStringLiteral("не применимо"))
-            .arg(report.monoFoldDownAvailable
-                ? QString::number(report.monoFoldDownRmsRatio, 'f', 3) : "не применимо")
-            .arg(report.spectrum.valid
-                ? QString::number(report.spectrum.centroidHz, 'f', 1) : QStringLiteral("н/д"))
-            .arg(report.spectrum.valid
-                ? QString::number(report.spectrum.flatness, 'f', 3) : "н/д")
-            .arg(report.roundsExecuted)
-            .arg(static_cast<qulonglong>(report.requestedRoundBudget))
-            .arg(report.converged ? QStringLiteral("да") : QStringLiteral("нет"));
-
-        if (!report.valid) details += "\nПричина: " + q(report.message);
-        for (const auto& issue : report.issues) {
-            details += "\n\n[" + QString::fromLatin1(ventu::toString(issue.severity)) +
-                "] " + q(issue.code) + "\n" + q(issue.message) +
-                "\nРекомендация: " + q(issue.recommendation);
-        }
-
-        appendLog(QString("QUALITY GATE · %1 · %2/100 · %3 pass(es)")
-            .arg(QFileInfo(selected).fileName())
-            .arg(report.technicalScore)
-            .arg(report.roundsExecuted));
-        if (report.passed) {
-            QMessageBox::information(this, "Ventu Quality Gate", details);
-        } else {
-            QMessageBox::warning(this, "Ventu Quality Gate", details);
-        }
+    auto* pluginsMenu = menuBar()->addMenu("Плагины");
+    pluginsMenu->addAction("Quantum Audio Engine — 133 DSP", this, [this] {
+        ventu::showQuantumAudioLab(this);
     });
     pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
         SoundCompletionDialog dialog(this);
@@ -1389,106 +1232,86 @@ void MainWindow::buildUi() {
     }
 }
 
-void MainWindow::analyzeWavSource() {
-    QString path = sourceSamplePath_ ? sourceSamplePath_->text().trimmed() : QString();
-    if (path.isEmpty() || !QFileInfo::exists(path)) {
-        path = QFileDialog::getOpenFileName(
-            this, "Mix Booth — выбрать исходный WAV",
-            path.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::MusicLocation) : path,
-            "PCM16 WAV (*.wav)");
+void MainWindow::saveArrangementTimebase() {
+    QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json)")
+    );
+    if (path.isEmpty()) return;
+    if (!path.endsWith(QStringLiteral(".ventu.json"), Qt::CaseInsensitive)) {
+        path += QStringLiteral(".ventu.json");
     }
+
+    if (!arrangementTimebase_) {
+        const auto current = parameters();
+        ventu::music::MusicalTimeline timeline;
+        timeline.sampleRate = current.sampleRate;
+        timeline.fallbackTempo = static_cast<double>(current.bpm);
+        timeline.fallbackNumerator = 4u;
+        timeline.fallbackDenominator = 4u;
+        timeline.tempoMap.push_back({0u, timeline.fallbackTempo});
+        timeline.meterMap.push_back({0u, 4u, 4u});
+        arrangementTimebase_ = std::move(timeline);
+    }
+
+    QString error;
+    if (!ventu::arrangement::saveToFile(path, *arrangementTimebase_, error)) {
+        QMessageBox::critical(
+            this, QStringLiteral("Не удалось сохранить музыкальную карту"), error
+        );
+        return;
+    }
+
+    statusLabel_->setText(QStringLiteral("Музыкальная карта сохранена локально."));
+    appendLog(QStringLiteral("ARRANGEMENT  saved %1 · %2 tempo points · %3 meter points · %4 sections")
+        .arg(path)
+        .arg(arrangementTimebase_->tempoMap.size())
+        .arg(arrangementTimebase_->meterMap.size())
+        .arg(arrangementTimebase_->sections.size()));
+}
+
+void MainWindow::loadArrangementTimebase() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Загрузить музыкальную карту"), lastOutputDirectory_,
+        QStringLiteral("Ventu timebase (*.ventu.json);;JSON (*.json)")
+    );
     if (path.isEmpty()) return;
 
-    const QByteArray pathUtf8 = path.toUtf8();
-    ventu_audio_buffer source{};
-    const int loadStatus = ventu_audio_load_wav(pathUtf8.constData(), &source);
-    if (loadStatus != 0) {
+    ventu::music::MusicalTimeline candidate;
+    QString error;
+    if (!ventu::arrangement::loadFromFile(path, candidate, error)) {
         QMessageBox::warning(
-            this,
-            "Mix Booth — не удалось прочитать WAV",
-            QString("Файл не загружен (код %1).\n"
-                    "Ожидается bounded PCM16 WAV mono/stereo, 8–192 kHz.")
-                .arg(loadStatus));
+            this, QStringLiteral("Музыкальная карта отклонена"), error
+        );
         return;
     }
 
-    ventusample_audio_buffer_view_v1 view{};
-    view.samples = source.samples;
-    view.frames = static_cast<uint64_t>(source.frames);
-    view.sample_rate = static_cast<uint32_t>(source.sample_rate);
-    view.channels = static_cast<uint32_t>(source.channels);
+    arrangementTimebase_ = std::move(candidate);
+    const auto& timeline = *arrangementTimebase_;
+    const QString summary = QStringLiteral(
+        "Timebase loaded · %1 Hz · %2 BPM base · %3 tempo points · %4 meter points · %5 sections"
+    ).arg(timeline.sampleRate)
+     .arg(timeline.fallbackTempo, 0, 'f', 2)
+     .arg(timeline.tempoMap.size())
+     .arg(timeline.meterMap.size())
+     .arg(timeline.sections.size());
+    statusLabel_->setText(summary);
+    appendLog(QStringLiteral("ARRANGEMENT  %1 · %2").arg(path, summary));
+    QMessageBox::information(
+        this, QStringLiteral("Музыкальная карта загружена"),
+        summary + QStringLiteral(
+            "\n\nКарта сохранена в рабочем контексте. Текущий генератор по-прежнему "
+            "использует одиночный BPM; многотемповая транспортная синхронизация ещё не подключена."
+        )
+    );
+}
 
-    ventusample_audio_analysis_v1 analysis{};
-    const int32_t analysisStatus = ventusample_audio_analyze_v1(&view, &analysis);
-    if (analysisStatus != VENTUSAMPLE_AUDIO_DSP_OK) {
-        ventu_audio_free(&source);
-        QMessageBox::warning(this, "Mix Booth", "Анализ сигнала отклонён проверкой входных данных.");
-        return;
-    }
-
-    const auto number = [](double value, int decimals = 3) {
-        return QString::number(value, 'f', decimals);
-    };
-    QString loudnessText = "Недоступен: для этого отчёта требуется 48 kHz.";
-    if (source.sample_rate == VENTUSAMPLE_AUDIO_LOUDNESS_SAMPLE_RATE) {
-        ventusample_audio_loudness_v1 loudness{};
-        loudness.struct_size = static_cast<uint32_t>(sizeof(loudness));
-        loudness.abi_version = VENTUSAMPLE_AUDIO_LOUDNESS_ABI_VERSION;
-        if (ventusample_audio_loudness_analyze_v1(&view, &loudness) ==
-            VENTUSAMPLE_AUDIO_LOUDNESS_OK) {
-            if (loudness.integrated_valid != 0u) {
-                loudnessText = number(loudness.integrated_lufs, 2) + " LUFS · integrated";
-            } else {
-                loudnessText = "Недостаточно материала или измеримое окно не прошло gating.";
-            }
-        } else {
-            loudnessText = "LUFS-анализ отклонён проверкой входных данных.";
-        }
-    }
-
-    QString stereoText = "mono / не применяется";
-    if (source.channels == 2u) {
-        stereoText = analysis.stereo_correlation_valid != 0
-            ? number(analysis.stereo_correlation, 3)
-            : "недостаточно коррелируемых данных";
-    }
-
-    const QString report =
-        QString("Файл: %1\n"
-                "Размер сигнала: %2 frames · %3 channels · %4 Hz\n\n"
-                "Peak: %5 FS\n"
-                "RMS: %6 FS\n"
-                "Crest: %7 dB\n"
-                "Над full scale: %8 samples\n"
-                "DC L/R: %9 / %10\n"
-                "Mid / Side RMS: %11 / %12\n"
-                "Stereo correlation: %13\n"
-                "Low / Mid / High band RMS: %14 / %15 / %16\n"
-                "Integrated loudness: %17\n\n"
-                "Анализ read-only. Исходный файл не изменён.")
-            .arg(QFileInfo(path).fileName())
-            .arg(static_cast<qulonglong>(analysis.frames))
-            .arg(analysis.channels)
-            .arg(analysis.sample_rate)
-            .arg(number(analysis.peak))
-            .arg(number(analysis.rms))
-            .arg(number(analysis.crest_db, 2))
-            .arg(static_cast<qulonglong>(analysis.over_full_scale_samples))
-            .arg(number(analysis.left_dc_offset))
-            .arg(number(analysis.right_dc_offset))
-            .arg(number(analysis.mid_rms))
-            .arg(number(analysis.side_rms))
-            .arg(stereoText)
-            .arg(number(analysis.low_band_rms))
-            .arg(number(analysis.mid_band_rms))
-            .arg(number(analysis.high_band_rms))
-            .arg(loudnessText);
-
-    if (sourceSamplePath_) sourceSamplePath_->setText(path);
-    appendLog("Mix Booth analysis: " + QFileInfo(path).fileName());
-    ventu_audio_free(&source);
-
-    QMessageBox::information(this, "CRATE Studio — Mix Booth", report);
+void MainWindow::resetArrangementTimebase() {
+    arrangementTimebase_.reset();
+    statusLabel_->setText(QStringLiteral(
+        "Музыкальная карта сброшена · следующий Save создаст карту из текущих параметров"
+    ));
+    appendLog(QStringLiteral("ARRANGEMENT  reset to current single-tempo generator settings"));
 }
 
 void MainWindow::exportMidi() {

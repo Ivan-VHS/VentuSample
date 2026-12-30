@@ -1,8 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
-#include "music_reference.hpp"
-#include "composition_rework.hpp"
+#include "arrangement_store.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -79,7 +78,9 @@ private:
     void capturePresetB();
     void switchPresetSlots();
     void exportMidi();
-    void showPlugins(const QString& selected = {});
+    void saveArrangementTimebase();
+    void loadArrangementTimebase();
+    void resetArrangementTimebase();
     void startGeneration();
     void startFullSongGeneration();
     void setBusy(bool busy);
@@ -171,7 +172,7 @@ private:
     QPlainTextEdit* log_{};
     ventu::PluginManager pluginManager_;
     std::thread worker_;
-    std::atomic_bool cancelRequested_{false};
+    std::optional<ventu::music::MusicalTimeline> arrangementTimebase_;
     std::optional<ventu::Parameters> presetA_;
     std::optional<ventu::Parameters> presetB_;
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;
