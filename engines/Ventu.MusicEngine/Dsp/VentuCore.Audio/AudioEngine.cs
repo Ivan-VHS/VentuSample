@@ -10,9 +10,12 @@ public sealed record AudioEngineConfig(int SampleRate, int Channels)
     public double HysteresisWidth { get; init; } = 0.012;
     public double SaturationOutputGain { get; init; } = 1.0;
     public double SaturationMix { get; init; } = 0.05;
+    public int SaturationOversampleFactor { get; init; } = 4;
     public double CompressorThresholdDb { get; init; } = -18.0;
     public double CompressorRatio { get; init; } = 1.8;
     public double CompressorMix { get; init; } = 0.12;
+    public double CompressorAttackMs { get; init; } = 6.0;
+    public double CompressorReleaseMs { get; init; } = 90.0;
 }
 
 /// <summary>
@@ -39,13 +42,15 @@ public sealed class AudioEngine : IDisposable
                 config.HysteresisWidth,
                 config.SaturationOutputGain,
                 config.SaturationMix,
-                oversampleFactor: 4),
+                config.SaturationOversampleFactor),
             new SpectralCompressor(
                 config.SampleRate,
                 config.Channels,
                 config.CompressorThresholdDb,
                 config.CompressorRatio,
-                config.CompressorMix));
+                config.CompressorMix,
+                config.CompressorAttackMs,
+                config.CompressorReleaseMs));
     }
 
     public static AudioEngine CreateMaster(
@@ -85,6 +90,8 @@ public sealed class AudioEngine : IDisposable
         if (!double.IsFinite(config.SaturationMix) ||
             config.SaturationMix is < 0.0 or > 1.0)
             throw new ArgumentOutOfRangeException(nameof(config.SaturationMix));
+        if (config.SaturationOversampleFactor is not (4 or 8))
+            throw new ArgumentOutOfRangeException(nameof(config.SaturationOversampleFactor));
         if (!double.IsFinite(config.CompressorThresholdDb) ||
             config.CompressorThresholdDb is < -60.0 or > 0.0)
             throw new ArgumentOutOfRangeException(nameof(config.CompressorThresholdDb));
@@ -94,5 +101,11 @@ public sealed class AudioEngine : IDisposable
         if (!double.IsFinite(config.CompressorMix) ||
             config.CompressorMix is < 0.0 or > 1.0)
             throw new ArgumentOutOfRangeException(nameof(config.CompressorMix));
+        if (!double.IsFinite(config.CompressorAttackMs) ||
+            config.CompressorAttackMs is < 1.0 or > 200.0)
+            throw new ArgumentOutOfRangeException(nameof(config.CompressorAttackMs));
+        if (!double.IsFinite(config.CompressorReleaseMs) ||
+            config.CompressorReleaseMs is < 5.0 or > 2000.0)
+            throw new ArgumentOutOfRangeException(nameof(config.CompressorReleaseMs));
     }
 }

@@ -11,8 +11,8 @@
 - **SignalVault:** a preallocated two-buffer scratch pool. The graph processes bounded blocks and does not allocate per sample. The pool is a normal offline synchronization primitive; it is not advertised as lock-free or safe for a hard real-time callback.
 - **ProcessingGraph / AudioEngine:** an ordered processor pipeline with finite-value checks, bounded blocks and per-block commit. A failed stage does not publish its partially written block to the caller.
 - **FastMath:** an inline rational tanh approximation and a hardware-vectorized scalar multiply helper, with a portable scalar tail.
-- **IronCoreProcessor:** four-times oversampled interpolation, nonlinear shaping, a small stateful hysteresis-inspired memory term and a weighted decimation stage. It is an audio-oriented approximation, not a physical Jiles–Atherton magnetic model.
-- **SpectralCompressor:** eight linked bands produced by seven cascaded Linkwitz–Riley fourth-order crossovers. Per-band envelope detection, adjacent-band spreading and attack/release gain smoothing are applied before recombination.
+- **IronCoreProcessor:** configurable four/eight-times oversampled interpolation, nonlinear shaping, a small stateful hysteresis-inspired memory term and a weighted decimation stage. It is an audio-oriented approximation, not a physical Jiles–Atherton magnetic model.
+- **SpectralCompressor:** eight linked bands produced by seven cascaded Linkwitz–Riley fourth-order crossovers. Per-band envelope detection, adjacent-band spreading and configurable attack/release smoothing (1–200 ms / 5–2000 ms) are applied before recombination.
 - **Master integration:** the graph runs on the generated stereo master before the existing oversampled true-peak measurement and final ceiling guard. The dry stems remain separate from the master processing path.
 
 ## Processing and safety contract

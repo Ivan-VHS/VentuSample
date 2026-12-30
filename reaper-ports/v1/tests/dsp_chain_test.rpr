@@ -6,6 +6,7 @@ assert(not dsp["dsp_block_shape_valid"](0, 2, 48000), "empty DSP block accepted"
 assert(not dsp["dsp_block_shape_valid"](1024, 3, 48000), "unsupported channel count accepted")
 assert(not dsp["dsp_block_shape_valid"](1024, 2, 12345), "unsupported sample rate accepted")
 assert(dsp["iron_core_settings_valid"](1250, 4, 25, 8), "valid oversampled saturation settings rejected")
+assert(dsp["iron_core_settings_valid"](1250, 8, 25, 8), "valid 8x oversampling settings rejected")
 assert(not dsp["iron_core_settings_valid"](1250, 3, 25, 8), "unsupported oversampling factor accepted")
 assert(not dsp["iron_core_settings_valid"](9000, 4, 25, 8), "unbounded drive accepted")
 assert(dsp["spectral_settings_valid"](8, 7, 10, 150, 1800), "valid eight-band compressor settings rejected")

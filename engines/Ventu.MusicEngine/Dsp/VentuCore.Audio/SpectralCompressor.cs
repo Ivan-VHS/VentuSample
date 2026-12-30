@@ -39,7 +39,9 @@ public sealed class SpectralCompressor : IOfflineAudioProcessor
         int channels,
         double thresholdDb = -18.0,
         double ratio = 1.8,
-        double wet = 0.12)
+        double wet = 0.12,
+        double attackMs = 6.0,
+        double releaseMs = 90.0)
     {
         if (sampleRate is < 8000 or > 384000)
             throw new ArgumentOutOfRangeException(nameof(sampleRate));
@@ -51,6 +53,10 @@ public sealed class SpectralCompressor : IOfflineAudioProcessor
             throw new ArgumentOutOfRangeException(nameof(ratio));
         if (!double.IsFinite(wet) || wet is < 0.0 or > 1.0)
             throw new ArgumentOutOfRangeException(nameof(wet));
+        if (!double.IsFinite(attackMs) || attackMs is < 1.0 or > 200.0)
+            throw new ArgumentOutOfRangeException(nameof(attackMs));
+        if (!double.IsFinite(releaseMs) || releaseMs is < 5.0 or > 2000.0)
+            throw new ArgumentOutOfRangeException(nameof(releaseMs));
 
         _sampleRate = sampleRate;
         _channels = channels;
@@ -78,10 +84,10 @@ public sealed class SpectralCompressor : IOfflineAudioProcessor
             _gains[band] = 1.0;
         }
 
-        _detectorAttack = OnePoleCoefficient(10.0, sampleRate);
-        _detectorRelease = OnePoleCoefficient(150.0, sampleRate);
-        _gainAttack = OnePoleCoefficient(6.0, sampleRate);
-        _gainRelease = OnePoleCoefficient(90.0, sampleRate);
+        _detectorAttack = OnePoleCoefficient(attackMs, sampleRate);
+        _detectorRelease = OnePoleCoefficient(releaseMs, sampleRate);
+        _gainAttack = OnePoleCoefficient(attackMs, sampleRate);
+        _gainRelease = OnePoleCoefficient(releaseMs, sampleRate);
     }
 
     public bool Process(AudioBlock block)

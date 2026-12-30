@@ -205,6 +205,16 @@ internal static class Program
         Require(saturated.SequenceEqual(repeated),
             "IronCore output must be deterministic from identical input and initial state");
 
+        var oversampledEightTimes = new float[source.Length];
+        var eightTimesProcessor = new IronCoreProcessor(
+            2, drive: 2.4, saturationPoint: 0.9, hysteresisWidth: 0.05,
+            outputGain: 1.0, wet: 1.0, oversampleFactor: 8);
+        Require(eightTimesProcessor.Process(new AudioBlock(
+                source, oversampledEightTimes, sampleRate, 2, frames)),
+            "eight-times oversampled IronCore processing should accept a valid block");
+        Require(oversampledEightTimes.All(float.IsFinite),
+            "eight-times oversampled IronCore processing must remain finite");
+
         var dryCopy = new float[source.Length];
         var bypass = new IronCoreProcessor(2, wet: 0.0);
         Require(bypass.Process(new AudioBlock(
@@ -269,6 +279,44 @@ internal static class Program
             Require(graphFirst.All(float.IsFinite),
                 "the complete offline graph must publish only finite samples");
         }
+
+        var customTimingEngine = new AudioEngine(new AudioEngineConfig(sampleRate, 2)
+        {
+            SaturationOversampleFactor = 8,
+            CompressorAttackMs = 24.0,
+            CompressorReleaseMs = 320.0
+        });
+        customTimingEngine.Dispose();
+
+        var invalidOversamplingRejected = false;
+        try
+        {
+            _ = new AudioEngine(new AudioEngineConfig(sampleRate, 2)
+            {
+                SaturationOversampleFactor = 3
+            });
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            invalidOversamplingRejected = true;
+        }
+        Require(invalidOversamplingRejected,
+            "the integrated engine must reject unsupported oversampling factors");
+
+        var invalidTimingRejected = false;
+        try
+        {
+            _ = new AudioEngine(new AudioEngineConfig(sampleRate, 2)
+            {
+                CompressorAttackMs = 0.5
+            });
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            invalidTimingRejected = true;
+        }
+        Require(invalidTimingRejected,
+            "the integrated engine must reject unbounded compressor attack times");
 
         var malformed = new float[] { 0.1f, -0.1f, 0.25f };
         var malformedBefore = malformed.ToArray();
