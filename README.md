@@ -1,5 +1,7 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
+**Windows release trust:** tag builds can Authenticode-sign the application and setup installer before publication, retaining GitHub provenance attestations. See [release trust guidance](docs/RELEASE_TRUST.md); this does not bypass SmartScreen or antivirus scanning.
+
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
 > **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md) · [Control Center](control-center/index.html)
