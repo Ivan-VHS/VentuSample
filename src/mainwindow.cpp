@@ -2681,11 +2681,12 @@ void MainWindow::wireSystemUnifier() {
                          QString::fromStdString(event.topic), detail);
             QMetaObject::invokeMethod(this, [this, line, event] {
                 if (log_) log_->appendPlainText(line);
-                if (statusLabel_ && event.topic == "module-state" &&
+                const bool failedModule =
+                    event.topic == "module-state" &&
                     (event.health == ventu::ModuleHealth::Degraded ||
-                     event.health == ventu::ModuleHealth::Failed)) {
+                     event.health == ventu::ModuleHealth::Failed);
+                if (statusLabel_ && (event.topic == "render-progress" || failedModule))
                     statusLabel_->setText(line);
-                }
             }, Qt::QueuedConnection);
         });
 
@@ -2966,11 +2967,14 @@ void MainWindow::startGeneration() {
                                 progress_->setRange(0, static_cast<int>(total));
                                 progress_->setValue(static_cast<int>(completed));
                             }
-                            if (statusLabel_) {
-                                statusLabel_->setText(QString("Рендеринг · %1 / %2 WAV-файлов завершено")
+                            const QString progressMessage =
+                                QString("Рендеринг · %1 / %2 WAV-файлов завершено")
                                     .arg(static_cast<qulonglong>(completed))
-                                    .arg(static_cast<qulonglong>(total)));
-                            }
+                                    .arg(static_cast<qulonglong>(total));
+                            if (statusLabel_) statusLabel_->setText(progressMessage);
+                            systemUnifier_.publish(
+                                "render-engine", "render-progress",
+                                progressMessage.toStdString());
                         }, Qt::QueuedConnection);
                         }
                     );
