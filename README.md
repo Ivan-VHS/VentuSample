@@ -1,6 +1,7 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
-> An offline-first music and sample-generation workstation combining a native Qt 6 desktop app with deterministic audio and arrangement engines.
+> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+> **Portfolio design standard:** [Ivan-VHS Portfolio Brand Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_BRAND_STANDARD_V1.md) — shared presentation, typography, accessible interaction and product-specific palette ownership.
 
 **English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
