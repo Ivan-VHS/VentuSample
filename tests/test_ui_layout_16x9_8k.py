@@ -32,7 +32,7 @@ class VentuNativeUiContractTests(unittest.TestCase):
         self.assertIn("OPEN PROJECT", source)
         self.assertIn("saveProjectToFile", source)
         self.assertIn("loadProjectFromFile", source)
-        self.assertIn("prepare a temporary engine first", source)
+        self.assertIn("Prepare a temporary engine first", source)
 
     def test_project_store_is_bounded_versioned_and_atomic(self):
         source = self.read("src/daw_project_store.cpp")
@@ -53,7 +53,7 @@ class VentuNativeUiContractTests(unittest.TestCase):
 
     def test_qt_declarations_are_not_duplicated(self):
         header = self.read("src/mainwindow.hpp")
-        self.assertEqual(len(re.findall(r"PluginManager\\s+pluginManager_", header)), 1)
+        self.assertEqual(len(re.findall(r"PluginManager\s+pluginManager_", header)), 1)
         source = self.read("src/mainwindow.cpp")
         self.assertEqual(source.count("QString preferredInstalledFont("), 1)
 
