@@ -355,9 +355,28 @@ else()
     target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+add_library(ventucore_analog_input_stage STATIC
+    src/ventucore/analog_input_stage.c
+    src/ventucore/analog_input_stage.h
+)
+target_include_directories(ventucore_analog_input_stage PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+set_target_properties(ventucore_analog_input_stage PROPERTIES
+    C_STANDARD 17 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(MSVC)
+    target_compile_options(ventucore_analog_input_stage PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventucore_analog_input_stage PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/beat_prompt.cpp
+    src/beat_prompt.hpp
     src/music_reference.cpp
     src/music_reference.hpp
     src/procedural_instrument.cpp
@@ -428,7 +447,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime ventucore_analog_input_stage)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -752,6 +771,16 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+
+    add_executable(ventusample_beat_prompt_tests tests/test_beat_prompt.cpp)
+    target_link_libraries(ventusample_beat_prompt_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-beat-prompt-v1 COMMAND ventusample_beat_prompt_tests)
+
+    add_executable(ventucore_analog_input_stage_tests tests/test_analog_input_stage.c)
+    target_link_libraries(ventucore_analog_input_stage_tests PRIVATE ventucore_analog_input_stage)
+    set_target_properties(ventucore_analog_input_stage_tests PROPERTIES
+        C_STANDARD 17 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+    add_test(NAME ventucore-analog-input-stage-v1 COMMAND ventucore_analog_input_stage_tests)
     add_executable(ventusample_production_resampler_tests tests/test_production_resampler.cpp)
     target_link_libraries(ventusample_production_resampler_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-production-resampler COMMAND ventusample_production_resampler_tests)
