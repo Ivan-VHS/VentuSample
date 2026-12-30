@@ -89,6 +89,7 @@ struct Parameters {
     double masteringTargetIntegratedLufs{-14.0};
     double masteringMaxLoudnessGainDb{9.0};
     bool livingEnhancementEnabled{false};
+    bool bypassMasterBus{false}; // Used only while building independently editable stems.
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
@@ -213,6 +214,7 @@ std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
 AudioBuffer render(const Parameters& parameters, int variation, const std::string& oneShot = {},
                    const AudioBuffer* sourceSample = nullptr);
+void processMasterBus(AudioBuffer& audio, const Parameters& parameters);
 CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
                             double toleranceMs = 3.0);
 AudioStats measure(const AudioBuffer& audio);
