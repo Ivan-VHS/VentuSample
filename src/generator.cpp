@@ -2182,7 +2182,6 @@ static BatchResult generatePackImpl(
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
-             << "\\",\\n";
              << "\",\n";
     manifest << "  \"sovereign_beat\": "
              << buildSovereignBeat77Manifest(
