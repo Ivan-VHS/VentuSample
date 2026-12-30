@@ -1,6 +1,6 @@
 # Ventu Release Assurance 2026 (VRA-26)
 
-**Status:** policy contract and interpreter/VM conformance tests added; native package-scanner integration and platform evidence remain separate acceptance items.  
+**Status:** policy contract and interpreter/VM conformance tests added; current branch CI is pending. Native package-scanner integration and platform evidence remain separate acceptance items.  
 **Owner:** VentuSample owns audio analysis, offline rendering and package evidence; Reaper owns the release policy decision.  
 **Contract:** `reaper-ports/v1/sample_pipeline.rpr`  
 **Tests:** `reaper-ports/v1/tests/sample_pipeline_test.rpr`
@@ -87,7 +87,7 @@ For programme masters or broadcast delivery, bind the selected client/platform t
 
 VRA-26 can guarantee that a released pack met the declared, machine-checkable profile and recorded its human-review/evidence requirements. It cannot mathematically guarantee musical taste, originality, emotional impact or legal clearance from a boolean alone. Rights claims must point to real source/license records, and a reviewer must actually audition the files.
 
-The Reaper policy contract is now executable and tested by the repository workflow. The following product integration remains required before a UI can display a verified release badge:
+The Reaper policy contract is executable, and repository workflow coverage is configured for both the reference interpreter and bytecode VM. The exact branch revision must pass those runs before the policy itself can be marked verified. The following product integration remains required before a UI can display a verified release badge:
 
 - a native pack scanner that reads every WAV header and hashes the actual file bytes;
 - serialization of per-asset evidence from the native Sample Quality Gate, including an explicit analyzer/version field;
