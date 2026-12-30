@@ -19,6 +19,8 @@ on:
     branches: [main]
     paths:
       - "src/generator.cpp"
+      - "src/generator.hpp"
+      - "tests/test_generator.cpp"
       - "src/creative_pack.*"
       - "src/sovereign_beat_77.*"
       - "tests/test_creative_pack.cpp"
