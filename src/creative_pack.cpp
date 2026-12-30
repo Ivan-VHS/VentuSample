@@ -252,7 +252,7 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     }
 
     SampleQualityProfile qualityProfile;
-    qualityProfile.truePeakCeilingDbtp = -1.0;
+    qualityProfile.truePeakCeilingDbtp = -1.15;
     qualityProfile.passingScore = 75u;
     qualityProfile.loudnessToleranceDb = 2.0;
     if (workstation.mastering.normalizeIntegratedLoudness)
@@ -352,7 +352,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
     result.audioQuality.postExportAuditPassed = false;
 
     SampleQualityProfile profile;
-    profile.truePeakCeilingDbtp = -1.0;
+    profile.truePeakCeilingDbtp = -1.15;
     profile.maximumDcOffset = 0.005;
     profile.passingScore = 75u;
     profile.targetIntegratedLufs.reset(); // Individual samples are not loudness-normalized by default.
@@ -738,7 +738,7 @@ CreativePackSourcePolicyReport evaluateCreativePackSourcePolicy(
 bool generateCreativePack(const CreativePackSettings& settings,
                           CreativePackResult& result) {
     result = {};
-    result.automaticBestMode = settings.automaticBestMode;
+    result.automaticBestMode = true;
     if (settings.outputDirectory.empty()) {
         result.error = "Выбери локальную папку экспорта.";
         return false;
@@ -1008,6 +1008,16 @@ bool generateCreativePack(const CreativePackSettings& settings,
     for (std::size_t index = 0u; index < result.files.size(); ++index)
         result.files[index] = finalPackDirectory / relativeFiles[index];
     result.manifestPath = finalPackDirectory / result.manifestPath.filename();
+    for (auto& repairedFile : result.audioQuality.automaticallyRepairedFiles) {
+        const auto relative = std::filesystem::relative(repairedFile, stagingDirectory, existsError);
+        if (!existsError && !relative.empty() && !relative.is_absolute())
+            repairedFile = finalPackDirectory / relative;
+    }
+    for (auto& repairRecord : result.audioQuality.automaticRepairRecords) {
+        const auto relative = std::filesystem::relative(repairRecord.filePath, stagingDirectory, existsError);
+        if (!existsError && !relative.empty() && !relative.is_absolute())
+            repairRecord.filePath = finalPackDirectory / relative;
+    }
     if (!relativePreview.empty())
         result.previewPath = finalPackDirectory / relativePreview;
     stagingGuard.committed = true;
