@@ -104,7 +104,7 @@ export craft render_pipeline_plan(brief, quality, ai_profile, plugins) {
         "apply-genre-recommendation",
         "compile-ventu-audio-script",
         "generate-native-arrangement-and-stems",
-        "process-approved-plugin-rack",
+        "process-verified-local-plugin-rack",
         "optional-stochastic-router",
         "optional-living-audio-enhancer",
         "linked-true-peak-master",
