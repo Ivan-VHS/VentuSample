@@ -50,6 +50,8 @@ struct Parameters {
     int bars{4};
     int variations{8};
     int seed{2500};
+    // Optional post-arrangement render tail for natural instrument releases.
+    double renderTailSeconds{0.0};
     int swingPercent{58};
     int densityPercent{64};
     int gritPercent{22};
