@@ -1,7 +1,7 @@
 # VentuSample：原生音乐与采样工作站
 
-> 离线优先的音乐与采样生成工作站，将原生 Qt 6 桌面应用与确定性的音频和编曲引擎结合起来。
-
+**确定性采样创作与多轨音频制作。**
+[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
 ## 功能
