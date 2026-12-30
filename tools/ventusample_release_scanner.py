@@ -414,6 +414,7 @@ def scan_release(
                              "size_bytes": size, "sha256": digest})
 
     document_checks: dict[str, bool] = {}
+    document_texts: dict[str, str] = {}
     for role, relative in manifest["documents"].items():
         record = actual_hashes.get(relative)
         ok = record is not None and record[0] > 0
@@ -421,6 +422,8 @@ def scan_release(
             try:
                 content = inventory[relative].read_text(encoding="utf-8")
                 ok = bool(content.strip())
+                if ok:
+                    document_texts[role] = content
             except (OSError, UnicodeDecodeError):
                 ok = False
         if ok and role == "preview":
@@ -461,12 +464,18 @@ def scan_release(
 
         rights = item["rights"]
         license_path = manifest["documents"]["license"]
+        license_ref = rights.get("license_ref")
+        license_anchor = (
+            license_ref[len(license_path) + 1:]
+            if isinstance(license_ref, str)
+            and license_ref.startswith(license_path + "#")
+            else ""
+        )
         rights_ok = (
             rights.get("status") == "cleared"
-            and isinstance(rights.get("license_ref"), str)
-            and rights["license_ref"].startswith(license_path + "#")
-            and len(rights["license_ref"]) > len(license_path) + 1
+            and bool(license_anchor)
             and document_checks.get("license", False)
+            and license_anchor in document_texts.get("license", "")
             and bool(item["provenance_ref"])
         )
         if not rights_ok:
