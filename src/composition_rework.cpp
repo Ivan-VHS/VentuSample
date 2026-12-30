@@ -248,9 +248,17 @@ bool appendProductionLane(CompositionReworkStem& destination,
     // use different seeds so their rhythm and melodic details evolve.
     const int variation = sectionVariation * 16 + laneIndex;
     AudioBuffer phrase = render(parameters, variation, {}, nullptr);
+    double phrasePeak = 0.0;
+    for (const float sample : phrase.samples) {
+        if (!std::isfinite(static_cast<double>(sample))) {
+            error = "Production DSP returned non-finite audio in " + destination.name + ".";
+            return false;
+        }
+        phrasePeak = std::max(phrasePeak, std::abs(static_cast<double>(sample)));
+    }
     if (phrase.samples.empty() || phrase.channels != 2 ||
-        phrase.sampleRate != options.sampleRate) {
-        error = "Production DSP returned an empty or invalid " + destination.name + " phrase.";
+        phrase.sampleRate != options.sampleRate || phrasePeak < 1.0e-7) {
+        error = "Production DSP returned an empty or silent " + destination.name + " phrase.";
         return false;
     }
 
@@ -409,6 +417,15 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
         return "Source blend must be between 0 and 100 percent";
     if (options.sourcePitchSemitones < -12 || options.sourcePitchSemitones > 12)
         return "Source pitch must be between -12 and +12 semitones";
+    if (options.bars == 48) {
+        if (!options.includeDrums)
+            return "A full beat requires a complete drum arrangement";
+        if (!options.includeBass)
+            return "A full beat requires an independent bassline";
+        if (!options.includeChords && !options.includeLead &&
+            (source == nullptr || options.sourceBlendPercent == 0))
+            return "A full beat requires harmony, a motif or a musical source layer";
+    }
     if (!options.includeDrums && !options.includeBass && !options.includeChords &&
         !options.includeLead && !options.includeTexture &&
         (source == nullptr || options.sourceBlendPercent == 0)) {
