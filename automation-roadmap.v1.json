@@ -92,8 +92,8 @@
       ],
       "priority": "P0",
       "status": "active",
-      "objective": "Use event-driven CI and scheduled read-only checks with explicit manual dispatch.",
-      "target": "Run only on declared push, pull-request, schedule, or manual events.",
+      "objective": "Use event-driven CI and scheduled read-only checks with explicit manual dispatch; keep repository writes behind reviewed pull requests.",
+      "target": "Run the canonical CI contract on push and pull requests, with scheduled read-only validation and explicit manual dispatch.",
       "trigger": [
         "push",
         "pull_request",
@@ -101,8 +101,7 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/verified-auto-merge.yml",
-        ".github/workflows/update-behind-pr-branches.yml"
+        ".github/workflows/ci.yml"
       ],
       "guardrails": [
         "Scheduled checks are read-only.",

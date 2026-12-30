@@ -196,7 +196,7 @@ void testCadenceGridAudit() {
 }
 
 
-void testStereoMetering() {
+void testStereoMeteringOrthogonalChannels() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
     audio.channels = 2;
@@ -221,7 +221,7 @@ void testStereoMetering() {
             "inverted right channel should report negative-one correlation");
 }
 
-void testTpdfDitherIsDeterministic() {
+void testTpdfDitherByteDeterminism() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
     std::error_code ec;
     std::filesystem::remove_all(directory, ec);
@@ -263,7 +263,7 @@ void testTpdfDitherIsDeterministic() {
     std::filesystem::remove_all(directory, ec);
 }
 
-void testPeakNormalizationIsOptInAndRecorded() {
+void testPeakNormalizationDefaultsAndMetadata() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
     std::error_code ec;
     std::filesystem::remove_all(directory, ec);
@@ -780,6 +780,9 @@ int main() {
     testPhraseGridAndSwing();
     testCadenceGridAudit();
     testInterSamplePeakEstimate();
+    testStereoMeteringOrthogonalChannels();
+    testTpdfDitherByteDeterminism();
+    testPeakNormalizationDefaultsAndMetadata();
     testStereoMetering();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
