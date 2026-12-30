@@ -2,7 +2,7 @@
   "schema": "ivhs.functional-compression.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "target-contract-added; source-refactor-pending-callgraph-and-parity-audit",
+  "status": "control-plane-facade-and-feedback-unifier-added; four-stage-source-refactor-pending-callgraph-and-parity-audit",
   "goal": "Expose exactly four orchestration mechanisms while preserving specialized leaf handlers and all current behavior.",
   "api_contract": {
     "resolve": "resolve(input, context) -> ResolvedInput | Diagnostic",
