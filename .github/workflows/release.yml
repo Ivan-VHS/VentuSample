@@ -84,6 +84,15 @@ jobs:
         shell: pwsh
         run: python -m unittest discover -s tests -p "test_release_manifest.py" -v
 
+      - name: Sign VentuSample application before packaging
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+          WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
+        run: ./.github/scripts/sign_windows_artifacts.ps1 -Paths 'build/Release/VentuSample.exe'
+
       - name: Stage application and Qt runtime dependencies
         shell: pwsh
         run: |
@@ -154,6 +163,18 @@ jobs:
           New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
           & $iscc "/DOutputDir=$outputRoot" "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "packaging/windows/installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer compilation failed." }
+
+      - name: Sign Windows installer after compilation
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERT_BASE64: ${{ secrets.WINDOWS_SIGNING_CERT_BASE64 }}
+          WINDOWS_SIGNING_CERT_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERT_PASSWORD }}
+          WINDOWS_SIGNING_TIMESTAMP_URL: ${{ vars.WINDOWS_SIGNING_TIMESTAMP_URL }}
+        run: |
+          $installers = @(Get-ChildItem -LiteralPath "dist/installer" -File -Filter "*.exe" | ForEach-Object { $_.FullName })
+          if ($installers.Count -eq 0) { throw "Inno Setup did not produce an installer executable." }
+          ./.github/scripts/sign_windows_artifacts.ps1 -Paths $installers
 
       - name: Upload verified release candidate
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
