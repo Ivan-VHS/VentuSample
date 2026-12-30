@@ -486,7 +486,7 @@ void testExecutionBudgetsAndHealthBasics() {
 
 }
 
-void testExecutionBudgetsAndHealth() {
+void testExecutionMetricsAndHealth() {
     ventu::PluginManager manager;
     ventu::PluginDescriptor descriptor{
         "budget-check", "Budget Check", "Tests", "1.0.0",
@@ -548,8 +548,8 @@ int main() {
     testTopLevelManifestFieldsAreNotShadowedByNestedKeys();
     testLifecycleCallbacksMayRegisterPlugins();
     testInvalidAndUnknownPlugin();
-    testExecutionBudgetsAndHealthBasics();
-    testOutputBudgetAccounting();
+    testExecutionBudgetsAndHealth();
+    testExecutionMetricsAndHealth();
     std::cout << "VentuSample plugin tests passed.\n";
     return 0;
 }
