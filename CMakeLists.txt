@@ -443,6 +443,25 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+# Content factory is kept outside the realtime/core layer. Its release path
+# owns deterministic pack synthesis, WAVE read-back, asset hashing and manifests.
+add_library(ventusample_content_factory STATIC
+    src/cineforge.cpp
+    src/creative_pack.cpp
+    src/pack_manifest.cpp
+    src/wav_probe.cpp
+)
+target_include_directories(ventusample_content_factory PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(ventusample_content_factory PUBLIC ventusample_core)
+target_compile_features(ventusample_content_factory PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_content_factory PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_content_factory PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
 target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
 target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
@@ -487,6 +506,7 @@ if(VENTU_BUILD_DESKTOP)
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
+            ventusample_content_factory
             ventusample_utka_master_suite
             Qt6::Widgets
         )
@@ -871,6 +891,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
+
+    add_executable(ventusample_content_factory_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_content_factory_tests PRIVATE ventusample_content_factory)
+    add_test(NAME ventusample-content-factory COMMAND ventusample_content_factory_tests)
 
     add_executable(ventusample_generation_intelligence_tests
         tests/test_generation_intelligence.cpp)
