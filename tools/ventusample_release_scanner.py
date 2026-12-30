@@ -362,10 +362,170 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     return value
 
 
+def _asset_recipe(asset: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        asset["path"], asset["kind"], asset["bpm"], asset["key"],
+        asset["bars"], asset["beats_per_bar"], asset["provenance_ref"],
+    )
+
+
+def _verify_replay_directory(
+    package_root: Path,
+    replay_directory: str | Path | None,
+    manifest_name: str,
+    manifest: dict[str, Any],
+    original_hashes: dict[str, tuple[int, str]],
+    original_asset_set_sha256: str,
+    findings: list[dict[str, str]],
+) -> tuple[bool, str, str, int]:
+    """Verify a second, separately rendered package from its actual WAV bytes."""
+    findings_before = len(findings)
+    if replay_directory is None:
+        _add_finding(findings, "pack.replay_directory_missing",
+                     "A separately rendered replay directory is required for READY.")
+        return False, "", "", 0
+
+    replay_root = Path(replay_directory)
+    if replay_root.is_symlink() or not replay_root.is_dir():
+        _add_finding(findings, "pack.replay_directory_invalid",
+                     "Replay output must be an existing, non-symbolic directory.")
+        return False, "", "", 0
+    replay_root = replay_root.resolve(strict=True)
+    if replay_root == package_root:
+        _add_finding(findings, "pack.replay_not_independent",
+                     "Replay output must be a separate directory from the release package.")
+        return False, "", "", 0
+    try:
+        replay_root.relative_to(package_root)
+        nested = True
+    except ValueError:
+        nested = False
+    try:
+        package_root.relative_to(replay_root)
+        replay_is_parent = True
+    except ValueError:
+        replay_is_parent = False
+    if nested or replay_is_parent:
+        _add_finding(findings, "pack.replay_not_independent",
+                     "Replay and release directories must not contain one another.")
+        return False, "", "", 0
+
+    try:
+        replay_manifest_path = _safe_file(replay_root, manifest_name)
+        if replay_manifest_path.stat().st_size > 1024 * 1024:
+            raise ReleaseScanError("replay manifest exceeds the 1 MiB limit")
+        replay_manifest_sha256 = _hash_file(replay_manifest_path)[1]
+        replay_manifest = _validate_manifest(_read_json(replay_manifest_path))
+        replay_inventory, _ = _inventory(replay_root)
+    except (ReleaseScanError, OSError, TypeError, KeyError, OverflowError) as error:
+        _add_finding(findings, "pack.replay_manifest_invalid",
+                     f"Second render manifest or inventory is invalid: {error}")
+        return False, "", "", 0
+
+    if replay_manifest["pack_id"] != manifest["pack_id"] or \
+       replay_manifest["pack_version"] != manifest["pack_version"]:
+        _add_finding(findings, "pack.replay_identity_mismatch",
+                     "Second render pack id/version does not match the release package.")
+    if replay_manifest["seed"] != manifest["seed"] or \
+       replay_manifest["reproducibility"]["seed"] != manifest["seed"]:
+        _add_finding(findings, "pack.replay_seed_mismatch",
+                     "Second render must declare the same seed as the release package.")
+    if replay_manifest["profile"] != manifest["profile"]:
+        _add_finding(findings, "pack.replay_profile_mismatch",
+                     "Second render uses a different VRA-26 export profile.")
+
+    original_recipes = sorted(_asset_recipe(item) for item in manifest["assets"])
+    replay_recipes = sorted(_asset_recipe(item) for item in replay_manifest["assets"])
+    if replay_recipes != original_recipes:
+        _add_finding(findings, "pack.replay_recipe_mismatch",
+                     "Second render asset list or musical/source metadata differs from the release manifest.")
+
+    expected_asset_paths = {item["path"] for item in manifest["assets"]}
+    preview_path = manifest["documents"]["preview"]
+    expected_wav_paths = expected_asset_paths | (
+        {preview_path} if preview_path.lower().endswith(".wav") else set()
+    )
+    replay_wav_paths = {
+        relative for relative in replay_inventory if relative.lower().endswith(".wav")
+    }
+    if replay_wav_paths != expected_wav_paths:
+        _add_finding(findings, "pack.replay_inventory_mismatch",
+                     "Second render WAV inventory does not match its declared assets and preview.")
+
+    replay_hashes: dict[str, tuple[int, str]] = {}
+    replay_records: list[dict[str, Any]] = []
+    for item in manifest["assets"]:
+        relative = item["path"]
+        try:
+            replay_path = _safe_file(replay_root, relative)
+            size, digest = _hash_file(replay_path)
+        except (ReleaseScanError, OSError) as error:
+            _add_finding(findings, "pack.replay_asset_missing",
+                         f"Second render asset is missing or unreadable: {error}", relative)
+            continue
+        replay_hashes[relative] = (size, digest)
+        replay_records.append({"path": relative, "size_bytes": size, "sha256": digest})
+        expected_replay = next(
+            (entry for entry in replay_manifest["assets"] if entry["path"] == relative),
+            None,
+        )
+        if expected_replay is None or \
+           size != expected_replay["expected_size_bytes"] or \
+           digest != expected_replay["expected_sha256"]:
+            _add_finding(findings, "pack.replay_manifest_hash_mismatch",
+                         "Second render bytes do not match its own release manifest.", relative)
+        original = original_hashes.get(relative)
+        if original is None or (size, digest) != original:
+            _add_finding(findings, "pack.replay_output_mismatch",
+                         "Second render bytes differ from the release output.", relative)
+
+    replay_asset_set_sha256 = asset_set_sha256(replay_records)
+    replay_reproducibility = replay_manifest["reproducibility"]
+    if replay_reproducibility["baseline_asset_set_sha256"] != replay_asset_set_sha256 or \
+       replay_reproducibility["replay_asset_set_sha256"] != replay_asset_set_sha256:
+        _add_finding(findings, "pack.replay_manifest_asset_set_mismatch",
+                     "Second render reproducibility hashes do not match the actual replay files.")
+
+    release_reproducibility = manifest["reproducibility"]
+    if release_reproducibility["baseline_asset_set_sha256"] != original_asset_set_sha256:
+        _add_finding(findings, "pack.baseline_hash_mismatch",
+                     "Release manifest baseline hash does not match actual first-render files.")
+    if release_reproducibility["replay_asset_set_sha256"] != replay_asset_set_sha256:
+        _add_finding(findings, "pack.replay_hash_mismatch",
+                     "Release manifest replay hash does not match actual second-render files.")
+    if original_asset_set_sha256 != replay_asset_set_sha256:
+        _add_finding(findings, "pack.deterministic_replay_mismatch",
+                     "Independent render outputs are not byte-identical.")
+
+    # Re-scan the second directory after hashing so a concurrent mutation cannot pass.
+    try:
+        final_replay_inventory, _ = _inventory(replay_root)
+        if set(final_replay_inventory) != set(replay_inventory):
+            _add_finding(findings, "pack.replay_inventory_changed",
+                         "Second render package inventory changed during verification.")
+        for relative, before in replay_hashes.items():
+            after = _hash_file(final_replay_inventory[relative]) \
+                if relative in final_replay_inventory else None
+            if after != before:
+                _add_finding(findings, "pack.replay_asset_changed_during_scan",
+                             "Second render asset changed during verification.", relative)
+    except (ReleaseScanError, OSError) as error:
+        _add_finding(findings, "pack.replay_inventory_unstable",
+                     f"Second render package could not be revalidated: {error}")
+
+    return (
+        len(findings) == findings_before,
+        replay_asset_set_sha256,
+        replay_manifest_sha256,
+        len(replay_hashes),
+    )
+
+
 def scan_release(
     pack_directory: str | Path,
     analyzer: str | Path,
     manifest_name: str = "ventusample-release.json",
+    replay_directory: str | Path | None = None,
 ) -> dict[str, Any]:
     root = Path(pack_directory)
     if root.is_symlink() or not root.is_dir():
