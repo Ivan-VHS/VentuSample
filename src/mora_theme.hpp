@@ -8,17 +8,13 @@ enum class Theme {
     Amber, // Legacy alias for MORA Dark.
     Light,
     Dark,
-    Imperial, // Legacy alias for MORA Dark.
-    Veles, // Legacy alias for MORA Dark.
-    LobsterNoir,
-    Mosscore,
-    Studio,
+    Imperial,
+    CrateGraph,
 };
 
-// New installations use the calibrated Cyber Gold / Imperial Noir profile.
-// The nine-color brand scale is independent from semantic success/error colors.
-inline constexpr Theme defaultTheme = Theme::Imperial;
-inline constexpr char defaultThemeId[] = "imperial";
+// New installations use the tactile CrateGraph workstation profile.
+inline constexpr Theme defaultTheme = Theme::CrateGraph;
+inline constexpr char defaultThemeId[] = "crategraph";
 
 struct Palette {
     const char* page;
@@ -83,6 +79,13 @@ inline constexpr int spacingAt(int index) noexcept {
 
 inline Palette palette(Theme theme) noexcept {
     switch (theme) {
+    case Theme::CrateGraph:
+        return {
+            "#0A0809", "#200C0C", "#F7EDEA", "#E8C4C1", "#C9ADAB",
+            "#443D3E", "#E95D5B", "#FF8078", "#0A0809",
+            "#E95D5B", "#0A0809", "#560E11", "#FFC4BE",
+            "#560E11", "#F7EDEA"
+        };
     case Theme::Light:
         return {
             "#F2F6FA", "#FFFFFF", "#172B3E", "#3D5368", "#687D91",
