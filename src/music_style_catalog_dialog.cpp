@@ -453,18 +453,22 @@ void MusicStyleCatalogDialog::applyFilters() {
             .arg(visibleNative));
 
     if (table_->currentRow() >= 0 && table_->isRowHidden(table_->currentRow())) {
+        table_->setCurrentCell(-1, -1);
         table_->clearSelection();
     }
-    if (!table_->currentItem()) {
+    if (table_->currentRow() < 0) {
         for (int row = 0; row < table_->rowCount(); ++row) {
             if (!table_->isRowHidden(row)) {
+                table_->setCurrentCell(row, 2);
                 table_->selectRow(row);
                 break;
             }
         }
     }
     updateSelectionSummary();
-    buttons_->button(QDialogButtonBox::Ok)->setEnabled(table_->currentRow() >= 0);
+    const int selectedRow = table_->currentRow();
+    buttons_->button(QDialogButtonBox::Ok)->setEnabled(
+        selectedRow >= 0 && !table_->isRowHidden(selectedRow));
 }
 
 void MusicStyleCatalogDialog::updateSelectionSummary() const {
