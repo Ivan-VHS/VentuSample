@@ -351,6 +351,10 @@ bool writeManifest(const CreativePackSettings& settings,
 bool generateCreativePack(const CreativePackSettings& settings,
                           CreativePackResult& result) {
     result = {};
+    if (!sovereignBeat77CatalogValid()) {
+        result.error = "Sovereign Beat 77 catalogue is incomplete or out of order.";
+        return false;
+    }
     if (settings.outputDirectory.empty()) {
         result.error = "Выбери локальную папку экспорта.";
         return false;
