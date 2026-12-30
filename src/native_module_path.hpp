@@ -30,7 +30,7 @@ enum class NativeModuleKind {
 }
 
 [[nodiscard]] inline bool isSupportedNativeModulePath(
-    const std::filesystem::path& path) noexcept {
+    const std::filesystem::path& path) {
     return classifyNativeModulePath(path) != NativeModuleKind::Unsupported;
 }
 
