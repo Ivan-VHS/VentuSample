@@ -1122,7 +1122,7 @@ void MainWindow::buildUi() {
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
         " Все вычисления выполняются локально, WAV по умолчанию экспортируется в PCM24 с выбором PCM16 или Float32.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
-        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
+        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Full Beat Composer — полноценные инструментальные аранжировки, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
         "<h3>Инженерные ограничения</h3><p>Офлайн-рендеринг; фиксированные диапазоны параметров; ограничение длительности и числа вариантов;"
         " Playback Deck воспроизводит выбранные локальные файлы через Qt Multimedia; offline renderer остаётся отдельным и детерминированным. Отсутствуют запись с устройств и скрытый сетевой обмен.</p>"
@@ -3196,9 +3196,9 @@ void MainWindow::startCompositionRework() {
                     if (worker_.joinable()) worker_.join();
                     setBusy(false);
                     if (!errorText.isEmpty()) {
-                        statusLabel_->setText("Composition Rework завершился с ошибкой.");
+                        statusLabel_->setText("Создание полного бита завершилось с ошибкой.");
                         appendLog("COMPOSITION REWORK ERROR  " + errorText);
-                        QMessageBox::critical(this, "Ошибка Composition Rework", errorText);
+                        QMessageBox::critical(this, "Ошибка Full Beat Composer", errorText);
                         return;
                     }
                     for (const auto& path : exportedPaths) {
@@ -3222,7 +3222,7 @@ void MainWindow::startCompositionRework() {
         setBusy(false);
         const QString message = QString::fromUtf8(exception.what());
         appendLog("COMPOSITION REWORK THREAD ERROR  " + message);
-        QMessageBox::critical(this, "Не удалось запустить Composition Rework", message);
+        QMessageBox::critical(this, "Не удалось запустить Full Beat Composer", message);
     }
 }
 
