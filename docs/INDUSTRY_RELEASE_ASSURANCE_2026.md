@@ -112,9 +112,9 @@ cmake --build build --target ventusample_release_analyze --parallel 2
 Create two independent exports from the same frozen project inputs and seed. They must be separate output directories with distinct `render_instance_id` values:
 
 ```sh
-# These are produced by the real VentuSample export workflow, not by copying one folder.
 # Run the supported VentuSample export workflow twice with the same frozen project and seed.
-# Save each export to a separate output directory; do not copy the first output.
+# Save the outputs to separate directories. The export path must create a new render_instance_id
+# for each execution; do not copy the first output or reuse its render receipt.
 ```
 
 Scan the first package against the actual second-render directory and write the report outside both packages:
@@ -155,7 +155,7 @@ The scanner and report path are now implemented, but the current branch CI must 
 
 - invoke the scanner automatically from the actual VentuSample export/release workflow and persist the report beside the pack;
 - replace reviewer-entered compatibility attestations with captured import-test artifacts from the supported Linux/Windows DAW and sampler matrix;
-- automate a true second render from frozen inputs and seed, then compare the resulting asset-set hash instead of relying on a supplied replay attestation;
+- make the production export workflow automatically launch the second render from frozen inputs and seed, then pass that output directory to the scanner;
 - connect license/provenance references to the authoritative source and rights records, retaining human legal review where needed;
 - verify native analyzer packaging and end-to-end behavior on the supported Linux and Windows builds.
 
