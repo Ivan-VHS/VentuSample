@@ -889,3 +889,6 @@ if(VENTU_BUILD_TESTS)
     endif()
     add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
 endif()
+
+# C11 access catalogue and registry consistency test.
+add_subdirectory(native/function_access)

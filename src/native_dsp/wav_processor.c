@@ -298,66 +298,36 @@ cleanup:
     if (file != NULL) fclose(file);
     return result;
 }
-
-static FILE *open_new_binary_file(const char *path)
+static int write_wav_mode(const char *path, const ventu_audio_buffer *audio,
+                         const char *mode)
 {
-#if defined(_WIN32)
-    const int descriptor = _open(path, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY,
-                                 _S_IREAD | _S_IWRITE);
     FILE *file;
-    if (descriptor < 0) return NULL;
-    file = _fdopen(descriptor, "wb");
-    if (file == NULL) _close(descriptor);
-    return file;
-#else
-    const int descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL, 0666);
-    FILE *file;
-    if (descriptor < 0) return NULL;
-    file = fdopen(descriptor, "wb");
-    if (file == NULL) close(descriptor);
-    return file;
-#endif
-}
-
-static int write_wav_stream(FILE *file, const ventu_audio_buffer *audio)
-{
-    size_t sample_count;
+    size_t count;
     size_t data_bytes;
-    uint16_t block_align;
-    uint32_t wav_sample_rate;
-    uint64_t byte_rate;
-    int failed = 0;
+    int failed;
 
-    if (file == NULL || !audio_valid(audio) ||
-        audio->channels > (unsigned)(UINT16_MAX / 2u)) return -1;
+    if (path == NULL || mode == NULL || !audio_valid(audio)) return -1;
+    count = audio->frames * (size_t)audio->channels;
+    data_bytes = count * 2u;
+    if (data_bytes > UINT32_MAX - 36u) return -2;
+    file = open_binary_file(path, mode);
+    if (file == NULL) return -1;
 
-    wav_sample_rate = (uint32_t)audio->sample_rate;
-    if ((unsigned)wav_sample_rate != audio->sample_rate) return -2;
-
-    sample_count = audio->frames * (size_t)audio->channels;
-    if (sample_count > (SIZE_MAX / 2u)) return -2;
-    data_bytes = sample_count * 2u;
-    if (data_bytes > (size_t)(UINT32_MAX - 36u)) return -2;
-
-    block_align = (uint16_t)(audio->channels * 2u);
-    byte_rate = (uint64_t)audio->sample_rate * (uint64_t)block_align;
-    if (byte_rate > UINT32_MAX) return -2;
-
-    failed |= fwrite("RIFF", 1u, 4u, file) != 4u;
+    if (fwrite("RIFF", 1u, 4u, file) != 4u) goto write_failed;
     write_u32(file, (uint32_t)(36u + data_bytes));
-    failed |= fwrite("WAVEfmt ", 1u, 8u, file) != 8u;
+    if (fwrite("WAVEfmt ", 1u, 8u, file) != 8u) goto write_failed;
     write_u32(file, 16u);
     write_u16(file, 1u);
     write_u16(file, (uint16_t)audio->channels);
-    write_u32(file, wav_sample_rate);
-    write_u32(file, (uint32_t)byte_rate);
-    write_u16(file, block_align);
+    write_u32(file, audio->sample_rate);
+    write_u32(file, audio->sample_rate * audio->channels * 2u);
+    write_u16(file, (uint16_t)(audio->channels * 2u));
     write_u16(file, 16u);
-    failed |= fwrite("data", 1u, 4u, file) != 4u;
+    if (fwrite("data", 1u, 4u, file) != 4u) goto write_failed;
     write_u32(file, (uint32_t)data_bytes);
 
-    for (size_t index = 0u; index < sample_count; ++index) {
-        double sample = audio->samples[index];
+    for (size_t index = 0u; index < count; ++index) {
+        double sample = (double)audio->samples[index];
         long value;
         if (sample > 1.0) sample = 1.0;
         if (sample < -1.0) sample = -1.0;
@@ -367,38 +337,25 @@ static int write_wav_stream(FILE *file, const ventu_audio_buffer *audio)
         write_u16(file, (uint16_t)(int16_t)value);
     }
 
-    failed |= ferror(file) != 0;
+    failed = ferror(file);
+    if (fclose(file) != 0) failed = 1;
+    if (failed && strcmp(mode, "wbx") == 0) (void)remove(path);
     return failed ? -1 : 0;
-}
 
-static int finish_wav_write(FILE *file, const char *path, int result,
-                            int remove_partial)
-{
-    if (file != NULL && fclose(file) != 0) result = -1;
-    if (result != 0 && remove_partial && path != NULL) (void)remove(path);
-    return result;
+write_failed:
+    (void)fclose(file);
+    if (strcmp(mode, "wbx") == 0) (void)remove(path);
+    return -1;
 }
 
 int ventu_audio_write_wav(const char *path, const ventu_audio_buffer *audio)
 {
-    FILE *file;
-    int result;
-    if (path == NULL) return -1;
-    file = open_binary_file(path, "wb");
-    if (file == NULL) return -1;
-    result = write_wav_stream(file, audio);
-    return finish_wav_write(file, path, result, 0);
+    return write_wav_mode(path, audio, "wb");
 }
 
 int ventu_audio_write_wav_new(const char *path, const ventu_audio_buffer *audio)
 {
-    FILE *file;
-    int result;
-    if (path == NULL) return -1;
-    file = open_new_binary_file(path);
-    if (file == NULL) return -1;
-    result = write_wav_stream(file, audio);
-    return finish_wav_write(file, path, result, 1);
+    return write_wav_mode(path, audio, "wbx");
 }
 
 int ventu_audio_apply_gain(ventu_audio_buffer*a,double db){if(!audio_valid(a)||!isfinite(db)||db< -60.0||db>24.0)return -1;double g=pow(10.0,db/20.0);size_t n=a->frames*a->channels;for(size_t i=0;i<n;i++){double y=(double)a->samples[i]*g;if(!isfinite(y)||fabs(y)>(double)FLT_MAX)return -1;}for(size_t i=0;i<n;i++)a->samples[i]=(float)((double)a->samples[i]*g);return 0;}
