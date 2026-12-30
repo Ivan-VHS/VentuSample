@@ -91,6 +91,15 @@ make missing_metadata := map_alter(valid_report, "metadata", {"isrc": "USAAA2600
 assert(not adm["apple_adm_delivery_gate"](missing_metadata),
        "required release metadata fields are enforced")
 
+assert(not adm["apple_adm_dither_policy_valid"](24, 24, true, "tpdf", false),
+       "TPDF must not be applied when bit depth is unchanged")
+assert(adm["apple_adm_dither_policy_valid"](32, 24, true, "tpdf", false),
+       "TPDF is accepted when reducing bit depth to PCM24")
+assert(not adm["apple_adm_dither_policy_valid"](32, 24, true, "tpdf", true),
+       "noise shaping is rejected for 24-bit delivery")
+assert(adm["apple_adm_dither_policy_valid"](24, 16, true, "tpdf", false),
+       "TPDF policy remains valid for a separate 16-bit compatibility derivative")
+
 make bad_dither := map_alter(valid_report, "dither_applied", true)
 assert(not adm["apple_adm_delivery_gate"](bad_dither),
        "dither must not be applied when bit depth is unchanged")
@@ -126,6 +135,13 @@ assert(external_review_ready.status == "ready_for_apple_review_not_certified",
        "completed local and AAC checks only prepare the external Apple review")
 assert(external_review_ready.apple_adm_certified == false,
        "readiness is not certification")
+
+make malformed_report := adm["apple_adm_evaluate"]({"schema": "unsupported"})
+assert(malformed_report.status == "blocked_invalid_report",
+       "invalid input must return a structured blocked result")
+assert(malformed_report.apple_adm_certified == false and
+       malformed_report.integrated_lufs_is_advisory == true,
+       "invalid report response must preserve the public schema guarantees")
 
 make lufs_missing := map_alter(valid_report, "integrated_lufs_measured", false)
 assert(adm["apple_adm_delivery_gate"](lufs_missing),
