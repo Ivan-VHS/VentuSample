@@ -90,6 +90,8 @@ def main() -> None:
 
     readme = read_text("README.md")
     readme_ru = read_text("README.ru.md")
+    readme_uk = read_text("README.uk.md")
+    readme_zh = read_text("README.zh-CN.md")
     product_system = read_text("PRODUCT_SYSTEM.md")
     feature_matrix = read_text("docs/FEATURES.md")
     direction_doc = read_text("docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md")
@@ -97,6 +99,8 @@ def main() -> None:
     for label, content in (
         ("English README", readme),
         ("Russian README", readme_ru),
+        ("Ukrainian README", readme_uk),
+        ("Chinese README", readme_zh),
         ("Product System", product_system),
         ("Feature Matrix", feature_matrix),
         ("Product Direction", direction_doc),
