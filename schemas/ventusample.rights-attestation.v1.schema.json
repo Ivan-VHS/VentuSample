@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.rights-attestation.v1.schema.json",
+  "title": "VentuSample Rights Attestation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "attestation", "assets"],
+  "properties": {
+    "schema": { "const": "ventusample.rights-attestation.v1" },
+    "attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attested_by", "date"],
+      "properties": {
+        "attested_by": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "date": { "type": "string", "format": "date" },
+        "purpose": { "type": "string", "maxLength": 256 },
+        "notes": { "type": "string", "maxLength": 4096 }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 256,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "status", "redistribution_allowed", "derivatives_allowed"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1, "maxLength": 255 },
+          "status": {
+            "enum": ["original", "licensed", "public_domain", "user_confirmed", "unknown", "restricted"]
+          },
+          "source_ref": { "type": "string", "maxLength": 1024 },
+          "license_id": { "type": "string", "maxLength": 256 },
+          "attribution": { "type": "string", "maxLength": 1024 },
+          "redistribution_allowed": { "type": "boolean" },
+          "derivatives_allowed": { "type": "boolean" }
+        },
+        "allOf": [
+          {
+            "if": { "properties": { "status": { "const": "licensed" } } },
+            "then": { "required": ["license_id"] }
+          },
+          {
+            "if": { "properties": { "status": { "enum": ["original", "user_confirmed", "public_domain"] } } },
+            "then": { "required": ["source_ref"] }
+          }
+        ]
+      }
+    }
+  }
+}
