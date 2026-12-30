@@ -5,6 +5,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "reaper-ports/v1/sample_pipeline.rpr"
+      - "reaper-ports/v1/tests/sample_pipeline_test.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
@@ -12,11 +14,14 @@ on:
       - "src/audio_loudness.*"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   pull_request:
     branches: [main]
     paths:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "reaper-ports/v1/sample_pipeline.rpr"
+      - "reaper-ports/v1/tests/sample_pipeline_test.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
@@ -24,6 +29,7 @@ on:
       - "src/audio_loudness.*"
       - "src/mastering.*"
       - "docs/GENERATION_QUALITY_ASSISTANT_INTEGRATION_V1.md"
+      - "docs/INDUSTRY_RELEASE_ASSURANCE_2026.md"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   workflow_dispatch:
 
@@ -65,6 +71,25 @@ jobs:
           set -euo pipefail
           python -m reaper --engine vm ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-vm.txt
           grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-vm.txt
+      - name: Check the VRA-26 sample-pack release policy
+        working-directory: _deps/Reaper
+        run: |
+          python -m reaper --check ../../reaper-ports/v1/sample_pipeline.rpr
+          python -m reaper --check ../../reaper-ports/v1/tests/sample_pipeline_test.rpr
+      - name: Execute the VRA-26 policy tests through the reference interpreter
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper ../../reaper-ports/v1/tests/sample_pipeline_test.rpr | tee ../../industry-release-policy-treewalk.txt
+          grep -qx "VENTUSAMPLE_INDUSTRY_RELEASE_ASSURANCE_V1:PASS" ../../industry-release-policy-treewalk.txt
+      - name: Execute the VRA-26 policy tests through the bytecode VM
+        working-directory: _deps/Reaper
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm ../../reaper-ports/v1/tests/sample_pipeline_test.rpr | tee ../../industry-release-policy-vm.txt
+          grep -qx "VENTUSAMPLE_INDUSTRY_RELEASE_ASSURANCE_V1:PASS" ../../industry-release-policy-vm.txt
       - name: Configure the existing VentuSample audio core tests
         run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
       - name: Build the existing Ventu Audio Script test executable
