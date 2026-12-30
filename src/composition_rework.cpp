@@ -821,7 +821,8 @@ BeatQualityReport analyzeBeatQuality(
         stemReport.passed = stemReport.timelineAligned && stemReport.eventMetadataValid &&
             stemReport.audioRegionsQualityPassed &&
             stemReport.signal.valid && stemReport.signal.passed;
-        allStemSignalsPassed = allStemSignalsPassed && stemReport.passed;
+        allStemSignalsPassed = allStemSignalsPassed &&
+            stemReport.timelineAligned && stemReport.signal.valid && stemReport.signal.passed;
         if (stemReport.signal.valid) {
             signalTotal += stemReport.signal.technicalScore;
             ++signalCount;
@@ -852,6 +853,8 @@ BeatQualityReport analyzeBeatQuality(
 
     report.eventDurationsValid = allEventMetadataValid;
     report.audioRegionsQualityValid = allAudioRegionsQualityPassed;
+    report.signalQualityValid = allStemSignalsPassed &&
+        report.masterSignal.valid && report.masterSignal.passed;
     report.timelineAligned = report.timelineAligned &&
         std::all_of(report.stems.begin(), report.stems.end(),
             [](const BeatStemQualityReport& stem) { return stem.timelineAligned; });
@@ -872,8 +875,7 @@ BeatQualityReport analyzeBeatQuality(
         });
     report.passed = report.arrangementValid && report.timelineAligned &&
         report.requiredStemsPresent && report.eventDurationsValid &&
-        report.audioRegionsQualityValid && allStemSignalsPassed && report.masterSignal.valid &&
-        report.masterSignal.passed && !hasError;
+        report.audioRegionsQualityValid && report.signalQualityValid && !hasError;
 
     const bool hiFiRate = options.sampleRate >= 44100;
     const bool hiFiFormat = options.exportSampleFormat != WavSampleFormat::Pcm16;
