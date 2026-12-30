@@ -79,6 +79,7 @@ private:
     void analyzeWavSource();
     void startGeneration();
     void startFullSongGeneration();
+    void startCompositionRework();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
@@ -160,6 +161,7 @@ private:
     QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
+    QPushButton* compositionButton_{};
     QPushButton* cancelButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};
