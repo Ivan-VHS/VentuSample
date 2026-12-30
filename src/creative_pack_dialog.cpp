@@ -68,7 +68,7 @@ QStringList keyNames() {
 }
 
 CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
-    setWindowTitle("VentuSample — Creative Pack Foundry");
+    setWindowTitle("VentuSample — Prompt / Pack / Beat Studio");
     setMinimumSize(900, 720);
     resize(1220, 940);
     setStyleSheet("QDialog{background:#090A0C;color:#F4F4F2;} QGroupBox{background:rgba(30,31,35,235);border:1px solid rgba(255,230,0,95);border-radius:12px;margin-top:14px;padding:12px;font-weight:700;} QGroupBox::title{subcontrol-origin:margin;left:14px;padding:0 6px;color:#FFE600;} QLineEdit,QPlainTextEdit,QComboBox,QSpinBox{background:#111216;color:#F4F4F2;border:1px solid #45474E;border-radius:7px;padding:7px;} QPushButton{background:#24252A;color:#F4F4F2;border:1px solid #686A70;border-radius:8px;padding:9px;font-weight:700;} QPushButton:hover{border-color:#FFE600;} QSlider::groove:horizontal{background:#3A3B41;height:5px;border-radius:2px;} QSlider::sub-page:horizontal{background:#FFE600;} QSlider::handle:horizontal{background:#FFE600;width:14px;margin:-5px 0;border-radius:7px;}");
@@ -80,11 +80,11 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     scroll->setFrameShape(QFrame::NoFrame);
     auto* content = new QWidget(scroll);
     auto* root = new QVBoxLayout(content);
-    auto* title = new QLabel("CREATIVE PACK FOUNDRY");
+    auto* title = new QLabel("PROMPT → SAMPLE PACK → FULL BEAT");
     title->setStyleSheet("font-size:21px;font-weight:800;letter-spacing:1px;");
     auto* description = new QLabel(
-        "Пакеты для игр, ОС и приложений: музыка, stems, MIDI, one-shots и интерфейсные / игровые SFX. "
-        "Генерация локальная, с воспроизводимым seed и манифестом.");
+        "Собери музыкальный промпт, Sample Pack и полноценный бит: full mix, stems, MIDI и one-shots. "
+        "Локальный офлайн-рендер с воспроизводимым seed; CineForge SFX — опционально.");
     description->setWordWrap(true);
     root->addWidget(title);
     root->addWidget(description);
@@ -133,7 +133,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
 
     style_ = new QComboBox();
     style_->addItems(styleNames());
-    style_->setCurrentIndex(1);
+    style_->setCurrentIndex(2);
     bpm_ = new QSpinBox();
     bpm_->setRange(60, 190);
     bpm_->setValue(93);
@@ -145,7 +145,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     timbre_->addItems({"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"});
     bars_ = new QSpinBox();
     bars_->setRange(1, 16);
-    bars_->setValue(4);
+    bars_->setValue(16);
     variations_ = new QSpinBox();
     variations_->setRange(1, 16);
     variations_->setValue(4);
@@ -157,7 +157,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     sampleRate_->setCurrentText("48000");
 
     form->addRow("НАЗВАНИЕ ПАКА", packName_);
-    form->addRow("ЦЕЛЕВОЙ ПРОДУКТ", domain_);
+    form->addRow("CINEFORGE SFX TARGET", domain_);
     form->addRow("СПОСОБ ГЕНЕРАЦИИ", mode_);
     form->addRow("ЖАНР / СТИЛЬ", style_);
     form->addRow("ТЕМП", bpm_);
@@ -168,6 +168,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     form->addRow("МУЗЫКАЛЬНЫЕ ВАРИАЦИИ", variations_);
     form->addRow("SEED (0 = случайный)", seed_);
     form->addRow("ЧАСТОТА ДИСКРЕТИЗАЦИИ", sampleRate_);
+    root->addWidget(new QLabel("SAMPLE PACK + FULL BEAT PARAMETERS"));
     root->addLayout(form);
 
     auto* referenceRow = new QHBoxLayout();
@@ -196,7 +197,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     includeOneShots_ = new QCheckBox("Музыкальные one-shot: kick / snare / hat / clap / perc / bass / pluck");
     includeOneShots_->setChecked(true);
     includeCineForge_ = new QCheckBox("Полный доменный SFX-набор CineForge: 12 категорий × Dry/Wet/Attack/Body/Tail");
-    includeCineForge_->setChecked(true);
+    includeCineForge_->setChecked(false);
     for (auto* check : {includeMusic_, includeStems_, includeMidi_, includeOneShots_, includeCineForge_})
         assets->addWidget(check);
     root->addWidget(new QLabel("СОСТАВ ПАКЕТА"));
@@ -216,7 +217,7 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     root->addWidget(status_);
 
     auto* actions = new QHBoxLayout();
-    generateButton_ = new QPushButton("СОЗДАТЬ ПОЛНЫЙ ПАКЕТ");
+    generateButton_ = new QPushButton("СОЗДАТЬ SAMPLE PACK + ПОЛНЫЙ БИТ");
     generateButton_->setMinimumHeight(44);
     generateButton_->setStyleSheet("font-weight:800;padding:9px;");
     closeButton_ = new QPushButton("Закрыть");
@@ -360,7 +361,7 @@ void CreativePackDialog::generate() {
             closeButton_->setEnabled(true);
             if (!result.success) {
                 status_->setText("Пакет не завершён: " + QString::fromStdString(result.error));
-                QMessageBox::critical(this, "Creative Pack Foundry",
+                QMessageBox::critical(this, "Prompt / Pack / Beat Studio",
                                       QString::fromStdString(result.error));
                 return;
             }
@@ -378,7 +379,7 @@ void CreativePackDialog::generate() {
                     .arg(QString::number(result.reference.rootNote))
                     .arg(result.reference.recommendedSwingPercent);
             }
-            QMessageBox::information(this, "Creative Pack Foundry", details);
+            QMessageBox::information(this, "Prompt / Pack / Beat Studio", details);
         }, Qt::QueuedConnection);
     });
 }
