@@ -57,6 +57,7 @@ struct Parameters {
     int snareOffsetMs{15};
     int sampleRate{48000};
     std::string sourceSamplePath;
+    std::string promptText; // bounded prompt source; stored with the rendered pack manifest
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
