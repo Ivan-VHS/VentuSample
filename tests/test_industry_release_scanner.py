@@ -109,6 +109,25 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
                       {item["code"] for item in report["findings"]})
         self.assertEqual(report["policy_input"]["pack"][5], 1)
 
+    def test_rights_clearance_must_resolve_to_license_content(self) -> None:
+        manifest = self.read_manifest()
+        manifest["assets"][0]["rights"]["license_ref"] = "LICENSE.txt#unlisted-clearance-id"
+        self.write_manifest(manifest)
+        report = self.scan()
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertIn("asset.rights_unverified",
+                      {item["code"] for item in report["findings"]})
+        self.assertFalse(report["policy_input"]["assets"][0][19])
+        self.assertGreater(report["policy_input"]["pack"][8], 0)
+
+    def test_manifest_cannot_relax_house_signal_thresholds(self) -> None:
+        manifest = self.read_manifest()
+        manifest["profile"]["max_true_peak_estimate_dbtp"] = -0.5
+        self.write_manifest(manifest)
+        with self.assertRaisesRegex(scanner.ReleaseScanError,
+                                    "max_true_peak_estimate_dbtp"):
+            scanner.scan_release(self.pack, self.analyzer)
+
     def test_missing_license_blocks_pack_admission(self) -> None:
         (self.pack / "LICENSE.txt").unlink()
         report = self.scan()
