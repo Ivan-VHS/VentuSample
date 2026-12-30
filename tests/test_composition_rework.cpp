@@ -68,6 +68,17 @@ int main() {
         require(bufferRms(stem.audio) > 0.0001,
                 "every enabled musical stem must contain real audio, not an empty placeholder");
     }
+    const auto stemHasPart = [](const ventu::CompositionReworkStem& stem,
+                                ventu::MidiPart part) {
+        return std::any_of(stem.audio.midiNotes.begin(), stem.audio.midiNotes.end(),
+            [part](const ventu::MidiNoteEvent& note) { return note.part == part; });
+    };
+    require(stemHasPart(first.stems[1], ventu::MidiPart::Melody) &&
+            stemHasPart(first.stems[2], ventu::MidiPart::Bass) &&
+            stemHasPart(first.stems[3], ventu::MidiPart::Drums) &&
+            stemHasPart(first.stems[4], ventu::MidiPart::Drums) &&
+            stemHasPart(first.stems[5], ventu::MidiPart::Drums),
+            "MIDI events must stay attached to their independently editable musical stems");
     require(first.arrangement.size() >= 5u,
             "8-bar render should contain named composition sections");
 
@@ -127,6 +138,25 @@ int main() {
             "the full beat must contain intro, two verses, builds, hooks, bridge and outro");
     require(fullBeat.stems.size() == 7u,
             "the full beat must export seven independent core stems");
+    const std::size_t hookStartA = static_cast<std::size_t>(std::llround(
+        16.0 * 4.0 * 60.0 * fullBeatOptions.sampleRate / fullBeatOptions.bpm));
+    const std::size_t hookStartB = static_cast<std::size_t>(std::llround(
+        32.0 * 4.0 * 60.0 * fullBeatOptions.sampleRate / fullBeatOptions.bpm));
+    const std::size_t phraseFrames = static_cast<std::size_t>(std::ceil(
+        8.0 * 4.0 * 60.0 * fullBeatOptions.sampleRate / fullBeatOptions.bpm));
+    const auto& motif = fullBeat.stems[1].audio.samples;
+    const auto hookA = motif.begin() + static_cast<std::ptrdiff_t>(hookStartA * 2u);
+    const auto hookB = motif.begin() + static_cast<std::ptrdiff_t>(hookStartB * 2u);
+    require(std::equal(hookA, hookA + static_cast<std::ptrdiff_t>(phraseFrames * 2u), hookB),
+            "main and final hook should reuse the same recognisable musical motif");
+    const std::size_t verseAStart = static_cast<std::size_t>(std::llround(
+        4.0 * 4.0 * 60.0 * fullBeatOptions.sampleRate / fullBeatOptions.bpm));
+    const std::size_t verseBStart = static_cast<std::size_t>(std::llround(
+        24.0 * 4.0 * 60.0 * fullBeatOptions.sampleRate / fullBeatOptions.bpm));
+    const auto verseA = motif.begin() + static_cast<std::ptrdiff_t>(verseAStart * 2u);
+    const auto verseB = motif.begin() + static_cast<std::ptrdiff_t>(verseBStart * 2u);
+    require(!std::equal(verseA, verseA + static_cast<std::ptrdiff_t>(phraseFrames * 2u), verseB),
+            "second verse must develop instead of duplicating the first verse");
     const std::size_t fullBarFrames = fullBeat.mix.frames() / 48u;
     const double fullIntro = sectionRms(fullBeat.mix, 0u, fullBarFrames * 4u);
     const double fullHook = sectionRms(fullBeat.mix, fullBarFrames * 16u, fullBarFrames * 8u);
