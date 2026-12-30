@@ -22,7 +22,7 @@
 
 class QAction;
 class QCloseEvent;
-class QTimer;
+class QUndoStack;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -60,9 +60,8 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
-    void saveViewSnapshot();
-    void restoreViewSnapshot();
-    void applyMotionPreferences();
+    void showCommandPalette();
+    void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -180,7 +179,5 @@ private:
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
-#ifdef VENTU_HAS_MULTIMEDIA
-    ventu::AudioPlayerWidget* audioPlayer_{};
-#endif
+    QUndoStack* undoStack_{};
 };

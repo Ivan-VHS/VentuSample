@@ -14,8 +14,7 @@
 #include <QCoreApplication>
 #include <QColor>
 #include <QDialogButtonBox>
-#include <QKeySequence>
-
+#include <QDialog>
 #include <QCheckBox>
 #include <QCoreApplication>
 #include <QDialogButtonBox>
@@ -68,58 +67,27 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
-#include <cmath>
+#include <functional>
 
 namespace {
-class VentuSignalGraphic final : public QWidget {
+
+class ParametersUndoCommand final : public QUndoCommand {
 public:
-    explicit VentuSignalGraphic(QWidget *parent = nullptr) : QWidget(parent)
-    {
-        setFixedHeight(82);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-        setAccessibleName(QStringLiteral("VentuSample abstract signal graphic"));
-        setAccessibleDescription(QStringLiteral("Decorative sample waveform and step-sequencer motif."));
+    using Apply = std::function<void(const ventu::Parameters&)>;
+
+    ParametersUndoCommand(Apply apply, ventu::Parameters before,
+                          ventu::Parameters after, const QString& label)
+        : apply_(std::move(apply)), before_(std::move(before)), after_(std::move(after)) {
+        setText(label);
     }
 
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.fillRect(rect(), QColor("#101010"));
-        painter.setPen(QPen(QColor("#343434"), 1));
-        painter.drawLine(18, height() - 12, width() - 18, height() - 12);
-        painter.drawLine(18, 17, width() - 18, 17);
+    void undo() override { apply_(before_); }
+    void redo() override { apply_(after_); }
 
-        QPainterPath waveform;
-        const qreal center = height() * 0.56;
-        const qreal span = qMax(1, width() - 36);
-        for (int index = 0; index <= 160; ++index) {
-            const qreal x = 18.0 + span * index / 160.0;
-            const qreal envelope = 0.18 + 0.82 * std::sin(3.14159265358979323846 * index / 160.0);
-            const qreal y = center - std::sin(index * 0.39) * envelope * 17.0
-                                  - std::sin(index * 0.91) * envelope * 5.0;
-            if (index == 0) waveform.moveTo(x, y);
-            else waveform.lineTo(x, y);
-        }
-        painter.setPen(QPen(QColor("#FFE600"), 1.6));
-        painter.drawPath(waveform);
-
-        const int bars = 28;
-        const qreal step = span / bars;
-        for (int index = 0; index < bars; ++index) {
-            const qreal x = 18.0 + step * index + step * 0.24;
-            const qreal barHeight = 6.0 + (index * 17 % 29);
-            painter.setPen(Qt::NoPen);
-            painter.setBrush(index % 7 == 0 ? QColor("#FFE600") : QColor("#686868"));
-            painter.drawRoundedRect(QRectF(x, 22, step * 0.48, barHeight), 1.5, 1.5);
-        }
-        painter.setPen(QColor("#D4D4D4"));
-        painter.setFont(QFont("Segoe UI", 8, QFont::DemiBold));
-        painter.drawText(QRect(20, height() - 11, width() - 40, 10),
-                         Qt::AlignLeft | Qt::AlignVCenter,
-                         QStringLiteral("OFFLINE DSP  /  SEEDED SAMPLE WORKFLOW"));
-    }
+private:
+    Apply apply_;
+    ventu::Parameters before_;
+    ventu::Parameters after_;
 };
 
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
@@ -317,11 +285,44 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
-    auto* languageMenu = menuBar()->addMenu("Язык и сценарии");
-    languageMenu->addAction("Ventu Audio Script — редактор и офлайн-рендер…", this, [this] {
-        AudioScriptDialog dialog(this);
-        dialog.exec();
+
+    undoStack_ = new QUndoStack(this);
+    auto* editMenu = menuBar()->addMenu("Изменить");
+    auto* cutAction = editMenu->addAction("Вырезать");
+    cutAction->setShortcut(QKeySequence::Cut);
+    connect(cutAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->cut();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->cut();
     });
+    auto* copyAction = editMenu->addAction("Копировать");
+    copyAction->setShortcut(QKeySequence::Copy);
+    connect(copyAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->copy();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->copy();
+    });
+    auto* pasteAction = editMenu->addAction("Вставить");
+    pasteAction->setShortcut(QKeySequence::Paste);
+    connect(pasteAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->paste();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->paste();
+    });
+    auto* selectAllAction = editMenu->addAction("Выделить всё");
+    selectAllAction->setShortcut(QKeySequence::SelectAll);
+    connect(selectAllAction, &QAction::triggered, this, [this] {
+        QWidget* focus = QApplication::focusWidget();
+        if (auto* line = qobject_cast<QLineEdit*>(focus)) line->selectAll();
+        else if (auto* text = qobject_cast<QPlainTextEdit*>(focus)) text->selectAll();
+    });
+    editMenu->addSeparator();
+    auto* undoAction = undoStack_->createUndoAction(this, "Отменить применение пресета");
+    undoAction->setShortcut(QKeySequence::Undo);
+    editMenu->addAction(undoAction);
+    auto* redoAction = undoStack_->createRedoAction(this, "Повторить применение пресета");
+    redoAction->setShortcut(QKeySequence::Redo);
+    editMenu->addAction(redoAction);
 
     auto* arrangementMenu = menuBar()->addMenu("Композиция");
     arrangementMenu->addAction("Загрузить музыкальную карту…", this,
@@ -1393,7 +1394,7 @@ void MainWindow::showCommandPalette() {
         QDialog dialog(this);
         dialog.setWindowTitle(QStringLiteral("VentuSample · Командная палитра"));
         dialog.setModal(true);
-        dialog.resize(fitLandscapeWindow(QSize(720, 405)));
+        dialog.resize(620, 460);
         auto* layout = new QVBoxLayout(&dialog);
         auto* heading = new QLabel(QStringLiteral("БЫСТРЫЕ ДЕЙСТВИЯ"), &dialog);
         heading->setObjectName(QStringLiteral("paletteBadge"));
