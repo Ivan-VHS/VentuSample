@@ -2,6 +2,7 @@ name: VentuSample Prompt Pack QA
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     paths:
       - "CMakeLists.txt"
       - "src/creative_prompt.*"
