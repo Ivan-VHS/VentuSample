@@ -132,7 +132,9 @@ private:
     QCheckBox* livingEnhancementCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
-    QCheckBox* maximumQualityCheck_{};
+    QCheckBox* masteringCheck_{};
+    QCheckBox* livingEnhancementCheck_{};
+    QComboBox* exportFormatBox_{};
     QDoubleSpinBox* targetPeakSpin_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};

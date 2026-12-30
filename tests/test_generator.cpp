@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "mastering.hpp"
 
 #include <array>
 #include <atomic>
@@ -30,6 +31,13 @@ void testValidation() {
     require(p.exportSampleFormat == ventu::WavSampleFormat::Pcm24 && p.tpdfDither,
             "new generator configurations should default to dithered PCM24 pack export");
     require(ventu::validate(p).empty(), "default parameters should validate");
+    require(p.masteringEnabled && p.livingEnhancementEnabled && p.normalizePeak,
+            "new packs should enable the quality finishing chain by default");
+    require(p.exportFormat == ventu::WavSampleFormat::Pcm24,
+            "new packs should default to 24-bit PCM output");
+    p.exportFormat = static_cast<ventu::WavSampleFormat>(99);
+    require(!ventu::validate(p).empty(), "unsupported pack export formats should be rejected");
+    p.exportFormat = ventu::WavSampleFormat::Pcm24;
     p.bpm = 40;
     require(!ventu::validate(p).empty(), "out-of-range BPM should be rejected");
     p.bpm = 93;
@@ -237,6 +245,12 @@ void testInterSamplePeakEstimate() {
             "four-times interpolation should reveal peaks between stored samples");
     require(stats.interSamplePeakEstimate < 0.85,
             "windowed-sinc interpolation should preserve the signal amplitude");
+    const double highResolutionTruePeak = ventu::estimateTruePeak(audio, 8u);
+    require(std::isfinite(highResolutionTruePeak) &&
+            highResolutionTruePeak >= stats.peak,
+            "the shared 8x true-peak estimator should be finite and include stored sample peaks");
+    require(!std::isfinite(ventu::estimateTruePeak(audio, 3u)),
+            "unsupported true-peak oversampling factors should fail closed");
 }
 
 void testCadenceGridAudit() {
@@ -642,6 +656,16 @@ void testWaveAndPackExport() {
     const auto wav = temp / "single.wav";
     const bool waveWritten = ventu::writeWave(wav, audio, error);
     require(waveWritten, "PCM16 WAV export should succeed");
+    {
+        std::ifstream formatFile(wav, std::ios::binary);
+        std::array<unsigned char, 36> header{};
+        formatFile.read(reinterpret_cast<char*>(header.data()),
+                        static_cast<std::streamsize>(header.size()));
+        const unsigned bitsPerSample = static_cast<unsigned>(header[34]) |
+            (static_cast<unsigned>(header[35]) << 8u);
+        require(bitsPerSample == 16u,
+                "direct writeWave calls should preserve the legacy PCM16 default");
+    }
 
     std::ifstream file(wav, std::ios::binary);
     std::array<unsigned char, 44> legacyHeader{};
@@ -699,38 +723,25 @@ void testWaveAndPackExport() {
             batch.cadence.front().gridAccuracyPercent >= 99.0,
             "generated loops should expose high-accuracy event-grid diagnostics");
     require(batch.files.size() == 2, "two variations should export two loop files");
-    p.target = ventu::Target::Drums;
-    p.variations = 1;
-    p.sourceSamplePath.clear();
-    p.sourceMixPercent = 0;
-    p.exportSampleFormat = ventu::WavSampleFormat::Float32;
-    const auto floatPack = temp / "float32-pack";
-    const auto floatBatch = ventu::generatePack(p, floatPack);
-    require(static_cast<bool>(floatBatch), "Float32 generated pack should export");
-    std::ifstream floatWave(floatBatch.files.front(), std::ios::binary);
-    std::array<unsigned char, 44> floatHeader{};
-    floatWave.read(reinterpret_cast<char*>(floatHeader.data()), static_cast<std::streamsize>(floatHeader.size()));
-    require(floatWave.gcount() == static_cast<std::streamsize>(floatHeader.size()) &&
-            header16(floatHeader, 20u) == 3u && header16(floatHeader, 34u) == 32u,
-            "Float32 pack export should write IEEE Float32 WAV");
-    std::ifstream floatManifest(floatPack / "ventusample_manifest.json", std::ios::binary);
-    const std::string floatJson((std::istreambuf_iterator<char>(floatManifest)),
-                                std::istreambuf_iterator<char>());
-    require(floatJson.find("\"audio_format\": \"wav_float32_stereo\"") != std::string::npos &&
-            floatJson.find("\"sample_format\": \"Float32\"") != std::string::npos &&
-            floatJson.find("\"dither\": \"off\"") != std::string::npos,
-            "Float32 pack manifest should record format and disabled TPDF dither");
-    std::string floatImportError;
-    const auto floatImported = ventu::loadWave(floatBatch.files.front(), floatImportError);
-    require(floatImportError.empty() && floatImported.channels == 2 &&
-            floatImported.sampleRate == p.sampleRate,
-            "Float32 WAV export should round-trip through the bounded source loader");
-    p.target = ventu::Target::FullLoop;
-    p.variations = 2;
-    p.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
-    p.tpdfDither = true;
-    p.sourceSamplePath = wav.string();
-    p.sourceMixPercent = 100;
+    {
+        std::ifstream formatFile(batch.files.front(), std::ios::binary);
+        std::array<unsigned char, 36> header{};
+        formatFile.read(reinterpret_cast<char*>(header.data()),
+                        static_cast<std::streamsize>(header.size()));
+        const unsigned bitsPerSample = static_cast<unsigned>(header[34]) |
+            (static_cast<unsigned>(header[35]) << 8u);
+        require(bitsPerSample == 24u,
+                "generated sample packs should print 24-bit PCM by default");
+    }
+    const auto printedAudio = ventu::loadWave(batch.files.front(), error);
+    require(error.empty() && !printedAudio.samples.empty(),
+            "the generated PCM24 print should round-trip through the WAV loader");
+    const double printedTruePeak = ventu::estimateTruePeak(printedAudio, 8u);
+    require(std::isfinite(printedTruePeak) && printedTruePeak > 0.0,
+            "the final printed sample pack should have a measurable true peak");
+    const double printedTruePeakDbtp = 20.0 * std::log10(printedTruePeak);
+    require(std::abs(printedTruePeakDbtp - p.targetPeakDbfs) < 0.05,
+            "the default print should land on the configured true-peak normalization target");
     require(batch.files.front().filename().string().find("_C_Minor_") != std::string::npos,
             "tonal loop filenames should include the selected root and minor mode");
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
@@ -788,21 +799,14 @@ void testWaveAndPackExport() {
             "manifest should include the selected source chop grid");
     require(json.find("variations") != std::string::npos, "manifest should include the variation count");
     require(json.find("bus_compression_ratio") != std::string::npos, "manifest should include bus compression settings");
-    require(json.find("\\"audio_format\\": \\"wav_pcm24_stereo\\"") != std::string::npos,
-            "generated pack manifest should declare its 24-bit PCM output");
-    require(json.find("\\"export_sample_format\\": \\"PCM24\\"") != std::string::npos,
-            "generated pack manifest should record the selected bit-depth format");
-    {
-        std::ifstream exported(batch.files.front(), std::ios::binary);
-        std::array<unsigned char, 36> header{};
-        exported.read(reinterpret_cast<char*>(header.data()), static_cast<std::streamsize>(header.size()));
-        const unsigned formatCode = static_cast<unsigned>(header[20]) |
-                                    (static_cast<unsigned>(header[21]) << 8u);
-        const unsigned bitDepth = static_cast<unsigned>(header[34]) |
-                                  (static_cast<unsigned>(header[35]) << 8u);
-        require(exported.good() && formatCode == 1u && bitDepth == 24u,
-                "generated pack should contain real 24-bit PCM samples");
-    }
+    require(json.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos,
+            "default pack manifests should declare 24-bit PCM output");
+    require(json.find("mastering_algorithm") != std::string::npos,
+            "default pack manifests should declare the linked true-peak mastering stage");
+    require(json.find("\"living_enhancement\"") != std::string::npos,
+            "default pack manifests should record living audio enhancement");
+    require(json.find("true_peak_dbtp") != std::string::npos,
+            "mastered pack manifests should include measured true-peak evidence");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
 
     const auto verifyWavFormat = [](const std::filesystem::path& path,

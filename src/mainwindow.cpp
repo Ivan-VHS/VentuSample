@@ -832,7 +832,7 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  PCM24  •  TRUE-PEAK SAFE  •  ДЕТЕРМИНИРОВАННЫЙ РЕНДЕР");
+    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24 DEFAULT  •  ПОВТОРЯЕМОЕ ЗЕРНО");
     badge->setObjectName("statusPill");
     badge->setAlignment(Qt::AlignCenter);
     hero->addWidget(badge, 0, Qt::AlignVCenter);
@@ -941,30 +941,36 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при целочисленном WAV-экспорте");
-    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг для integer PCM");
+    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования для PCM16/PCM24. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
-    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
-    maximumQualityCheck_ = new ventu::ui_materials::MaterialToggle(
-        "MAXIMUM STUDIO QUALITY · PCM24 / 8× TRUE PEAK / LUFS / QC");
-    maximumQualityCheck_->setChecked(true);
-    maximumQualityCheck_->setToolTip(
-        "Детерминированный Living Enhancer, цель -11 LUFS с ограничением gain, "
-        "связанный true-peak limiter 8× при -1 dBTP, PCM24 с TPDF и технический аудит. "
-        "Короткие one-shot без 400 мс окна не нормализуются по LUFS.");
-    QObject::connect(maximumQualityCheck_, &QCheckBox::toggled, badge, [badge](bool enabled) {
-        badge->setText(enabled
-            ? "ЛОКАЛЬНО  •  PCM24  •  TRUE-PEAK SAFE  •  ДЕТЕРМИНИРОВАННЫЙ РЕНДЕР"
-            : "ЛОКАЛЬНО  •  РУЧНОЙ DSP-ПРОФИЛЬ  •  ПОВТОРЯЕМОЕ ЗЕРНО");
-    });
+    normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать True Peak при экспорте");
+    normalizePeakCheck_->setToolTip("Использует 8x windowed-sinc оценку межсэмплового пика и целевой уровень dBTP.");
+    masteringCheck_ = new ventu::ui_materials::MaterialToggle("Linked True-Peak Mastering · 4x");
+    masteringCheck_->setChecked(true);
+    masteringCheck_->setToolTip("Стерео-связанный lookahead limiter, DC removal и контролируемый low-cut; офлайн и детерминированно.");
+    livingEnhancementCheck_ = new ventu::ui_materials::MaterialToggle("Living Enhancement · warmth / punch / width / de-harsh");
+    livingEnhancementCheck_->setChecked(true);
+    livingEnhancementCheck_->setToolTip("Умеренная oversampled сатурация, транзиентная динамика, M/S-ширина и защита пиков.");
+    exportFormatBox_ = new QComboBox();
+    addChoice(exportFormatBox_, {"PCM 16-bit", "PCM 24-bit · Recommended", "Float32"}, 1,
+              "Формат WAV-экспорта");
+    using ComboIndexSignal = void (QComboBox::*)(int);
+    QObject::connect(exportFormatBox_,
+        static_cast<ComboIndexSignal>(&QComboBox::currentIndexChanged), this,
+        [this](int index) {
+            const bool integerPcm = index != static_cast<int>(ventu::WavSampleFormat::Float32);
+            tpdfDitherCheck_->setEnabled(integerPcm);
+            if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+        });
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
     targetPeakSpin_->setDecimals(1);
     targetPeakSpin_->setSingleStep(0.5);
     targetPeakSpin_->setValue(-1.0);
-    targetPeakSpin_->setSuffix(" dBFS");
-    targetPeakSpin_->setAccessibleName("Целевой пиковый уровень dBFS");
+    targetPeakSpin_->setSuffix(" dBTP");
+    targetPeakSpin_->setAccessibleName("Целевой True Peak dBTP");
     targetPeakSpin_->setEnabled(false);
     QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
                      targetPeakSpin_, &QDoubleSpinBox::setEnabled);
@@ -1001,7 +1007,10 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
-    filterGrid->addWidget(maximumQualityCheck_, 13, 0, 1, 3);
+    filterGrid->addWidget(masteringCheck_, 13, 0, 1, 3);
+    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ФОРМАТ WAV"), 15, 0);
+    filterGrid->addWidget(exportFormatBox_, 15, 1, 1, 2);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -1390,7 +1399,7 @@ void MainWindow::buildUi() {
     auto* aboutText = new QLabel(
         "<h2>VentuSample — локальная звуковая рабочая станция</h2>"
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
-        " Все вычисления выполняются локально; генератор поддерживает WAV PCM16, PCM24 и Float32, а новые экспорты по умолчанию используют Float32.</p>"
+        " Все вычисления выполняются локально; pack по умолчанию печатается в PCM24 с True-Peak-нормализацией.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
@@ -2060,9 +2069,11 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(integerPcmExport
         && settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
-    normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
-    maximumQualityCheck_->setChecked(settings.value("studio_maximum_quality", true).toBool());
+    normalizePeakCheck_->setChecked(settings.value("normalize_peak", true).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
+    masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
+    livingEnhancementCheck_->setChecked(settings.value("living_enhancement_enabled", true).toBool());
+    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_format", 1).toInt(), 0, 2));
     stochasticIntensitySlider_->setValue(settings.value("stochastic_intensity", 45).toInt());
     stochasticTriggerBox_->setCurrentIndex(std::clamp(settings.value("stochastic_trigger", 0).toInt(), 0, 2));
     const auto poolMask = static_cast<unsigned int>(settings.value("stochastic_pool_mask", 255).toUInt());
@@ -2150,6 +2161,9 @@ void MainWindow::saveSettings() {
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
     settings.setValue("studio_maximum_quality", maximumQualityCheck_->isChecked());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
+    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("living_enhancement_enabled", livingEnhancementCheck_->isChecked());
+    settings.setValue("export_format", exportFormatBox_->currentIndex());
     settings.setValue("stochastic_intensity", stochasticIntensitySlider_->value());
     settings.setValue("stochastic_trigger", stochasticTriggerBox_->currentIndex());
     unsigned int poolMask = 0u;
@@ -2746,6 +2760,9 @@ ventu::Parameters MainWindow::parameters() const {
     p.normalizePeak = normalizePeakCheck_->isChecked();
     p.studioMaximumQualityEnabled = maximumQualityCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
+    p.masteringEnabled = masteringCheck_->isChecked();
+    p.livingEnhancementEnabled = livingEnhancementCheck_->isChecked();
+    p.exportFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
     p.stochasticIntensityPercent = stochasticIntensitySlider_->value();
     p.stochasticTriggerMode = stochasticTriggerBox_->currentIndex();
     p.stochasticTopology = stochasticTopologyBox_->currentIndex();
@@ -2790,6 +2807,9 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     normalizePeakCheck_->setChecked(p.normalizePeak);
     maximumQualityCheck_->setChecked(p.studioMaximumQualityEnabled);
     targetPeakSpin_->setValue(p.targetPeakDbfs);
+    masteringCheck_->setChecked(p.masteringEnabled);
+    livingEnhancementCheck_->setChecked(p.livingEnhancementEnabled);
+    exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportFormat));
     stochasticIntensitySlider_->setValue(p.stochasticIntensityPercent);
     stochasticTriggerBox_->setCurrentIndex(p.stochasticTriggerMode);
     stochasticTopologyBox_->setCurrentIndex(p.stochasticTopology);

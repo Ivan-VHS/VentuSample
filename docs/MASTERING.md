@@ -1,22 +1,34 @@
-# Offline mastering
+# Offline mastering and quality print
 
-VentuSample exposes an opt-in offline mastering stage for generated sample packs. It is a controlled finishing pass, not a replacement for a full mastering suite.
+VentuSample's generated-pack workflow now uses a quality-first finishing profile by default. It remains a controlled offline print chain, not a replacement for a full mastering suite or a claim of loudness-standard certification. The generator UI exposes switches for mastering, Living Enhancement, True-Peak normalization and WAV bit depth.
 
-## Signal path
+## Pack signal path
 
-When enabled, the stage runs after the existing generator and stochastic DSP path, and after the optional legacy sample-peak normalization:
+For each generated variation, the deterministic pack path is:
 
-1. Per-channel DC removal (optional).
-2. A second-order Butterworth high-pass filter (0 Hz disables it; default 25 Hz).
-3. Input gain trim.
-4. A stereo-linked lookahead limiter. Its detector uses a windowed-sinc interpolator at 2×, 4× or 8× to estimate inter-sample peaks. A monotonic peak window supplies lookahead, and a smoothed release restores gain between peaks.
-5. A final true-peak recheck and small linked safety trim if the time-varying gain envelope still leaves an overshoot.
+1. Native renderer and optional seeded stochastic routing.
+2. Optional Living Audio Enhancement: oversampled warmth/saturation, transient shaping, restrained de-harshing, M/S stereo-width treatment and a bounded lookahead output guard.
+3. Linked-channel offline true-peak mastering: DC removal, optional high-pass, input trim, lookahead peak control and a final safety recheck.
+4. Optional 8× windowed-sinc true-peak normalization to the selected target (−1 dBTP by default).
+5. WAV encoding as PCM16, PCM24 or IEEE Float32. TPDF dither is available for integer PCM only and uses a deterministic per-file seed.
 
-The limiter links all channels: a stereo peak reduces both channels by the same amount, preserving the stereo balance. Processing is offline and deterministic.
+The default pack profile enables Living Enhancement, linked true-peak mastering and true-peak normalization, and prints PCM24 stereo. Each stage can be disabled from the generator UI or through `ventu::Parameters`. A producer can still choose PCM16 for compatibility or Float32 for a floating-point hand-off.
 
 ## API
 
-The existing three-argument generatePack overload remains unchanged. To request mastering, use the new overload:
+`ventu::Parameters` defaults to:
+
+~~~cpp
+ventu::Parameters parameters;
+parameters.masteringEnabled = true;
+parameters.livingEnhancementEnabled = true;
+parameters.normalizePeak = true; // pack path uses the 8× true-peak estimator
+parameters.targetPeakDbfs = -1.0; // UI labels this as dBTP
+parameters.exportFormat = ventu::WavSampleFormat::Pcm24;
+const auto pack = ventu::generatePack(parameters, outputFolder);
+~~~
+
+For a custom mastering profile, use the overload that accepts `MasteringOptions`:
 
 ~~~cpp
 #include "mastering.hpp"
@@ -34,9 +46,9 @@ mastering.oversampling = 4;
 const auto result = ventu::generatePack(parameters, outputFolder, nullptr, mastering);
 ~~~
 
-The mastering pass is disabled by default, so existing callers and existing PCM16 render behavior remain unchanged. The Qt desktop exposes the same settings in the processing card, and stores them as local application preferences. Presets for musical parameters remain independent of these global export preferences. Invalid options or non-finite input fail the export before a mastered file is written. The source buffer is not modified on validation or processing failure.
+The separate `writeWave(path, audio, error)` convenience API deliberately retains its legacy PCM16, no-normalization defaults. Explicit `WavExportOptions` can select PCM16/PCM24/Float32, sample-peak normalization or true-peak normalization, and deterministic TPDF dither for integer PCM. The shared `estimateTruePeak(audio, 8)` API returns a linear-amplitude estimate and rejects malformed buffers or unsupported oversampling factors with NaN.
 
-## Bounds
+## Processing bounds
 
 | Control | Accepted values |
 |---|---:|
@@ -45,11 +57,18 @@ The mastering pass is disabled by default, so existing callers and existing PCM1
 | True-peak ceiling | −12…−0.1 dBTP |
 | Lookahead | 0…20 ms |
 | Release | 1…1000 ms |
-| Oversampling | 2×, 4× or 8× |
+| Mastering oversampling | 2×, 4× or 8× |
+| Living enhancer oversampling | 2× or 4× |
 | Input | 8–192 kHz, 1–8 channels, at most 20 million frames |
 
-Each mastered file receives an additional manifest object with input/output estimated true peak, maximum limiter gain reduction and DC-offset measurements. The estimate uses the documented windowed-sinc interpolator; it is not presented as an ITU-R BS.1770 compliance certificate.
+All processors reject non-finite input. Living enhancement is processed in bounded chunks and commits audio only after the offline pass succeeds. The linked limiter applies the same gain to every channel, so a stereo peak does not pull the image off-centre.
+
+## Evidence and limits
+
+The pack manifest records the output encoding, seed domains, gated integrated LUFS where the render is long enough, sample peak, RMS, crest, stereo measurements and mastering gain/true-peak evidence. The true-peak estimator is a documented windowed-sinc estimate; it is not represented as an ITU-R BS.1770 true-peak certification. Integrated LUFS is reported, not targeted, and the system does not claim EBU R128 programme compliance.
+
+PCM quantization and dither occur after the floating-point processing chain. The reported true-peak target is calculated before final integer quantization; the final quantized file can differ by less than the quantizer step. The separate direct `writeWave()` API remains backward-compatible and defaults to PCM16.
 
 ## Explicitly not included
 
-This mastering slice records gated integrated LUFS (BS.1770-5) in the pack manifest after the mastering pass. It does not implement LUFS targeting/normalization, loudness-range gating, reference matching, multiband compression, dynamic EQ, stereo widening or noise shaping. The separate mastering report carries the interpolated true-peak estimate. The existing PCM16 TPDF export option remains a final quantization step and is not replaced by the mastering limiter.
+This profile does not implement LUFS targeting, loudness-range matching, reference mastering, multiband compression, dynamic EQ or a certification workflow. It does not replace producer listening, source-rights checks or monitoring on the intended playback system.

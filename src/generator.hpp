@@ -69,6 +69,7 @@ struct Parameters {
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool exportMidi{false};
     bool normalizePeak{true};
+    WavSampleFormat exportFormat{WavSampleFormat::Pcm24};
     double targetPeakDbfs{-1.0};
     bool tripletRolls{true};
     bool microHumanize{true};
@@ -79,15 +80,14 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{false};
-    bool livingEnhancementEnabled{false};
-    // Deterministic offline finishing preset; manual API rendering remains unchanged.
-    bool studioMaximumQualityEnabled{false};
+    bool masteringEnabled{true};
+    bool livingEnhancementEnabled{true};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 

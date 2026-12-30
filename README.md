@@ -82,7 +82,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze output levels and export Float32 WAV assets by default for maximum render preservation; PCM24 is the recommended integer delivery format, while PCM16 + v2 remains available for compatibility.
+- Analyze output levels and export PCM24 WAV pack assets by default (PCM16/Float32 are selectable) with a manifest.
 - Save generator presets and creative-session data for repeatable production passes.
 - Use a 48 kHz default render rate (96 kHz remains available), selectable export precision and true-peak normalization. See [Offline render and export quality v2](docs/AUDIO_RENDER_QUALITY_V2.md).
 
@@ -96,7 +96,7 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 | Variation | Explicit or derived seeds; phrase turns every four bars |
 | Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
 | Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
-| Export | PCM16 + manifest v2 for legacy compatibility; PCM24 / Float32 + manifest v3 for high-resolution packs; DAW master print remains PCM16 |
+| Export | PCM24-by-default generator packs (PCM16/PCM24/Float32) + manifest v2; DAW offline master print |
 | Analysis | Peak, RMS, crest and gated integrated LUFS; offline mastering report records interpolated true peak and limiter reduction |
 | Presets | Versioned ventusample.preset.v1 JSON contract |
 

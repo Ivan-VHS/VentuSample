@@ -23,13 +23,11 @@
       "maxLength": 128
     },
     "audio_format": {
-      "type": "string",
       "enum": [
-        "wav_ieee_float32_stereo",
+        "wav_pcm16_stereo",
         "wav_pcm24_stereo",
-        "wav_pcm16_stereo"
-      ],
-      "description": "Actual RIFF/WAVE encoding written to every pack asset."
+        "wav_float32_stereo"
+      ]
     },
     "parameters": {
       "type": "object",

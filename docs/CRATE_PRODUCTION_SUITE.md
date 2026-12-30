@@ -34,7 +34,7 @@ The system creates original procedural patterns and user-directed sample arrange
 | **Texture Rack** | Add vinyl tone, grit, saturation, filtering, stereo character and other beat colour. | The offline DSP catalogue exposes 133 typed module identities over 21 reusable processing kernels. The catalogue does not represent 133 unrelated low-level algorithms. |
 | **Beat Router** | Send the beat through controlled serial, parallel or hybrid effect paths. | The deterministic offline router uses eight bounded processors and seeded route selection. It does not hot-swap live effects. |
 | **Mix Booth** | Balance low end, sample body, drum punch, stereo image and output peak. | Filters, saturation, linked stereo bus compression, peak/RMS/crest analysis and a sample-peak guard are implemented. LUFS mastering compliance and inter-sample true-peak certification are not claimed. |
-| **Pressing Plant** | Print named WAV beats, variations and kits and keep their beat metadata together. | PCM16 WAV output and versioned pack manifests v1/v2 are implemented. A dedicated multi-stem export workflow is not claimed unless separately verified. |
+| **Pressing Plant** | Print named WAV beats, variations and kits and keep their beat metadata together. | PCM24 stereo pack output by default; selectable PCM16/PCM24/Float32, linked true-peak mastering, 8× true-peak normalization and versioned pack manifests v1/v2. A dedicated multi-stem export workflow is not claimed unless separately verified. |
 
 ## 3. The beatmaking route
 
@@ -48,7 +48,7 @@ A CRATE session follows the same path as a focused hip-hop production session:
 6. **Turn the bars.** Render seeded variations and compare phrase changes.
 7. **Colour the beat.** Add selected DSP modules or a bounded stochastic route.
 8. **Balance the booth.** Check filters, compression, stereo, peak, RMS and crest.
-9. **Print the record.** Export PCM16 WAV and the matching versioned pack manifest.
+9. **Print the record.** Export a PCM24 WAV pack by default, or select PCM16/Float32, with the matching versioned pack manifest.
 10. **Run the playback check.** Audition the prints, compare takes and keep the chosen version.
 
 This is an offline production route. Rendering happens on a worker thread; the project does not claim live recording, live monitoring, device routing or real-time plug-in playback.
@@ -129,7 +129,7 @@ The existing file contracts remain the centre of every CRATE hand-off:
 
 - **ventusample.preset.v1** stores validated beat settings.
 - **ventusample.pack.v1** and **ventusample.pack.v2** carry generated WAV assets and their supported metadata.
-- PCM16 stereo WAV remains the documented print format.
+- Generated packs print PCM24 stereo by default; PCM16 and Float32 are explicit alternatives. The standalone legacy `writeWave()` call remains PCM16 by default.
 - Reaper pack exchange remains file-based and versioned. Reaper may inspect supported manifest metrics; it does not reinterpret or rewrite the audio payload.
 - Pytyliki metrics remain an optional, separately verified hand-off; CRATE does not add a dependency solely to increase integration count.
 - DAK or another companion surface may display beat-pack metadata in a future user-space workflow; this document does not assign audio-driver or device ownership.
@@ -165,7 +165,7 @@ The producer chooses the source material and output location. Imported files rem
 - 133 typed DSP module identities implemented over 21 reusable kernels.
 - Nineteen first-party plug-in registrations and a reviewed in-process handler API.
 - Peak, RMS, crest and bounded offline spectrum measurements.
-- PCM16 WAV output and versioned preset/pack contracts.
+- PCM24-by-default pack output (PCM16/PCM24/Float32 selectable) and versioned preset/pack contracts.
 
 ### Not claimed as shipped by CRATE
 
