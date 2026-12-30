@@ -316,23 +316,21 @@ foreach(target ventusample_spatial_audio ventusample_musical_time ventusample_oc
     endif()
 endforeach()
 
-add_library(ventusample_signal_analysis STATIC
-    src/analysis/signal_analysis_v1.c
-    src/analysis/signal_analysis_v1.h
-    src/analysis/genre_profile_v1.c
-    src/analysis/genre_profile_v1.h
+
+# Offline binaural spatial rendering; no audio-device or network API.
+add_library(ventusample_spatial_audio STATIC
+    src/native_dsp/spatial_audio.c
+    src/native_dsp/spatial_audio.h
 )
-target_include_directories(ventusample_signal_analysis PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-set_target_properties(ventusample_signal_analysis PROPERTIES
-    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
-)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+set_target_properties(ventusample_spatial_audio PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 if(UNIX)
-    target_link_libraries(ventusample_signal_analysis PUBLIC m)
+    target_link_libraries(ventusample_spatial_audio PUBLIC m)
 endif()
 if(MSVC)
-    target_compile_options(ventusample_signal_analysis PRIVATE /W4)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /sdl)
 else()
-    target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 add_library(ventusample_core STATIC
@@ -582,13 +580,7 @@ if(VENTU_BUILD_TESTS)
     enable_testing()
     add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.c)
     target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
-    if(MSVC)
-        target_compile_options(ventusample_spatial_audio_tests PRIVATE /W4 /sdl)
-    else()
-        target_compile_options(ventusample_spatial_audio_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    endif()
     add_test(NAME ventusample-spatial-audio COMMAND ventusample_spatial_audio_tests)
-
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
