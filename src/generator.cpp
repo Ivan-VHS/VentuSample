@@ -2209,7 +2209,7 @@ static BatchResult generatePackImpl(
                  << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
                  << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
                  << ", \"sample_format\": \"PCM24\", \"tpdf_dither\": true"
-                 << ", \"quality_audit\": \"read-only technical gate\", \"deterministic\": true},\n";
+                 << ", \"quality_audit\": \"automatic-remediation-and-remeasurement\", \"release_gate\": \"pass-or-blocked\", \"human_review\": false, \"deterministic\": true},\n";
     }
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
