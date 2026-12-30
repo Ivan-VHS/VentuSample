@@ -1,6 +1,7 @@
 #include "generator.hpp"
 #include "audio_diagnostics.hpp"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cmath>
