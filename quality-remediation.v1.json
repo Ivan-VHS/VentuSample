@@ -91,14 +91,14 @@
       ]
     },
     {
-      "id": "multidimensional-review",
+      "id": "multidimensional-automation",
       "terms": {
         "correction": "Доработка",
         "coverage": "Многогранность",
         "defect": "Дефекты"
       },
       "target": "Loop, kit, drum and melody generation paths",
-      "acceptance": "Review functional behavior, security, resource use, accessibility, compatibility and documentation as one change set.",
+      "acceptance": "Run deterministic functional, security, resource, accessibility, compatibility and documentation checks as one automated change-set gate.",
       "evidence": [
         "src/generator.cpp",
         "tests/test_generator.cpp"
@@ -280,7 +280,7 @@
         "defect": "Деформации"
       },
       "target": "Architecture, package export and release acceptance",
-      "acceptance": "Gate releases on relevant regression checks, clean build artifacts, synchronized documentation and reviewable evidence.",
+      "acceptance": "Gate releases on relevant regression checks, clean build artifacts, synchronized documentation and machine-verifiable evidence.",
       "evidence": [
         "docs/ARCHITECTURE.md",
         "tests/test_generator.cpp"
