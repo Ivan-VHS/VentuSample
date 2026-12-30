@@ -290,19 +290,6 @@
         "procedural_instrument_path": {
           "type": "string",
           "maxLength": 4096
-        },
-        "export_sample_format": {
-          "type": "string",
-          "enum": [
-            "PCM16",
-            "PCM24",
-            "Float32"
-          ],
-          "description": "WAV integer or floating-point sample encoding."
-        },
-        "mastering_enabled": {
-          "type": "boolean",
-          "description": "Enable the linked offline true-peak mastering stage."
         }
       },
       "allOf": [

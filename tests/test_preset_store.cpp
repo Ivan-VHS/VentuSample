@@ -126,19 +126,6 @@ int main(int argc, char** argv) {
     require(legacyRestored.proceduralInstrumentPath.empty(),
             "missing legacy recipe path should clear stale selection");
 
-    auto legacyFormatJson = portable;
-    auto legacyFormatValues = legacyFormatJson.value("parameters").toObject();
-    legacyFormatValues.remove("export_sample_format");
-    legacyFormatJson.insert("parameters", legacyFormatValues);
-    ventu::Parameters legacyFormatCurrent;
-    legacyFormatCurrent.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
-    ventu::Parameters legacyFormatRestored;
-    require(ventu::presets::fromJson(
-                legacyFormatJson, legacyFormatCurrent, legacyFormatRestored, name, error),
-            "older presets without an export format should remain readable");
-    require(legacyFormatRestored.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
-            "older presets should preserve the current high-quality export default");
-
     auto firstChoices = portable;
     auto firstValues = firstChoices.value("parameters").toObject();
     firstValues.insert("style", "Boom Bap");

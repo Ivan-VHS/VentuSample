@@ -4,7 +4,6 @@
 #include "mastering.hpp"
 #include "sample_quality.hpp"
 #include "living_audio_enhancer.hpp"
-#include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
 #include "stochastic_router.hpp"
 #include "audio_telemetry.hpp"
@@ -241,39 +240,13 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         const double fundamental = std::sin(phase);
         double wave = fundamental;
         switch (timbre) {
-        case Timbre::Keys:
-            wave = 0.72 * fundamental
-                 + safeSinePartial(phase, frequency, 2.01, rate, 0.20)
-                 + safeSinePartial(phase, frequency, 3.98, rate, 0.08);
-            break;
-        case Timbre::Bell:
-            wave = 0.58 * fundamental
-                 + safeSinePartial(phase, frequency, 2.76, rate, 0.28)
-                 + safeSinePartial(phase, frequency, 5.41, rate, 0.14);
-            break;
-        case Timbre::Pluck:
-            wave = 0.72 * fundamental
-                 + safeSinePartial(phase, frequency, 2.0, rate, 0.28);
-            break;
-        case Timbre::Organ:
-            wave = fundamental
-                 + safeSinePartial(phase, frequency, 2.0, rate, 0.28)
-                 + safeSinePartial(phase, frequency, 3.0, rate, 0.12)
-                 + 0.08 * coloredOscillator.nextSample(
-                       frequency, OscillatorWaveform::Square, 0.5);
-            break;
-        case Timbre::Brass:
-            wave = fundamental
-                 + safeSinePartial(phase, frequency, 2.0, rate, 0.24)
-                 + safeSinePartial(phase, frequency, 3.0, rate, 0.15)
-                 + 0.08 * coloredOscillator.nextSample(frequency, OscillatorWaveform::Saw);
-            wave = std::tanh(wave * 0.72);
-            break;
-        case Timbre::Strings:
-            wave = 0.7 * fundamental
-                 + safeSinePartial(phase, frequency, 2.0, rate, 0.2)
-                 + safeSinePartial(phase, frequency, 4.0, rate, 0.1);
-            break;
+        case Timbre::Keys:    wave = 0.72 * std::sin(phase) + 0.20 * std::sin(phase * 2.01) + 0.08 * std::sin(phase * 3.98); break;
+        case Timbre::Bell:    wave = 0.58 * std::sin(phase) + 0.28 * std::sin(phase * 2.76) + 0.14 * std::sin(phase * 5.41); break;
+        case Timbre::Pluck:   wave = 0.72 * std::sin(phase) + 0.28 * std::sin(phase * 2.0); break;
+        case Timbre::Organ:   wave = std::sin(phase) + 0.28 * std::sin(phase * 2.0) + 0.12 * std::sin(phase * 3.0); break;
+        case Timbre::Brass:   wave = std::sin(phase) + 0.24 * std::sin(phase * 2.0) + 0.15 * std::sin(phase * 3.0); wave = std::tanh(wave * 0.72); break;
+        case Timbre::Strings: wave = 0.7 * std::sin(phase) + 0.2 * std::sin(phase * 2.0) + 0.1 * std::sin(phase * 4.0); break;
+        case Timbre::Procedural: wave = 0.0; break; // Recipe voices bypass the legacy oscillator.
         }
         const double noise = grit > 0.0
             ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
@@ -766,9 +739,17 @@ std::string validate(const Parameters& p) {
     const double estimatedBytes = durationSeconds * p.sampleRate * bytesPerFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
-    if (p.strictGenreContract) {
-        const std::string genreIssue = validateGenreContractStrict(p);
-        if (!genreIssue.empty()) return genreIssue;
+    if (p.timbre == Timbre::Procedural && p.target == Target::OneShotKit)
+        return "Процедурный тембр доступен для Full Loop и Melody; one-shot kit использует собственные ударные генераторы.";
+    const bool melodicTarget = p.target == Target::FullLoop || p.target == Target::Melody;
+    if (p.timbre == Timbre::Procedural && melodicTarget) {
+        if (p.proceduralInstrumentPath.empty())
+            return "Для тембра Procedural выберите файл рецепта .vti.";
+        ProceduralInstrument instrument;
+        std::string instrumentError;
+        if (!loadProceduralInstrument(pathFromUtf8(p.proceduralInstrumentPath),
+                                      instrument, instrumentError))
+            return "Некорректный процедурный инструмент: " + instrumentError;
     }
     return {};
 }
@@ -985,6 +966,16 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             return {};
         proceduralInstrument = std::move(loaded);
     }
+    const auto renderTone = [&](std::size_t start, double hz, double seconds, double amp,
+                                double pan, double stereoWidth, double voiceGrit) {
+        if (proceduralInstrument) {
+            addProceduralTone(audio, start, hz, seconds, amp, pan, stereoWidth,
+                              *proceduralInstrument, instrumentRng);
+        } else {
+            addTone(audio, start, hz, seconds, amp, p.timbre, pan, stereoWidth,
+                    voiceGrit, noiseRng);
+        }
+    };
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
     const double density = static_cast<double>(p.densityPercent) / 100.0;
     const double grit = static_cast<double>(p.gritPercent) / 100.0;
@@ -1878,12 +1869,8 @@ BatchResult generatePack(
         proceduralMetadata = std::move(instrument);
     }
 
-    const char* audioFormatName = p.exportFormat == WavSampleFormat::Pcm16
-        ? "wav_pcm16_stereo"
-        : (p.exportFormat == WavSampleFormat::Pcm24
-            ? "wav_pcm24_stereo" : "wav_float32_stereo");
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm16_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)

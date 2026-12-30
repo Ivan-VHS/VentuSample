@@ -356,8 +356,8 @@ add_library(ventusample_core STATIC
     src/facade.hpp
     src/clife.cpp
     src/generator.cpp
-    src/procedural_synthesis.cpp
-    src/procedural_synthesis.hpp
+    src/procedural_instrument.cpp
+    src/procedural_instrument.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
@@ -427,9 +427,14 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
-target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
-target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
+find_program(VENTU_DOTNET_EXECUTABLE NAMES dotnet)
+if(VENTU_DOTNET_EXECUTABLE)
+    add_custom_target(ventusample_generate_instrument_bank
+        COMMAND ${VENTU_DOTNET_EXECUTABLE} run --project ${CMAKE_CURRENT_SOURCE_DIR}/tools/InstrumentForge/InstrumentForge.csproj --
+                --out ${CMAKE_CURRENT_BINARY_DIR}/generated-instruments --count 24 --seed 20261221
+        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+        COMMENT "Generating a deterministic Ventu procedural-instrument bank")
+endif()
 
 if(VENTU_BUILD_DESKTOP)
     find_package(Qt6 QUIET COMPONENTS Widgets Multimedia)
@@ -698,10 +703,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
-
-    add_executable(ventusample_procedural_synthesis_tests tests/test_procedural_synthesis.cpp)
-    target_link_libraries(ventusample_procedural_synthesis_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-procedural-synthesis COMMAND ventusample_procedural_synthesis_tests)
+    add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
+    target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
+    set_tests_properties(ventusample-procedural-instrument PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
     add_executable(ventusample_genre_contract_tests tests/test_genre_contract.cpp)
     target_link_libraries(ventusample_genre_contract_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-genre-contract-v1 COMMAND ventusample_genre_contract_tests)

@@ -857,6 +857,15 @@ void MainWindow::buildUi() {
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
     studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
+    auto* instrumentGrid = new QGridLayout();
+    proceduralInstrumentPath_ = new QLineEdit();
+    proceduralInstrumentPath_->setPlaceholderText("Необязательно: .vti-рецепт процедурного инструмента");
+    proceduralInstrumentPath_->setAccessibleName("Рецепт процедурного инструмента VTI");
+    auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
+    instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
+    instrumentGrid->addWidget(proceduralBrowse, 0, 3);
+    studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
     responsiveExportPathLayout_ = pathRow;

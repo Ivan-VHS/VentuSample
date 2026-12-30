@@ -846,45 +846,6 @@
           "maximum": 1
         }
       }
-    },
-    "export_quality": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "sample_format",
-        "bit_depth",
-        "dither",
-        "resampler"
-      ],
-      "properties": {
-        "sample_format": {
-          "type": "string",
-          "enum": [
-            "PCM16",
-            "PCM24",
-            "Float32"
-          ]
-        },
-        "bit_depth": {
-          "type": "integer",
-          "enum": [
-            16,
-            24,
-            32
-          ]
-        },
-        "dither": {
-          "type": "string",
-          "enum": [
-            "off",
-            "tpdf"
-          ]
-        },
-        "resampler": {
-          "type": "string",
-          "const": "blackman-windowed-sinc-32"
-        }
-      }
     }
   }
 }

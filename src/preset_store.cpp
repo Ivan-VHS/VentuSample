@@ -49,11 +49,6 @@ const QStringList& timbres() {
     return values;
 }
 
-const QStringList& sampleFormats() {
-    static const QStringList values{"PCM16", "PCM24", "Float32"};
-    return values;
-}
-
 bool readEnum(const QJsonObject& object, const char* key, const QStringList& choices,
               int& result, QString& error) {
     const auto value = object.value(QLatin1String(key));
@@ -246,10 +241,6 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
-    if (values.contains("export_sample_format")) {
-        if (!readEnum(values, "export_sample_format", wavSampleFormats(), value, error)) return false;
-        candidate.exportSampleFormat = static_cast<WavSampleFormat>(value);
-    }
     candidate.proceduralInstrumentPath.clear();
     const auto instrumentPath = values.value("procedural_instrument_path");
     if (!instrumentPath.isUndefined()) {
