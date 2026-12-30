@@ -358,9 +358,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
-    src/generation_advisor.cpp
-    src/generation_advisor.hpp
-    src/sample_quality.cpp
+    src/production_resampler.cpp
+    src/production_resampler.hpp
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp
@@ -745,6 +744,12 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+    add_executable(ventusample_production_resampler_tests tests/test_production_resampler.cpp)
+    target_link_libraries(ventusample_production_resampler_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-production-resampler COMMAND ventusample_production_resampler_tests)
+    add_executable(ventusample_loudness_export_tests tests/test_loudness_export.cpp)
+    target_link_libraries(ventusample_loudness_export_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-loudness-export COMMAND ventusample_loudness_export_tests)
     add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
     target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)

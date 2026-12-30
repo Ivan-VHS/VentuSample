@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "production_resampler.hpp"
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
@@ -355,73 +356,26 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
     }
 }
 
-// Deterministic windowed-sinc resampling for source chops. The kernel widens
-// with the downsampling ratio so its transition band remains narrow at 96/192 kHz
-// source rates instead of letting ultrasonic content fold into the audible band.
-void readBandLimitedSample(const AudioBuffer& source, std::size_t sourceStart,
-                           std::size_t sourceLength, double sourcePosition,
-                           double rateRatio, double& left, double& right) noexcept {
-    constexpr double kSincEpsilon = 1.0e-12;
-    const double scale = std::max(1.0, rateRatio);
-    const double radius = 16.0 * scale;
-    const double cutoff = 0.94 / scale; // fraction of Nyquist, with a small transition guard
-    const auto center = static_cast<std::ptrdiff_t>(std::floor(sourcePosition));
-    const auto reach = static_cast<std::ptrdiff_t>(std::ceil(radius));
-    const auto lastFrame = static_cast<std::ptrdiff_t>(sourceLength - 1u);
-    const auto channels = static_cast<std::size_t>(source.channels);
-    double leftSum = 0.0;
-    double rightSum = 0.0;
-    double weightSum = 0.0;
-
-    for (std::ptrdiff_t tap = center - reach + 1; tap <= center + reach; ++tap) {
-        const double distance = sourcePosition - static_cast<double>(tap);
-        const double normalizedDistance = distance / radius;
-        if (std::abs(normalizedDistance) >= 1.0) continue;
-
-        const double window = 0.42
-            + 0.50 * std::cos(kPi * normalizedDistance)
-            + 0.08 * std::cos(2.0 * kPi * normalizedDistance);
-        const double argument = cutoff * distance;
-        const double sinc = std::abs(argument) < kSincEpsilon
-            ? 1.0 : std::sin(kPi * argument) / (kPi * argument);
-        const double weight = cutoff * sinc * window;
-        const auto sourceFrame = static_cast<std::size_t>(
-            std::clamp(tap, std::ptrdiff_t{0}, lastFrame));
-        const auto index = (sourceStart + sourceFrame) * channels;
-        const double sampleLeft = static_cast<double>(source.samples[index]);
-        const double sampleRight = source.channels == 2
-            ? static_cast<double>(source.samples[index + 1u]) : sampleLeft;
-        leftSum += sampleLeft * weight;
-        rightSum += sampleRight * weight;
-        weightSum += weight;
+bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
+                     int variation) {
+    if (source.samples.empty() || source.sampleRate < 8000 || source.sampleRate > 192000 ||
+        (source.channels != 1 && source.channels != 2) ||
+        source.samples.size() % static_cast<std::size_t>(source.channels) != 0u ||
+        source.frames() < 4u) {
+        return false;
     }
-
-    if (std::abs(weightSum) > kSincEpsilon) {
-        left = leftSum / weightSum;
-        right = rightSum / weightSum;
-        return;
-    }
-
-    // Defensive fallback for a degenerate kernel; ordinary validated inputs
-    // always take the normalized band-limited path above.
-    const auto sourceFrame = std::clamp(center, std::ptrdiff_t{0}, lastFrame);
-    const auto index = (sourceStart + static_cast<std::size_t>(sourceFrame)) * channels;
-    left = static_cast<double>(source.samples[index]);
-    right = source.channels == 2 ? static_cast<double>(source.samples[index + 1u]) : left;
-}
-
-void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
-                    int variation) {
-    if (source.samples.empty() || source.frames() < 4u
-        || (source.channels != 1 && source.channels != 2)) return;
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
-    if (sliceCount < 4u || source.frames() < sliceCount) return;
+    if (sliceCount < 4u || source.frames() < sliceCount) return false;
     const std::size_t sliceFrames = source.frames() / sliceCount;
-    if (sliceFrames == 0u) return;
+    if (sliceFrames == 0u) return false;
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
-    if (!std::isfinite(rateRatio) || rateRatio <= 0.0) return;
+    ProductionResampler resampler;
+    if (!resampler.prepare(rateRatio)) return false;
+    for (const float sample : source.samples) {
+        if (!std::isfinite(sample)) return false;
+    }
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double resampleCutoff = std::min(1.0, 0.94 / std::max(1.0, rateRatio));
@@ -489,11 +443,10 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 if (sourcePosition >= static_cast<double>(sourceLength)) break;
-                const double left = resampleSourceChannel(source, sourceStart, sourceLength,
-                                                           sourcePosition, 0u);
-                const double right = source.channels == 2
-                    ? resampleSourceChannel(source, sourceStart, sourceLength,
-                                            sourcePosition, 1u)
+                double left = resampler.sample(
+                    source, sourceStart, sourceLength, sourcePosition, 0u);
+                double right = source.channels == 2
+                    ? resampler.sample(source, sourceStart, sourceLength, sourcePosition, 1u)
                     : left;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
@@ -515,6 +468,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             }
         }
     }
+    return true;
 }
 std::filesystem::path pathFromUtf8(const std::string& value) {
     const auto* first = reinterpret_cast<const char8_t*>(value.data());
@@ -1189,8 +1143,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 }
             }
         }
-        if (renderSourceSample && p.sourceMixPercent > 0)
-            mixSourceChops(audio, *renderSourceSample, p, variation);
+        if (sourceSample && p.sourceMixPercent > 0 &&
+            !mixSourceChops(audio, *sourceSample, p, variation)) return {};
         if (p.vinylDust && p.gritPercent > 0) {
             const auto specks = static_cast<int>(audio.frames() / static_cast<std::size_t>(p.sampleRate / 8));
             for (int i = 0; i < specks; ++i) {
@@ -1395,6 +1349,22 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "Target peak must be finite and between -36 and 0 dBFS.";
         return false;
     }
+    if (options.normalizeIntegratedLoudness) {
+        if (options.normalizePeak || options.normalizeTruePeak) {
+            error = "Integrated-LUFS normalization cannot be combined with peak normalization.";
+            return false;
+        }
+        if (!std::isfinite(options.targetIntegratedLufs) ||
+            options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > 0.0) {
+            error = "Target integrated loudness must be finite and between -36 and 0 LUFS.";
+            return false;
+        }
+        if (!std::isfinite(options.truePeakCeilingDbtp) ||
+            options.truePeakCeilingDbtp < -12.0 || options.truePeakCeilingDbtp > -0.1) {
+            error = "True-peak ceiling must be finite and between -12 and -0.1 dBTP.";
+            return false;
+        }
+    }
 
     unsigned formatCode = 1u;
     unsigned bitsPerSample = 16u;
@@ -1446,11 +1416,52 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
+    bool loudnessNormalizationApplied = false;
+    bool loudnessNormalizationSkipped = options.normalizeIntegratedLoudness;
+    bool loudnessCeilingLimited = false;
+    bool loudnessMeasurementAvailable = false;
+    double inputIntegratedLufs = -120.0;
+    double outputIntegratedLufs = -120.0;
+    double loudnessGainDb = 0.0;
+    double loudnessInputTruePeakDbtp = -240.0;
+    double loudnessOutputTruePeakDbtp = -240.0;
+
     if (options.normalizePeak && !normalizationSkipped) {
         gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / normalizationPeak;
         if (!std::isfinite(gain) || gain <= 0.0) {
             error = "Peak-normalization gain is not finite.";
             return false;
+        }
+    } else if (options.normalizeIntegratedLoudness) {
+        const auto loudness = analyzeIntegratedLoudness(audio);
+        if (loudness.valid && loudness.integratedLufs.has_value() &&
+            std::isfinite(*loudness.integratedLufs)) {
+            const auto signalStats = measure(audio);
+            const double inputTruePeak = signalStats.interSamplePeakEstimate;
+            if (!std::isfinite(inputTruePeak) || inputTruePeak < 0.0) {
+                error = "Integrated-loudness export received an invalid true-peak estimate.";
+                return false;
+            }
+
+            inputIntegratedLufs = *loudness.integratedLufs;
+            loudnessInputTruePeakDbtp = inputTruePeak > 1.0e-12
+                ? 20.0 * std::log10(inputTruePeak) : -240.0;
+            const double targetGainDb = options.targetIntegratedLufs - inputIntegratedLufs;
+            const double availableGainDb =
+                options.truePeakCeilingDbtp - loudnessInputTruePeakDbtp;
+            loudnessGainDb = std::min(targetGainDb, availableGainDb);
+            gain = std::pow(10.0, loudnessGainDb / 20.0);
+            if (!std::isfinite(gain) || gain <= 0.0 || !std::isfinite(loudnessGainDb)) {
+                error = "Integrated-loudness normalization gain is not finite.";
+                return false;
+            }
+
+            loudnessMeasurementAvailable = true;
+            loudnessNormalizationApplied = true;
+            loudnessNormalizationSkipped = false;
+            loudnessCeilingLimited = loudnessGainDb + 1.0e-9 < targetGainDb;
+            outputIntegratedLufs = inputIntegratedLufs + loudnessGainDb;
+            loudnessOutputTruePeakDbtp = loudnessInputTruePeakDbtp + loudnessGainDb;
         }
     }
 
@@ -1554,6 +1565,16 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
+        metadata->loudnessNormalizationApplied = loudnessNormalizationApplied;
+        metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
+        metadata->loudnessCeilingLimited = loudnessCeilingLimited;
+        metadata->loudnessMeasurementAvailable = loudnessMeasurementAvailable;
+        metadata->requestedIntegratedLufs = options.targetIntegratedLufs;
+        metadata->inputIntegratedLufs = inputIntegratedLufs;
+        metadata->outputIntegratedLufs = outputIntegratedLufs;
+        metadata->loudnessGainDb = loudnessGainDb;
+        metadata->loudnessInputTruePeakDbtp = loudnessInputTruePeakDbtp;
+        metadata->loudnessOutputTruePeakDbtp = loudnessOutputTruePeakDbtp;
         metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
         if (options.normalizeTruePeak && !normalizationSkipped) {
             // Report the 8x measured output target after normalization. The
