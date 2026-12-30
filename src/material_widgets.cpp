@@ -252,6 +252,20 @@ void MaterialGroupBox::paintEvent(QPaintEvent*) {
     painter.drawRoundedRect(face, 9.5, 9.5);
     drawTexture(painter, face, true);
 
+    // A restrained inner glazing rim adds a second tactile plane without
+    // turning the panel into a translucent overlay or obscuring its controls.
+    const QRectF glassRim = face.adjusted(4.0, 4.0, -4.0, -4.0);
+    painter.setBrush(Qt::NoBrush);
+    painter.setPen(QPen(translucent(palette_.text, 26), 0.65));
+    painter.drawRoundedRect(glassRim, 7.0, 7.0);
+    painter.setPen(QPen(translucent(palette_.accent, 62), 0.9));
+    painter.drawLine(QPointF(glassRim.left() + 12.0, glassRim.top() + 0.8),
+                     QPointF(glassRim.left() + std::min(112.0, glassRim.width() * 0.28),
+                             glassRim.top() + 0.8));
+    painter.setPen(QPen(translucent(palette_.page, 135), 0.8));
+    painter.drawLine(QPointF(glassRim.left() + 12.0, glassRim.bottom() - 0.8),
+                     QPointF(glassRim.right() - 12.0, glassRim.bottom() - 0.8));
+
     painter.setPen(QPen(translucent(palette_.text, 58), 0.8));
     painter.drawLine(face.left() + 14.0, face.top() + 1.0,
                      face.right() - 14.0, face.top() + 1.0);
