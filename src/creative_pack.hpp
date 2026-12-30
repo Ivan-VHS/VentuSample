@@ -68,12 +68,19 @@ struct CreativePackAudioEvidence {
     std::vector<std::string> automaticRepairs;
 };
 
+struct CreativePackRepairRecord {
+    std::filesystem::path filePath;
+    std::vector<std::string> actions;
+};
+
 struct CreativePackQualitySummary {
     std::size_t auditedAssets{0u};
     unsigned minimumTechnicalScore{100u};
     double maximumTruePeakDbtp{-120.0};
     double maximumDcOffset{0.0};
     std::size_t automaticallyRepairedAssets{0u};
+    std::vector<std::filesystem::path> automaticallyRepairedFiles;
+    std::vector<CreativePackRepairRecord> automaticRepairRecords;
     std::size_t postExportVerifiedAssets{0u};
     unsigned postExportMinimumTechnicalScore{100u};
     double postExportMaximumTruePeakDbtp{-120.0};
