@@ -51,7 +51,7 @@
 
 **Files:** \`CMakeLists.txt\`, \`docs/VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md\`, \`docs/VENTU_VNT_FRONTEND_V1.md\`, \`.vhs/workstream-map.v1.json\`, \`examples/ventu/notification_pack.vnt\`, \`.github/workflows/ventu-vnt-frontend.yml\`.
 
-- [ ] Register the library and conformance executable in CMake/CTest.
-- [ ] Publish the supported subset and honest non-goals in the language specification.
-- [ ] Update the workstream status and add the executable example.
+- [x] Register the library and conformance executable in CMake/CTest.
+- [x] Publish the supported subset and honest non-goals in the language specification.
+- [x] Update the workstream status and add the executable example.
 - [ ] Run CI for the focused conformance target.
