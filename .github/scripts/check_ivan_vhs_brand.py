@@ -10,14 +10,11 @@ ROOT = Path(__file__).resolve().parents[2]
 MARKERS = ("Open" + "AI", "Chat" + "GPT")
 OWNER_HANDLE = "Ivan" + "-VHS"
 MARKER_PATTERNS = tuple(re.compile(re.escape(value), re.IGNORECASE) for value in MARKERS)
-NON_CANONICAL_HANDLES = ("Ivan=VHS", "IVAN-VHS")
-HANDLE_PATTERNS = tuple(re.compile(re.escape(value)) for value in NON_CANONICAL_HANDLES)
+HANDLE_PATTERN = re.compile(re.escape(OWNER_HANDLE), re.IGNORECASE)
 TECHNICAL_REFERENCE = re.compile(
     r"compatib|chat[ -]completions|wire[ -]format|protocol|endpoint|"
     r"interoperab|provider[ -]api|api[ -](?:shape|contract|schema)|"
-    r"\bsdk\b|dependenc|package import|\bimport\b|\brequire\b|"
-    r"command|workflow|automation|agent|\bcli\b|issue comment|"
-    r"api[_ -]?key|secret|integration|github action|bot",
+    r"\bsdk\b|dependenc|package import|\bimport\b|\brequire\b",
     re.IGNORECASE,
 )
 OWNER_REFERENCE = re.compile(
@@ -92,8 +89,7 @@ def scan_file(
             })
     for number, line in enumerate(content.splitlines(), 1):
         if LEGAL_NOTICE.search(line) and (
-            any(pattern.search(line) for pattern in MARKER_PATTERNS)
-            or any(pattern.search(line) for pattern in HANDLE_PATTERNS)
+            any(pattern.search(line) for pattern in MARKER_PATTERNS) or HANDLE_PATTERN.search(line)
         ):
             legal.append({
                 "path": relative,
@@ -104,27 +100,29 @@ def scan_file(
         for marker, pattern in zip(MARKERS, MARKER_PATTERNS):
             if not pattern.search(line):
                 continue
-            is_protocol = bool(TECHNICAL_REFERENCE.search(line))
+            is_protocol = marker.casefold() == MARKERS[0].casefold() and bool(TECHNICAL_REFERENCE.search(line))
             has_visible_identity = bool(VISIBLE_BRAND_CONTEXT.search(line))
+            is_identifier = marker.casefold() == MARKERS[0].casefold() and bool(
+                re.search(re.escape(marker) + r"(?:[A-Z_])", line)
+            )
             record = {
                 "path": relative,
                 "line": number,
                 "marker": marker,
                 "text": line.strip()[:240],
             }
-            if is_protocol and not has_visible_identity:
+            if is_protocol and not has_visible_identity and not is_identifier:
                 technical.append(record)
             else:
                 violations.append(record)
 
-        for non_canonical, pattern in zip(NON_CANONICAL_HANDLES, HANDLE_PATTERNS):
-            if pattern.search(line):
-                violations.append({
-                    "path": relative,
-                    "line": number,
-                    "marker": non_canonical,
-                    "text": line.strip()[:240],
-                })
+        if HANDLE_PATTERN.search(line) and not OWNER_REFERENCE.search(line):
+            violations.append({
+                "path": relative,
+                "line": number,
+                "marker": OWNER_HANDLE,
+                "text": line.strip()[:240],
+            })
 
 
 def main() -> int:
