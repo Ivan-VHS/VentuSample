@@ -595,6 +595,13 @@ endif()
 if(VENTU_BUILD_TESTS)
     enable_testing()
 
+    if(TARGET VentuSample)
+        add_test(NAME ventusample-qt-workstation-smoke COMMAND VentuSample --self-test)
+        set_tests_properties(ventusample-qt-workstation-smoke PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        )
+    endif()
+
     # The DAW graph and project store are portable and must stay testable without Qt.
     add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
     target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_daw)
