@@ -45,6 +45,12 @@ DAW imports currently use the existing bounded PCM16 WAV loader and clips in one
 
 The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
 
+### Release quality assurance
+
+Ventu ProSpec 2026 adds a Reaper policy gate for per-asset signal evidence, pack completeness, stem alignment, delivery profiles, source-rights provenance and release attestations. It distinguishes PASS, PASS_WITH_WARNINGS, HOLD and FAIL; a technical score cannot override missing evidence or a measured failure. See [Ventu ProSpec 2026](docs/VENTU_PROSPEC_2026.md), its [Reaper policy](integrations/reaper/prospec_2026.rpr), and the [release-attestation schema](schemas/ventusample.release-attestation.v1.schema.json).
+
+**Integration boundary:** the policy and Reaper conformance job are present. The C++20/C11 producer-side post-export adapter that reopens every Creative Pack and CineForge asset and invokes this policy is still required before generated packs can claim end-to-end ProSpec certification. The existing inter-sample estimate is not relabelled as BS.1770-6 evidence.
+
 ![VENTUSAMPLE — visual concept board](docs/uiux/concept-board.svg)
 
 > **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) · [16:9 native workstation specification](docs/uiux/NEURAL_WORKSTATION_16X9.md). The SVG is a concept reference; consult the new specification for the current native implementation status.
