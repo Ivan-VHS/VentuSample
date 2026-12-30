@@ -71,17 +71,16 @@
           },
           "audition": { "$ref": "#/$defs/attestation" },
           "edit_review": {
-            "allOf": [
-              { "$ref": "#/$defs/attestation" },
-              {
-                "type": "object",
-                "required": ["method", "version"],
-                "properties": {
-                  "method": { "type": "string", "minLength": 1, "maxLength": 128 },
-                  "version": { "type": "string", "minLength": 1, "maxLength": 128 }
-                }
-              }
-            ]
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "reviewer", "reviewed_at", "method", "version"],
+            "properties": {
+              "status": { "enum": ["passed", "failed", "pending"] },
+              "reviewer": { "type": ["string", "null"], "maxLength": 128 },
+              "reviewed_at": { "type": ["string", "null"], "format": "date-time" },
+              "method": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "version": { "type": "string", "minLength": 1, "maxLength": 128 }
+            }
           }
         },
         "allOf": [
