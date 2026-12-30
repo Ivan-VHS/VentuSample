@@ -1,66 +1,81 @@
-# Project Atlas — VentuSample
+# VentuSample — Project Atlas
 
-> One production path connecting the Studio, deterministic generator, native DSP, sampler, routing and export evidence.
+> Crate · Chop · Pocket · Arrange · Print
 
-**Mission.** Deterministic offline sample generation and audio production workstation combining a Qt desktop shell, seed-based generator, native DSP, sampler workflows, plugin management and render evidence.
-
-## Start here
-
-[README](README.md) · [Architecture](ARCHITECTURE.md) · [Product system](PRODUCT_SYSTEM.md) · [Control Center](control-center/index.html) · [Component catalogue](control-center/catalog.json) · [CI](https://github.com/Ivan-VHS/VentuSample/actions)
+**Repository:** [Ivan-VHS/VentuSample](https://github.com/Ivan-VHS/VentuSample)  
+**Type:** Offline audio workstation  
+**Mission:** VentuSample turns seeded source material and bounded parameters into repeatable samples, arrangements, mixes and PCM exports. The same map connects generation, DSP, editing and delivery without implying a cloud or live-render service.
 
 ## From idea to reproducible crate
 
-```mermaid
-flowchart LR
-    N0["VentuSample Studio"]
-    N1["Project and session graph"]
-    N2["Deterministic generator"]
-    N3["Native DSP engine"]
-    N4["Chop desk and sampler"]
-    N5["Plugins and routing"]
-    N6["Render receipts"]
-    N7["Tests and packaging"]
-    N0 --> N1
-    N1 --> N2
-    N2 --> N3
-    N3 --> N4
-    N4 --> N5
-    N5 --> N6
-    N6 --> N7
-```
+01. **Source** — Select or import bounded audio material with explicit metadata.
+02. **Chop** — Split source material into repeatable slices and takes.
+03. **Pocket** — Reshape pitch, timing and sample placement.
+04. **Sound Design** — Apply supported offline DSP and seeded effects routing.
+05. **Arrange and mix** — Compose tracks, buses, sends and repeatable session state.
+06. **Print** — Render PCM output and a versioned pack/session manifest.
 
-| Stage | Source | Responsibility |
-|---|---|---|
-| VentuSample Studio | [`src/main.cpp`](src/main.cpp) | Desktop workspace and operator-facing production surface. |
-| Project and session graph | [`src`](src) | Project state, assets, presets and session lifecycle. |
-| Deterministic generator | [`src/generator.cpp`](src/generator.cpp) | Seeded generation with bounded parameters and reproducible output. |
-| Native DSP engine | [`src/native_dsp/block_engine.c`](src/native_dsp/block_engine.c) | Block-based audio processing and real-time-safe primitives. |
-| Chop desk and sampler | [`modules`](modules) | Sample slicing, transient mapping, instruments and playback workflows. |
-| Plugins and routing | [`src/plugin_manager.cpp · src/stochastic_routing.cpp`](src/plugin_manager.cpp) | Validated effect lifecycle and reproducible signal routing. |
-| Render receipts | [`src/generator.cpp`](src/generator.cpp) | Bind graph, seed, parameters, version and output hash to each export. |
-| Tests and packaging | [`tests · CMakeLists.txt`](tests) | Check DSP behavior, repeatability and production build contracts. |
+## Native product modules
+
+| Module | Layer | Responsibility | Source |
+|---|---|---|---|
+| **Source catalog** | Input | Audio import, source identity and seed-aware session setup. | [docs/visual-atlas/IDENTITY.md](docs/visual-atlas/IDENTITY.md) |
+| **Chop and Pocket** | Sample editing | Slice, resample and arrange repeatable sample material. | [docs/visual-atlas/IDENTITY.md](docs/visual-atlas/IDENTITY.md) |
+| **Offline DSP** | Sound design | Supported filters, saturation, compression and seeded effects routing. | [README.md](README.md) |
+| **Arrangement and session** | Production | Tracks, buses, sends, alternate takes and versioned creative-session data. | [README.md](README.md) |
+| **Analysis and export** | Delivery | Peak/RMS and loudness analysis, PCM16 WAV and pack-manifest output. | [README.md](README.md) |
+| **Qt workstation** | Presentation | Optional desktop application profile over the portable core. | [README.md](README.md) |
+
+## Source of truth
+
+| Source | Kind | Purpose | Path |
+|---|---|---|---|
+| **Product overview** | overview | Deterministic generation, multitrack production and build profiles. | [README.md](README.md) |
+| **Visual identity and product map** | identity | The Crate / Chop / Print vocabulary and verified product surfaces. | [docs/visual-atlas/IDENTITY.md](docs/visual-atlas/IDENTITY.md) |
+| **Architecture** | architecture | Core ownership and subsystem boundaries. | [ARCHITECTURE.md](ARCHITECTURE.md) |
+
+## Verification
+
+### Configure portable release
+
+> cmake --preset portable-release
+
+Configures the portable core without requiring the Qt workstation.
+
+### Build portable release
+
+> cmake --build --preset portable-release --parallel 2
+
+Builds the portable release profile.
+
+### Run tests
+
+> ctest --preset portable-release
+
+Runs the documented portable test preset.
 
 ## Product contracts
 
-- **Project is the spine:** the session graph owns source assets, generator settings, sample maps, plugin state and export metadata.
-- **Deterministic generation:** the seed and bounded parameters are part of the project contract, not hidden UI state.
-- **Preview is not render:** playback audition and offline rendering must remain separate paths with independent failure reporting.
-- **DSP is bounded:** validate block sizes, numerical ranges, NaN/denormal handling and real-time constraints at native boundaries.
-- **Routing is reproducible:** stochastic choices need explicit seeds and cycle validation so a project can be reconstructed.
-- **Export is evidence-bearing:** every render receipt should identify inputs, graph version, generator seed, parameter set, build version and output hash.
+### Deterministic offline product
 
-## Component constellation
+The product map describes seeded, bounded, offline generation and processing; it does not claim cloud rendering or a live performance engine.
 
-The [Control Center catalogue](control-center/catalog.json) remains the source of truth for the Studio workspace, project/session manager, crate browser, chop desk, generator, sampler, DSP engine, plugin manager, stochastic routing, quality tools, CMake build and REAPER integration contracts.
+### Desktop is a separate profile
 
-## Verification route
+The Qt workstation is a separate desktop build profile; optional VST3 hosting depends on the official Steinberg SDK.
 
-- [Control Center catalogue validator](control-center/validate.py)
-- [Repository completeness verifier](tools/verify_repository_completeness.py)
-- [CMake build definition](CMakeLists.txt) and [test suite](tests)
-- [CI and recorded results](https://github.com/Ivan-VHS/VentuSample/actions)
+### Audio ownership stays here
 
-Do not mark a crate as reproducible until its receipt and output hash are verified. A plugin entry in the catalogue does not imply that every host ABI or third-party plugin has passed compatibility tests.
+Other repositories may orchestrate or consume rendered audio, but audio-production and DSP ownership remains in VentuSample.
+
+## Ecosystem links
+
+| Repository | Responsibility |
+|---|---|
+| [Reaper](https://github.com/Ivan-VHS/Reaper) | Can provide language/tooling integration; it does not duplicate the audio engine. |
+| [DIND](https://github.com/Ivan-VHS/DIND) | Consumes a mastered VentuSample WAV in the documented short-anime delivery path. |
 
 ---
-*Atlas schema: v1 · Repository: `Ivan-VHS/VentuSample` · Updated: 2026-12-27*
+
+Generated from project-atlas/atlas.json by tools/project_atlas.py.
+This is a Markdown architecture map. The application interface and audio runtime are native C/C++ and Qt modules.
