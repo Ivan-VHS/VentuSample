@@ -62,7 +62,7 @@ struct Parameters {
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{true};
+    bool tpdfDither{false};
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{true};

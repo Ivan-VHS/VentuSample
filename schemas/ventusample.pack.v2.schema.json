@@ -600,18 +600,22 @@
             8
           ]
         },
-        "normalize_integrated_loudness": {
-          "type": "boolean"
+        "saturation_algorithm": {
+          "type": "string",
+          "enum": [
+            "off",
+            "adaa-tanh-first-order-v1"
+          ]
         },
-        "target_integrated_lufs": {
+        "saturation_drive": {
           "type": "number",
-          "minimum": -36,
-          "maximum": -8
+          "minimum": 1,
+          "maximum": 8
         },
-        "max_loudness_gain_db": {
+        "saturation_mix": {
           "type": "number",
           "minimum": 0,
-          "maximum": 24
+          "maximum": 1
         }
       }
     },

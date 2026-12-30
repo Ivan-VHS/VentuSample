@@ -1941,10 +1941,12 @@ static BatchResult generatePackImpl(
         ? *suppliedMastering : MasteringOptions{};
     if (suppliedMastering == nullptr) {
         mastering.enabled = p.masteringEnabled;
-        mastering.normalizeIntegratedLoudness =
-            p.masteringNormalizeIntegratedLoudness && p.target == Target::FullLoop;
-        mastering.targetIntegratedLufs = p.masteringTargetIntegratedLufs;
-        mastering.maxLoudnessGainDb = p.masteringMaxLoudnessGainDb;
+        if (mastering.enabled) {
+            const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
+            mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
+            mastering.saturationMix = 0.30 * saturationAmount;
+            mastering.oversampling = 8u;
+        }
     }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
@@ -2010,12 +2012,9 @@ static BatchResult generatePackImpl(
         exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.sampleFormat = WavSampleFormat::Pcm24;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
-        exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.sampleFormat = p.exportSampleFormat;
-        exportOptions.normalizeIntegratedLoudness = p.normalizeIntegratedLoudness;
-        exportOptions.targetIntegratedLufs = p.targetIntegratedLufs;
-        exportOptions.maxLoudnessGainDb = p.maxLoudnessGainDb;
-        exportOptions.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
+        exportOptions.tpdfDither = p.tpdfDither
+            && p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -2051,12 +2050,15 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
-    const char* audioFormat = "wav_pcm16_stereo";
-    if (p.exportSampleFormat == WavSampleFormat::Pcm24) audioFormat = "wav_pcm24_stereo";
-    if (p.exportSampleFormat == WavSampleFormat::Float32) audioFormat = "wav_float32_stereo";
-
+    const char* audioFormatName = p.exportSampleFormat == WavSampleFormat::Pcm24
+        ? "wav_pcm24_stereo"
+        : (p.exportSampleFormat == WavSampleFormat::Float32
+            ? "wav_float32_stereo" : "wav_pcm16_stereo");
+    const char* exportFormatName = p.exportSampleFormat == WavSampleFormat::Pcm24
+        ? "pcm24" : (p.exportSampleFormat == WavSampleFormat::Float32
+            ? "float32" : "pcm16");
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm24_stereo\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\", \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -2109,9 +2111,10 @@ static BatchResult generatePackImpl(
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
                  << ", \"oversampling\": " << mastering.oversampling
-                 << ", \"normalize_integrated_loudness\": " << (mastering.normalizeIntegratedLoudness ? "true" : "false")
-                 << ", \"target_integrated_lufs\": " << mastering.targetIntegratedLufs
-                 << ", \"max_loudness_gain_db\": " << mastering.maxLoudnessGainDb << "},\n";
+                 << ", \"saturation_algorithm\": \""
+                 << (mastering.saturationMix > 0.0 ? "adaa-tanh-first-order-v1" : "off")
+                 << "\", \"saturation_drive\": " << mastering.saturationDrive
+                 << ", \"saturation_mix\": " << mastering.saturationMix << "},\n";
     }
     if (p.livingEnhancementEnabled || p.studioMaximumQualityEnabled) {
         manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
@@ -2135,6 +2138,7 @@ static BatchResult generatePackImpl(
              << ", \"saturation_percent\": " << p.saturationPercent << ", \"stereo_percent\": " << p.stereoPercent
              << ", \"high_pass_hz\": " << p.highPassHz << ", \"low_pass_hz\": " << p.lowPassHz
              << ", \"snare_offset_ms\": " << p.snareOffsetMs << ", \"bus_compression_ratio\": " << p.busCompressionRatio
+             << ", \"export_sample_format\": \"" << exportFormatName << "\""
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
@@ -2240,8 +2244,8 @@ static BatchResult generatePackImpl(
                 manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                         << ", \"dither\": " << (exportOptions.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                         << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                         << ", \"dither\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? "\"tpdf\"" : "\"off\"")
+                         << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                          if (exportMetadata.loudnessNormalizationRequested) {
@@ -2333,8 +2337,8 @@ static BatchResult generatePackImpl(
             manifest
                          << ", \"left_rms\": " << stats.leftRms << ", \"right_rms\": " << stats.rightRms
                          << ", \"stereo_correlation\": " << stats.stereoCorrelation << ", \"variation\": " << variation + 1
-                     << ", \"dither\": " << (exportOptions.tpdfDither ? "\"tpdf\"" : "\"off\"")
-                     << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
+                     << ", \"dither\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? "\"tpdf\"" : "\"off\"")
+                     << ", \"dither_seed\": " << (p.tpdfDither && p.exportSampleFormat != WavSampleFormat::Float32 ? exportMetadata.ditherSeed : 0u)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
                      if (exportMetadata.loudnessNormalizationRequested) {

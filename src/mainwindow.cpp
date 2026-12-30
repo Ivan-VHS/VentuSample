@@ -851,23 +851,14 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(normalizePeakCheck_, 11, 0, 1, 2);
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
-    filterGrid->addWidget(masteringCheck_, 13, 0, 1, 3);
-    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
-    filterGrid->addWidget(normalizeIntegratedLoudnessCheck_, 19, 0, 1, 3);
-    filterGrid->addWidget(new QLabel("ЦЕЛЬ LUFS"), 20, 0);
-    filterGrid->addWidget(new QLabel("МАКС. GAIN"), 20, 1);
-    filterGrid->addWidget(new QLabel("TRUE PEAK"), 20, 2);
-    filterGrid->addWidget(targetIntegratedLufsSpin_, 21, 0);
-    filterGrid->addWidget(maxLoudnessGainSpin_, 21, 1);
-    filterGrid->addWidget(truePeakCeilingSpin_, 21, 2);
-    QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
-                     this, [this](int format) {
-        const bool integerPcm = format != static_cast<int>(ventu::WavSampleFormat::Float32);
-        tpdfDitherCheck_->setEnabled(integerPcm);
-        if (!integerPcm) tpdfDitherCheck_->setChecked(false);
-    });
-    setLivingControlsEnabled(false);
-    setLoudnessControlsEnabled(false);
+    filterGrid->addWidget(new QLabel("ФОРМАТ ЭКСПОРТА"), 13, 0);
+    exportFormatBox_ = new QComboBox();
+    exportFormatBox_->addItem("WAV PCM24 · 24-bit", static_cast<int>(ventu::WavSampleFormat::Pcm24));
+    exportFormatBox_->addItem("WAV Float32 · 32-bit", static_cast<int>(ventu::WavSampleFormat::Float32));
+    exportFormatBox_->addItem("WAV PCM16 · legacy", static_cast<int>(ventu::WavSampleFormat::Pcm16));
+    exportFormatBox_->setCurrentIndex(0);
+    exportFormatBox_->setToolTip("PCM24 сохраняет больше тихих деталей. Float32 сохраняет внутренний запас уровня без integer-клиппинга.");
+    filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -2478,6 +2469,8 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     stochasticCheck_->setChecked(p.stochasticEnabled);
     exportFormatBox_->setCurrentIndex(exportFormatBox_->findData(static_cast<int>(p.exportSampleFormat)));
     tpdfDitherCheck_->setChecked(p.tpdfDither);
+    const int exportFormatIndex = exportFormatBox_->findData(static_cast<int>(p.exportSampleFormat));
+    exportFormatBox_->setCurrentIndex(exportFormatIndex >= 0 ? exportFormatIndex : 0);
     midiExportCheck_->setChecked(p.exportMidi);
     masteringCheck_->setChecked(p.masteringEnabled);
     livingEnhancementCheck_->setChecked(p.livingEnhancementEnabled);

@@ -1,6 +1,8 @@
 #include "mastering.hpp"
 #include "audio_loudness.hpp"
 
+#include "dsp.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -164,6 +166,16 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
     }
     if (!std::isfinite(options.releaseMs) || options.releaseMs < 1.0 || options.releaseMs > 1000.0) {
         error = "release must be between 1 and 1000 ms";
+        return false;
+    }
+    if (!std::isfinite(options.saturationDrive) ||
+        options.saturationDrive < 1.0 || options.saturationDrive > 8.0) {
+        error = "saturation drive must be finite and between 1 and 8";
+        return false;
+    }
+    if (!std::isfinite(options.saturationMix) ||
+        options.saturationMix < 0.0 || options.saturationMix > 1.0) {
+        error = "saturation mix must be finite and between 0 and 1";
         return false;
     }
     if (options.oversampling != 2u && options.oversampling != 4u && options.oversampling != 8u) {
@@ -341,6 +353,14 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         audio.samples, frames, channels, options.oversampling);
     report.inputTruePeakDbtp = toDb(inputTruePeak);
 
+    if (options.saturationMix > 0.0 &&
+        pl_audio_apply_adaa_saturation_interleaved(
+            processed.data(), frames, static_cast<unsigned>(channels),
+            options.saturationDrive, options.saturationMix) != 0) {
+        report.message = "Pytyliki C11 ADAA saturation rejected the working audio buffer.";
+        return report;
+    }
+
     const auto framePeaks = makeFramePeaks(
         processed, frames, channels, options.oversampling);
     const std::size_t lookaheadFrames = static_cast<std::size_t>(std::ceil(
@@ -401,10 +421,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
-    if (options.normalizeIntegratedLoudness) {
-        const auto outputLoudness = analyzeIntegratedLoudness(audio);
-        report.outputIntegratedLufs = outputLoudness.integratedLufs;
-    }
+    report.saturationApplied = options.saturationMix > 0.0;
+    report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
+    report.saturationMix = report.saturationApplied ? options.saturationMix : 0.0;
     report.valid = true;
     report.processed = true;
     report.message = "ok";

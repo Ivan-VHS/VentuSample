@@ -49,7 +49,7 @@ const QStringList& timbres() {
     return values;
 }
 
-const QStringList& sampleFormats() {
+const QStringList& exportFormats() {
     static const QStringList values{"PCM16", "PCM24", "Float32"};
     return values;
 }
@@ -167,8 +167,7 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"export_sample_format", static_cast<int>(p.exportSampleFormat)},
         {"mastering_enabled", p.masteringEnabled},
         {"tpdf_dither", p.tpdfDither},
-        {"export_sample_format", QString::fromStdString(ventu::toString(p.exportSampleFormat))},
-        {"mastering_enabled", p.masteringEnabled},
+        {"export_sample_format", exportFormats().at(static_cast<int>(p.exportSampleFormat))},
         {"normalize_peak", p.normalizePeak},
         {"target_peak_dbfs", p.targetPeakDbfs},
         {"normalize_integrated_loudness", p.normalizeIntegratedLoudness},
@@ -229,10 +228,9 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
-        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
-        "target_peak_dbfs","normalize_integrated_loudness","target_integrated_lufs",
-        "max_loudness_gain_db","true_peak_ceiling_dbtp","export_sample_format","mastering_enabled",
-        "triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither",
+        "export_sample_format","normalize_peak",
+        "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "mastering_normalize_integrated_loudness","mastering_target_integrated_lufs","mastering_max_loudness_gain_db",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
@@ -250,6 +248,12 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     Parameters candidate = current;
     candidate.sourceChopSteps = 4;
     int value = 0;
+    if (values.contains("export_sample_format")) {
+        int formatIndex = 0;
+        if (!readEnum(values, "export_sample_format", exportFormats(), formatIndex, error))
+            return false;
+        candidate.exportSampleFormat = static_cast<WavSampleFormat>(formatIndex);
+    }
     if (!readEnum(values, "style", styles(), value, error)) return false;
     candidate.style = static_cast<Style>(value);
     if (!readEnum(values, "target", targets(), value, error)) return false;
