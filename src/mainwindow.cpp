@@ -2472,9 +2472,8 @@ void MainWindow::applyTheme() {
             border: 2px solid %9;
         }
         QPushButton {
-            background: %3; color: %2; border: 1px solid %4; border-top-color: rgba(255,255,255,.22);
-            border-bottom-color: rgba(0,0,0,.62); border-radius: 4px;
-            padding: 10px 16px; min-height: 34px;
+            background: %3; color: %2; border: 1px solid %4; border-radius: 10px;
+            padding: 10px 16px; min-height: 44px;
         }
         QPushButton:hover { border-color: %10; background: %5; }
         QPushButton:pressed { background: %8; padding-top: 11px; padding-bottom: 9px; border-top-color: %4; border-bottom-color: %10; }
