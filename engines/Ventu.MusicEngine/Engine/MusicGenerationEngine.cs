@@ -22,7 +22,7 @@ public sealed class MusicGenerationEngine
         var conditioning = PromptConditioner.Condition(request);
         var plan = SongComposer.Compose(request, conditioning);
         cancellationToken.ThrowIfCancellationRequested();
-        var audioConfig = new AudioEngineConfig(request.SampleRate, channels: 2)
+        var audioConfig = new AudioEngineConfig(request.SampleRate, Channels: 2)
         {
             MaxBlockFrames = request.DspMaxBlockFrames,
             SaturationDrive = request.SaturationDrive,

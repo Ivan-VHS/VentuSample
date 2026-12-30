@@ -316,7 +316,7 @@ public static class TrackRenderer
         // The companion C# engine applies its bounded offline DSP graph to the
         // stereo master. The native C++20/C11 renderer remains the canonical
         // sample-processing path elsewhere in VentuSample.
-        var config = audioConfig ?? new AudioEngineConfig(sampleRate, channels: 2);
+        var config = audioConfig ?? new AudioEngineConfig(sampleRate, Channels: 2);
         if (config.SampleRate != sampleRate || config.Channels != 2)
             throw new ArgumentException(
                 "The full-song master requires a matching sample rate and stereo DSP configuration.",
