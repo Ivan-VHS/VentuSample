@@ -21,6 +21,7 @@ from typing import Any
 
 MAX_FILE_BYTES = 2 * 1024 * 1024 * 1024
 MAX_PACK_BYTES = 8 * 1024 * 1024 * 1024
+MAX_METADATA_BYTES = 8 * 1024 * 1024
 BLOCK_FRAMES = 16_384
 
 
@@ -39,6 +40,14 @@ def _issue(report: dict[str, Any], code: str, severity: str, message: str,
     if file is not None:
         item["file"] = file
     report["issues"].append(item)
+
+
+def _sha256_file(path: Path) -> str:
+    """Hash a complete file with bounded memory use."""
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def _read_exact(stream: Any, size: int, what: str) -> bytes:
@@ -313,7 +322,13 @@ def inspect_wav(path: Path, *, max_frames: int = 100_000_000) -> dict[str, Any]:
 
 def _load_json(path: Path, label: str) -> dict[str, Any]:
     try:
+        if path.stat().st_size > MAX_METADATA_BYTES:
+            raise ConformanceError(
+                f"{label} exceeds the {MAX_METADATA_BYTES}-byte metadata limit"
+            )
         value = json.loads(path.read_text(encoding="utf-8"))
+    except ConformanceError:
+        raise
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise ConformanceError(f"cannot read {label}: {exc}") from exc
     if not isinstance(value, dict):
