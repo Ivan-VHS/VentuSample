@@ -1,0 +1,44 @@
+name: Ventu .vnt frontend conformance
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "CMakeLists.txt"
+      - "language/ventu/**"
+      - "tests/test_ventu_vnt_frontend.cpp"
+      - "examples/ventu/**"
+      - "docs/VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md"
+      - "docs/VENTU_VNT_FRONTEND_V1.md"
+      - ".vhs/workstream-map.v1.json"
+      - ".github/workflows/ventu-vnt-frontend.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "language/ventu/**"
+      - "tests/test_ventu_vnt_frontend.cpp"
+      - "examples/ventu/**"
+      - "docs/VENTU_DAK_AUDIO_GRAPH_LANGUAGE_V1.md"
+      - "docs/VENTU_VNT_FRONTEND_V1.md"
+      - ".vhs/workstream-map.v1.json"
+      - ".github/workflows/ventu-vnt-frontend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  vnt-frontend:
+    name: Build and verify the bounded Ventu frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v7
+      - name: Configure the offline C++20 frontend
+        run: cmake -S . -B build-vnt -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DVENTU_BUILD_TESTS=ON
+      - name: Build the frontend conformance executable
+        run: cmake --build build-vnt --target ventusample_vnt_frontend_tests --parallel 2
+      - name: Run the frontend conformance suite
+        run: ctest --test-dir build-vnt -R '^ventusample-vnt-frontend-v1$' --output-on-failure
