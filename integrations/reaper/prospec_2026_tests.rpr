@@ -137,6 +137,7 @@ make attestation := prospec.attestation_document(pack_result, loop_profile)
 assert(attestation["status"] == "PASS", "attestation carries the final gate status")
 assert(attestation["assets"]["audited"] == 1, "attestation records audited asset count")
 assert(size(json_text(attestation)) > 0, "attestation serializes as JSON")
+emit json_text(attestation)
 
 make missing_result := prospec.audit_pack(
     ["Music/Loop_01.wav", "Music/Loop_02.wav"],
