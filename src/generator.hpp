@@ -65,7 +65,8 @@ struct Parameters {
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{true};
+    bool tpdfDither{false};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool exportMidi{false};
     bool normalizePeak{true};
     double targetPeakDbfs{-1.0};
@@ -85,8 +86,6 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
-
-
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 

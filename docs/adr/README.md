@@ -9,6 +9,7 @@ ADRs record durable decisions about the offline render engine, DSP ownership, pl
 - [ADR-0003 — Domain-adapted six-circle architecture](0003-domain-adapted-six-circle-architecture.md) — accepted mapping of the supplied manifesto to VentuSample's offline audio/DSP domain.
 - [ADR-0004 — User-authorized intent–pact architecture](0004-user-authorized-intent-pact-architecture.md) — proposed cognitive workflow, Pact policy, local-first and user-sovereignty boundaries.
 - [ADR-0005 — Local Playback Deck](0005-local-playback-deck.md) — bounded Qt Multimedia file playback, M3U, device selection and PCM16 WAV waveform preview, separate from offline DSP.
+- [ADR-0007 — High-quality source resampling and WAV pack exports](0007-high-quality-source-resampling-and-wav-exports.md) — band-limited sinc source chops, Float32 desktop default, PCM24 delivery export and manifest v3.
 
 A new record supersedes older decisions explicitly; accepted records are not silently rewritten.
 - [ADR-0005 — Ventu multitrack DAW product evolution](0005-multitrack-daw-product-evolution.md) — accepted product scope expansion from offline sample generator to desktop DAW.

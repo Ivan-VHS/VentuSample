@@ -354,50 +354,66 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
     }
 }
 
-double sampleBandLimited(const AudioBuffer& source, std::size_t sourceStart,
-                          std::size_t sourceLength, double position,
-                          std::size_t channel, double cutoff) noexcept {
-    // A 24-tap Blackman-windowed sinc suppresses fold-back during source
-    // rate conversion and upward pitch shifts. Edge taps are clamped within
-    // the active chop, so neighbouring slices never bleed into one another.
-    constexpr int radius = 12;
-    const auto center = static_cast<std::int64_t>(std::floor(position));
-    double weighted = 0.0;
+// Deterministic windowed-sinc resampling for source chops. The kernel widens
+// with the downsampling ratio so its transition band remains narrow at 96/192 kHz
+// source rates instead of letting ultrasonic content fold into the audible band.
+void readBandLimitedSample(const AudioBuffer& source, std::size_t sourceStart,
+                           std::size_t sourceLength, double sourcePosition,
+                           double rateRatio, double& left, double& right) noexcept {
+    constexpr double kSincEpsilon = 1.0e-12;
+    const double scale = std::max(1.0, rateRatio);
+    const double radius = 16.0 * scale;
+    const double cutoff = 0.94 / scale; // fraction of Nyquist, with a small transition guard
+    const auto center = static_cast<std::ptrdiff_t>(std::floor(sourcePosition));
+    const auto reach = static_cast<std::ptrdiff_t>(std::ceil(radius));
+    const auto lastFrame = static_cast<std::ptrdiff_t>(sourceLength - 1u);
+    const auto channels = static_cast<std::size_t>(source.channels);
+    double leftSum = 0.0;
+    double rightSum = 0.0;
     double weightSum = 0.0;
-    const double safeCutoff = std::clamp(cutoff, 0.01, 0.98);
 
-    for (int tap = -radius + 1; tap <= radius; ++tap) {
-        const auto rawIndex = center + tap;
-        const double distance = position - static_cast<double>(rawIndex);
-        if (std::abs(distance) >= static_cast<double>(radius)) continue;
+    for (std::ptrdiff_t tap = center - reach + 1; tap <= center + reach; ++tap) {
+        const double distance = sourcePosition - static_cast<double>(tap);
+        const double normalizedDistance = distance / radius;
+        if (std::abs(normalizedDistance) >= 1.0) continue;
 
-        const double phase = distance / static_cast<double>(radius);
-        const double window = 0.42 + 0.5 * std::cos(kPi * phase)
-            + 0.08 * std::cos(2.0 * kPi * phase);
-        const double scaledDistance = safeCutoff * distance;
-        const double sinc = std::abs(scaledDistance) < 1.0e-12
-            ? 1.0
-            : std::sin(kPi * scaledDistance) / (kPi * scaledDistance);
-        const double weight = safeCutoff * sinc * window;
-
-        const auto localIndex = static_cast<std::size_t>(std::clamp<std::int64_t>(
-            rawIndex, 0, static_cast<std::int64_t>(sourceLength - 1u)));
-        const auto sourceFrame = sourceStart + localIndex;
-        const auto sourceChannel = source.channels == 1
-            ? 0u : std::min<std::size_t>(channel, 1u);
-        const auto sourceIndex = sourceFrame * static_cast<std::size_t>(source.channels)
-            + sourceChannel;
-        weighted += static_cast<double>(source.samples[sourceIndex]) * weight;
+        const double window = 0.42
+            + 0.50 * std::cos(kPi * normalizedDistance)
+            + 0.08 * std::cos(2.0 * kPi * normalizedDistance);
+        const double argument = cutoff * distance;
+        const double sinc = std::abs(argument) < kSincEpsilon
+            ? 1.0 : std::sin(kPi * argument) / (kPi * argument);
+        const double weight = cutoff * sinc * window;
+        const auto sourceFrame = static_cast<std::size_t>(
+            std::clamp(tap, std::ptrdiff_t{0}, lastFrame));
+        const auto index = (sourceStart + sourceFrame) * channels;
+        const double sampleLeft = static_cast<double>(source.samples[index]);
+        const double sampleRight = source.channels == 2
+            ? static_cast<double>(source.samples[index + 1u]) : sampleLeft;
+        leftSum += sampleLeft * weight;
+        rightSum += sampleRight * weight;
         weightSum += weight;
     }
 
-    return std::abs(weightSum) > 1.0e-12 ? weighted / weightSum : 0.0;
+    if (std::abs(weightSum) > kSincEpsilon) {
+        left = leftSum / weightSum;
+        right = rightSum / weightSum;
+        return;
+    }
+
+    // Defensive fallback for a degenerate kernel; ordinary validated inputs
+    // always take the normalized band-limited path above.
+    const auto sourceFrame = std::clamp(center, std::ptrdiff_t{0}, lastFrame);
+    const auto index = (sourceStart + static_cast<std::size_t>(sourceFrame)) * channels;
+    left = static_cast<double>(source.samples[index]);
+    right = source.channels == 2 ? static_cast<double>(source.samples[index + 1u]) : left;
 }
 
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
     if (source.samples.empty() || source.frames() < 4u
-        || (source.channels != 1 && source.channels != 2)) return;
+        || (source.channels != 1 && source.channels != 2)
+        || source.sampleRate < 8000 || source.sampleRate > 192000) return;
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
     if (sliceCount < 4u || source.frames() < sliceCount) return;
     const std::size_t sliceFrames = source.frames() / sliceCount;
@@ -405,7 +421,7 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
 
     const double pitchRatio = std::pow(2.0, static_cast<double>(p.sourcePitchSemitones) / 12.0);
     const double rateRatio = (static_cast<double>(source.sampleRate) / output.sampleRate) * pitchRatio;
-    const double resampleCutoff = std::min(0.96, 0.94 / std::max(1.0, rateRatio));
+    if (!std::isfinite(rateRatio) || rateRatio <= 0.0) return;
     const double gain = static_cast<double>(p.sourceMixPercent) / 100.0 * 0.72;
     const double beatFrames = (60.0 / p.bpm) * output.sampleRate;
     const double width = static_cast<double>(p.stereoPercent) / 100.0;
@@ -438,12 +454,10 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 if (sourcePosition >= static_cast<double>(sourceLength)) break;
-                double left = sampleBandLimited(
-                    source, sourceStart, sourceLength, sourcePosition, 0u, resampleCutoff);
-                double right = source.channels == 2
-                    ? sampleBandLimited(source, sourceStart, sourceLength,
-                                        sourcePosition, 1u, resampleCutoff)
-                    : left;
+                double left = 0.0;
+                double right = 0.0;
+                readBandLimitedSample(source, sourceStart, sourceLength,
+                                      sourcePosition, rateRatio, left, right);
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)
@@ -772,16 +786,16 @@ std::string validate(const Parameters& p) {
     if (p.stochasticIntensityPercent < 0 || p.stochasticIntensityPercent > 100 ||
         p.stochasticTriggerMode < 0 || p.stochasticTriggerMode > 2)
         return "Параметры stochastic routing должны находиться в допустимом диапазоне.";
-    switch (p.sampleFormat) {
+    switch (p.exportSampleFormat) {
     case WavSampleFormat::Pcm16:
     case WavSampleFormat::Pcm24:
         break;
     case WavSampleFormat::Float32:
         if (p.tpdfDither)
-            return "TPDF-дизеринг доступен только для целочисленного WAV PCM16/PCM24.";
+            return "TPDF-дизеринг доступен только для целочисленного PCM16/PCM24, но не для Float32.";
         break;
     default:
-        return "Выбран неподдерживаемый формат WAV.";
+        return "Выбран неподдерживаемый формат WAV-экспорта.";
     }
     if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
         return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
@@ -789,8 +803,8 @@ std::string validate(const Parameters& p) {
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
-    const double bytesPerFrame = p.exportSampleFormat == WavSampleFormat::Float32 ? 8.0 :
-                                  p.exportSampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 4.0;
+    const double bytesPerFrame = p.exportSampleFormat == WavSampleFormat::Pcm16 ? 4.0
+        : p.exportSampleFormat == WavSampleFormat::Pcm24 ? 6.0 : 8.0;
     const double estimatedBytes = durationSeconds * p.sampleRate * bytesPerFrame * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
         return "Расчётный объём sample pack превышает лимит 512 МиБ. Уменьши длину, частоту дискретизации или число вариаций.";
@@ -1808,9 +1822,8 @@ static BatchResult generatePackImpl(
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.sampleFormat = p.exportSampleFormat;
-        exportOptions.tpdfDither = p.tpdfDither &&
-            p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1845,8 +1858,15 @@ static BatchResult generatePackImpl(
         p.exportSampleFormat == WavSampleFormat::Float32 ? "float32" :
         p.exportSampleFormat == WavSampleFormat::Pcm24 ? "pcm24" : "pcm16";
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \""
-             << audioFormatName << "\",\n";
+    const char* packSchema = p.exportSampleFormat == WavSampleFormat::Pcm16
+        ? "ventusample.pack.v2" : "ventusample.pack.v3";
+    const char* audioFormat = p.exportSampleFormat == WavSampleFormat::Pcm16
+        ? "wav_pcm16_stereo"
+        : p.exportSampleFormat == WavSampleFormat::Pcm24
+            ? "wav_pcm24_stereo" : "wav_float32_stereo";
+    manifest << "{\n  \"schema\": \"" << packSchema
+             << "\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \""
+             << audioFormat << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
