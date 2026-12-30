@@ -596,8 +596,30 @@ if(VENTU_BUILD_DESKTOP)
     endif()
 endif()
 
+
+# Bounded Ventu .vnt language front end. It validates offline audio graphs;
+# rendering and DSP remain owned by the existing VentuSample engines.
+add_library(ventusample_vnt_frontend STATIC
+    language/ventu/vnt_frontend.hpp
+    language/ventu/vnt_lexer.cpp
+    language/ventu/vnt_parser.cpp
+    language/ventu/vnt_type_checker.cpp
+    language/ventu/vnt_frontend.cpp
+)
+target_include_directories(ventusample_vnt_frontend PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/language/ventu
+)
+target_compile_features(ventusample_vnt_frontend PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_vnt_frontend PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ventusample_vnt_frontend PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+    )
+endif()
+
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
+    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite ventusample_vnt_frontend)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -605,6 +627,15 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    add_executable(ventusample_vnt_frontend_tests
+        tests/test_ventu_vnt_frontend.cpp
+    )
+    target_link_libraries(ventusample_vnt_frontend_tests PRIVATE ventusample_vnt_frontend)
+    target_compile_features(ventusample_vnt_frontend_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-vnt-frontend-v1
+        COMMAND ventusample_vnt_frontend_tests
+    )
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
