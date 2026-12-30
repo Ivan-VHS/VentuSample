@@ -35,6 +35,8 @@ private:
     void toggleRecording();
     void finishRecording();
     void exportMaster();
+    void saveSession();
+    void openSession();
     void insertVst3();
     void editVst3Parameters();
     void insertUtkaEffect();
@@ -86,7 +88,6 @@ private:
     std::size_t selectedTakeIndex_{0u};
     std::uint64_t cursorFrame_{0u};
     std::uint64_t recordStartFrame_{0u};
-    std::uint64_t nextObjectId_{1u};
     bool recording_{false};
     bool rebuilding_{false};
 };
