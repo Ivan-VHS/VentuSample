@@ -3,7 +3,9 @@
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 - **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
 - **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)

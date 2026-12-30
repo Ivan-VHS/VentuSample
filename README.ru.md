@@ -1,6 +1,9 @@
 # VentuSample: нативная студия семплов и музыки
 
-> Локальная студия генерации семплов и музыки, объединяющая нативное приложение Qt 6 с детерминированными аудио- и аранжировочными движками.
+<p align="center"><strong>Детерминированное создание сэмплов и многодорожечное аудиопроизводство.</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
+<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 [English](README.md) · [Українська](README.uk.md) · **Русский** · [简体中文](README.zh-CN.md)
 

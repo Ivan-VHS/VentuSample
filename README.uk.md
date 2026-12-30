@@ -1,6 +1,9 @@
 # VentuSample: нативна студія семплів і музики
 
-> Локальна студія генерації семплів і музики, що поєднує нативний застосунок Qt 6 із детермінованими аудіо- та аранжувальними рушіями.
+<p align="center"><strong>Детерміноване створення семплів і багатодоріжкове аудіовиробництво.</strong></p>
+<!-- README_LANGUAGE_SWITCHER -->
+<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
+<!-- /README_LANGUAGE_SWITCHER -->
 
 [English](README.md) · **Українська** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
