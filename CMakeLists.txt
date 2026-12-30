@@ -798,7 +798,6 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_media_preservation -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest tests.test_lco_sonify -v)
         set_tests_properties(
-            ventusample-manifest-fixture
             ventusample-pack-audit
             ventusample-media-preservation
             ventusample-lco-sonification

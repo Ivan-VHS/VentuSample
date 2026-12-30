@@ -107,15 +107,16 @@ void recognition_is_never_guessed() {
 }
 } // namespace
 
-int main() {
+int main()
+{
     try {
-    aliases_are_complete();
-    profile_requires_scope_policy_and_evidence();
-    formula_checks_are_finite_and_bounded();
-    recognition_is_never_guessed();
-    return 0;
+        aliases_are_complete();
+            profile_requires_scope_policy_and_evidence();
+            formula_checks_are_finite_and_bounded();
+            recognition_is_never_guessed();
+        return 0;
     } catch (const std::exception& error) {
-        std::fprintf(stderr, "project-quality test failed: %s\\n", error.what());
+        std::fprintf(stderr, "project quality test failed: %s\\n", error.what());
         return 1;
     }
 }
