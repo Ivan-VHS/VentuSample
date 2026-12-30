@@ -27,7 +27,8 @@
       "path_anchors": [
         "docs/",
         "examples/",
-        "src/"
+        "src/",
+        "language/ventu/"
       ],
       "delegates": [
         "Ivan-VHS/Reaper for cross-domain orchestration"
@@ -93,8 +94,8 @@
       "Ventu Audio Script companion DSL (.vas)",
       "Sonic descriptive vocabulary (metadata only)"
     ],
-    "current_status": "VENTU .vnt has a specified syntax/domain profile but no lexer, parser or language runtime. VAS .vas is a separate bounded offline DSP-chain DSL. Sonic is descriptive metadata, not an executable parser.",
-    "next_gap": "Implement .vnt lexical rules, parser, byte-accurate source spans, AST and graph type checker with positive, negative and malformed-input fixtures before claiming an executable VENTU frontend.",
+    "current_status": "VENTU .vnt now has a bounded C++20 lexer, parser, byte-accurate source spans, AST and static graph type checker for the offline v1 subset; graph lowering, audio execution and a general language runtime are not shipped. VAS .vas remains a separate bounded offline DSP-chain DSL. Sonic is descriptive metadata only.",
+    "next_gap": "Define a canonical typed graph IR for the checked offline subset, then add explicit, parity-tested lowering to existing VentuSample DSP/rendering code with cancellation, resource, determinism and evidence contracts. Do not claim a general runtime or realtime service.",
     "not_claimed": [
       "Do not treat VENTU .vnt, VAS .vas and Sonic metadata as one grammar.",
       "No real-time host, live audio driver or physical device access is implied."
