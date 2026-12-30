@@ -127,7 +127,11 @@ The desktop target is registered when Qt 6 Widgets is available. Without Qt, use
 
 ## What the current workflow does not claim
 
-VentuSample is not a real-time DAW, VST/AU plug-in host, cloud audio service or hardware audio driver. It does not provide live recording, monitoring or device routing. The documented mastering analysis is bounded and does not apply loudness targets or certify EBU R128 programme compliance. A full song timeline, automatic transient slicing and dedicated multi-stem export are not implied by the current feature set.
+## Folder Command Deck
+
+See [COMMAND_DECK.md](COMMAND_DECK.md) for the app-specific Capability Index, Context Workbench and Live State / Schema / Execution Log contract. The deck preserves the current implementation and adapter boundaries.
+
+## Documentation
 
 Ventu Audio Script (.vas) is a bounded source format for describing supported offline DSP plans; it is not a general-purpose programming language or a real-time callback environment.
 
