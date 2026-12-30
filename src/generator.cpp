@@ -747,6 +747,7 @@ std::string toString(WavSampleFormat value) {
 }
 
 std::string validate(const Parameters& p) {
+    if (p.promptText.size() > 512u) return "Beat prompt must not exceed 512 UTF-8 bytes.";
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
     if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
