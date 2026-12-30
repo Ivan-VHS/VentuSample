@@ -1,0 +1,45 @@
+name: Reaper · Ventu Project Store Contract
+
+on:
+  pull_request:
+    paths:
+      - "reaper-ops/**"
+      - "tools/test_reaper_project_store.py"
+      - ".github/workflows/reaper-project-store.yml"
+  push:
+    branches: [main]
+    paths:
+      - "reaper-ops/**"
+      - "tools/test_reaper_project_store.py"
+      - ".github/workflows/reaper-project-store.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reaper-project-store:
+    name: Reaper policy conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned Reaper runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: feb5293fcedcd3c987ce2ec32b7ffb8259902f6e
+          path: _deps/Reaper
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Execute Reaper project-store conformance fixture
+        run: python tools/test_reaper_project_store.py
