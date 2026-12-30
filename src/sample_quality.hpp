@@ -90,6 +90,24 @@ struct SampleQualityReport {
     std::vector<SampleQualityIssue> issues;
 };
 
+struct SampleQualityRepairReport {
+    bool attempted{false};
+    bool changed{false};
+    SampleQualityReport before;
+    SampleQualityReport after;
+    std::vector<std::string> actions;
+    std::string message;
+};
+
+// Deterministic, conservative offline repair. Only DC offset and inter-sample
+// headroom are auto-corrected; clipped, silent, phase-unsafe or otherwise
+// defective material is rejected without mutating the caller's buffer.
+SampleQualityRepairReport repairSampleQualityAutomatically(
+    AudioBuffer& audio,
+    const SampleQualityProfile& profile = {},
+    const SampleQualityOptions& options = {}
+);
+
 // Read-only, local analysis. The source AudioBuffer is never modified.
 // maxRounds is a bounded ceiling in [654, 6548531251]; the deterministic
 // audit exits after stableRounds matching reports, with an eight-pass hard cap.
