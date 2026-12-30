@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.release-attestation.v1.schema.json",
+  "title": "VentuSample ProSpec 2026 Release Attestation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "standard",
+    "version",
+    "status",
+    "profile",
+    "assets",
+    "measurement",
+    "provenance",
+    "delivery",
+    "issues"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.release-attestation.v1"
+    },
+    "standard": {
+      "const": "Ventu ProSpec 2026"
+    },
+    "version": {
+      "const": 1
+    },
+    "status": {
+      "enum": ["PASS", "PASS_WITH_WARNINGS", "HOLD", "FAIL"]
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 96
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "expected",
+        "delivered",
+        "audited",
+        "passed",
+        "warnings",
+        "failed",
+        "held",
+        "minimum_technical_score"
+      ],
+      "properties": {
+        "expected": { "type": "integer", "minimum": 0 },
+        "delivered": { "type": "integer", "minimum": 0 },
+        "audited": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "warnings": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "held": { "type": "integer", "minimum": 0 },
+        "minimum_technical_score": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required_true_peak_method",
+        "bs1770_6_asset_count",
+        "loudness_target_lufs",
+        "loudness_tolerance_lu"
+      ],
+      "properties": {
+        "required_true_peak_method": {
+          "const": "ITU-R BS.1770-6"
+        },
+        "bs1770_6_asset_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "loudness_target_lufs": {
+          "type": "number",
+          "minimum": -120,
+          "maximum": 0,
+          "description": "-120 means no programme loudness target is configured for this material profile."
+        },
+        "loudness_tolerance_lu": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seed",
+        "renderer_id",
+        "renderer_revision",
+        "parameter_set_sha256",
+        "manifest_sha256",
+        "source_rights_status",
+        "replay_status",
+        "receipt_sha256"
+      ],
+      "properties": {
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "renderer_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "renderer_revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "parameter_set_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "manifest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "source_rights_status": {
+          "enum": ["owned", "licensed", "public_domain", "not_applicable", "unknown", "pending", "restricted"]
+        },
+        "replay_status": {
+          "enum": ["not_run", "exact_match", "within_tolerance", "mismatch", "not_reproducible"]
+        },
+        "receipt_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "encoding_requirement",
+        "manifest_valid",
+        "minimum_score_required"
+      ],
+      "properties": {
+        "encoding_requirement": {
+          "enum": ["any", "pcm16", "pcm24", "float32"]
+        },
+        "manifest_valid": {
+          "type": "boolean"
+        },
+        "minimum_score_required": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "prefixItems": [
+          { "type": "string", "minLength": 1, "maxLength": 128 },
+          { "type": "string", "maxLength": 512 }
+        ],
+        "items": false
+      }
+    }
+  }
+}
