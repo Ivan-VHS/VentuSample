@@ -61,6 +61,7 @@
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
 
+
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
 Start with the [root README](../README.md) in your preferred language for build commands, supported file formats, size limits, offline-only behavior and feature boundaries. The [Information Architecture](INFORMATION_ARCHITECTURE.md) page catalogs the complete library.
@@ -75,12 +76,9 @@ Start with the [root README](../README.md) in your preferred language for build 
 
 - [Features and maturity](FEATURES.md) — generator, offline DSP and desktop status.
 - [Offline mastering](MASTERING.md) — linked lookahead true-peak limiter, DC handling, bounds and report contract.
-- [Studio DSP quality and WAV formats v1](STUDIO_DSP_QUALITY_V1.md) — PolyBLEP tone shaping, note-release fades, RIFF boundary validation and PCM16/PCM24/Float32 export.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 gating, LUFS manifest field and measurement limits.
-- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md)
-- [CRATE Studio capability reconciliation](CRATE_STUDIO_RECONCILIATION_V1.md) — eight adapted capability stages and source maturity. — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
+- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — hip-hop beatmaking rooms, production checks and starter presets; [Russian edition](CRATE_PRODUCTION_SUITE_RU.md).
 - [Deterministic seed streams v1](DETERMINISTIC_SEED_STREAMS_V1.md) — independent random domains and per-file seed manifests.
-- [Creative Reference and Sound Pack Foundry v1](CREATIVE_REFERENCE_SOUNDPACKS_V1.md) — reference-informed music generation and complete Game / OS / Application packages.
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — four loadable beatmaking starters.
 - [Architecture](ARCHITECTURE.md) — processing pipeline and data ownership.
 - [Sound Truth Duties v1](SOUND_TRUTH_DUTIES_V1.md) — twenty named audio duties mapped to bounded C11 offline DSP APIs and a Reaper control contract.
@@ -89,7 +87,6 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Quantum Audio Engine](QUANTUM_AUDIO_ENGINE.md) — offline rendering behavior.
 - [Ventu Audio Script v1](VENTU_AUDIO_SCRIPT_V1.md) — bounded .vas language compiled into transactional offline DSP chains.
 - [MIDI and resampling](MIDI_AND_RESAMPLING.md) — import and conversion boundaries.
-- [Procedural Instrument Engine v1](PROCEDURAL_INSTRUMENT_ENGINE_V1.md) — MIDI-driven physical and modal synthesis, deterministic genome evolution and offline quality checks.
 - [GENREFLOW MIDI interoperability v1](GENREFLOW_INTEROP_V1.md) — compiler-produced SMF format-1 golden source and bounded offline import test.
 - [Plugin interfaces](PLUGINS.md) — offline DSP extension model.
 - [Source integration](SOURCE_INTEGRATION.md) — asset provenance and licensing rules.
@@ -100,7 +97,8 @@ Start with the [root README](../README.md) in your preferred language for build 
 - [Reaper + Pytyliki migration inventory](REAPER_PYTYLIKI_MIGRATION.md) — musical/native ownership, source baseline and migration acceptance gates.
 
 - [Pulse audio boundary v1](PULSE_AUDIO_BOUNDARY_V1.md) — fixed SPSC transport primitive, xrun taxonomy and separation from the offline renderer.
-## Browse by topic
+- [Browse by topic
+
 - [Audio pipeline and DSP](clusters/audio-dsp.md) · [Studio, presets and plugin workflows](clusters/studio-workflows.md)
 - [Architecture and runtime contracts](clusters/architecture-runtime.md) · [UI and visual system](clusters/ui-visual.md)
 - [Quality and engineering evidence](clusters/quality-engineering.md) · [Integration, governance and planning](clusters/integration-governance.md)
@@ -115,16 +113,6 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
 
-## Documentation quality
+## Human continuity research
 
-- [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
-- [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
-
-## Repository structure
-
-- [Repository structure profile](REPOSITORY_STRUCTURE_PROFILE.md) — canonical directory map, ownership boundaries and safe migration rules.
-- [Unified repository structure standard](https://github.com/Ivan-VHS/DAK/blob/main/docs/REPOSITORY_STRUCTURE_STANDARD.md) — shared rules for files, branches, history and CI.
-
-## Repository reorganization
-
-- [Repository-specific reorganization plan](REPOSITORY_REORGANIZATION_PLAN.md) — concrete migration priorities, canonical paths, safety boundaries and acceptance checks.
+- [HC-CRG Offline Telemetry Sonification v1](HC_CRG_TELEMETRY_SONIFICATION_V1.md) — optional deterministic offline sonification of non-personal facility telemetry; not an alarm, diagnosis or equipment-control path.
