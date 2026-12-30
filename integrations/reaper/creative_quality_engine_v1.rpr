@@ -50,9 +50,10 @@ export craft quality_profile_valid(profile) {
 export craft beat_quality_report_valid(report) {
     when kind(report) != "list" or size(report) != 8 { yield false }
     when report[0] != "ventusample.beat-quality.v1" { yield false }
-    each index in [1, 2, 3, 4, 5, 6, 7] {
-        when kind(report[index]) != "boolean" { yield false }
-    }
+    when kind(report[1]) != "boolean" or kind(report[2]) != "boolean" or
+         kind(report[3]) != "boolean" or kind(report[4]) != "boolean" or
+         kind(report[5]) != "boolean" or kind(report[6]) != "boolean" or
+         kind(report[7]) != "boolean" { yield false }
     yield true
 }
 
