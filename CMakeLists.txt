@@ -342,8 +342,8 @@ add_library(ventusample_core STATIC
     src/facade.hpp
     src/clife.cpp
     src/generator.cpp
-    src/reference_analysis.cpp
-    src/creative_pack.cpp
+    src/clife.cpp
+    src/clife.hpp
     src/reaper_expression.cpp
     src/midi_export.cpp
     src/audio_loudness.cpp
