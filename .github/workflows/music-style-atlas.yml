@@ -1,0 +1,35 @@
+name: VentuSample Music Style Atlas
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "vocabulary/music_style_atlas.v1.json"
+      - "schemas/music-style-atlas.v1.schema.json"
+      - "tools/validate_music_style_atlas.py"
+      - "docs/MUSIC_STYLE_ATLAS_V1.md"
+      - ".github/workflows/music-style-atlas.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "vocabulary/music_style_atlas.v1.json"
+      - "schemas/music-style-atlas.v1.schema.json"
+      - "tools/validate_music_style_atlas.py"
+      - "docs/MUSIC_STYLE_ATLAS_V1.md"
+      - ".github/workflows/music-style-atlas.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-atlas:
+    name: Validate three-level music style atlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Validate catalogue identities, hierarchy and engine mappings
+        run: python tools/validate_music_style_atlas.py --check
