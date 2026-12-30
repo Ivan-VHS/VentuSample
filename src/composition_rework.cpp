@@ -14,7 +14,7 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 2.0 * kPi;
-constexpr std::size_t kMaxFrames = 6'200'000u;
+constexpr std::size_t kMaxFrames = 5'600'000u;
 constexpr std::array<int, 8> kCrateOrder{0, 2, 1, 3, 4, 6, 5, 7};
 
 struct SectionState {
@@ -660,7 +660,7 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
             return "Source audio must be mono or stereo";
         if (source->sampleRate < 8000 || source->sampleRate > 192000)
             return "Source sample rate is outside the supported range";
-        if (source->frames() < 32u || source->frames() > 20u * 1000u * 1000u ||
+        if (source->frames() < 32u || source->frames() > 8'500'000u ||
             source->samples.size() != source->frames() * static_cast<std::size_t>(source->channels))
             return "Source audio is empty, malformed or exceeds the frame limit";
         for (float sample : source->samples) {
