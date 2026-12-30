@@ -889,6 +889,10 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
 
+    add_executable(ventusample_wav_probe_tests tests/test_wav_probe.cpp)
+    target_link_libraries(ventusample_wav_probe_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-wav-probe COMMAND ventusample_wav_probe_tests)
+
     add_executable(ventusample_generation_intelligence_tests
         tests/test_generation_intelligence.cpp)
     target_link_libraries(ventusample_generation_intelligence_tests PRIVATE ventusample_core)
