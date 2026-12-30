@@ -77,3 +77,31 @@ VentuSample is one offline audio-production product with one authoritative Crate
 - Retire duplicate algorithms only after deterministic audio fixtures, render-hash comparisons, graph/latency tests and project-format compatibility checks pass.
 
 A monolithization change is complete only when a saved CrateGraph renders consistently through the supported print and preview paths, with stable output and no parallel audio-domain authority.
+
+
+## Implementation map and verification evidence
+
+**Document status:** architecture reference for the audio-production product. Offline generation/rendering, preview playback and live device I/O are separate execution modes and must be verified separately.
+
+| Concern | Implementation | Test or validation source |
+|---|---|---|
+| Procedural synthesis primitives | [src/procedural_synthesis.cpp](src/procedural_synthesis.cpp), [src/procedural_synthesis.hpp](src/procedural_synthesis.hpp) | [tests/test_procedural_synthesis.cpp](tests/test_procedural_synthesis.cpp) |
+| Audio production analysis | [src/analysis](src/analysis/) | [automation/reaper/render_quality_metrics_tests.rpr](automation/reaper/render_quality_metrics_tests.rpr) |
+| Cross-product audio handoff | [integrations/dind](integrations/dind/) | [integrations/dind/tests/test_audio_handoff.py](integrations/dind/tests/test_audio_handoff.py) |
+| Native build and test graph | [CMakeLists.txt](CMakeLists.txt) | Native test targets are registered through the CMake build. |
+
+The linked source and test files were confirmed in the repository tree on 2026-12-30. Tests were not executed as part of this editorial change. A procedural-synthesis unit test does not establish live-device stability, plugin compatibility or real-time deadline compliance.
+
+## Audio execution boundaries and edge cases
+
+| Situation | Contract to preserve |
+|---|---|
+| Offline print | The render consumes a defined session graph, format profile, parameter set and random seed. Record these inputs with the output receipt. |
+| Preview playback | Preview is a consumer of the same session/DSP semantics; it must not silently create a second routing or parameter model. |
+| Live device I/O | Device callbacks must remain bounded and non-blocking. File I/O, project persistence, UI work and network/provider calls stay outside the callback. The callback boundary remains a separately qualified capability. |
+| Invalid audio block | Reject invalid frame/channel dimensions and unsupported format combinations before processing caller-owned buffers. |
+| Invalid route graph | Report cycles, unresolved nodes or incompatible connections before rendering; do not produce a partial print as though the graph were valid. |
+| Missing provider or plugin | Report the unavailable provider and affected route. Do not silently replace a requested effect or instrument with a different implementation. |
+| Render cancellation or failure | Preserve a failed/incomplete result state and do not publish the output as a successful print. |
+
+Keep sample rate, channel layout, frame count, sample representation, units, seed and processor order explicit in documents that define audio behavior. A visually present transport or mixer control is not evidence that every corresponding live audio path is implemented.
