@@ -127,14 +127,9 @@ private:
     QCheckBox* masteringEnabledCheck_{};
     QCheckBox* livingEnhancementCheck_{};
     QCheckBox* tpdfDitherCheck_{};
-    QComboBox* exportFormatBox_{};
     QCheckBox* masteringCheck_{};
-    QCheckBox* livingEnhancementCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
-    QCheckBox* masteringCheck_{};
-    QCheckBox* livingEnhancementCheck_{};
-    QComboBox* exportFormatBox_{};
     QDoubleSpinBox* targetPeakSpin_{};
     QSlider* stochasticIntensitySlider_{};
     QLabel* stochasticIntensityValue_{};
@@ -143,7 +138,6 @@ private:
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
-    QComboBox* exportFormatBox_{};
     QLineEdit* sourceSamplePath_{};
     QLineEdit* proceduralInstrumentPath_{};
     QSlider* sourceMixSlider_{};
