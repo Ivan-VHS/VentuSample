@@ -7,9 +7,9 @@
 #include <cctype>
 #include <iterator>
 #include <set>
-#include <sstream>
+#include <string>
 #include <string_view>
-#include <utility>
+#include <vector>
 
 namespace ventu {
 namespace {
@@ -326,13 +326,14 @@ bool validateProjectQualityProfile(const ProjectQualityProfile& profile, std::st
     }
     std::set<std::string> exclusionIds;
     for (const auto& item : profile.exclusions) {
-        if (!text(item, 160u) || !exclusionIds.insert(item).second)
-            return reject("specialization exclusions must be non-empty and unique");
         const bool overlapsScope = std::any_of(
             profile.scope.begin(), profile.scope.end(),
-            [&](const std::string& scopeItem) { return phrasesOverlap(scopeItem, item); });
-        if (overlapsScope)
-            return reject("specialization exclusions must be disjoint from scope");
+            [&item](const std::string& scopeItem) {
+                return conceptsOverlap(scopeItem, item);
+            });
+        if (!text(item, 160u) || !exclusionIds.insert(item).second ||
+            scopeIds.contains(item) || overlapsScope)
+            return reject("specialization exclusions must be unique and disjoint from scope");
     }
     const bool audienceValid =
         profile.audience == QualityAudience::EndUser ||

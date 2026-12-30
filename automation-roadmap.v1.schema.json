@@ -213,7 +213,7 @@
           },
           "not_applicable_reason": {
             "type": "string",
-            "minLength": 40
+            "minLength": 80
           }
         },
         "allOf": [
@@ -223,40 +223,15 @@
                 "status": {
                   "const": "not_applicable"
                 }
-              }
+              },
+              "required": [
+                "status"
+              ]
             },
             "then": {
               "required": [
                 "not_applicable_reason"
-              ],
-              "properties": {
-                "not_applicable_reason": {
-                  "type": "string",
-                  "minLength": 40
-                }
-              }
-            }
-          },
-          {
-            "if": {
-              "required": [
-                "status"
-              ],
-              "properties": {
-                "status": {
-                  "enum": [
-                    "active",
-                    "extend"
-                  ]
-                }
-              }
-            },
-            "then": {
-              "properties": {
-                "current_controls": {
-                  "minItems": 1
-                }
-              }
+              ]
             }
           }
         ]

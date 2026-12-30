@@ -67,9 +67,6 @@ int main(void) {
     float input[128];
     float output[128];
     float state[4];
-    float reference_samples[4800u * 2u];
-    ventu_audio_buffer reference_audio;
-    ventu_audio_reference_stats reference_stats;
     float coefficients[4] = {0.25f, 0.25f, 0.25f, 0.25f};
     size_t i;
 
