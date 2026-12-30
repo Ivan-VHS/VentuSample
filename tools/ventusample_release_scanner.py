@@ -526,7 +526,7 @@ def scan_release(
                          "Measured WAV format differs from the selected VRA-26 profile.", relative)
 
         native_pass = (
-            bool(metrics.get("valid")) is not False
+            metrics.get("valid") is True
             and metrics.get("passed") is True
             and metrics.get("converged") is True
             and metrics.get("round_safety_cap_reached") is False
@@ -584,9 +584,6 @@ def scan_release(
                              "Stereo asset loses too much energy in mono fold-down.", relative)
 
         edit_ok = edit_review_ok and grid_ok
-        if not provenance_complete and not item["provenance_ref"]:
-            provenance_complete = False
-
         scanned_asset = {
             "path": relative,
             "kind": item["kind"],
