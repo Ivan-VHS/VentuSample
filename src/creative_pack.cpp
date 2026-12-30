@@ -349,7 +349,6 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
     result.audioQuality.postExportMinimumTechnicalScore = 100u;
     result.audioQuality.postExportMaximumTruePeakDbtp = -120.0;
     result.audioQuality.postExportMaximumDcOffset = 0.0;
-    result.audioQuality.automaticallyRepairedAssets = 0u;
     result.audioQuality.postExportAuditPassed = false;
 
     SampleQualityProfile profile;
