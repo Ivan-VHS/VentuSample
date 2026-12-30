@@ -1841,7 +1841,7 @@ void MainWindow::applyTheme() {
         QMenu {
             background: %3; color: %2; border: 1px solid %4; padding: 6px;
         }
-        QMenu::item { padding: 8px 26px; border-radius: 8px; }
+        QMenu::item { padding: 9px 26px; border-radius: 8px; }
         QMenu::item:selected { background: %8; }
         QStatusBar {
             background: %1; color: %5; border-top: 1px solid %4;
@@ -1876,7 +1876,7 @@ void MainWindow::applyTheme() {
         QPushButton#primaryButton,
         QPushButton#dangerButton {
             background: transparent; border: 0; padding: 10px 16px;
-            min-height: 32px; border-radius: 0;
+            min-height: 32px; border-radius: 9px;
         }
         QPushButton#materialButton:hover,
         QPushButton#materialButton:pressed,
@@ -1927,7 +1927,7 @@ void MainWindow::applyTheme() {
             border: 1px solid %4;
             border-top: 2px solid %1;
             border-bottom: 2px solid %4;
-            border-radius: 10px; padding: 8px 10px;
+            border-radius: 9px; padding: 8px 10px;
             selection-background-color: %8; selection-color: %2;
         }
         QComboBox::drop-down {
@@ -1951,7 +1951,7 @@ void MainWindow::applyTheme() {
                 stop:0 %3, stop:1 %1);
             color: %6; border: 1px solid %4;
             border-top: 1px solid %5; border-bottom: 2px solid %1;
-            border-radius: 12px; padding: 4px 8px;
+            border-radius: 9px; padding: 6px 9px;
             font-family: "Cascadia Mono", "Consolas", monospace;
             font-size: 10pt; font-weight: 800;
         }

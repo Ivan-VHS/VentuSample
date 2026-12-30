@@ -14,7 +14,8 @@ enum class Theme {
     Mosscore,
 };
 
-// New installations use the Mora noir workspace. Light mode remains selectable.
+// New installations use the shared MORA black / chalk / signal-yellow profile.
+// Product-local palettes remain selectable for users who need them.
 inline constexpr Theme defaultTheme = Theme::Dark;
 inline constexpr char defaultThemeId[] = "dark";
 
@@ -74,10 +75,10 @@ inline constexpr Palette palette(Theme theme) noexcept {
     // MORA Dark and the source-compatible Amber mode share the unified
     // graphite surface with white typography and signal-yellow actions.
     return {
-        "#080808", "#141414", "#FFFFFF", "#E5E5E5", "#A6A6A6",
-        "#3A3A3A", "#FFD700", "#FFE45C", "#080808",
-        "#FF7777", "#080808", "#2B2200", "#FFD700",
-        "#E5E5E5", "#080808"
+        "#050505", "#101010", "#F7F7F5", "#D7D7D2", "#A2A29C",
+        "#343434", "#FFE600", "#FFF29A", "#090909",
+        "#FFE600", "#090909", "#49420F", "#FFE600",
+        "#D8D8D8", "#090909"
     };
 }
 

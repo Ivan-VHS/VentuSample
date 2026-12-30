@@ -51,10 +51,22 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 ## Documentation
 
-- [Project contract](docs/UNIFIED_PROJECT_CONTRACT.md)
-- [Rhythm and render cohesion](docs/QUALITY_MONOLITH_RHYTHM.md)
-- [Hip-hop preset examples](examples/hip-hop-presets/README.md)
-- [Getting started](GETTING_STARTED.md)
+- [DAW engine and desktop v1](docs/DAW_ENGINE_V1.md)
+- [VentuSample visual system 2027](docs/uiux/VENTUSAMPLE_VISUAL_SYSTEM_2027.md) — unified visual treatment for the generator, DAW, production tools and dialogs.
+- [VST3 host contract](docs/VST3_PLATFORM_V1.md)
+- [Feature matrix](docs/FEATURES.md)
+- [Architecture and audio contract](docs/ARCHITECTURE.md)
+- [Feature matrix](docs/FEATURES.md)
+- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
+- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Game and OS audio packs](docs/GAME_AUDIO_PACKS.md)
+- [Generation provider policy — local only](docs/GENERATION_PROVIDER_POLICY.md)
+- [Preset collection](examples/hip-hop-presets/README.md)
+- [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Contributing and license
 
