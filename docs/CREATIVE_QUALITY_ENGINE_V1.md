@@ -9,8 +9,8 @@
 - A Reaper-side, bounded generation brief for East Coast, Harlem/Dipset, G-Unit, Boom Bap and Trap.
 - Repeatable style recommendations for tempo, swing, density, grit, saturation, stereo, warmth, transient punch, width and de-harshing. Recommendations are advisory; they do not silently overwrite user settings.
 - A quality-profile contract for 48/96 kHz, PCM24 or Float32, aligned processing blocks, 2x/4x/8x peak estimation and an explicit true-peak ceiling.
-- An AI-adapter admission contract. The deterministic guidance path works without a model. A local model adapter is only admitted when local availability is declared, the user approves, and both network upload and audio-callback execution are disabled. This policy is not itself a bundled model or an inference implementation.
-- Review/locality/callback-safety checks for VST3 effect records using the existing Reaper audio-shell contract.
+- An AI-adapter admission contract. The deterministic guidance path works without a model. A local model adapter is only admitted when a real local runtime and model asset are installed and their hashes/capabilities are machine-verified, while network upload and audio-callback execution remain disabled. No local model runtime is currently bundled, so model admission remains closed. This policy is not itself a bundled model or an inference implementation.
+- Machine-verification/locality/callback-safety checks for VST3 effect records using the existing Reaper audio-shell contract.
 - An ordered offline production plan: freeze inputs, derive seeds, map genre intent, compile the VAS rack, generate arrangement/stems, process the rack, optionally run Stochastic Router and Living Audio Enhancer, apply linked true-peak mastering, measure loudness/crest/phase, export and verify the receipt.
 
 ## Reference rack
