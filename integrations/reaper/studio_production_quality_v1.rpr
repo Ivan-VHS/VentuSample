@@ -163,7 +163,7 @@ export craft export_admission(request, report) {
         yield "REJECT_EXPORT_FORMAT"
     }
     when request[2] != "local_destination" or request[3] != true or
-         request[4] != true or request[5] != true { yield "REJECT_EXPORT_APPROVAL_OR_PROVENANCE" }
+         request[4] != true or request[5] != true { yield "REJECT_EXPORT_REQUEST_OR_PROVENANCE" }
     when signal_quality_disposition(report) != "ACCEPT_TECHNICAL_QUALITY" {
         yield "REJECT_AUDIO_QUALITY_GATE"
     }
