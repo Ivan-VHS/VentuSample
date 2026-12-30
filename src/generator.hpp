@@ -113,9 +113,10 @@ struct MidiNoteEvent {
 };
 
 struct AudioRegionEvent {
-    // Exact rendered PCM span for one voice, hit, chop or other sound event.
+    // Actual PCM span plus the intended span before track/section clipping.
     std::size_t frame{0u};
     std::size_t durationFrames{0u};
+    std::size_t requestedDurationFrames{0u};
 };
 
 struct AudioBuffer {
