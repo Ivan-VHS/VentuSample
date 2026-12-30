@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <exception>
 #include <fstream>
 #include <limits>
 #include <memory>
@@ -33,6 +34,7 @@ constexpr std::uint64_t kMaxFileBytes = 512ull * 1024ull * 1024ull;
 constexpr std::uint32_t kMaxAssets = 4096u;
 constexpr std::uint32_t kMaxSendsPerTrack = 1024u;
 constexpr std::uint32_t kMaxStringBytes = 1024u;
+constexpr std::size_t kMaxAssetIdBytes = 128u;
 constexpr std::size_t kHeaderBytes = 28u;
 
 std::uint64_t checksum(std::span<const std::uint8_t> bytes) noexcept {
@@ -171,6 +173,10 @@ bool writePayload(const Project& project, Writer& writer, std::string& error) {
 
     writer.u32(static_cast<std::uint32_t>(assets.size()));
     for (const auto& asset : assets) {
+        if (asset->id.empty() || asset->id.size() > kMaxAssetIdBytes) {
+            error = "embedded audio asset identifier must contain 1..128 bytes.";
+            return false;
+        }
         if (asset->samples.size() > static_cast<std::size_t>(kMaxAudioFrames) * 2u) {
             error = "embedded audio asset exceeds the supported sample bound.";
             return false;
@@ -277,7 +283,7 @@ bool readPayload(std::span<const std::uint8_t> payload, Project& project, std::s
     assets.reserve(assetCount);
     for (std::uint32_t index = 0u; index < assetCount; ++index) {
         auto asset = std::make_shared<AudioAsset>();
-        if (!reader.string(asset->id, 128u)
+        if (!reader.string(asset->id, kMaxAssetIdBytes)
             || !reader.u32(value32)) {
             error = "embedded audio asset header is malformed.";
             return false;
