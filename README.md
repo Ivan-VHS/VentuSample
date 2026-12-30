@@ -151,12 +151,22 @@ The portable C++20 DAW graph stays independent of Qt. The desktop application ow
 
 The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
 
-## Build and test
+The portable engine and all enabled contract tests share the `portable-release` preset; Qt is not required:
 
-~~~bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
+~~~sh
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
+~~~
+
+## Build the Qt workstation
+
+With Qt 6 Widgets installed, use the same preset-driven configure/build/test flow:
+
+~~~sh
+cmake --preset desktop-release
+cmake --build --preset desktop-release --parallel 2
+ctest --preset desktop-release
 ~~~
 
 The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET music engine is skipped.
