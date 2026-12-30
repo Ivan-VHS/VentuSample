@@ -22,7 +22,7 @@ int main(int argc, char* argv[]) {
         MainWindow window;
         QString error;
         if (!window.runPersistenceSelfTest(error)) {
-            std::fprintf(stderr, "VentuSample persistence self-test failed: %s\\n",
+            std::fprintf(stderr, "VentuSample persistence self-test failed: %s\n",
                          error.toUtf8().constData());
             return 1;
         }
