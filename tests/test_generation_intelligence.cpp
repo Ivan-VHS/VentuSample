@@ -108,6 +108,22 @@ void testDeterministicCandidateRankingAndRerender() {
             "a false quality-gate result cannot bypass automatic export admission");
     require(deniedOutput.samples.empty(),
             "blocked candidate export must leave the destination untouched");
+    auto warningCandidate = first;
+    warningCandidate.qualityGatePassed = true;
+    warningCandidate.candidates[warningCandidate.recommendedIndex].qualityPassed = true;
+    warningCandidate.candidates[warningCandidate.recommendedIndex].quality.valid = true;
+    warningCandidate.candidates[warningCandidate.recommendedIndex].quality.passed = true;
+    warningCandidate.candidates[warningCandidate.recommendedIndex].quality.converged = true;
+    warningCandidate.candidates[warningCandidate.recommendedIndex].quality.issues.push_back({
+        "test.unresolved.warning", ventu::SampleQualitySeverity::Warning,
+        "test", "unresolved warning", "must be blocked"
+    });
+    ventu::AudioBuffer warningOutput;
+    require(!ventu::renderRecommendedCandidate(
+                warningCandidate, nullptr, warningOutput, error),
+            "a warning-bearing candidate must not pass through a true quality flag");
+    require(warningOutput.samples.empty(),
+            "warning-bearing candidates must not mutate the export buffer");
 }
 
 void testReferenceConditioningIsReadOnly() {
