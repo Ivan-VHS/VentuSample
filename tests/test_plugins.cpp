@@ -1,4 +1,5 @@
 #include "plugin_manager.hpp"
+#include "native_module_path.hpp"
 
 #include <algorithm>
 #include <cstdlib>
@@ -19,6 +20,22 @@ void require(bool condition, const char* message) {
         std::cerr << "FAILED: " << message << '\n';
         std::exit(EXIT_FAILURE);
     }
+}
+
+
+void testNativeModulePathKinds() {
+    using ventu::daw::NativeModuleKind;
+    using ventu::daw::classifyNativeModulePath;
+    require(classifyNativeModulePath("Effect.vst3") == NativeModuleKind::Vst3Bundle,
+            "VST3 bundles should be recognized");
+    require(classifyNativeModulePath("Effect.dll") == NativeModuleKind::WindowsDll,
+            "Windows VST3 DLL modules should be recognized");
+    require(classifyNativeModulePath("Effect.so") == NativeModuleKind::UnixSharedObject,
+            "Linux VST3 shared-object modules should be recognized");
+    require(classifyNativeModulePath("Effect.dylib") == NativeModuleKind::AppleDynamicLibrary,
+            "macOS VST3 dynamic libraries should be recognized");
+    require(classifyNativeModulePath("Effect.exe") == NativeModuleKind::Unsupported,
+            "standalone executables must not be sent to the VST3 module loader");
 }
 
 void testBuiltinRegistry() {
@@ -539,6 +556,7 @@ void testExecutionMetricsAndHealth() {
 }
 
 int main() {
+    testNativeModulePathKinds();
     testBuiltinRegistry();
     testEnableDisableAndDispatch();
     testCreativeIntelligencePlugins();
