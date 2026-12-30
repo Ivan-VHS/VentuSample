@@ -60,45 +60,36 @@ inline constexpr Palette palette(Theme theme) noexcept {
         // VentuSample Studio: deep graphite, arctic cyan and a restrained
         // champagne transport signal. Status green remains semantically distinct.
         return {
-            "#0B1118", "#121C26", "#F1F6F8", "#CBD7DE", "#93A6B3",
-            "#2D414F", "#67D9E5", "#9AEAF0", "#071419",
-            "#E9BD86", "#1A140D", "#213C46", "#C8F7FA",
-            "#E9BD86", "#171109"
-        };
-    }
-    if (theme == Theme::Mosscore) {
-        // Optional organic-future profile from the MOSSCORE Figma prototypes.
-        return {
-            "#F3F4E9", "#FCFDF7", "#142C25", "#315144", "#718078",
-            "#D9E9C9", "#D5F277", "#E4F6AD", "#142C25",
-            "#D5F277", "#142C25", "#E8F0D9", "#315144",
-            "#4E8060", "#FFFFFF"
+            "#F3F2EA", "#FFFFFF", "#171A16", "#374035", "#596254",
+            "#C9D0C2", "#879354", "#A6B06D", "#11140F",
+            "#698E83", "#101A17", "#E3E9D9", "#536044",
+            "#6F8D77", "#FFFFFF"
         };
     }
     if (theme == Theme::LobsterNoir) {
         // Kept as a compatibility theme ID; the product uses Mora surfaces.
         return {
-            "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
-            "#363636", "#FFE600", "#FFF29A", "#090909",
-            "#FFE600", "#090909", "#49420F", "#FFE600",
-            "#D8D8D8", "#090909"
+            "#151114", "#241B22", "#FFF7EE", "#E8DCD2", "#CBBDB3",
+            "#66515E", "#D7A65D", "#E8BE7B", "#151114",
+            "#779C95", "#101A18", "#44303D", "#E3B978",
+            "#A96D82", "#1D1218"
         };
     }
     if (theme == Theme::Light) {
         return {
-            "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
-            "#D8D8D2", "#B18F00", "#8C7200", "#090909",
-            "#B43D37", "#FFFFFF", "#FFF3A6", "#6A6A6A",
-            "#303030", "#FFFFFF"
+            "#F5F3ED", "#FFFFFF", "#080808", "#292929", "#505050",
+            "#B9B6AC", "#D1A900", "#E7C34F", "#080808",
+            "#D6B85D", "#080808", "#F4E28A", "#080808",
+            "#E4E3DE", "#080808"
         };
     }
     // MORA Dark and the source-compatible Amber mode share the unified
     // graphite surface with white typography and signal-yellow actions.
     return {
-        "#050505", "#101010", "#F7F7F5", "#D7D7D2", "#A2A29C",
-        "#343434", "#FFE600", "#FFF29A", "#090909",
-        "#FFE600", "#090909", "#49420F", "#FFE600",
-        "#D8D8D8", "#090909"
+        "#080808", "#171717", "#FFFFFF", "#EEEEEE", "#C7C7C7",
+        "#505050", "#FFD600", "#FFE66E", "#080808",
+        "#F0CB65", "#080808", "#574800", "#FFD600",
+        "#2E2E2E", "#FFFFFF"
     };
 }
 
