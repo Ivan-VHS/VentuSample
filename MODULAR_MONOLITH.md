@@ -1,6 +1,10 @@
 # VentuSample — Modular Monolith Contract
 
-**Status:** target architecture and migration gate; not a claim that every item is already implemented.
+**Status:** target architecture with an executable integration baseline; complete migration is not claimed.
+
+## Executable integration baseline
+
+See [VENTU_UNIFIER.md](VENTU_UNIFIER.md) for the current owner map, façade/build wiring, feedback contracts and executable regression gates. The native build now compiles the shared façade into ventusample_core, links the one canonical ventusample_daw implementation and registers a cross-domain façade test. This is an integration milestone, not a claim that every UI action or every persistence/device path has already migrated.
 
 ## Product boundary
 
