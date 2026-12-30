@@ -289,6 +289,8 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
         entry.generationSupport = objectString(style, "generation_support");
         entry.nativeRendererStyleId = objectString(style, "native_renderer_style_id");
         entry.aliases = stringArray(style.value(QStringLiteral("aliases")));
+        entry.classificationConfidence = objectString(
+            style.value(QStringLiteral("classification")).toObject(), "confidence");
 
         const auto genre = genreInfo.constFind(entry.genreId);
         if (entry.styleId.isEmpty() || entry.styleLabel.isEmpty() ||
@@ -353,6 +355,10 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
             if (!genre.value(QStringLiteral("disambiguation")).toString().trimmed().isEmpty()) {
                 existing.disambiguation = genre.value(QStringLiteral("disambiguation")).toString().trimmed();
             }
+            if (existing.classificationConfidence.isEmpty()) {
+                existing.classificationConfidence =
+                    objectString(genre, "classification_confidence");
+            }
             continue;
         }
 
@@ -360,6 +366,7 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
         entry.styleId = QStringLiteral("musicbrainz_") + sourceId;
         entry.styleLabel = label;
         entry.disambiguation = genre.value(QStringLiteral("disambiguation")).toString().trimmed();
+        entry.classificationConfidence = objectString(genre, "classification_confidence");
         entry.genreId = genreId;
         entry.genreLabel = parentGenre->label;
         entry.familyId = parentGenre->familyId;
@@ -373,7 +380,7 @@ bool MusicStyleCatalogDialog::loadCatalog(QString& error) {
         entries_.push_back(std::move(entry));
     }
 
-    if (entries_.size() < 2490 || musicBrainzIds.size() != 2233) {
+    if (entries_.size() != 2493 || musicBrainzIds.size() != 2233) {
         error = QStringLiteral("Объединённый каталог не прошёл контроль покрытия источников.");
         entries_.clear();
         return false;
@@ -489,6 +496,13 @@ QString MusicStyleCatalogDialog::describeEntry(const StyleEntry& entry) const {
         "отдельный нативный ритмический профиль не заявлен.");
     if (!entry.disambiguation.isEmpty()) {
         description += QStringLiteral(" Пояснение источника: %1").arg(entry.disambiguation);
+    }
+    if (entry.classificationConfidence == QStringLiteral("low")) {
+        description += QStringLiteral(
+            " Классификация предварительная — проверьте семейство и жанр.");
+    } else if (entry.classificationConfidence == QStringLiteral("medium")) {
+        description += QStringLiteral(
+            " Классификация эвристическая; допускается редакторское уточнение.");
     }
     return description;
 }
