@@ -115,4 +115,18 @@ jobs:
       - name: Build existing DSP, script and post-export content assurance tests
         run: cmake --build build --target ventusample_audio_script_tests ventusample_sample_quality_tests ventusample_content_factory_tests --parallel 2
       - name: Run native signal and content-factory regressions
-        run: ctest --test-dir build -R 'ventusample-audio-script-v1|ventusample-sample-quality-gate|ventusample-content-factory' --output-on-failure
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture_root="${RUNNER_TEMP}/ventusample-vsas-fixture"
+          cmake -E env \
+            VENTU_TEST_PACK_ROOT="${fixture_root}" \
+            VENTU_KEEP_GENERATED_PACK=1 \
+            ctest --test-dir build -R 'ventusample-audio-script-v1|ventusample-sample-quality-gate|ventusample-content-factory' --output-on-failure
+      - name: Install independent JSON Schema validator
+        run: python -m pip install jsonschema
+      - name: Validate actual generated pack manifest and final WAV digests
+        run: |
+          python tools/validate_vsas_generated_pack.py \
+            --pack-root "${RUNNER_TEMP}/ventusample-vsas-fixture" \
+            --schema schemas/ventusample.industry-assurance.v1.schema.json
