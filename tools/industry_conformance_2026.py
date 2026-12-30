@@ -44,6 +44,7 @@ def _issue(report: dict[str, Any], code: str, severity: str, message: str,
 
 def _sha256_file(path: Path) -> str:
     """Hash a complete file with bounded memory use."""
+    digest = hashlib.sha256()
     with path.open("rb") as stream:
         while block := stream.read(1024 * 1024):
             digest.update(block)
@@ -55,13 +56,6 @@ def _read_exact(stream: Any, size: int, what: str) -> bytes:
     if len(value) != size:
         raise ConformanceError(f"truncated {what}")
     return value
-
-
-def _sha256_file(path: Path) -> str:
-    with path.open("rb") as stream:
-        while block := stream.read(1024 * 1024):
-            digest.update(block)
-    return digest.hexdigest()
 
 
 def _parse_fmt(chunk: bytes) -> dict[str, Any]:
