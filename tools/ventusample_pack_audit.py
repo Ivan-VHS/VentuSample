@@ -81,7 +81,7 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
         "measurement_basis", "loudness_standard", "mastering_algorithm",
         "mastering_options", "stochastic_enabled", "stochastic_intensity_percent",
         "stochastic_trigger_mode", "living_enhancement", "procedural_instrument",
-        "instrument_engine",
+        "instrument_engine", "production_quality_profile",
     }
     keys = set(pack)
     missing = required_top - keys
@@ -110,7 +110,7 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
     required_parameters = _PARAMETER_FIELDS | {
         "source_chop_steps", "musical_key", "mode_family",
         "export_sample_format", "tpdf_dither", "mastering_enabled",
-        "mastering_oversampling",
+        "mastering_oversampling", "studio_maximum_quality_enabled",
     }
     if set(parameters) != required_parameters:
         raise ValueError("VentuSample v3 parameters must contain the complete versioned parameter snapshot")
@@ -120,6 +120,8 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
         raise TypeError("VentuSample v3 parameters.tpdf_dither must be boolean")
     if not isinstance(parameters.get("mastering_enabled"), bool):
         raise TypeError("VentuSample v3 parameters.mastering_enabled must be boolean")
+    if not isinstance(parameters.get("studio_maximum_quality_enabled"), bool):
+        raise TypeError("VentuSample v3 parameters.studio_maximum_quality_enabled must be boolean")
     _integer(parameters.get("mastering_oversampling"), "parameters.mastering_oversampling", 2, 8)
     if parameters["mastering_oversampling"] not in {2, 4, 8}:
         raise ValueError("parameters.mastering_oversampling must be 2, 4 or 8")
@@ -132,6 +134,23 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
     if sample_rate not in _SAMPLE_RATES:
         raise ValueError("parameters.sample_rate must be one of 22050, 44100, 48000 or 96000")
 
+    production_profile = pack.get("production_quality_profile")
+    if production_profile is not None:
+        if not isinstance(production_profile, Mapping):
+            raise TypeError("VentuSample v3 production_quality_profile must be an object")
+        if production_profile.get("id") != "ventu.maximum-studio-quality.v1":
+            raise ValueError("VentuSample v3 production quality profile id is unsupported")
+        if production_profile.get("enabled") is not True:
+            raise ValueError("VentuSample v3 production quality profile must be enabled")
+        if production_profile.get("quality_audit") != "automatic-remediation-and-remeasurement":
+            raise ValueError("VentuSample v3 production profile must use automatic remediation")
+        if production_profile.get("release_gate") != "pass-or-blocked":
+            raise ValueError("VentuSample v3 release gate must be binary")
+        if production_profile.get("human_review") is not False:
+            raise ValueError("VentuSample v3 cannot enable human review")
+        if not isinstance(production_profile.get("deterministic"), bool):
+            raise TypeError("VentuSample v3 deterministic flag must be boolean")
+
     files = pack.get("files")
     if not isinstance(files, list) or not 1 <= len(files) <= MAX_PACK_FILES:
         raise ValueError(f"VentuSample v3 files must contain 1..{MAX_PACK_FILES} records")
@@ -139,7 +158,8 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
         if not isinstance(item, Mapping):
             raise TypeError(f"VentuSample v3 files[{index}] must be an object")
         for field in ("file", "peak", "rms", "crest_db", "variation", "sample_rate",
-                      "sample_format", "bit_depth", "true_peak_dbtp"):
+                      "sample_format", "bit_depth", "true_peak_dbtp",
+                      "signal_quality", "automatic_remediation"):
             if field not in item:
                 raise ValueError(f"VentuSample v3 files[{index}] is missing {field}")
         _safe_filename(item["file"], f"VentuSample v3 files[{index}].file")
@@ -158,7 +178,34 @@ def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
         if item.get("dither", "off") not in {"off", "tpdf"}:
             raise ValueError(f"VentuSample v3 files[{index}].dither is invalid")
 
-    # Reuse the stable v1 feature vector after separately validating all v3-only
+        quality = item["signal_quality"]
+        if not isinstance(quality, Mapping):
+            raise TypeError(f"VentuSample v3 files[{index}].signal_quality must be an object")
+        for field in ("valid", "passed", "converged", "technical_score", "grade", "issues"):
+            if field not in quality:
+                raise ValueError(f"VentuSample v3 files[{index}].signal_quality is missing {field}")
+        if quality.get("valid") is not True or quality.get("passed") is not True or quality.get("converged") is not True:
+            raise ValueError(f"VentuSample v3 files[{index}] was not automatically quality-converged")
+        _integer(quality.get("technical_score"), f"files[{index}].signal_quality.technical_score", 75, 100)
+        if not isinstance(quality.get("grade"), str) or not quality["grade"]:
+            raise TypeError(f"VentuSample v3 files[{index}].signal_quality.grade must be text")
+        issues = quality.get("issues")
+        if not isinstance(issues, list):
+            raise TypeError(f"VentuSample v3 files[{index}].signal_quality.issues must be an array")
+        for issue_index, issue in enumerate(issues):
+            if not isinstance(issue, Mapping):
+                raise TypeError(f"VentuSample v3 files[{index}].signal_quality.issues[{issue_index}] must be an object")
+            if issue.get("severity") in {"Warning", "Error"}:
+                raise ValueError(f"VentuSample v3 files[{index}] contains an unresolved quality warning/error")
+        remediation = item["automatic_remediation"]
+        if not isinstance(remediation, Mapping) or remediation.get("status") != "converged":
+            raise ValueError(f"VentuSample v3 files[{index}] automatic remediation did not converge")
+        _integer(remediation.get("passes"), f"files[{index}].automatic_remediation.passes", 0, 4)
+        actions = remediation.get("actions")
+        if not isinstance(actions, list) or any(not isinstance(action, str) or not action for action in actions):
+            raise ValueError(f"VentuSample v3 files[{index}] automatic remediation actions are invalid")
+
+        # Reuse the stable v1 feature vector after separately validating all v3-only
     # fields. This keeps historical comparisons dimensionally compatible.
     core_parameters = {name: parameters[name] for name in _PARAMETER_FIELDS}
     core_files = [
