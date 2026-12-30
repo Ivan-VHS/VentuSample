@@ -1,5 +1,8 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
+> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+
+
 **Windows release trust:** tag builds can Authenticode-sign the application and setup installer before publication, retaining GitHub provenance attestations. See [release trust guidance](docs/RELEASE_TRUST.md); this does not bypass SmartScreen or antivirus scanning.
 
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
