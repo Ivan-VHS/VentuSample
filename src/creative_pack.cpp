@@ -794,6 +794,17 @@ bool generateCreativePack(const CreativePackSettings& settings,
     parameters.variations = settings.musicVariations;
     parameters.seed = static_cast<int>(result.seed & 0x7fffffffu);
     parameters.exportMidi = settings.includeMidi;
+
+    // Automatic best mode selects a profile-compatible production rate.
+    // Unsupported legacy rates are promoted to the broadly compatible 48 kHz target.
+    if (parameters.sampleRate != 44100 && parameters.sampleRate != 48000 &&
+        parameters.sampleRate != 96000) {
+        parameters.sampleRate = 48000;
+        parameters.lowPassHz = std::min(
+            parameters.lowPassHz,
+            static_cast<int>(static_cast<double>(parameters.sampleRate) * 0.45));
+    }
+
     if (const auto issue = validate(parameters); !issue.empty()) {
         result.error = issue;
         return false;
