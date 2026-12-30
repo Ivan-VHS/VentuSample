@@ -380,24 +380,24 @@ def _verify_replay_directory(
     original_hashes: dict[str, tuple[int, str]],
     original_asset_set_sha256: str,
     findings: list[dict[str, str]],
-) -> tuple[bool, str, str, int]:
+) -> tuple[bool, str, str, int, str]:
     """Verify a second, separately rendered package from its actual WAV bytes."""
     findings_before = len(findings)
     if replay_directory is None:
         _add_finding(findings, "pack.replay_directory_missing",
                      "A separately rendered replay directory is required for READY.")
-        return False, "", "", 0
+        return False, "", "", 0, ""
 
     replay_root = Path(replay_directory)
     if replay_root.is_symlink() or not replay_root.is_dir():
         _add_finding(findings, "pack.replay_directory_invalid",
                      "Replay output must be an existing, non-symbolic directory.")
-        return False, "", "", 0
+        return False, "", "", 0, ""
     replay_root = replay_root.resolve(strict=True)
     if replay_root == package_root:
         _add_finding(findings, "pack.replay_not_independent",
                      "Replay output must be a separate directory from the release package.")
-        return False, "", "", 0
+        return False, "", "", 0, ""
     try:
         replay_root.relative_to(package_root)
         nested = True
@@ -411,7 +411,7 @@ def _verify_replay_directory(
     if nested or replay_is_parent:
         _add_finding(findings, "pack.replay_not_independent",
                      "Replay and release directories must not contain one another.")
-        return False, "", "", 0
+        return False, "", "", 0, ""
 
     try:
         replay_manifest_path = _safe_file(replay_root, manifest_name)
@@ -423,7 +423,7 @@ def _verify_replay_directory(
     except (ReleaseScanError, OSError, TypeError, KeyError, OverflowError) as error:
         _add_finding(findings, "pack.replay_manifest_invalid",
                      f"Second render manifest or inventory is invalid: {error}")
-        return False, "", "", 0
+        return False, "", "", 0, ""
 
     if replay_manifest["pack_id"] != manifest["pack_id"] or \
        replay_manifest["pack_version"] != manifest["pack_version"]:
@@ -524,6 +524,7 @@ def _verify_replay_directory(
         replay_asset_set_sha256,
         replay_manifest_sha256,
         len(replay_hashes),
+        replay_manifest["render_instance_id"],
     )
 
 
@@ -864,7 +865,8 @@ def scan_release(
     ]
     actual_asset_set_digest = asset_set_sha256(asset_set_records)
     reproducibility = manifest["reproducibility"]
-    replay_verified, replay_asset_set_digest, replay_manifest_sha256, replay_asset_count = \
+    replay_verified, replay_asset_set_digest, replay_manifest_sha256, replay_asset_count, \
+        replay_render_instance_id = \
         _verify_replay_directory(
             root, replay_directory, manifest_relative, manifest, actual_hashes,
             actual_asset_set_digest, findings,
@@ -923,11 +925,7 @@ def scan_release(
             "pack_id": manifest["pack_id"],
             "pack_version": manifest["pack_version"],
             "render_instance_id": manifest["render_instance_id"],
-            "replay_render_instance_id": replay_manifest_sha256 and (
-                _validate_manifest(_read_json(_safe_file(
-                    Path(replay_directory).resolve(strict=True), manifest_relative
-                )))["render_instance_id"]
-            ) or "",
+            "replay_render_instance_id": replay_render_instance_id,
             "profile_id": PROFILE_ID,
             "seed": manifest["seed"],
             "asset_count": len(manifest["assets"]),
