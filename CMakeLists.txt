@@ -445,8 +445,8 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-# The Creative Pack Foundry is a real, testable offline target. Keep its
-# domain renderer beside the shared core without hiding it in the desktop UI.
+# The Creative Pack Foundry is a separately testable offline service. Desktop
+# and other consumers link it explicitly while the DSP implementation stays in core.
 add_library(ventusample_creative_pack STATIC
     src/cineforge.cpp
     src/cineforge.hpp
@@ -506,6 +506,7 @@ if(VENTU_BUILD_DESKTOP)
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
+            ventusample_creative_pack
             ventusample_utka_master_suite
             Qt6::Widgets
         )
