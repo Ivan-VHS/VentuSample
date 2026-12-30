@@ -32,6 +32,6 @@
     "44.1, 48 and 96 kHz are accepted; 48 kHz is the preferred default, not an upsampling mandate.",
     "Short one-shots are not assigned an integrated LUFS requirement.",
     "Float32 is supported by many DAWs as an interchange format but is not approved by this distributable sample-pack profile.",
-    "Thresholds are explicit project policy values and may be overridden only by a new reviewed profile revision."
+    "Thresholds are explicit project policy values and may be overridden only by a new versioned profile revision with deterministic regression fixtures."
   ]
 }
