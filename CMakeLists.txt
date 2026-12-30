@@ -459,6 +459,9 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/music_style_catalog_dialog.cpp
+            src/music_style_catalog_dialog.hpp
+            src/music_style_catalog.qrc
             src/control_center_dialog.cpp
             src/control_center_dialog.hpp
             src/control_center.qrc
@@ -826,11 +829,14 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_ventusample_pack_audit.py -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)
+        add_test(NAME ventusample-music-style-catalog COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_music_style_catalog.py)
+        add_test(NAME ventusample-music-style-catalog-tests COMMAND ${CMAKE_COMMAND} -E env PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR} ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_music_style_catalog.py -v)
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
         set_tests_properties(
             ventusample-pack-audit
             ventusample-media-preservation
             ventusample-lco-sonification
+            ventusample-music-style-catalog-tests
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         )
     endif()
