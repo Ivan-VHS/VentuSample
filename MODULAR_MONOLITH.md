@@ -47,3 +47,10 @@ Build the portable engine once and link all supported desktop/CLI surfaces to it
 - Realtime code respects hard callback constraints.
 - UI and device adapters cannot redefine audio semantics.
 - Plug-in and SDK optionality does not fragment the core product.
+
+
+## Implemented control-plane unifier
+
+The shared control-plane implementation now lives in `src/facade.*` and `src/ventu_unifier.*`, compiled into `ventusample_core`. The facade is the typed command surface for generation, audio measurement, export and DAW graph operations. The unifier adds a bounded dependency-aware component registry, lifecycle states, correlation-aware all-subscriber feedback and normalized start/result events around facade commands.
+
+This does not make every existing module an event-bus consumer automatically. Producer/subscriber adoption remains explicit and incremental. The synchronous feedback path is excluded from real-time block rendering and input capture; those stay on the direct bounded audio-engine path. See [VentuSample integration unifier](docs/VENTUSAMPLE_UNIFIER.md) for limits, event semantics, tests and adoption rules.
