@@ -195,6 +195,7 @@ bool Unifier::plan(const ResolvedInput& resolved, ExecutionPlan& executionPlan,
 
     if (!diagnostic.message.empty()) {
         publish(resolved.operationId, Stage::Plan, false, diagnostic.message);
+        if (telemetry_ != nullptr) telemetry_->finish(false);
         return false;
     }
 
@@ -249,6 +250,10 @@ bool Unifier::execute(const ExecutionPlan& executionPlan, ExecutionResult& resul
         telemetry_->recordBufferSamples(static_cast<std::uint64_t>(result.audio.samples.size()));
         telemetry_->setStage(diagnostics::RenderStage::Processing, 0u);
     }
+    result.stats = measure(result.audio);
+    if (telemetry_ != nullptr) {
+        telemetry_->setStage(diagnostics::RenderStage::Measuring, 0u);
+    }
     publish(executionPlan.operationId, Stage::Execute, true, "offline audio rendered and measured");
     return true;
 }
@@ -291,7 +296,6 @@ CommitReceipt Unifier::commit(const ExecutionPlan& executionPlan,
     }
 
     if (telemetry_ != nullptr) {
-        telemetry_->setStage(diagnostics::RenderStage::Measuring, 0u);
         telemetry_->recordFileCompleted(0u);
         telemetry_->finish(true);
     }
