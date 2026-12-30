@@ -10,7 +10,7 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "one_knob_dialog.hpp"
+#include "daw_studio_dialog.hpp"
 #if defined(VENTU_HAS_QT_MULTIMEDIA)
 #include "audio_player_dialog.hpp"
 #endif
@@ -267,25 +267,10 @@ void MainWindow::showControlCenter() {
 
 void MainWindow::buildUi() {
     auto* dawMenu = menuBar()->addMenu("DAW / Аранжировка");
-    dawMenu->addAction("Открыть Ventu DAW", this, [this] {
-        if (tabs_ && dawTabIndex_ >= 0) {
-            tabs_->setCurrentIndex(dawTabIndex_);
-        } else {
-            QMessageBox::information(this, "Ventu DAW",
-                "Вкладка DAW доступна при сборке с Qt 6 Multimedia.");
-        }
-    });
-#ifdef VENTU_HAS_DAW_STUDIO
-    dawMenu->addAction("Открыть Ventu Live DAW · UTKA Master Suite 5…", this, [this] {
-        QDialog dialog(this);
-        dialog.setWindowTitle(QStringLiteral("Ventu Live DAW · UTKA Master Suite 5"));
-        dialog.resize(1600, 900);
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* studio = new ventu::daw::DawStudioWidget(&dialog);
-        layout->addWidget(studio);
+    dawMenu->addAction("Открыть Ventu Session Studio…", this, [this] {
+        ventu::DawStudioDialog dialog(this);
         dialog.exec();
     });
-#endif
 
     auto* fileMenu = menuBar()->addMenu("Файл");
     fileMenu->addAction("Выбрать папку экспорта…", this, [this] {
