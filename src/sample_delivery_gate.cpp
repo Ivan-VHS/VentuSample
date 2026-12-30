@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <limits>
 #include <sstream>
 #include <string_view>
@@ -123,7 +124,13 @@ bool rightsAllowRelease(const pack::RightsRecord& rights,
 {
     if (!policy.requireResolvedRights &&
         rights.status != pack::RightsStatus::Restricted) {
-        return true;
+        if (!policy.requireRedistributionPermission || rights.redistributionAllowed) {
+            return true;
+        }
+        code = "delivery.rights.redistribution_not_granted";
+        message = "The rights record does not permit redistribution.";
+        recommendation = "Resolve the licence or ownership record and explicitly permit redistribution.";
+        return false;
     }
 
     if (rights.status == pack::RightsStatus::Unknown) {
@@ -362,6 +369,7 @@ DeliveryPolicy productionSamplePack2026()
     policy.maximumFileBytes = 512ull * kMiB;
     policy.maximumFrames = 20000000ull;
     policy.maximumDecodedBytes = 256ull * kMiB;
+    policy.maximumTruePeakDbtp = 0.0;
     policy.quality.passingScore = 75u;
     policy.quality.truePeakCeilingDbtp = -1.0;
     policy.quality.maximumDcOffset = 0.005;
@@ -376,6 +384,11 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
 {
     DeliveryGateReport result;
     result.profileId = policy.profileId;
+    result.policy = policy;
+    result.packId = manifest.identity.packId;
+    result.packVersion = manifest.identity.version;
+    result.packSampleRate = manifest.identity.sampleRate;
+    result.packSeed = manifest.identity.seed;
 
     const auto manifestValidation = pack::validate(manifest);
     appendValidationIssues(manifestValidation, result);
@@ -408,6 +421,10 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
         AssetReport assetReport;
         assetReport.assetId = asset.assetId;
         assetReport.path = asset.relativePath;
+        assetReport.rightsStatus = std::string(pack::rightsStatusName(asset.rights.status));
+        assetReport.licenseId = asset.rights.licenseId;
+        assetReport.provenanceRef = asset.rights.sourceRef;
+        assetReport.redistributionAllowed = asset.rights.redistributionAllowed;
         assetReport.audioAsset = hasAudioKind(asset.kind);
 
         appendRightsFinding(asset, policy, assetReport);
@@ -532,6 +549,16 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
                     assetReport.quality = analyzeSampleQuality(
                         decoded, policy.quality, policy.qualityOptions);
                     appendQualityFindings(*assetReport.quality, assetReport);
+                    if (assetReport.quality->valid &&
+                        std::isfinite(assetReport.quality->truePeakDbtp) &&
+                        assetReport.quality->truePeakDbtp > policy.maximumTruePeakDbtp) {
+                        addFinding(assetReport.findings,
+                            "delivery.signal.true_peak_exceeds_hard_limit",
+                            asset.relativePath,
+                            "Estimated true peak exceeds the selected delivery profile's hard ceiling.",
+                            "Reduce the upstream level or render through a true-peak-safe chain, then re-audit the exported file.",
+                            true);
+                    }
                 }
             }
         }
@@ -555,9 +582,47 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
 std::string receiptJson(const DeliveryGateReport& report)
 {
     std::ostringstream out;
+    out << std::setprecision(17);
     out << "{\n"
         << "  \"schema\": \"" << jsonEscape(report.schema) << "\",\n"
         << "  \"profile_id\": \"" << jsonEscape(report.profileId) << "\",\n"
+        << "  \"pack\": {\"pack_id\": \"" << jsonEscape(report.packId)
+        << "\", \"version\": \"" << jsonEscape(report.packVersion)
+        << "\", \"sample_rate\": " << report.packSampleRate
+        << ", \"seed\": " << report.packSeed << "},\n"
+        << "  \"policy\": {"
+        << "\"sample_rates\": [";
+    for (std::size_t index = 0u; index < report.policy.allowedSampleRates.size(); ++index) {
+        if (index != 0u) out << ", ";
+        out << report.policy.allowedSampleRates[index];
+    }
+    out << "], \"channels\": [";
+    for (std::size_t index = 0u; index < report.policy.allowedChannels.size(); ++index) {
+        if (index != 0u) out << ", ";
+        out << report.policy.allowedChannels[index];
+    }
+    out << "], \"pcm_bit_depths\": [";
+    for (std::size_t index = 0u; index < report.policy.allowedPcmBitDepths.size(); ++index) {
+        if (index != 0u) out << ", ";
+        out << report.policy.allowedPcmBitDepths[index];
+    }
+    out << "], \"allow_float32\": " << (report.policy.allowFloat32 ? "true" : "false")
+        << ", \"require_pack_rate_match\": "
+        << (report.policy.requirePackSampleRateMatch ? "true" : "false")
+        << ", \"require_resolved_rights\": "
+        << (report.policy.requireResolvedRights ? "true" : "false")
+        << ", \"require_redistribution_permission\": "
+        << (report.policy.requireRedistributionPermission ? "true" : "false")
+        << ", \"maximum_file_bytes\": " << report.policy.maximumFileBytes
+        << ", \"maximum_frames\": " << report.policy.maximumFrames
+        << ", \"maximum_decoded_bytes\": " << report.policy.maximumDecodedBytes
+        << ", \"maximum_true_peak_dbtp\": " << report.policy.maximumTruePeakDbtp
+        << ", \"minimum_quality_score\": " << report.policy.quality.passingScore
+        << ", \"quality_warning_true_peak_dbtp\": "
+        << report.policy.quality.truePeakCeilingDbtp
+        << ", \"maximum_dc_offset\": " << report.policy.quality.maximumDcOffset
+        << ", \"clipping_threshold\": " << report.policy.quality.clippingThreshold
+        << "},\n"
         << "  \"passed\": " << (report.passed ? "true" : "false") << ",\n"
         << "  \"asset_count\": " << report.assets.size() << ",\n"
         << "  \"findings\": [";
@@ -579,6 +644,11 @@ std::string receiptJson(const DeliveryGateReport& report)
             << "    {\n"
             << "      \"asset_id\": \"" << jsonEscape(asset.assetId) << "\",\n"
             << "      \"path\": \"" << jsonEscape(asset.path) << "\",\n"
+            << "      \"rights\": {\"status\": \"" << jsonEscape(asset.rightsStatus)
+            << "\", \"license_id\": \"" << jsonEscape(asset.licenseId)
+            << "\", \"provenance_ref\": \"" << jsonEscape(asset.provenanceRef)
+            << "\", \"redistribution_allowed\": "
+            << (asset.redistributionAllowed ? "true" : "false") << "},\n"
             << "      \"audio_asset\": " << (asset.audioAsset ? "true" : "false") << ",\n"
             << "      \"passed\": " << (asset.passed ? "true" : "false") << ",\n"
             << "      \"actual_bytes\": " << asset.actualBytes << ",\n"
