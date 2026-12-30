@@ -68,6 +68,11 @@
         "mastering_oversampling"
       ],
       "properties": {
+        "prompt_text": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Original local prompt used to condition the deterministic generator controls; this is not a neural text-to-audio model."
+        },
         "style": {
           "type": "string",
           "enum": [
@@ -612,7 +617,11 @@
             4,
             8
           ]
-        }
+        },
+        "analog_input_stage_enabled": { "type": "boolean" },
+        "analog_input_high_pass_hz": { "type": "number", "minimum": 0, "maximum": 38400 },
+        "analog_input_drive": { "type": "number", "minimum": 1, "maximum": 8 },
+        "analog_input_mix": { "type": "number", "minimum": 0, "maximum": 1 }
       }
     },
     "stochastic_enabled": {
