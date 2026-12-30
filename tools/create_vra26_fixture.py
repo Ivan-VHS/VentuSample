@@ -7,7 +7,6 @@ import hashlib
 import json
 import math
 import shutil
-import struct
 import wave
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,13 +48,13 @@ def create_fixture(destination: str | Path) -> Path:
     asset_set_digest = asset_set_sha256([asset_record])
     _write_pcm24_wav(root / "PREVIEW.wav", duration_seconds=0.25)
     (root / "LICENSE.txt").write_text(
-        "VentuSample VRA-26 fixture license\\n"
-        "Source clearance reference: sample-clearance-001\\n",
+        "VentuSample VRA-26 fixture license\n"
+        "Source clearance reference: sample-clearance-001\n",
         encoding="utf-8",
     )
     (root / "README.md").write_text(
-        "# VRA-26 fixture\\n\\n"
-        "Disposable deterministic pack used to verify the release scanner.\\n",
+        "# VRA-26 fixture\n\n"
+        "Disposable deterministic pack used to verify the release scanner.\n",
         encoding="utf-8",
     )
     now = datetime.now(timezone.utc).isoformat()
