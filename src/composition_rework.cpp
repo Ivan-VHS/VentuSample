@@ -441,8 +441,13 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
     if (options.bars != 4 && options.bars != 8 && options.bars != 16 &&
         options.bars != 32 && options.bars != 48)
         return "Composition length must be 4, 8, 16, 32 or 48 bars";
-    if (options.sampleRate < 22050 || options.sampleRate > 48000)
-        return "Sample rate must be between 22050 and 48000 Hz";
+    if (options.sampleRate != 22050 && options.sampleRate != 44100 &&
+        options.sampleRate != 48000)
+        return "Sample rate must be one of the supported 22050, 44100 or 48000 Hz profiles";
+    if (options.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        options.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        options.exportSampleFormat != WavSampleFormat::Float32)
+        return "Unsupported WAV export format";
     if (!std::isfinite(options.renderTailSeconds) ||
         options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0)
         return "The composition release tail must be between 1.25 and 2 seconds";
@@ -524,8 +529,14 @@ BeatQualityReport analyzeBeatQuality(
 
     const bool supportedBars = options.bars == 4 || options.bars == 8 ||
         options.bars == 16 || options.bars == 32 || options.bars == 48;
+    const bool supportedSampleRate = options.sampleRate == 22050 ||
+        options.sampleRate == 44100 || options.sampleRate == 48000;
+    const bool supportedSampleFormat =
+        options.exportSampleFormat == WavSampleFormat::Pcm16 ||
+        options.exportSampleFormat == WavSampleFormat::Pcm24 ||
+        options.exportSampleFormat == WavSampleFormat::Float32;
     if (options.bpm < 60 || options.bpm > 190 || !supportedBars ||
-        options.sampleRate < 22050 || options.sampleRate > 48000 ||
+        !supportedSampleRate || !supportedSampleFormat ||
         !std::isfinite(options.renderTailSeconds) ||
         options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0) {
         addIssue("beat.request.invalid", SampleQualitySeverity::Error, "request",
