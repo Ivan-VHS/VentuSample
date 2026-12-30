@@ -128,8 +128,8 @@ struct CompositionReworkResult {
     AudioBuffer mix;
     std::vector<CompositionReworkStem> stems;
     std::vector<CompositionBlock> arrangement;
-    BeatQualityReport quality;
     std::string error;
+    BeatQualityReport quality;
 
     explicit operator bool() const noexcept {
         return error.empty() && quality.analyzed && quality.passed && !mix.samples.empty();
