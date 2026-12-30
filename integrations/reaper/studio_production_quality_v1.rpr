@@ -170,13 +170,13 @@ export craft export_admission(request, report) {
     yield "ADMIT_LOCAL_ATOMIC_EXPORT"
 }
 
-export craft production_render_plan(generation, job, audio_profile, enhancement, mastering, local_destination, user_approved) {
+export craft production_render_plan(generation, job, audio_profile, enhancement, mastering, local_destination, render_requested) {
     when not generation_spec_valid(generation) { yield ["REJECT", "generation_spec"] }
     when not enhancement_profile_valid(enhancement) { yield ["REJECT", "enhancement_profile"] }
     when not mastering_profile_valid(mastering) { yield ["REJECT", "mastering_profile"] }
     make profile_result := orchestrator["audio_profile_admission"](audio_profile)
     when profile_result != "admit-audio-profile-contract" { yield ["REJECT", "audio_profile"] }
-    make render_result := orchestrator["offline_render_request"](job, audio_profile, local_destination, user_approved)
+    make render_result := orchestrator["offline_render_request"](job, audio_profile, local_destination, render_requested)
     when render_result != "dispatch-offline-render-worker" { yield ["REJECT", render_result] }
     yield ["DISPATCH_NATIVE_OFFLINE_AUDIO", [
         "freeze_generator_version_and_seed",
