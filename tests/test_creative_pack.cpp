@@ -1,5 +1,6 @@
 #include "creative_pack.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdlib>
@@ -22,6 +23,16 @@ std::string readFile(const std::filesystem::path& path) {
     std::ifstream stream(path, std::ios::binary);
     return std::string(std::istreambuf_iterator<char>(stream),
                        std::istreambuf_iterator<char>());
+}
+
+std::size_t countOccurrences(const std::string& value, const std::string& marker) {
+    std::size_t count = 0u;
+    std::size_t position = 0u;
+    while ((position = value.find(marker, position)) != std::string::npos) {
+        ++count;
+        position += marker.size();
+    }
+    return count;
 }
 
 ventu::AudioBuffer makeReference() {
@@ -178,6 +189,31 @@ void testCompleteApplicationPack() {
     require(manifest.find("\"integrated_loudness_normalization\": true") != std::string::npos,
             "Creative Pack manifest should record full-mix LUFS normalization");
 
+    require(manifest.find("\"schema\": \"ventusample.sovereign-beat-77.v1\"") != std::string::npos &&
+            manifest.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
+            manifest.find("\"coverage_count\": 77") != std::string::npos &&
+            manifest.find("\"complete\": true") != std::string::npos,
+            "music-bearing pack should carry a complete Sovereign 77 contract");
+    require(countOccurrences(manifest, "\"id\":") == 77u &&
+            manifest.find("\"key\": \"vibe_mood\"") != std::string::npos,
+            "pack manifest should preserve every ordered feature from 1 through 77");
+    require(manifest.find("\"status\": \"resolved\"") != std::string::npos,
+            "every music feature should have an explicit resolved disposition");
+
+    const std::array<const char*, 8> requiredSovereignHits{
+        "open_hat", "ride", "crash", "tom", "shaker",
+        "cowbell", "woodblock", "flam"
+    };
+    for (const char* hit : requiredSovereignHits) {
+        const std::string prefix = std::string(hit) + "_";
+        const bool found = std::any_of(result.files.begin(), result.files.end(),
+            [&](const std::filesystem::path& path) {
+                return path.parent_path().filename() == "OneShots" &&
+                    path.filename().string().starts_with(prefix);
+            });
+        require(found, "Sovereign percussion one-shot should be exported: " + std::string(hit));
+    }
+
     ventu::CreativePackResult collision;
     require(!ventu::generateCreativePack(settings, collision),
             "existing pack folders must never be overwritten");
@@ -218,6 +254,11 @@ void testOperatingSystemSoundBank() {
     }
     require(foundStartup && foundDeviceConnect,
             "OS palette should contain startup and device lifecycle sounds");
+    const auto soundbankManifest = readFile(result.manifestPath);
+    require(soundbankManifest.find("\"scope\": \"non_music_soundbank\"") != std::string::npos &&
+            soundbankManifest.find("\"complete\": false") != std::string::npos &&
+            countOccurrences(soundbankManifest, "\"id\":") == 77u,
+            "non-musical soundbanks should preserve the full catalog without claiming beat coverage");
     std::filesystem::remove_all(root, cleanupError);
 }
 
