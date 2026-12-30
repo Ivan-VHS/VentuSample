@@ -332,7 +332,13 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/daw_render.cpp
+    src/audio_workstation.cpp
+    src/audio_workstation.hpp
+    src/live_humanizer.cpp
+    src/live_humanizer.hpp
+    src/live_humanizer_catalog.inc
+    src/daw_engine.cpp
+    src/daw_engine.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -436,6 +442,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/audio_workstation_dialog.cpp
+            src/audio_workstation_dialog.hpp
             src/daw_studio_dialog.cpp
             src/daw_studio_dialog.hpp
         )

@@ -68,25 +68,24 @@ bool validPresetParameters(const ventu::AudioWorkstationModuleDescriptor& module
 }
 }
 
-AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent) {
-    setWindowTitle("Ventu Unified Audio Workstation — 332 processors");
-    setMinimumSize(1180, 740);
-    resize(1450, 900);
-
+AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QWidget(parent) {
+    setObjectName(QStringLiteral("unifiedAudioWorkstation"));
     auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(20, 18, 20, 18);
-    root->setSpacing(10);
+    root->setContentsMargins(10, 8, 10, 8);
+    root->setSpacing(6);
 
-    auto* heading = new QLabel("VENTU AUDIO FOUNDRY  /  UNIFIED PROCESSING");
+    auto* heading = new QLabel("ЕДИНЫЙ ПЛАГИН-ЦЕНТР");
     heading->setObjectName("dialogHeading");
     auto* subtitle = new QLabel(
-        "332 МОДУЛЯ  ·  3 DSP-ДВИЖКА  ·  STOCHASTIC ROUTING  ·  LIVING ENHANCER  ·  MASTERING");
+        "332 ПРОЦЕССОРА  ·  QUANTUM 133  ·  AUDIO SUITE 66  ·  HUMANIZER 133  ·  OFFLINE");
     subtitle->setObjectName("dialogSubtitle");
     root->addWidget(heading);
     root->addWidget(subtitle);
 
     auto* columns = new QHBoxLayout();
+    columns->setSpacing(8);
     auto* browser = new QVBoxLayout();
+    browser->setSpacing(6);
     search_ = new QLineEdit(this);
     search_->setPlaceholderText("Поиск по названию, ID или описанию…");
     engineFilter_ = new QComboBox(this);
@@ -95,16 +94,19 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent
     engineFilter_->addItem("Audio Suite · 66", "suite");
     engineFilter_->addItem("Live Humanizer · 133", "humanizer");
     library_ = new QListWidget(this);
-    library_->setMinimumWidth(340);
+    library_->setMinimumWidth(205);
     library_->setAlternatingRowColors(true);
+    library_->setUniformItemSizes(true);
     browser->addWidget(search_);
     browser->addWidget(engineFilter_);
     browser->addWidget(library_, 1);
 
     auto* centre = new QVBoxLayout();
+    centre->setSpacing(6);
     description_ = new QLabel("Выбери процессор из объединённого каталога.");
     description_->setWordWrap(true);
-    description_->setMinimumHeight(106);
+    description_->setMinimumHeight(64);
+    description_->setMaximumHeight(104);
     description_->setObjectName("dialogNote");
     centre->addWidget(description_);
 
@@ -119,7 +121,8 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent
         controls_[i]->setDecimals(3);
         controls_[i]->setSingleStep(0.01);
         controls_[i]->setKeyboardTracking(false);
-        controls_[i]->setMinimumWidth(170);
+        controls_[i]->setMinimumWidth(92);
+        controls_[i]->setMaximumWidth(180);
         form->addRow(controlLabels_[i], controls_[i]);
         connect(controls_[i], qOverload<double>(&QDoubleSpinBox::valueChanged),
                 this, [this](double) { updateSelectedParameters(); });
@@ -128,28 +131,35 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent
     formWidget->setLayout(form);
     centre->addWidget(formWidget);
 
-    auto* stagesTitle = new QLabel("ОБЩИЕ ФИНАЛЬНЫЕ СТАДИИ");
+    auto* stagesTitle = new QLabel("ФИНИШНАЯ ОБРАБОТКА");
     stagesTitle->setObjectName("dialogSectionTitle");
     centre->addWidget(stagesTitle);
-    stochastic_ = new QCheckBox("Stochastic Router · детерминированный вариант из 66 Audio Suite", this);
-    living_ = new QCheckBox("Living Audio Enhancer · oversampling, transient, de-harsh, ceiling", this);
-    mastering_ = new QCheckBox("Mastering · DC, true-peak lookahead, release", this);
-    centre->addWidget(stochastic_);
-    centre->addWidget(living_);
-    centre->addWidget(mastering_);
-    auto* stageNote = new QLabel(
-        "Стадии применяются после основной цепочки. Вся обработка офлайн; "
-        "при ошибке исходный буфер остаётся нетронутым.");
-    stageNote->setWordWrap(true);
+    stochastic_ = new QCheckBox("Stochastic", this);
+    living_ = new QCheckBox("Living Enhance", this);
+    mastering_ = new QCheckBox("Mastering", this);
+    stochastic_->setToolTip("Детерминированный вариант маршрута из каталога Audio Suite.");
+    living_->setToolTip("Oversampling, transient shaping, de-harsh и ceiling.");
+    mastering_->setToolTip("DC removal и linked true-peak lookahead limiter.");
+    auto* stages = new QHBoxLayout();
+    stages->setSpacing(10);
+    stages->addWidget(stochastic_);
+    stages->addWidget(living_);
+    stages->addWidget(mastering_);
+    stages->addStretch(1);
+    centre->addLayout(stages);
+    auto* stageNote = new QLabel("ОФЛАЙН · ИСХОДНИК НЕ МЕНЯЕТСЯ");
     stageNote->setObjectName("dialogNote");
+    stageNote->setWordWrap(false);
     centre->addWidget(stageNote);
     centre->addStretch(1);
 
     auto* rackColumn = new QVBoxLayout();
-    auto* rackTitle = new QLabel("ОБЩАЯ ЦЕПОЧКА");
+    rackColumn->setSpacing(6);
+    auto* rackTitle = new QLabel("ЦЕПОЧКА");
     rackTitle->setObjectName("dialogSectionTitle");
     rackList_ = new QListWidget(this);
-    rackList_->setMinimumWidth(310);
+    rackList_->setMinimumWidth(190);
+    rackList_->setUniformItemSizes(true);
     rackColumn->addWidget(rackTitle);
     rackColumn->addWidget(rackList_, 1);
 
@@ -163,8 +173,8 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent
     auto* savePresetButton = new QPushButton("Сохранить цепочку…", this);
     auto* loadPresetButton = new QPushButton("Загрузить цепочку…", this);
     addButton_ = new QPushButton("Добавить →", this);
-    removeButton_ = new QPushButton("Убрать из цепочки", this);
-    renderButton_ = new QPushButton("ОБРАБОТАТЬ И ЭКСПОРТИРОВАТЬ WAV", this);
+    removeButton_ = new QPushButton("Убрать", this);
+    renderButton_ = new QPushButton("ОБРАБОТАТЬ → WAV", this);
     renderButton_->setObjectName("primaryButton");
     actions->addWidget(importButton_);
     actions->addWidget(savePresetButton);
@@ -175,11 +185,12 @@ AudioWorkstationDialog::AudioWorkstationDialog(QWidget* parent) : QDialog(parent
     actions->addWidget(renderButton_);
     root->addLayout(actions);
 
-    sourceLabel_ = new QLabel("Источник не загружен. Поддерживаются PCM16, PCM24 и Float32 WAV.");
-    sourceLabel_->setWordWrap(true);
-    status_ = new QLabel(
-        "Единый rack: Quantum 133 + Audio Suite 66 + Live Humanizer 133.");
-    status_->setWordWrap(true);
+    sourceLabel_ = new QLabel("Источник: WAV не выбран · PCM16 / PCM24 / Float32");
+    sourceLabel_->setWordWrap(false);
+    sourceLabel_->setMaximumHeight(22);
+    status_ = new QLabel("Один каталог · три DSP-движка · до 512 эффектов в цепочке.");
+    status_->setWordWrap(false);
+    status_->setMaximumHeight(24);
     root->addWidget(sourceLabel_);
     root->addWidget(status_);
 
@@ -325,10 +336,11 @@ void AudioWorkstationDialog::importAudio() {
         source_.samples[frame * 2u] = loaded.left[frame];
         source_.samples[frame * 2u + 1u] = loaded.right[frame];
     }
-    sourceLabel_->setText(QString("Источник: %1  ·  %2 Hz  ·  stereo float  ·  %3 кадров")
+    sourceLabel_->setText(QString("WAV: %1  ·  %2 Hz  ·  %3 кадров")
         .arg(QFileInfo(file).fileName())
         .arg(source_.sampleRate)
         .arg(static_cast<qulonglong>(source_.frames())));
+    sourceLabel_->setToolTip(file);
     status_->setText("Аудио загружено. Собери цепочку из любого из трёх DSP-движков.");
     refreshRack();
 }
