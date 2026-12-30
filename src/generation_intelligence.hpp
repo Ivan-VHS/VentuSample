@@ -66,6 +66,8 @@ struct GenerationIntelligenceResult final {
     bool cancelled{false};
     bool referenceApplied{false};
     bool qualityGatePassed{false};
+    SampleQualityProfile qualityProfile{};
+    SampleQualityOptions qualityOptions{};
     int recommendedVariation{-1};
     std::size_t recommendedIndex{static_cast<std::size_t>(-1)};
     double recommendedScore{0.0};
