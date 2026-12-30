@@ -48,6 +48,13 @@ def _read_exact(stream: Any, size: int, what: str) -> bytes:
     return value
 
 
+def _sha256_file(path: Path) -> str:
+    with path.open("rb") as stream:
+        while block := stream.read(1024 * 1024):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def _parse_fmt(chunk: bytes) -> dict[str, Any]:
     if len(chunk) < 16:
         raise ConformanceError("WAV fmt chunk is shorter than 16 bytes")
@@ -186,7 +193,6 @@ def inspect_wav(path: Path, *, max_frames: int = 100_000_000) -> dict[str, Any]:
         while remaining:
             count = min(BLOCK_FRAMES, remaining)
             raw = _read_exact(stream, count * fmt["block_align"], "WAV audio data")
-            digest.update(raw)
             values = _decode_block(raw, fmt)
             for frame_index in range(count):
                 base = frame_index * channels
@@ -277,7 +283,7 @@ def inspect_wav(path: Path, *, max_frames: int = 100_000_000) -> dict[str, Any]:
     return {
         "schema": "ventusample.industry-wav-inspection.v1",
         "file": path.name,
-        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        "sha256": _sha256_file(path),
         "size_bytes": stat.st_size,
         "encoding": fmt["encoding"],
         "format_tag": fmt["format_tag"],
