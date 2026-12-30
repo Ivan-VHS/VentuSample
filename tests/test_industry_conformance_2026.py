@@ -7,6 +7,7 @@ import struct
 import sys
 import tempfile
 import unittest
+from jsonschema import Draft202012Validator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +15,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from industry_conformance_2026 import audit_pack, inspect_wav
 
 PROFILE = ROOT / "profiles" / "industry-2026.sample-pack.v1.json"
+PACK_SCHEMA = ROOT / "schemas" / "ventusample.pack.v3.schema.json"
 
 
 def write_pcm24_stereo(path: Path, frames: int = 96_000) -> None:
@@ -161,6 +163,31 @@ def rights_attestation(filename: str, source_sample: str = "") -> dict:
 
 
 class IndustryConformanceTests(unittest.TestCase):
+    def test_v3_json_schema_enforces_machine_quality_and_binary_release(self) -> None:
+        schema = json.loads(PACK_SCHEMA.read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema)
+        pack = pack_manifest("loop.wav")
+        self.assertEqual(list(validator.iter_errors(pack)), [])
+        pack["files"][0]["signal_quality"]["passed"] = False
+        self.assertTrue(list(validator.iter_errors(pack)))
+        pack = pack_manifest("loop.wav")
+        pack["production_quality_profile"] = {
+            "id": "ventu.maximum-studio-quality.v1",
+            "enabled": True,
+            "target_integrated_lufs": -11.0,
+            "maximum_loudness_gain_db": 9.0,
+            "true_peak_ceiling_dbtp": -1.0,
+            "true_peak_oversampling": 8,
+            "sample_format": "pcm24",
+            "tpdf_dither": True,
+            "quality_audit": "automatic-remediation-and-remeasurement",
+            "release_gate": "pass-or-blocked",
+            "human_review": True,
+            "deterministic": True,
+        }
+        self.assertTrue(list(validator.iter_errors(pack)),
+                        "the v3 schema must reject a profile that re-enables human review")
+
     def test_v3_manifest_rejects_unconverged_or_manually_reviewed_quality(self) -> None:
         pack = pack_manifest("loop.wav")
         metrics = __import__("ventusample_pack_audit").ventusample_metrics
