@@ -1969,8 +1969,10 @@ static BatchResult generatePackImpl(
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
     const auto evidenceManifestPath = outputDirectory / "ventusample.pack.json";
+    const auto deliveryReceiptPath = outputDirectory / "ventusample.delivery-receipt.json";
     if (std::filesystem::exists(manifestPath, ec) || ec ||
-        std::filesystem::exists(evidenceManifestPath, ec) || ec) {
+        std::filesystem::exists(evidenceManifestPath, ec) || ec ||
+        std::filesystem::exists(deliveryReceiptPath, ec) || ec) {
         result.error = "В выбранной папке уже есть manifest-файл или невозможно проверить содержимое. Выбери пустую папку экспорта.";
         return result;
     }
@@ -1987,6 +1989,8 @@ static BatchResult generatePackImpl(
         std::filesystem::remove(manifestPath, cleanupError);
         cleanupError.clear();
         std::filesystem::remove(evidenceManifestPath, cleanupError);
+        cleanupError.clear();
+        std::filesystem::remove(deliveryReceiptPath, cleanupError);
         result.files.clear();
         result.midiFiles.clear();
         result.cadence.clear();
@@ -2590,6 +2594,48 @@ static BatchResult generatePackImpl(
                                     evidenceManifest, evidenceReport, evidenceError) ||
         !ventu::pack::writeManifest(outputDirectory, evidenceManifest, evidenceError)) {
         result.error = "Pack evidence manifest could not be sealed: " + evidenceError;
+        discardFailedPack();
+        return result;
+    }
+
+    ventu::pack::FileDigest evidenceDigest;
+    if (!ventu::pack::sha256File(evidenceManifestPath, evidenceDigest, evidenceError)) {
+        result.error = "Pack evidence manifest checksum failed: " + evidenceError;
+        discardFailedPack();
+        return result;
+    }
+    const char* sampleFormatName =
+        p.exportSampleFormat == WavSampleFormat::Pcm24 ? "wav_pcm24_stereo" :
+        (p.exportSampleFormat == WavSampleFormat::Float32
+            ? "wav_float32_stereo" : "wav_pcm16_stereo");
+    const bool deliveryFormatPass =
+        p.exportSampleFormat == WavSampleFormat::Pcm24 &&
+        (p.sampleRate == 44100 || p.sampleRate == 48000 || p.sampleRate == 96000);
+    std::ostringstream receipt;
+    receipt << "{\n"
+            << "  \\"schema\\": \\"ventusample.delivery-receipt.v1\\",\n"
+            << "  \\"version\\": 1,\n"
+            << "  \\"profile\\": \\"ventusample.sample-pack-industry-2026.v1\\",\n"
+            << "  \\"technical_status\\": \\"pass\\",\n"
+            << "  \\"format_profile_status\\": \\"" << (deliveryFormatPass ? "pass" : "fail") << "\\",\n"
+            << "  \\"sample_rate_hz\\": " << p.sampleRate << ",\n"
+            << "  \\"sample_format\\": \\"" << sampleFormatName << "\\",\n"
+            << "  \\"rights_status\\": \\"pending\\",\n"
+            << "  \\"creative_review\\": \\"pending\\",\n"
+            << "  \\"release_eligible\\": false,\n"
+            << "  \\"asset_count\\": " << assetDescriptors.size() << ",\n"
+            << "  \\"checks\\": [\n"
+            << "    \\"wav_container_round_trip\\",\n"
+            << "    \\"decoded_audio_quality_gate\\",\n"
+            << "    \\"per_asset_sha256_manifest\\"\n"
+            << "  ],\n"
+            << "  \\"pack_manifest\\": {\n"
+            << "    \\"path\\": \\"ventusample.pack.json\\",\n"
+            << "    \\"sha256\\": \\"" << evidenceDigest.sha256 << "\\"\n"
+            << "  }\n"
+            << "}\n";
+    if (!ventu::pack::writeAtomically(deliveryReceiptPath, receipt.str(), evidenceError)) {
+        result.error = "Pack delivery receipt could not be written: " + evidenceError;
         discardFailedPack();
         return result;
     }
