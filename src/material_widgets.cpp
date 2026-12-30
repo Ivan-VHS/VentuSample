@@ -79,7 +79,8 @@ void drawTexture(QPainter& painter, const QRectF& bounds, bool brushed) {
     QPainterPath clip;
     clip.addRoundedRect(bounds, 9.0, 9.0);
     painter.setClipPath(clip);
-    painter.setOpacity(brushed ? 0.70 : 0.66);
+    // Keep texture tactile but quiet: polished surfaces should not compete with the signal.
+    painter.setOpacity(brushed ? 0.42 : 0.30);
     painter.drawTiledPixmap(bounds, brushed ? brushedTexture() : powderTexture());
     painter.restore();
 }
@@ -523,7 +524,12 @@ void MaterialSlider::paintEvent(QPaintEvent*) {
         painter.drawRoundedRect(activeRail, 3.0, 3.0);
 
         const QRectF handle(centerX - 14.0, handleY - 13.0, 28.0, 26.0);
-        drawRaisedCap(painter, handle, QColor("#A79A96"), false, 6.0);
+        drawRaisedCap(painter, handle, QColor("#A79A96"), pressed, 6.0);
+        if (hasFocus()) {
+            painter.setBrush(Qt::NoBrush);
+            painter.setPen(QPen(palette_.focus, 1.4, Qt::DashLine));
+            painter.drawRoundedRect(handle.adjusted(-2.5, -2.5, 2.5, 2.5), 7.0, 7.0);
+        }
     }
 }
 
