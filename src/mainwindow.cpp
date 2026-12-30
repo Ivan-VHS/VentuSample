@@ -45,21 +45,8 @@
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
-#include <QProcess>
 #include <QPainter>
 #include <QPainterPath>
-#include <QPaintEvent>
-#include <QTabBar>
-#include <QListWidgetItem>
-#include <QSizePolicy>
-#include <QLinearGradient>
-#include <QStackedWidget>
-#include <QPolygonF>
-#include <QStatusBar>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QFile>
-#include <QUuid>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
@@ -81,216 +68,58 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
-#include <utility>
+#include <cmath>
 
 namespace {
-
-class StudioTimelinePreview final : public QWidget {
+class VentuSignalGraphic final : public QWidget {
 public:
-    explicit StudioTimelinePreview(QWidget* parent = nullptr) : QWidget(parent) {
-        setObjectName(QStringLiteral("studioTimelinePreview"));
-        setMinimumHeight(205);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        setAccessibleName(QStringLiteral("Arrangement and multitrack design preview"));
-        setAccessibleDescription(QStringLiteral(
-            "Visual arrangement guide. Import audio and open Ventu DAW for editable clips and live waveforms."));
+    explicit VentuSignalGraphic(QWidget *parent = nullptr) : QWidget(parent)
+    {
+        setFixedHeight(82);
+        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        setAccessibleName(QStringLiteral("VentuSample abstract signal graphic"));
+        setAccessibleDescription(QStringLiteral("Decorative sample waveform and step-sequencer motif."));
     }
 
 protected:
-    void paintEvent(QPaintEvent*) override {
+    void paintEvent(QPaintEvent *) override
+    {
         QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        const QRectF area = QRectF(rect()).adjusted(1, 1, -1, -1);
-        painter.fillRect(area, QColor("#0E1822"));
+        painter.setRenderHint(QPainter::Antialiasing);
+        painter.fillRect(rect(), QColor("#101010"));
+        painter.setPen(QPen(QColor("#343434"), 1));
+        painter.drawLine(18, height() - 12, width() - 18, height() - 12);
+        painter.drawLine(18, 17, width() - 18, 17);
 
-        constexpr qreal labelWidth = 118.0;
-        constexpr qreal rulerHeight = 32.0;
-        const qreal gridWidth = std::max<qreal>(1.0, area.width() - labelWidth - 10.0);
-        const std::array<QColor, 4> colors{
-            QColor("#67D9E5"), QColor("#9C8FE8"), QColor("#E9BD86"), QColor("#69CBBE")
-        };
-        const std::array<QString, 4> names{
-            QStringLiteral("DRUMS_01"), QStringLiteral("BASS_02"),
-            QStringLiteral("SAMPLE_CHOP"), QStringLiteral("STRINGS_PAD")
-        };
-        const qreal laneHeight = std::max<qreal>(26.0, (area.height() - rulerHeight) / 4.0);
-
-        painter.fillRect(QRectF(area.left(), area.top(), area.width(), rulerHeight),
-                         QColor("#14232F"));
-        painter.setPen(QPen(QColor("#304553"), 1.0));
-        painter.drawLine(QPointF(area.left(), area.top() + rulerHeight),
-                         QPointF(area.right(), area.top() + rulerHeight));
-        painter.setPen(QColor("#8FA5B4"));
-        painter.drawText(QRectF(area.left() + 12, area.top(), labelWidth - 18, rulerHeight),
-                         Qt::AlignVCenter | Qt::AlignLeft, QStringLiteral("TRACK / BAR"));
-
-        for (int bar = 0; bar <= 8; ++bar) {
-            const qreal x = area.left() + labelWidth + gridWidth * bar / 8.0;
-            painter.setPen(QPen(QColor("#304553"), 1.0,
-                                bar % 2 == 0 ? Qt::SolidLine : Qt::DotLine));
-            painter.drawLine(QPointF(x, area.top() + rulerHeight),
-                             QPointF(x, area.bottom()));
-            if (bar < 8) {
-                painter.setPen(QColor("#8297A7"));
-                painter.drawText(QRectF(x + 5, area.top() + 4, 30, 22),
-                                 Qt::AlignLeft | Qt::AlignVCenter,
-                                 QStringLiteral("%1").arg(bar * 2 + 1, 2, 10, QLatin1Char('0')));
-            }
+        QPainterPath waveform;
+        const qreal center = height() * 0.56;
+        const qreal span = qMax(1, width() - 36);
+        for (int index = 0; index <= 160; ++index) {
+            const qreal x = 18.0 + span * index / 160.0;
+            const qreal envelope = 0.18 + 0.82 * std::sin(3.14159265358979323846 * index / 160.0);
+            const qreal y = center - std::sin(index * 0.39) * envelope * 17.0
+                                  - std::sin(index * 0.91) * envelope * 5.0;
+            if (index == 0) waveform.moveTo(x, y);
+            else waveform.lineTo(x, y);
         }
+        painter.setPen(QPen(QColor("#FFE600"), 1.6));
+        painter.drawPath(waveform);
 
-        for (int lane = 0; lane < 4; ++lane) {
-            const qreal top = area.top() + rulerHeight + lane * laneHeight;
-            const QRectF laneRect(area.left(), top, area.width(), laneHeight);
-            painter.fillRect(laneRect, lane % 2 == 0
-                ? QColor("#101E29") : QColor("#12212D"));
-            painter.setPen(QPen(QColor("#263B49"), 0.8));
-            painter.drawLine(QPointF(area.left(), laneRect.bottom()),
-                             QPointF(area.right(), laneRect.bottom()));
-            painter.setPen(colors[static_cast<std::size_t>(lane)]);
-            painter.drawText(QRectF(area.left() + 12, top, labelWidth - 18, laneHeight),
-                             Qt::AlignVCenter | Qt::AlignLeft, names[static_cast<std::size_t>(lane)]);
-
-            const qreal clipX = area.left() + labelWidth
-                + gridWidth * (lane == 0 ? 0.02 : lane == 1 ? 0.14 : lane == 2 ? 0.08 : 0.22);
-            const qreal clipW = gridWidth * (lane == 0 ? 0.94 : lane == 1 ? 0.70 : lane == 2 ? 0.80 : 0.73);
-            const QRectF clip(clipX, top + 5, clipW, std::max<qreal>(15, laneHeight - 10));
-            QLinearGradient gradient(clip.topLeft(), clip.topRight());
-            QColor fill = colors[static_cast<std::size_t>(lane)];
-            fill.setAlpha(52);
-            gradient.setColorAt(0.0, fill);
-            fill.setAlpha(22);
-            gradient.setColorAt(1.0, fill);
-            painter.setBrush(gradient);
-            painter.setPen(QPen(colors[static_cast<std::size_t>(lane)], 1.0));
-            painter.drawRoundedRect(clip, 5, 5);
-
-            const qreal center = clip.center().y();
-            const qreal amplitude = clip.height() * 0.36;
-            painter.setPen(QPen(colors[static_cast<std::size_t>(lane)].lighter(112), 1.0));
-            const int columns = std::max(24, static_cast<int>(clip.width() / 3.0));
-            for (int column = 0; column < columns; ++column) {
-                const qreal t = static_cast<qreal>(column) / static_cast<qreal>(columns);
-                const qreal rhythm = std::abs(std::sin((t * (lane == 0 ? 40.0 : 17.0) + lane) * 3.14159));
-                const qreal detail = 0.22 + 0.78 * std::abs(std::sin(t * 73.0 + lane * 1.7));
-                const qreal half = amplitude * rhythm * detail;
-                const qreal x = clip.left() + 4.0 + t * (clip.width() - 8.0);
-                painter.drawLine(QPointF(x, center - half), QPointF(x, center + half));
-            }
-        }
-
-        const qreal playheadX = area.left() + labelWidth + gridWidth * 0.52;
-        painter.setPen(QPen(QColor("#F3F6F8"), 1.4));
-        painter.drawLine(QPointF(playheadX, area.top() + 18),
-                         QPointF(playheadX, area.bottom() - 2));
-        QPolygonF marker;
-        marker << QPointF(playheadX - 5, area.top() + 16)
-               << QPointF(playheadX + 5, area.top() + 16)
-               << QPointF(playheadX, area.top() + 24);
-        painter.setBrush(QColor("#F3F6F8"));
-        painter.setPen(Qt::NoPen);
-        painter.drawPolygon(marker);
-
-        painter.setPen(QPen(QColor("#304553"), 1.0));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(area, 8, 8);
-    }
-};
-
-class StudioSpectrumPreview final : public QWidget {
-public:
-    explicit StudioSpectrumPreview(QWidget* parent = nullptr) : QWidget(parent) {
-        setObjectName(QStringLiteral("studioSpectrumPreview"));
-        setMinimumHeight(205);
-        setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-        setAccessibleName(QStringLiteral("Spectral waveform and grain morph visual preview"));
-        setAccessibleDescription(QStringLiteral(
-            "Decorative visual field for the workstation concept, not a measured audio signal."));
-    }
-
-protected:
-    void paintEvent(QPaintEvent*) override {
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        const QRectF area = QRectF(rect()).adjusted(1, 1, -1, -1);
-        painter.fillRect(area, QColor("#0B1721"));
-
-        for (int x = 0; x <= 10; ++x) {
-            const qreal gx = area.left() + area.width() * x / 10.0;
-            painter.setPen(QPen(QColor(70, 103, 122, 38), 0.8));
-            painter.drawLine(QPointF(gx, area.top()), QPointF(gx, area.bottom()));
-        }
-        for (int y = 0; y <= 6; ++y) {
-            const qreal gy = area.top() + area.height() * y / 6.0;
-            painter.setPen(QPen(QColor(70, 103, 122, 38), 0.8));
-            painter.drawLine(QPointF(area.left(), gy), QPointF(area.right(), gy));
-        }
-
-        const qreal center = area.center().y();
-        const qreal amplitude = area.height() * 0.36;
-        const std::array<QColor, 5> colors{
-            QColor("#4CCFD7"), QColor("#62B7E8"), QColor("#8D9BEA"),
-            QColor("#C18DE8"), QColor("#E9BD86")
-        };
-        for (int layer = 0; layer < 5; ++layer) {
-            QPainterPath wave;
-            for (int sample = 0; sample <= 420; ++sample) {
-                const qreal t = static_cast<qreal>(sample) / 420.0;
-                const qreal x = area.left() + t * area.width();
-                const qreal envelopeA = std::exp(-std::pow((t - 0.32) / 0.21, 2.0));
-                const qreal envelopeB = std::exp(-std::pow((t - 0.72) / 0.24, 2.0));
-                const qreal envelope = 0.14 + 0.74 * std::max(envelopeA, envelopeB);
-                const qreal phase = t * (31.0 + layer * 2.2) + layer * 0.38;
-                const qreal signal = std::sin(phase * 6.28318)
-                    * (0.64 + 0.22 * std::sin(t * 6.28318 * (2.0 + layer)));
-                const qreal spread = (1.0 - static_cast<qreal>(layer) * 0.105);
-                const qreal y = center + signal * envelope * amplitude * spread;
-                if (sample == 0) wave.moveTo(x, y);
-                else wave.lineTo(x, y);
-            }
-            QColor color = colors[static_cast<std::size_t>(layer)];
-            color.setAlpha(74 + layer * 25);
-            painter.setPen(QPen(color, layer == 2 ? 2.0 : 1.25,
-                                Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-            painter.drawPath(wave);
-        }
-
-        for (int point = 0; point < 110; ++point) {
-            const qreal t = std::fmod(point * 0.61803398875, 1.0);
-            const qreal x = area.left() + t * area.width();
-            const qreal envelope = 0.18 + 0.82 * std::exp(-std::pow((t - 0.55) / 0.30, 2.0));
-            const qreal y = center + (std::sin(point * 2.41) * area.height() * 0.30 * envelope);
-            const int radius = point % 7 == 0 ? 3 : 1;
-            QColor dot = colors[static_cast<std::size_t>(point % 5)];
-            dot.setAlpha(point % 3 == 0 ? 145 : 76);
+        const int bars = 28;
+        const qreal step = span / bars;
+        for (int index = 0; index < bars; ++index) {
+            const qreal x = 18.0 + step * index + step * 0.24;
+            const qreal barHeight = 6.0 + (index * 17 % 29);
             painter.setPen(Qt::NoPen);
-            painter.setBrush(dot);
-            painter.drawEllipse(QPointF(x, y), radius, radius);
+            painter.setBrush(index % 7 == 0 ? QColor("#FFE600") : QColor("#686868"));
+            painter.drawRoundedRect(QRectF(x, 22, step * 0.48, barHeight), 1.5, 1.5);
         }
-
-        painter.setPen(QPen(QColor("#304553"), 1.0));
-        painter.setBrush(Qt::NoBrush);
-        painter.drawRoundedRect(area, 8, 8);
+        painter.setPen(QColor("#D4D4D4"));
+        painter.setFont(QFont("Segoe UI", 8, QFont::DemiBold));
+        painter.drawText(QRect(20, height() - 11, width() - 40, 10),
+                         Qt::AlignLeft | Qt::AlignVCenter,
+                         QStringLiteral("OFFLINE DSP  /  SEEDED SAMPLE WORKFLOW"));
     }
-};
-
-
-class ParametersUndoCommand final : public QUndoCommand {
-public:
-    using Apply = std::function<void(const ventu::Parameters&)>;
-
-    ParametersUndoCommand(Apply apply, ventu::Parameters before,
-                          ventu::Parameters after, const QString& label)
-        : apply_(std::move(apply)), before_(std::move(before)), after_(std::move(after)) {
-        setText(label);
-    }
-
-    void undo() override { apply_(before_); }
-    void redo() override { apply_(after_); }
-
-private:
-    Apply apply_;
-    ventu::Parameters before_;
-    ventu::Parameters after_;
 };
 
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
