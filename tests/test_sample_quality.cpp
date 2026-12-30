@@ -191,6 +191,8 @@ void testLoudnessTargetIsProfileSpecific() {
 int main() {
     testStableReportAndReadOnlyBehavior();
     testShortOneShotDoesNotFailForMissingLufs();
+    testAutomaticRepairRemovesDcAndControlsTruePeak();
+    testAutomaticRepairFailsClosedOnUnrepairableAudio();
     testSilenceAndClippingAreReported();
     testPhaseCancellationAndInvalidInput();
     testRoundBudgetAndProfileValidation();
