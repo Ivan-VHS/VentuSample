@@ -34,8 +34,6 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
-
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -62,7 +60,7 @@ struct Parameters {
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{true};
@@ -72,7 +70,6 @@ struct Parameters {
     double targetIntegratedLufs{-14.0};
     double maxLoudnessGainDb{12.0};
     double truePeakCeilingDbtp{-1.0};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
@@ -82,15 +79,16 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{false};
+    bool masteringEnabled{true};
     bool masteringNormalizeIntegratedLoudness{false};
     double masteringTargetIntegratedLufs{-14.0};
     double masteringMaxLoudnessGainDb{9.0};
-    bool livingEnhancementEnabled{false};
+    bool livingEnhancementEnabled{true};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
+    bool studioMaximumQualityEnabled{false};
 };
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
@@ -153,29 +151,44 @@ struct WavExportOptions {
 struct WavExportMetadata {
     bool normalized{false};
     bool normalizationSkipped{false};
+    bool loudnessNormalizationRequested{false};
     bool loudnessNormalizationApplied{false};
     bool loudnessNormalizationSkipped{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
     bool loudnessCeilingLimited{false};
     bool loudnessMeasurementAvailable{false};
+    bool mastered{false};
+    bool hasInputIntegratedLufs{false};
+    bool hasOutputIntegratedLufs{false};
+    bool inputIntegratedLufsValid{false};
+    bool outputIntegratedLufsValid{false};
+    bool inputIntegratedLufsAvailable{false};
+    bool outputIntegratedLufsAvailable{false};
+    bool qualityAudited{false};
+    bool qualityPassed{false};
+    std::uint32_t ditherSeed{0u};
+    unsigned qualityScore{0u};
+    unsigned qualityIssueCount{0u};
     double requestedIntegratedLufs{-14.0};
+    double targetIntegratedLufs{-14.0};
     double inputIntegratedLufs{-120.0};
     double outputIntegratedLufs{-120.0};
     double loudnessGainDb{0.0};
     double loudnessInputTruePeakDbtp{-240.0};
     double loudnessOutputTruePeakDbtp{-240.0};
-    std::uint32_t ditherSeed{0u};
-    bool mastered{false};
+    double requestedLoudnessGainDb{0.0};
+    double appliedGainDb{0.0};
+    double appliedLoudnessGainDb{0.0};
+    double truePeakGuardReductionDb{0.0};
+    double truePeakCeilingDbtp{-1.0};
     double inputTruePeakDbtp{-240.0};
     double outputTruePeakDbtp{-240.0};
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
-    bool loudnessNormalizationSkipped{false};
-    bool hasInputIntegratedLufs{false};
-    double inputIntegratedLufs{-120.0};
-    bool hasOutputIntegratedLufs{false};
-    double outputIntegratedLufs{-120.0};
-    double appliedLoudnessGainDb{0.0};
+    double loudnessNormalizationGainDb{0.0};
+    std::string qualityGrade;
 };
 
 struct CadenceStats {
