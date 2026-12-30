@@ -2721,7 +2721,8 @@ bool MainWindow::saveCreativeSessionToFile(const QString& path, QString& error) 
         !addInt("living_warmth_percent", current.livingWarmthPercent) ||
         !addInt("living_transient_punch_percent", current.livingTransientPunchPercent) ||
         !addInt("living_stereo_width_percent", current.livingStereoWidthPercent) ||
-        !addInt("living_de_harsh_percent", current.livingDeHarshPercent)) {
+        !addInt("living_de_harsh_percent", current.livingDeHarshPercent) ||
+        !addBool("studio_maximum_quality_enabled", current.studioMaximumQualityEnabled)) {
         return false;
     }
 
@@ -2873,7 +2874,8 @@ bool MainWindow::loadCreativeSessionFromFile(const QString& path, QString& error
         !readInt("living_warmth_percent", restored.livingWarmthPercent) ||
         !readInt("living_transient_punch_percent", restored.livingTransientPunchPercent) ||
         !readInt("living_stereo_width_percent", restored.livingStereoWidthPercent) ||
-        !readInt("living_de_harsh_percent", restored.livingDeHarshPercent)) return false;
+        !readInt("living_de_harsh_percent", restored.livingDeHarshPercent) ||
+        !readBool("studio_maximum_quality_enabled", restored.studioMaximumQualityEnabled)) return false;
 
     if (sampleFormat < 0 || sampleFormat > 2) {
         error = QStringLiteral("Creative Session export sample format is outside its supported range.");
@@ -2964,6 +2966,7 @@ bool MainWindow::runPersistenceSelfTest(QString& error) {
         restored.gritPercent == original.gritPercent &&
         restored.saturationPercent == original.saturationPercent &&
         restored.stereoPercent == original.stereoPercent &&
+        restored.studioMaximumQualityEnabled == original.studioMaximumQualityEnabled &&
         restored.highPassHz == original.highPassHz &&
         restored.lowPassHz == original.lowPassHz;
     if (!matches) {
