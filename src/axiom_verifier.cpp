@@ -52,8 +52,8 @@ std::string escapeJson(const std::string& value) {
 
 bool validateProfile(const AxiomProfile& profile, std::string& error) {
     error.clear();
-    if (profile.id.empty()) {
-        error = "Axiom profile id must not be empty.";
+    if (profile.id.empty() || profile.id.size() > 128u) {
+        error = "Axiom profile id must contain between 1 and 128 characters.";
         return false;
     }
     if (!std::isfinite(profile.truePeakCeilingDbtp) ||
