@@ -50,7 +50,7 @@ The authoritative ecosystem language contract is [VHS Language Fabric](https://g
 
 ## Ivan-VHS Engineering Operating Profile (2026-12-04)
 
-This section translates the owner's durable engineering preferences into repository behavior. It supplements—not replaces—this repository's architecture, safety policy, language profile, contribution guide, and release gates. Local contracts take precedence whenever a general ecosystem ambition conflicts with verified repository reality.
+Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical accepted decision for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
 
 ### Design intent
 
