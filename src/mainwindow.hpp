@@ -180,7 +180,6 @@ private:
     int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
