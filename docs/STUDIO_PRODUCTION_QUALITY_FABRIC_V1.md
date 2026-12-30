@@ -30,7 +30,7 @@ The existing Living Audio Enhancer already provides bounded oversampled saturati
 
 Mastering uses the existing stereo-linked lookahead limiter and inter-sample peak recheck. The example profile targets −1 dBTP. This is a delivery ceiling, not a request to force every sound to the same RMS/LUFS level. LUFS normalization is explicitly false because the current mastering API records gated integrated loudness but does not implement LUFS targeting/normalization. Preserve transients and headroom; never “improve” the meter by clipping.
 
-The quality score remains a deterministic technical heuristic. It is not a trained perception model and cannot judge taste, arrangement, originality or genre authenticity. The Reaper gate refuses malformed measurements, clipped samples, true-peak overs and Error-level reports; a low score triggers review rather than fabricated repair.
+The quality score remains a deterministic technical heuristic. It is not a trained perception model and cannot judge taste, arrangement, originality or genre authenticity. The Reaper gate refuses malformed measurements, clipped samples, true-peak overs and Error-level reports; a low score triggers bounded automatic correction or a hard technical block; no review queue is created.
 
 ## 3. Generation and self-improvement
 
@@ -38,16 +38,16 @@ The generation request is bounded to 1–64 variations, a u32 seed and explicit 
 
 Self-improvement is a measured proposal loop:
 - analyse the current render;
-- render one or more bounded candidates from explicit seeds;
-- compare the technical reports;
-- show suggestions and the A/B evidence;
-- save a better candidate as a new versioned profile only after user approval.
+- apply safe, allow-listed DSP corrections to the private render buffer;
+- remeasure the corrected signal and record before/after evidence;
+- if a render remains below the profile, render bounded deterministic candidates from derived seeds;
+- retain the highest-scoring candidate that passes every hard invariant, otherwise block the export.
 
-The policy never overwrites the active preset, source sample or project automatically. A candidate must pass the same quality gate before it can be promoted.
+The policy never overwrites the active preset, source sample or project automatically. A candidate is promoted automatically only when the same versioned quality gate passes; failed candidates are discarded without human triage.
 
 ## 4. AI assistance: what is active and what is not
 
-**Active:** a local deterministic assistant reads the existing signal report and suggests specific previews: DC correction, linked true-peak limiting, reduced stereo width when correlation is poor, or another seeded variation when the technical score is weak. It does not modify audio by itself.
+**Active:** the native render pipeline performs DC correction, linked true-peak limiting, stereo-side reduction when phase/mono evidence requires it, and bounded deterministic re-rendering when a candidate fails. It records the before/after metrics and only exports a passing result.
 
 **Policy-only:** the new model descriptor validates SAM's reaper.neural-network.v1 shape together with DAK's bounded user-CPU limits (1–512 vector widths, up to 16 MiB model storage and up to 65,536 steps). Model metadata must carry a SHA-256-sized identity, be explicitly approved, use an offline worker, and prohibit network upload and callback execution.
 
@@ -109,4 +109,4 @@ The other ecosystem repositories contain unrelated OS, UI, documentation, produc
 - schemas/ventusample.production-quality-profile.v1.schema.json — profile contract.
 - integrations/reaper validation is added to the native Reaper CI workflow.
 
-The profile is a starting point, not a universal mastering preset. Review against the source material and listening tests before delivery.
+The profile is a starting point, not a universal mastering preset. The automated pipeline evaluates source measurements, applies only profile-allowed corrections and blocks non-remediable defects before delivery.
