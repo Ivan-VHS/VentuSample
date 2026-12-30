@@ -198,6 +198,33 @@ void testCompleteApplicationPack() {
     std::filesystem::remove_all(root, cleanupError);
 }
 
+void testAutomaticSourcePolicyIsFailClosed() {
+    ventu::Parameters generated;
+    const auto generatedPolicy =
+        ventu::evaluateCreativePackSourcePolicy(generated);
+    require(generatedPolicy.eligible && generatedPolicy.externalAudioInputs == 0u,
+            "built-in procedural generation should qualify for automatic delivery");
+
+    ventu::Parameters externalSample;
+    externalSample.sourceSamplePath = "licensed-or-user-sample.wav";
+    const auto samplePolicy =
+        ventu::evaluateCreativePackSourcePolicy(externalSample);
+    require(!samplePolicy.eligible && samplePolicy.externalAudioInputs == 1u,
+            "external sample sources without machine-verifiable rights must be blocked automatically");
+
+    ventu::Parameters externalInstrument;
+    externalInstrument.proceduralInstrumentPath = "custom-instrument.vti";
+    const auto instrumentPolicy =
+        ventu::evaluateCreativePackSourcePolicy(externalInstrument);
+    require(!instrumentPolicy.eligible && instrumentPolicy.externalAudioInputs == 1u,
+            "external instrument recipes must not silently enter automatic distribution");
+
+    const auto referencePolicy =
+        ventu::evaluateCreativePackSourcePolicy(generated, "reference.wav");
+    require(!referencePolicy.eligible && referencePolicy.externalAudioInputs == 1u,
+            "reference-audio provenance must be blocked without a machine-verifiable license");
+}
+
 void testOperatingSystemSoundBank() {
     const auto root = std::filesystem::temp_directory_path() /
         "ventusample-os-soundbank-tests";
@@ -277,6 +304,7 @@ int main() {
     testReferenceAnalysis();
     testReferenceKeyEstimation();
     testCompleteApplicationPack();
+    testAutomaticSourcePolicyIsFailClosed();
     testOperatingSystemSoundBank();
     testSeededRandomMode();
     std::cout << "VentuSample creative reference pack tests passed.\n";
