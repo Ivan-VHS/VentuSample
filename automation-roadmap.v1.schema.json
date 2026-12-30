@@ -196,7 +196,6 @@
           },
           "current_controls": {
             "type": "array",
-            "minItems": 1,
             "items": {
               "type": "string"
             }
@@ -234,6 +233,28 @@
                 "not_applicable_reason": {
                   "type": "string",
                   "minLength": 40
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "status"
+              ],
+              "properties": {
+                "status": {
+                  "enum": [
+                    "active",
+                    "extend"
+                  ]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "current_controls": {
+                  "minItems": 1
                 }
               }
             }

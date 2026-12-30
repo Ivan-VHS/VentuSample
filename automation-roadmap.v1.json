@@ -42,7 +42,7 @@
       "id": "continuous",
       "name": "Phase 2 — Continuous verification",
       "exit_criteria": [
-        "Existing CI, architecture, quality, synchronization, and auto-merge checks remain authoritative.",
+        "Existing CI, architecture and quality checks remain authoritative; source changes merge only through reviewed pull requests with required checks.",
         "New diagnostics are read-only, bounded, and observable."
       ]
     },
@@ -92,17 +92,15 @@
       ],
       "priority": "P0",
       "status": "active",
-      "objective": "Use event-driven CI and scheduled read-only checks with explicit manual dispatch.",
-      "target": "Run only on declared push, pull-request, schedule, or manual events.",
+      "objective": "Use event-driven CI and scheduled read-only checks with explicit manual dispatch; keep repository writes behind reviewed pull requests.",
+      "target": "Run the canonical CI contract on push and pull requests, with explicit manual dispatch; add scheduled checks only when a bounded read-only workflow is restored.",
       "trigger": [
         "push",
         "pull_request",
-        "schedule",
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/verified-auto-merge.yml",
-        ".github/workflows/update-behind-pr-branches.yml"
+        ".github/workflows/ci.yml"
       ],
       "guardrails": [
         "Scheduled checks are read-only.",
@@ -145,7 +143,7 @@
         "Авторазработка"
       ],
       "priority": "P1",
-      "status": "extend",
+      "status": "planned",
       "objective": "Make improvement intake traceable by impact, risk, dependencies, and verification cost.",
       "target": "Use conflict and remediation records; require review for priority changes.",
       "trigger": [
@@ -154,10 +152,7 @@
         "schedule",
         "workflow_dispatch"
       ],
-      "current_controls": [
-        ".github/workflows/improvement-conflict.yml",
-        ".github/workflows/quality-remediation.yml"
-      ],
+      "current_controls": [],
       "guardrails": [
         "Priority changes require rationale and maintainer review.",
         "Do not suppress competing findings."
@@ -209,8 +204,7 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        "quality-repeatability-native.v1.json",
-        ".github/workflows/quality-repeatability-native.yml"
+        "quality-repeatability-native.v1.json"
       ],
       "guardrails": [
         "Do not trade correctness for speed.",
@@ -226,7 +220,7 @@
         "Автоконфигурация"
       ],
       "priority": "P0",
-      "status": "active",
+      "status": "planned",
       "objective": "Keep eligible pull-request branches current with main without overwriting concurrent work.",
       "target": "Check repository ownership, target branch, draft state, and expected head SHA.",
       "trigger": [
@@ -235,9 +229,7 @@
         "schedule",
         "workflow_dispatch"
       ],
-      "current_controls": [
-        ".github/workflows/update-behind-pr-branches.yml"
-      ],
+      "current_controls": [],
       "guardrails": [
         "Same-repository, non-draft PRs targeting main only.",
         "Use expected-head SHA and leave conflicts unresolved."
@@ -279,7 +271,7 @@
         "Автоинтеграция"
       ],
       "priority": "P0",
-      "status": "active",
+      "status": "planned",
       "objective": "Route defects through root-cause remediation, regression coverage, and verified integration.",
       "target": "Automated checks may diagnose and validate; code fixes remain reviewable changes.",
       "trigger": [
@@ -289,7 +281,6 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/quality-remediation.yml",
         "quality-remediation.v1.json"
       ],
       "guardrails": [
@@ -306,7 +297,7 @@
         "Автосинхронизация"
       ],
       "priority": "P0",
-      "status": "active",
+      "status": "planned",
       "objective": "Run repeatable diagnostics on repository events and scheduled maintenance checks.",
       "target": "Keep diagnostic jobs read-only unless a narrowly scoped write is explicitly required.",
       "trigger": [
@@ -315,10 +306,7 @@
         "schedule",
         "workflow_dispatch"
       ],
-      "current_controls": [
-        ".github/workflows/quality-remediation.yml",
-        ".github/workflows/update-behind-pr-branches.yml"
-      ],
+      "current_controls": [],
       "guardrails": [
         "Diagnostics are read-only.",
         "Do not execute code discovered from untrusted PRs in privileged contexts."
@@ -343,7 +331,6 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/quality-repeatability-native.yml",
         "tests/test_generator.cpp"
       ],
       "guardrails": [
@@ -370,7 +357,6 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/quality-repeatability-native.yml",
         "quality-repeatability-native.v1.json"
       ],
       "guardrails": [
@@ -387,7 +373,7 @@
         "Автомодернизация"
       ],
       "priority": "P0",
-      "status": "active",
+      "status": "planned",
       "objective": "Verify architecture, quality, and compatibility contracts as executable acceptance gates.",
       "target": "Treat missing evidence as a failure, not as an inferred success.",
       "trigger": [
@@ -396,10 +382,7 @@
         "schedule",
         "workflow_dispatch"
       ],
-      "current_controls": [
-        ".github/workflows/quality-commercial.yml",
-        ".github/workflows/quality-remediation.yml"
-      ],
+      "current_controls": [],
       "guardrails": [
         "Missing evidence fails closed.",
         "Never bypass branch protection or required checks."
@@ -422,7 +405,6 @@
         "protected-release-review"
       ],
       "current_controls": [
-        ".github/workflows/verified-auto-merge.yml",
         "project-contract.json"
       ],
       "guardrails": [
@@ -450,7 +432,6 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/quality-repeatability-native.yml",
         "tests/test_generator.cpp"
       ],
       "guardrails": [
@@ -502,7 +483,6 @@
         "workflow_dispatch"
       ],
       "current_controls": [
-        ".github/workflows/quality-remediation.yml",
         "tests/test_generator.cpp"
       ],
       "guardrails": [
@@ -519,7 +499,7 @@
         "Автовосстановление"
       ],
       "priority": "P1",
-      "status": "extend",
+      "status": "planned",
       "objective": "Make workflow health, failed checks, stale branches, and recovery outcomes observable.",
       "target": "Report only sourced workflow and repository state; do not auto-dismiss failures.",
       "trigger": [
@@ -528,10 +508,7 @@
         "schedule",
         "workflow_dispatch"
       ],
-      "current_controls": [
-        ".github/workflows/verified-auto-merge.yml",
-        ".github/workflows/update-behind-pr-branches.yml"
-      ],
+      "current_controls": [],
       "guardrails": [
         "Preserve failed-run and merge-block evidence.",
         "Do not auto-dismiss alerts or failures."
@@ -581,7 +558,6 @@
         "protected-release-review"
       ],
       "current_controls": [
-        ".github/workflows/verified-auto-merge.yml",
         "project-contract.json"
       ],
       "guardrails": [
