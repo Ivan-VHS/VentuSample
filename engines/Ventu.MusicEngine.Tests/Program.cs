@@ -18,6 +18,7 @@ internal static class Program
         try
         {
             TestRequestValidation();
+            TestSeededRandomContract();
             TestPromptConditioning();
             TestDeterministicComposition();
             TestAudioRenderAndExport();
@@ -29,6 +30,66 @@ internal static class Program
         {
             Console.Error.WriteLine(exception);
             return 1;
+        }
+    }
+
+
+    private static void TestSeededRandomContract()
+    {
+        var first = new SeededRandom(7719);
+        var second = new SeededRandom(7719);
+        var expected = new ulong[]
+        {
+            17501377749722190032UL,
+            4648194029234449432UL,
+            5027691043145530066UL,
+            17005261043794245181UL
+        };
+
+        foreach (var value in expected)
+        {
+            Require(first.NextUInt64() == value,
+                "the C# SeededRandom v1 integer stream must match its golden sequence");
+            Require(second.NextUInt64() == value,
+                "separate instances with the same seed must reproduce the same stream");
+        }
+
+        var zeroSeed = new SeededRandom(0);
+        Require(zeroSeed.NextUInt64() == 12035550249420947055UL,
+            "zero seed must use the documented non-degenerate initialization");
+
+        var random = new SeededRandom(92510);
+        for (var index = 0; index < 256; index++)
+        {
+            var sample = random.NextDouble();
+            Require(sample >= 0.0 && sample < 1.0,
+                "NextDouble must stay in the half-open unit interval");
+
+            var integer = random.NextInt(17);
+            Require(integer >= 0 && integer < 17,
+                "NextInt must stay inside the requested exclusive upper bound");
+        }
+
+        Require(new SeededRandom(12).NextInt(1) == 0,
+            "a one-element integer range must always return zero");
+
+        var rejected = false;
+        try
+        {
+            _ = new SeededRandom(1).NextInt(0);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            rejected = true;
+        }
+        Require(rejected, "NextInt must reject non-positive exclusive bounds");
+
+        var chanceZero = new SeededRandom(19);
+        var chanceOne = new SeededRandom(19);
+        for (var index = 0; index < 32; index++)
+        {
+            Require(!chanceZero.Chance(0.0), "Chance(0) must always be false");
+            Require(chanceOne.Chance(1.0), "Chance(1) must always be true");
         }
     }
 
