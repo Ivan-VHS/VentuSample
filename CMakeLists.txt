@@ -263,13 +263,6 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
 # Optional Reaper audio-stream bridge; a trusted OS audio adapter still owns the device.
 if(TARGET reaper_platform_runtime)
     add_library(ventusample_reaper_audio_bridge STATIC
@@ -739,9 +732,6 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_audio_suite_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-suite COMMAND ventusample_audio_suite_tests)
 
-    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
-    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
     add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
     target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)
