@@ -99,6 +99,7 @@ private:
     QComboBox* samplerBox_{};
     QComboBox* timbreBox_{};
     QComboBox* rateBox_{};
+    QComboBox* formatBox_{};
     QSpinBox* bpmSpin_{};
     QSpinBox* barsSpin_{};
     QSpinBox* variationsSpin_{};

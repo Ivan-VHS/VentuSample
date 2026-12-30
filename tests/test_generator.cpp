@@ -101,6 +101,9 @@ void testSourceSampleRateConversionUsesProductionSinc() {
 
 void testDeterministicRender() {
     ventu::Parameters p;
+    require(p.sampleRate == 96000 &&
+            p.sampleFormat == ventu::WavSampleFormat::Pcm24,
+            "new projects should start with 96 kHz stereo PCM24 output");
     p.sampleRate = 22050;
     p.lowPassHz = 10000;
     p.bpm = 120;
@@ -649,12 +652,194 @@ void testMidiExport() {
                                std::istreambuf_iterator<char>());
     require(std::filesystem::is_regular_file(pack.midiFiles.front()),
             "pack export should create a MIDI sidecar next to the WAV");
+    require(manifest.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos &&
+            manifest.find("\"sample_format\": \"PCM24\"") != std::string::npos,
+            "pack manifest must record the actual high-resolution WAV format");
     require(manifest.find("\"export_midi\"") == std::string::npos,
             "MIDI sidecars must not change the published v2 manifest contract");
 
     std::filesystem::remove_all(directory, ec);
 }
 
+
+void testStereoMetering() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples = {
+        0.5f, -0.25f, -0.5f, 0.25f,
+        0.5f, -0.25f, -0.5f, 0.25f
+    };
+    const auto stats = ventu::measure(audio);
+    require(std::abs(stats.leftRms - 0.5) < 1.0e-9,
+            "stereo meter should calculate the left-channel RMS independently");
+    require(std::abs(stats.rightRms - 0.25) < 1.0e-9,
+            "stereo meter should calculate the right-channel RMS independently");
+    require(stats.stereoCorrelation < -0.999999,
+            "stereo meter should retain the anti-phase channel correlation");
+}
+
+std::string readBinaryFile(const std::filesystem::path& path) {
+    std::ifstream stream(path, std::ios::binary);
+    require(static_cast<bool>(stream), "test WAV should be readable");
+    return std::string(std::istreambuf_iterator<char>(stream),
+                       std::istreambuf_iterator<char>());
+}
+
+std::uint16_t readLittleEndian16(const std::string& bytes, std::size_t offset) {
+    require(offset + 2u <= bytes.size(), "WAV header field must be present");
+    return static_cast<std::uint16_t>(
+        static_cast<unsigned char>(bytes[offset]) |
+        (static_cast<unsigned int>(static_cast<unsigned char>(bytes[offset + 1u])) << 8u));
+}
+
+void testHighResolutionWavFormatsRoundTrip() {
+    const auto directory = std::filesystem::temp_directory_path() /
+        "ventusample-high-resolution-export-tests";
+    std::error_code errorCode;
+    std::filesystem::remove_all(directory, errorCode);
+    std::filesystem::create_directories(directory, errorCode);
+    require(!errorCode, "high-resolution export test directory should be created");
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 96000;
+    source.channels = 2;
+    source.samples = {0.1234567f, -0.2345678f, 0.3141592f, -0.2718281f};
+
+    std::string error;
+    ventu::WavExportOptions options;
+    require(options.sampleFormat == ventu::WavSampleFormat::Pcm24,
+            "high-resolution PCM24 should be the default WAV export format");
+
+    const auto pcm24Path = directory / "studio-pcm24.wav";
+    options.sampleFormat = ventu::WavSampleFormat::Pcm24;
+    require(ventu::writeWave(pcm24Path, source, error, options),
+            "PCM24 export should succeed");
+    const auto pcm24Bytes = readBinaryFile(pcm24Path);
+    require(readLittleEndian16(pcm24Bytes, 34u) == 24u,
+            "PCM24 WAV header must declare 24-bit samples");
+    const auto pcm24RoundTrip = ventu::loadWave(pcm24Path, error);
+    require(error.empty() && pcm24RoundTrip.sampleRate == 96000,
+            "PCM24 import must preserve the 96 kHz sample rate");
+    for (std::size_t index = 0u; index < source.samples.size(); ++index) {
+        require(std::abs(source.samples[index] - pcm24RoundTrip.samples[index]) < 1.0e-6f,
+                "PCM24 round-trip must retain 24-bit precision");
+    }
+
+    const auto floatPath = directory / "master-float32.wav";
+    options.sampleFormat = ventu::WavSampleFormat::Float32;
+    options.tpdfDither = false;
+    require(ventu::writeWave(floatPath, source, error, options),
+            "Float32 export should succeed");
+    const auto floatBytes = readBinaryFile(floatPath);
+    require(readLittleEndian16(floatBytes, 20u) == 3u &&
+            readLittleEndian16(floatBytes, 34u) == 32u,
+            "Float32 WAV header must declare IEEE float encoding and 32-bit samples");
+    const auto floatRoundTrip = ventu::loadWave(floatPath, error);
+    require(error.empty() && floatRoundTrip.sampleRate == source.sampleRate &&
+            floatRoundTrip.samples == source.samples,
+            "Float32 round-trip must preserve source samples exactly");
+
+    options.tpdfDither = true;
+    require(!ventu::writeWave(directory / "invalid-float-dither.wav", source, error, options),
+            "Float32 export must reject integer-PCM dither");
+
+    std::filesystem::remove_all(directory, errorCode);
+}
+
+void testTpdfDitherIsDeterministic() {
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-dither-tests";
+    std::error_code errorCode;
+    std::filesystem::remove_all(directory, errorCode);
+    std::filesystem::create_directories(directory, errorCode);
+    require(!errorCode, "dither test directory should be created");
+
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples.assign(4096u, 0.00008f);
+
+    ventu::WavExportOptions options;
+    options.tpdfDither = true;
+    options.ditherSeed = 0x13579BDFu;
+    ventu::WavExportMetadata firstMetadata;
+    ventu::WavExportMetadata repeatedMetadata;
+    std::string message;
+    require(ventu::writeWave(directory / "first.wav", audio, message, options, &firstMetadata),
+            "first dithered WAV should be written");
+    require(ventu::writeWave(directory / "repeated.wav", audio, message, options, &repeatedMetadata),
+            "repeated dithered WAV should be written");
+    require(firstMetadata.ditherSeed == options.ditherSeed &&
+            repeatedMetadata.ditherSeed == options.ditherSeed,
+            "WAV metadata should preserve the selected deterministic dither seed");
+    require(readBinaryFile(directory / "first.wav") ==
+            readBinaryFile(directory / "repeated.wav"),
+            "the same TPDF seed should produce byte-identical PCM24 output");
+
+    options.ditherSeed += 1u;
+    require(ventu::writeWave(directory / "alternate.wav", audio, message, options),
+            "alternate-seed WAV should be written");
+    require(readBinaryFile(directory / "first.wav") !=
+            readBinaryFile(directory / "alternate.wav"),
+            "a different TPDF seed should change quantization noise");
+
+    std::filesystem::remove_all(directory, errorCode);
+}
+
+void testPeakNormalizationIsOptInAndRecorded() {
+    const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
+    std::error_code errorCode;
+    std::filesystem::remove_all(directory, errorCode);
+    std::filesystem::create_directories(directory, errorCode);
+    require(!errorCode, "normalization test directory should be created");
+
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples = {
+        0.25f, -0.125f, -0.25f, 0.125f,
+        0.25f, -0.125f, -0.25f, 0.125f
+    };
+
+    std::string message;
+    ventu::WavExportMetadata untouchedMetadata;
+    require(ventu::writeWave(directory / "un-normalized.wav", audio, message, {},
+                             &untouchedMetadata),
+            "default WAV export should succeed");
+    require(!untouchedMetadata.normalized && !untouchedMetadata.normalizationSkipped,
+            "normalization must remain disabled unless explicitly selected");
+
+    ventu::WavExportOptions options;
+    options.normalizePeak = true;
+    options.targetPeakDbfs = -6.0;
+    ventu::WavExportMetadata normalizedMetadata;
+    require(ventu::writeWave(directory / "normalized.wav", audio, message, options,
+                             &normalizedMetadata),
+            "explicitly normalized WAV export should succeed");
+    require(normalizedMetadata.normalized && !normalizedMetadata.normalizationSkipped,
+            "WAV metadata should record an applied peak-normalization pass");
+
+    std::string importError;
+    const auto normalizedAudio = ventu::loadWave(directory / "normalized.wav", importError);
+    require(importError.empty(), "normalized WAV should import without errors");
+    const auto outputStats = ventu::measure(normalizedAudio);
+    const double expectedPeak = std::pow(10.0, -6.0 / 20.0);
+    require(std::abs(outputStats.peak - expectedPeak) < 0.001,
+            "normalized output should reach the selected -6 dBFS sample-peak target");
+
+    ventu::AudioBuffer silence;
+    silence.sampleRate = 48000;
+    silence.channels = 2;
+    silence.samples.assign(16u, 0.0f);
+    ventu::WavExportMetadata silenceMetadata;
+    require(ventu::writeWave(directory / "silence.wav", silence, message, options,
+                             &silenceMetadata),
+            "silent input should remain a valid WAV export");
+    require(!silenceMetadata.normalized && silenceMetadata.normalizationSkipped,
+            "peak normalization must be explicitly skipped for digital silence");
+
+    std::filesystem::remove_all(directory, errorCode);
+}
 
 void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
     std::error_code errorCode;
@@ -732,6 +917,7 @@ int main() {
     testTpdfDitherByteDeterminism();
     testPeakNormalizationDefaultsAndMetadata();
     testStereoMetering();
+    testHighResolutionWavFormatsRoundTrip();
     testTpdfDitherIsDeterministic();
     testPeakNormalizationIsOptInAndRecorded();
     testBillionaireGoldenEraProfile();
