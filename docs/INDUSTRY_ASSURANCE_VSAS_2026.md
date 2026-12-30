@@ -97,6 +97,13 @@ Broadcast Wave Format v2 adds broadcast metadata to the WAV container. Plain PCM
 
 Platform masters, studio float intermediates and archive masters are separate profiles. A profile listed in the schema is not considered implemented merely because its identifier is recognized.
 
+## Official standards references
+
+- [ITU-R Recommendation BS.1770-6 (12/2026)](https://www.itu.int/rec/R-REC-BS.1770-6-202612-I/en) was approved on 15 December 2026 and is in force. It supersedes BS.1770-5. The current code identifies its Annex 1 mono/stereo K-weighted loudness path accordingly.
+- [EBU R 128 v5.0 (November 2023)](https://tech.ebu.ch/publications/r128/) recommends a -23 LUFS target for average programme loudness. That programme-level recommendation is deliberately not applied to individual one-shots or every sample asset.
+- [EBU Tech 3285 v2 — Broadcast Wave Format](https://tech.ebu.ch/publications/tech3285/) defines BWF with broadcast metadata. VentuSample's present PCM24 export is not labelled BWF.
+
+These are profile references, not a claim that VentuSample holds EBU/ITU conformance certification. The internal 8x true-peak estimator remains explicitly labelled as an estimate until it has passed the applicable published conformance test set.
 ## Verification and CI
 
 CI is configured to run:
