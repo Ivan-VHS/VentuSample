@@ -147,8 +147,8 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         return false;
     }
     if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0) {
-        error = "target integrated loudness must be between -36 and -8 LUFS";
+        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0) {
+        error = "target integrated loudness must be between -36 and -5 LUFS";
         return false;
     }
     if (!std::isfinite(options.maxLoudnessGainDb) ||
@@ -182,15 +182,7 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "true-peak oversampling must be 2x, 4x or 8x";
         return false;
     }
-    if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
-        !std::isfinite(options.maxIntegratedGainDb) ||
-        options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
-        !std::isfinite(options.maxIntegratedCutDb) ||
-        options.maxIntegratedCutDb < 0.0 || options.maxIntegratedCutDb > 24.0) {
-        error = "integrated loudness target or normalization limits are invalid";
-        return false;
-    }
+
     for (float sample : audio.samples) {
         if (!std::isfinite(sample)) {
             error = "audio buffer contains a non-finite sample";
@@ -419,6 +411,16 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputRms = outputMetrics.rms;
     report.outputDcOffset = outputMetrics.dcOffset;
     report.outputTruePeakDbtp = toDb(outputTruePeak);
+    if (options.normalizeIntegratedLoudness) {
+        AudioBuffer measuredOutput;
+        measuredOutput.sampleRate = audio.sampleRate;
+        measuredOutput.channels = audio.channels;
+        measuredOutput.samples = processed;
+        const auto outputLoudness = analyzeIntegratedLoudness(measuredOutput);
+        if (outputLoudness.valid)
+            report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
+
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
     report.saturationApplied = options.saturationMix > 0.0;
