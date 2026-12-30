@@ -761,6 +761,91 @@ def write_report(report: dict[str, Any], destination: str | Path) -> Path:
         raise
 
 
+def _blocked_input_report(message: str) -> dict[str, Any]:
+    """Produce a durable BLOCKED report even when the manifest cannot be parsed."""
+    dummy_asset = [
+        "unavailable.wav", "one-shot", 48000, 1, 24, "pcm", "wav", 0,
+        -120.0, 6.0, 1, 1.0, 0, "atonal", 0, 0, 0,
+        "0" * 64, False, False, False, False, 1.0, False,
+        "unknown:unavailable",
+    ]
+    report: dict[str, Any] = {
+        "schema": REPORT_SCHEMA,
+        "version": REPORT_VERSION,
+        "scanned_at": datetime.now(timezone.utc).isoformat(),
+        "scanner": {
+            "name": "VentuSample Release Scanner",
+            "version": REPORT_VERSION,
+            "native_analyzer": "ventusample_release_analyze",
+            "native_analyzer_schema": "ventusample.native-sample-analysis.v1",
+            "execution_mode": "offline_read_only",
+        },
+        "release": {
+            "pack_id": "unknown",
+            "pack_version": "unknown",
+            "profile_id": PROFILE_ID,
+            "seed": 0,
+            "asset_count": 1,
+            "assets_scanned": 0,
+            "inventory_file_count": 0,
+            "inventory_bytes": 0,
+            "asset_set_sha256": "0" * 64,
+            "manifest_sha256": "0" * 64,
+            "documents": {"license": False, "readme": False, "preview": False},
+            "reproducibility_passed": False,
+            "compatibility_passed": False,
+        },
+        "verdict": "BLOCKED",
+        "release_allowed": False,
+        "files": [],
+        "assets": [{
+            "path": "unavailable.wav",
+            "kind": "one-shot",
+            "size_bytes": 0,
+            "sha256": "0" * 64,
+            "checksum_verified": False,
+            "measured_wav": {},
+            "native_sample_quality": {
+                "passed": False, "converged": False, "technical_score": 0,
+                "grade": "Rejected", "sample_peak_dbfs": -120.0,
+                "true_peak_estimate_dbtp": 6.0, "rms_dbfs": -120.0,
+                "dc_offset_linear": 1.0, "clipped_samples": 1,
+                "stereo_correlation": None, "mono_fold_down_rms_ratio": 1.0,
+                "integrated_lufs": None, "issues": [],
+            },
+            "musical_metadata": {
+                "bpm": None, "key": "atonal", "bars": 0,
+                "beats_per_bar": 0, "expected_loop_frames": 0,
+                "loop_grid_passed": False,
+            },
+            "attestations": {
+                "rights_cleared": False, "license_ref": None,
+                "provenance_ref": "unknown:unavailable",
+                "human_audition_passed": False, "audition_reviewer": None,
+                "audition_reviewed_at": None, "edit_integrity_passed": False,
+                "edit_reviewer": None, "edit_method": "unavailable",
+            },
+        }],
+        "findings": [{
+            "code": "scan.input_invalid",
+            "severity": "error",
+            "message": message,
+        }],
+        "policy_input": {
+            "profile": [PROFILE_ID, 48000, 24, "pcm", "wav", -1.0, 0.005, 20, 400, True],
+            "assets": [dummy_asset],
+            "pack": [
+                "ventusample.industry-release-evidence.v1", PROFILE_ID,
+                1, 1, 1, 0, 0, 1, 1, 1, False, False, False, False, False, False,
+            ],
+        },
+    }
+    canonical = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=True, allow_nan=False).encode("utf-8")
+    report["report_sha256"] = hashlib.sha256(canonical).hexdigest()
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pack_directory", type=Path)
@@ -786,8 +871,30 @@ def main(argv: list[str] | None = None) -> int:
             raise ReleaseScanError("release report must be written outside the input package")
         write_report(report, report_path)
     except (ReleaseScanError, OSError) as error:
-        print(f"ventusample-release-scan: {error}", file=sys.stderr)
-        return 2
+        try:
+            pack_root = args.pack_directory.resolve(strict=True)
+            report_path.resolve().relative_to(pack_root)
+        except (OSError, ValueError):
+            pass
+        else:
+            print("ventusample-release-scan: release report must be written outside the input package",
+                  file=sys.stderr)
+            return 2
+        try:
+            blocked = _blocked_input_report(str(error))
+            write_report(blocked, report_path)
+        except OSError as write_error:
+            print(f"ventusample-release-scan: {error}; report write failed: {write_error}",
+                  file=sys.stderr)
+            return 2
+        print(json.dumps({
+            "verdict": "BLOCKED",
+            "release_allowed": False,
+            "report": str(report_path),
+            "report_sha256": blocked["report_sha256"],
+            "findings": 1,
+        }, ensure_ascii=False, indent=2))
+        return 3
     print(json.dumps({
         "verdict": report["verdict"],
         "release_allowed": report["release_allowed"],
