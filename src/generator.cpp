@@ -1566,7 +1566,7 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     for (const auto& note : audio.midiNotes) {
         if (note.frame >= audio.frames() || note.durationFrames == 0u ||
             note.note < 0 || note.note > 127 ||
-            note.velocity < 1 || note.velocity > 127 ||
+            note.velocity <= 0 || note.velocity > 127 ||
             note.channel > 15u) {
             error = "MIDI-событие содержит недопустимую ноту, канал или длительность.";
             return false;
@@ -1581,13 +1581,9 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
         const auto endTick = std::max(startTick + 1u, static_cast<std::uint64_t>(
             std::llround(static_cast<long double>(endFrame) * ticksPerFrame)));
         events.push_back({startTick, static_cast<std::uint8_t>(0x90u | note.channel),
-                          static_cast<std::uint8_t>(note.note),
-                          static_cast<std::uint8_t>(note.velocity),
-                          static_cast<std::uint8_t>(1u)});
+                          static_cast<std::uint8_t>(note.note), static_cast<std::uint8_t>(note.velocity), 1u});
         events.push_back({endTick, static_cast<std::uint8_t>(0x80u | note.channel),
-                          static_cast<std::uint8_t>(note.note),
-                          static_cast<std::uint8_t>(0u),
-                          static_cast<std::uint8_t>(0u)});
+                          static_cast<std::uint8_t>(note.note), 0u, 0u});
     }
     std::stable_sort(events.begin(), events.end(), [](const Event& left, const Event& right) {
         if (left.tick != right.tick) return left.tick < right.tick;

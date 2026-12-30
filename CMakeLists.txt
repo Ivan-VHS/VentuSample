@@ -405,10 +405,8 @@ add_library(ventusample_core STATIC
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
-    src/sample_quality.cpp
-    src/sample_quality.hpp
-    src/sample_workbench.cpp
-    src/sample_workbench.hpp
+    src/audio_loudness.cpp
+    src/audio_loudness.hpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
@@ -474,14 +472,14 @@ if(VENTU_BUILD_DESKTOP)
             src/ui_ux.hpp
             src/quantum_audio_lab.cpp
             src/quantum_audio_lab.hpp
+            src/budget_planner_dialog.cpp
+            src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
-            src/audio_workstation_dialog.cpp
-            src/audio_workstation_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core

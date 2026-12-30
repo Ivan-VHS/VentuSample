@@ -20,14 +20,7 @@
 class QAction;
 class QBoxLayout;
 class QCloseEvent;
-class QFrame;
-class QGridLayout;
-class QResizeEvent;
-class QScreen;
-class QShowEvent;
-class QSplitter;
-class QUndoStack;
-class QWidget;
+class QTimer;
 class QComboBox;
 class QCheckBox;
 class QDoubleSpinBox;
@@ -67,7 +60,6 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
-    void showCommandPalette();
     void showPlugins(const QString& selected = {});
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
@@ -141,6 +133,7 @@ private:
     QComboBox* stochasticTriggerBox_{};
     QComboBox* stochasticTopologyBox_{};
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
+    ventu::PluginManager pluginManager_{};
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
     QComboBox* exportFormatBox_{};

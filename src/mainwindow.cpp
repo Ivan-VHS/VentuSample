@@ -4,7 +4,10 @@
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
 #include "mora_theme.hpp"
-#include "ventu_concept_theme.hpp"
+#include "budget_planner_dialog.hpp"
+#include "cineforge_dialog.hpp"
+#include "stochastic_dialog.hpp"
+#include "audio_suite_dialog.hpp"
 #include "midi_export.hpp"
 #include "arrangement_project.hpp"
 #include "cineforge_dialog.hpp"
@@ -21,9 +24,11 @@
 #include <QDialogButtonBox>
 #include <QDialog>
 #include <QCheckBox>
-#include <QCoreApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFontDatabase>
+#include <QMenuBar>
+#include <QTimer>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDesktopServices>
@@ -304,13 +309,10 @@ private:
 };
 
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
-
-QString preferredInstalledFont(const QStringList& preferred, const QString& fallback) {
-    const QStringList installed = QFontDatabase().families();
-    for (const QString& candidate : preferred) {
-        for (const QString& family : installed) {
-            if (family.compare(candidate, Qt::CaseInsensitive) == 0) return family;
-        }
+QString preferredInstalledFont(const QStringList& candidates, const QString& fallback) {
+    const QStringList installed = QFontDatabase::families();
+    for (const auto& candidate : candidates) {
+        if (installed.contains(candidate, Qt::CaseInsensitive)) return candidate;
     }
     return fallback;
 }
