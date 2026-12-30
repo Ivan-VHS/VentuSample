@@ -1,10 +1,15 @@
 from __future__ import annotations
 
+import hashlib
+import io
 import json
+import math
 import os
 import sys
 import tempfile
 import unittest
+import wave
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,6 +132,57 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
                       {item["code"] for item in report["findings"]})
         self.assertFalse(report["policy_input"]["assets"][0][20])
         self.assertEqual(report["policy_input"]["pack"][9], 1)
+
+    def test_measured_pcm16_is_not_promoted_to_pcm24_by_manifest(self) -> None:
+        asset_path = self.pack / "Audio" / "Loop_Fminor_120BPM_1bar.wav"
+        frames = 96000
+        pcm16 = bytearray()
+        for frame in range(frames):
+            value = int(round(0.20 * math.sin(2.0 * math.pi * 110.0 * frame / 48000) * 32767))
+            pcm16.extend(value.to_bytes(2, byteorder="little", signed=True))
+        with wave.open(str(asset_path), "wb") as output:
+            output.setnchannels(1)
+            output.setsampwidth(2)
+            output.setframerate(48000)
+            output.writeframes(pcm16)
+
+        digest = hashlib.sha256(asset_path.read_bytes()).hexdigest()
+        manifest = self.read_manifest()
+        manifest["assets"][0]["expected_size_bytes"] = asset_path.stat().st_size
+        manifest["assets"][0]["expected_sha256"] = digest
+        asset_set_digest = scanner.asset_set_sha256([{
+            "path": manifest["assets"][0]["path"],
+            "size_bytes": asset_path.stat().st_size,
+            "sha256": digest,
+        }])
+        manifest["reproducibility"]["baseline_asset_set_sha256"] = asset_set_digest
+        manifest["reproducibility"]["replay_asset_set_sha256"] = asset_set_digest
+        self.write_manifest(manifest)
+
+        report = self.scan()
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertIn("asset.audio_format_mismatch",
+                      {item["code"] for item in report["findings"]})
+        self.assertEqual(report["policy_input"]["assets"][0][4], 16)
+        self.assertEqual(report["policy_input"]["assets"][0][5], "pcm")
+
+    def test_malformed_manifest_still_writes_a_hashed_blocked_report(self) -> None:
+        manifest = self.read_manifest()
+        manifest["assets"][0]["kind"] = []
+        self.write_manifest(manifest)
+        report_path = self.base / "malformed.vra26-report.json"
+        with redirect_stdout(io.StringIO()):
+            exit_code = scanner.main([
+                str(self.pack), "--analyzer", str(self.analyzer),
+                "--report", str(report_path),
+            ])
+        self.assertEqual(exit_code, 3)
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertFalse(report["release_allowed"])
+        self.assertEqual(len(report["findings"]), 1)
+        policy_source = emit_vra26_policy_input.render_policy_source(report)
+        self.assertIn('VENTUSAMPLE_VRA26_RELEASE_POLICY:BLOCKED', policy_source)
 
     def test_loop_grid_mismatch_is_rejected(self) -> None:
         manifest = self.read_manifest()
