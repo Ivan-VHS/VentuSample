@@ -191,69 +191,22 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
+# Independent domain and runtime modules; none calls generator implementation symbols.
+add_library(ventusample_musical_time STATIC
+    src/musical_time.cpp
+    src/musical_time.hpp
+)
+target_include_directories(ventusample_musical_time PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+
 add_library(ventusample_spatial_audio STATIC
     src/spatial_audio.cpp
     src/spatial_audio.hpp
 )
-target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-if(MSVC)
-    target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-# Native UTKA Master Suite effects share the live DAW's real-time AudioProcessor contract.
-add_library(ventusample_utka_master_suite STATIC
-    src/utka_master_suite.cpp
-    src/utka_master_suite.hpp
-    src/utka_genre_presets.hpp
+target_include_directories(ventusample_spatial_audio PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
-target_include_directories(ventusample_utka_master_suite PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_utka_master_suite PUBLIC ventusample_daw)
-target_compile_features(ventusample_utka_master_suite PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_utka_master_suite PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_utka_master_suite PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-option(VENTU_BUILD_VST3_HOST "Build the optional Steinberg VST3 host adapter" OFF)
-set(VENTU_VST3_SDK_ROOT "" CACHE PATH "Path to the externally installed Steinberg VST3 SDK source tree")
-if(VENTU_BUILD_VST3_HOST)
-    if(CMAKE_VERSION VERSION_LESS 3.25)
-        message(FATAL_ERROR "The optional Steinberg VST3 SDK requires CMake 3.25 or newer")
-    endif()
-    if(NOT EXISTS "${VENTU_VST3_SDK_ROOT}/CMakeLists.txt")
-        message(FATAL_ERROR "Set VENTU_VST3_SDK_ROOT to the root of the Steinberg VST3 SDK source tree")
-    endif()
-    set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
-    set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
-    set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
-    add_subdirectory("${VENTU_VST3_SDK_ROOT}" "${CMAKE_BINARY_DIR}/_deps/steinberg-vst3-sdk" EXCLUDE_FROM_ALL)
-    add_library(ventusample_vst3_host STATIC
-        src/vst3/vst3_host.cpp
-        src/vst3/vst3_host.hpp
-    )
-    target_include_directories(ventusample_vst3_host
-        PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src
-        PRIVATE "${VENTU_VST3_SDK_ROOT}"
-    )
-    target_compile_features(ventusample_vst3_host PUBLIC cxx_std_20)
-    target_link_libraries(ventusample_vst3_host PUBLIC ventusample_daw sdk_hosting)
-    if(MSVC)
-        target_compile_options(ventusample_vst3_host PRIVATE /W4 /permissive- /EHsc)
-    else()
-        target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    endif()
-endif()
-
-# Independent domain modules were declared once above; apply their strict warning policy.
 if(MSVC)
     target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
 else()
