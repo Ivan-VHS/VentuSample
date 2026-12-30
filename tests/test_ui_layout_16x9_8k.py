@@ -26,7 +26,7 @@ class VentuNativeUiContractTests(unittest.TestCase):
         self.assertIn("Qt::StrongFocus", source)
         self.assertIn("contrastRatio", source)
 
-    def test_daW_project_workflow_is_real_and_connected(self):
+    def test_daw_project_workflow_is_real_and_connected(self):
         source = self.read("src/daw_studio_widget.cpp")
         self.assertIn("SAVE PROJECT", source)
         self.assertIn("OPEN PROJECT", source)
