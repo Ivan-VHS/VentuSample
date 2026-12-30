@@ -88,7 +88,7 @@ For programme masters or broadcast delivery, bind the selected client/platform t
 The first end-to-end implementation is available in the repository:
 
 - `tools/ventusample_release_analyze.cpp` — native CLI built against the existing VentuSample core. It uses `probeWav()`, `loadWave()` and the existing `analyzeSampleQuality()`; no duplicate signal analyzer is introduced.
-- `tools/ventusample_release_scanner.py` — local, offline package scanner. It hashes actual file bytes, inventories the package, invokes the native analyzer on every declared WAV, checks the profile, musical grid, per-asset attestations, documents, replay hashes and compatibility evidence, then writes the Release Report.
+- `tools/ventusample_release_scanner.py` — local, offline package scanner. It hashes actual file bytes, inventories the package, invokes the native analyzer on every declared WAV, checks the profile, musical grid, per-asset attestations, documents, a separate second-render directory and compatibility evidence, then writes the Release Report. A missing second render is an unconditional release block.
 - `tools/emit_vra26_policy_input.py` — verifies the canonical `report_sha256` and generates a Reaper policy invocation from the report. Reaper independently decides whether the exact collected evidence is admissible.
 - `schemas/ventusample.industry-release-manifest.v1.schema.json` — versioned input contract.
 - `schemas/ventusample.industry-release-report.vra26.schema.json` — versioned output contract.
@@ -96,7 +96,7 @@ The first end-to-end implementation is available in the repository:
 
 ### Package manifest
 
-A release directory contains one `ventusample-release.json` manifest, declared WAV assets, and the referenced license, README and preview. Every asset records its normalized relative path, expected byte size and SHA-256, asset class, musical metadata where applicable, provenance reference, rights record, human audition record and edit-integrity review.
+A release directory contains one `ventusample-release.json` manifest, declared WAV assets, and the referenced license, README and preview. Every asset records its normalized relative path, expected byte size and SHA-256, asset class, musical metadata where applicable, provenance reference, rights record, human audition record and edit-integrity review. Every render also carries a distinct `render_instance_id`, generated for that render instance.
 
 For loops and stems, the scanner calculates the expected frame count from the measured sample rate, BPM, meter and bar count. The actual WAV must match within one frame. One-shots and FX do not receive invented BPM/key requirements.
 
@@ -109,13 +109,24 @@ cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
 cmake --build build --target ventusample_release_analyze --parallel 2
 ```
 
-Scan a release directory and write the report outside the package directory:
+Create two independent exports from the same frozen project inputs and seed. They must be separate output directories with distinct `render_instance_id` values:
+
+```sh
+# These are produced by the real VentuSample export workflow, not by copying one folder.
+ventusample-export --project /path/to/frozen-project --seed 2500 --output /path/to/release-pack
+ventusample-export --project /path/to/frozen-project --seed 2500 --output /path/to/replay-pack
+```
+
+Scan the first package against the actual second-render directory and write the report outside both packages:
 
 ```sh
 python tools/ventusample_release_scanner.py /path/to/release-pack \
   --analyzer build/ventusample_release_analyze \
+  --replay-directory /path/to/replay-pack \
   --report /path/to/release-pack.vra26-report.json
 ```
+
+Without `--replay-directory`, the scan writes a `BLOCKED` report and exits with code `3`. A second manifest must identify the same pack/version, seed, profile and per-asset render recipe, carry a different render-instance ID, and declare hashes which the scanner verifies against the second directory's actual file bytes. The second WAV set is then compared byte-for-byte with the first export. A copied folder with the same render-instance ID is rejected.
 
 Generate the Reaper admission source from the report:
 
@@ -130,11 +141,11 @@ Exit codes: `0` means READY, `3` means BLOCKED (a report is still written, inclu
 
 ### Safety and evidence boundaries
 
-The scanner is local and read-only. It rejects symbolic links, non-regular entries, path traversal, missing/unlisted files, duplicate asset names, oversized assets, malformed WAVs, hash mismatches and files that change while being analyzed. It re-hashes the package inventory after native analysis and checks that the manifest itself did not change during the scan. The report is atomically written outside the source package.
+The scanner is local and read-only. It rejects symbolic links, non-regular entries, path traversal, missing/unlisted files, duplicate asset names, oversized assets, malformed WAVs, hash mismatches and files that change while being analyzed. It re-hashes both package inventories after native analysis and checks that both manifests and all declared asset bytes remained stable during the scan. The report is atomically written outside both source directories.
 
-The native analysis is the existing deterministic Sample Quality Gate; the peak between samples remains an estimate and is identified as such. The scanner does not claim subjective musical quality. Rights, audition, edit-review and DAW compatibility entries are traceable attestations, not cryptographic proof that a reviewer listened or that a license is legally valid. The replay check verifies that the two recorded asset-set hashes match the scanned deliverables; it does not itself perform a second regeneration. These claims must remain explicit in the report.
+The native analysis is the existing deterministic Sample Quality Gate; the peak between samples remains an estimate and is identified as such. The scanner does not claim subjective musical quality. Rights, audition, edit-review and DAW compatibility entries are traceable attestations, not cryptographic proof that a reviewer listened or that a license is legally valid. The replay directory must be a separately produced export with a distinct render-instance ID; the scanner verifies the second directory's manifest, seed, profile, asset recipe and actual WAV hashes, then compares the actual output bytes. The scanner does not launch the generator itself: the export workflow must create the second render from frozen inputs.
 
-The CI workflow creates a disposable PCM24 WAV fixture, runs the exact native scanner, generates a Reaper policy source from its Release Report, and executes that generated source through both Reaper engines. A CI fixture demonstrates the integration path; it is not a substitute for testing a real commercial pack or the supported DAW matrix.
+The CI workflow creates two disposable PCM24 WAV packs with distinct render-instance IDs, scans the first against the second, generates a Reaper policy source from its Release Report, and executes that generated source through both Reaper engines. This verifies the integration path; it is not a substitute for testing a real commercial pack or the supported DAW matrix.
 
 ## Limits and acceptance boundary
 
