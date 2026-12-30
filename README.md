@@ -1,100 +1,49 @@
-# VentuSample
+# VentuSample: Native Hip-Hop Sample and Music Workstation
 
-<p align="center"><strong>DETERMINISTIC SAMPLE ENGINE / MULTITRACK WORKSTATION</strong></p>
-<p align="center">[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)</p>
-<p align="center"><sub>SOVEREIGN EDITION 2027</sub></p>
+> An offline-first music and sample-generation workstation combining a native Qt 6 desktop app with deterministic audio and arrangement engines.
 
-## 1. 🜏 ONTOLOGICAL CONTRACT
+**English** · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-VentuSample is a deterministic audio-production instrument: procedural sample creation, multitrack arrangement, routing, mixing, and offline PCM delivery share one inspectable session path.
+## Features
 
-## 2. ⚔️ SOVEREIGNTY DECLARATION
+- Native desktop interface built with Qt 6 Widgets.
+- C++20 and C11 core for procedural generation, sample handling and offline DSP.
+- Seeded, reproducible stereo patterns across 14 hip-hop and adjacent style profiles.
+- WAV import for PCM16, PCM24 and IEEE Float32 sources, with selectable 4/8/16/32 cuts per bar and semitone resampling.
+- PCM16 WAV export with peak and RMS metadata.
+- Pack manifests, bounded asset inspection and deterministic metadata comparison.
+- Optional local C# music engine for arrangement and full-song rendering when the .NET 10 SDK is available.
 
-Core generation and offline rendering are local-first. The portable core uses CMake; the Qt workstation and optional VST3 hosting add platform/SDK dependencies. No cloud account is required for the documented offline render path. This does not claim every live audio device is dependency-free.
+## Technology and requirements
 
-## 3. 🩸 BLOOD PACT SPEC
+- CMake 3.21 or newer.
+- C++20 and C11 toolchains.
+- Qt 6 Widgets for the native desktop interface.
+- .NET 10 SDK for the optional C# composition and rendering engine.
 
-- Preserve generation seed and source provenance.
-- Keep source material, session state, and rendered deliverables distinct.
-- Avoid clipping and verify the exported PCM file.
-- Keep VST3 hosting conditional on the official SDK.
-- Do not claim real-time latency or device compatibility without host tests.
+The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
 
-## 4. 🔮 STAGE Ω ROADMAP
+## Build and test
 
-Current: deterministic samples, multitrack session model, offline PCM16 WAV render. Next: stronger session interchange, render reproducibility, and measured audio QA. Ω: a portable production core with verifiable stems and repeatable render manifests; live-device support remains separately gated.
-
-## 5. ⚙️ BOOTSTRAP CHAIN
-
-The portable core is built with CMake; the Qt workstation is a separate profile. Optional VST3 requires the official Steinberg SDK. This is not a self-compiling C89 bootstrap.
-
-~~~sh
-cmake --preset portable-release
-cmake --build --preset portable-release --parallel 2
-ctest --preset portable-release
+~~~bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel
+ctest --test-dir build --output-on-failure
 ~~~
 
-## 6. 🛡️ THREAT MODEL MATRIX
+The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET music engine is skipped.
 
-| Threat surface | Control / response | Limit |
-|---|---|---|
-| Clipping / destructive render | Check levels, bounded render settings, and the exported file. | Mixer visuals alone do not prove audible quality. |
-| Non-reproducible generation | Record seed, parameters, source files, sample rate, channels, and revision. | Different inputs/settings invalidate direct comparison. |
-| Unlicensed plugin or media asset | Preserve SDK/asset notices and verify redistribution rights. | VST3 hosting depends on official SDK terms. |
+## Project scope
 
-## 7. 📐 CONFORMANCE VECTORS
+VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
 
-Run the portable CMake build and CTest; inspect PCM16 WAV metadata and listen to the render. This command sequence is a verification route, not a blanket real-time audio certification.
+## Documentation
 
-~~~sh
-cmake --preset portable-release
-cmake --build --preset portable-release --parallel 2
-ctest --preset portable-release
-~~~
+- [Project contract](docs/UNIFIED_PROJECT_CONTRACT.md)
+- [Rhythm and render cohesion](docs/QUALITY_MONOLITH_RHYTHM.md)
+- [Hip-hop preset examples](examples/hip-hop-presets/README.md)
+- [Getting started](GETTING_STARTED.md)
 
-These commands define the conformance route, not a universal pass-rate promise. Check CI for the exact commit.
+## Contributing and license
 
-## 8. 🗣️ ERROR DIALECT
-
-Preserve operation, source path, preset/seed, render settings, and native error output. No stable public numeric DSP error registry is claimed here; do not invent one.
-
-Preserve subsystem, operation, input context, native error details, and actionable recovery guidance. Stable codes appear only where defined; no registry is invented.
-
-## 9. 🧬 ABI / TYPE ALGEBRA
-
-Audio/session data, WAV media, routing state, and plugin hosting are distinct contracts. The documented offline export is PCM16 WAV. Optional VST3 hosting depends on the official Steinberg SDK; no universal plugin ABI guarantee is implied.
-
-## 10. ⏳ TEMPORAL ANCHOR
-
-- **Anchor date:** 2026-12-28
-- **Baseline commit:** `fa47d999135ee55dd77134e3bf98c076706c21ee`
-- **Git tree object:** `fd8eb399464c7c22fedbe68098c855189a0dc5b9`
-- **Digest semantics:** native Git object ID; not SHA-3 and not a release signature.
-
-The commit and tree IDs identify the exact baseline snapshot for this README revision. They are native Git object IDs, not a fabricated SHA-3 digest or a signed-release claim.
-
-## 11. 🎭 AESTHETIC ARCHETYPE
-
-Dark Architect / Studio Hardware: graphite control surfaces, restrained champagne/brass accents, aligned meters, tactile transport, and focus on the audio canvas. No fake analog meters or simulated device status.
-
-## 12. 🔄 ECOSYSTEM SYMBIOSIS
-
-VentuSample supplies mastered WAV/stem material to DIND workflows. Noi owns playback and review, not audio mastering. Reaper contracts may describe hand-off metadata; they do not replace the audio engine.
-
-## 13. 🪦 ANTI-PATTERNS GRAVEYARD
-
-No zero-latency claim. No universal driver support. No VST3 SDK redistribution without permission. No collapsing source/session/render into one opaque file. No audio-mastering responsibility delegated to Noi.
-
-## 14. 📜 LICENSE AS COVENANT
-
-Apache License 2.0. Preserve LICENSE and third-party notices. Steinberg SDK, plugins, sample packs, recordings, and bundled media retain separate license terms.
-
-## 15. ✍️ AUTHORIAL SIGNATURE
-
-Repository owner / maintainer handle: `Ivan-VHS`. No personal GPG fingerprint is asserted. Verify commit signatures through GitHub metadata.
-
-**Maintainer seal:** Ivan-VHS · VentuSample · Sovereign Edition 2027
-
----
-
-<p align="center"><sub>Cold clarity. Explicit boundaries. Verifiable claims.</sub></p>
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
