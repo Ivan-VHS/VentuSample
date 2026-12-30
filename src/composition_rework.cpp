@@ -145,6 +145,8 @@ void renderTexture(CompositionReworkStem& stem, const CompositionReworkOptions& 
         stem.audio.samples[index] += static_cast<float>(sample * 0.93);
         stem.audio.samples[index + 1u] += static_cast<float>(sample * 0.87);
     }
+    if (frames > 0u)
+        stem.audio.audioRegions.push_back({0u, frames, frames});
 }
 
 void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
