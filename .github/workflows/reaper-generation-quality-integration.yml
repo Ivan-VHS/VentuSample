@@ -7,8 +7,6 @@ on:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
       - "integrations/reaper/industry_conformance_gate_v1.rpr"
       - "tests/reaper/industry_conformance_gate_v1.rpr"
-      - "integrations/reaper/industry_conformance_gate_v1.rpr"
-      - "tests/reaper/industry_conformance_gate_v1.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
@@ -21,6 +19,8 @@ on:
     branches: [main]
     paths:
       - "integrations/reaper/generation_quality_assistant_*.rpr"
+      - "integrations/reaper/industry_conformance_gate_v1.rpr"
+      - "tests/reaper/industry_conformance_gate_v1.rpr"
       - "examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
