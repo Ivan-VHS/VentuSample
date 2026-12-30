@@ -113,6 +113,21 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
         self.assertFalse(report["policy_input"]["pack"][10])
         self.assertGreater(report["policy_input"]["pack"][8], 0)
 
+    def test_pending_human_audition_is_a_visible_release_block(self) -> None:
+        manifest = self.read_manifest()
+        manifest["assets"][0]["audition"] = {
+            "status": "pending",
+            "reviewer": None,
+            "reviewed_at": None,
+        }
+        self.write_manifest(manifest)
+        report = self.scan()
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertIn("asset.audition_missing",
+                      {item["code"] for item in report["findings"]})
+        self.assertFalse(report["policy_input"]["assets"][0][20])
+        self.assertEqual(report["policy_input"]["pack"][9], 1)
+
     def test_loop_grid_mismatch_is_rejected(self) -> None:
         manifest = self.read_manifest()
         manifest["assets"][0]["bpm"] = 100
