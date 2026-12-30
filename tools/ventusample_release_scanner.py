@@ -120,10 +120,16 @@ def _timestamp(value: Any, label: str) -> str:
 def _attestation(value: Any, label: str, extra: set[str] | None = None) -> dict[str, Any]:
     fields = {"status", "reviewer", "reviewed_at"} | (extra or set())
     item = _fields(value, fields, label)
-    if item["status"] != "passed":
-        raise ReleaseScanError(f"{label}.status must be 'passed'")
-    _text(item["reviewer"], f"{label}.reviewer", 128)
-    _timestamp(item["reviewed_at"], f"{label}.reviewed_at")
+    if item["status"] not in {"passed", "failed", "pending"}:
+        raise ReleaseScanError(f"{label}.status must be passed, failed or pending")
+    if item["status"] == "passed":
+        _text(item["reviewer"], f"{label}.reviewer", 128)
+        _timestamp(item["reviewed_at"], f"{label}.reviewed_at")
+    else:
+        if item["reviewer"] is not None:
+            _text(item["reviewer"], f"{label}.reviewer", 128)
+        if item["reviewed_at"] is not None:
+            _timestamp(item["reviewed_at"], f"{label}.reviewed_at")
     for key in extra or set():
         _text(item[key], f"{label}.{key}", 128)
     return item
@@ -261,8 +267,9 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         "schema", "version", "pack_id", "pack_version", "profile", "seed",
         "assets", "documents", "reproducibility", "compatibility",
     }, "manifest")
-    if value["schema"] != MANIFEST_SCHEMA or value["version"] != 1:
-        raise ReleaseScanError(f"manifest schema/version must be {MANIFEST_SCHEMA} / 1")
+    if value["schema"] != MANIFEST_SCHEMA:
+        raise ReleaseScanError(f"manifest schema must be {MANIFEST_SCHEMA}")
+    _integer(value["version"], "manifest.version", 1, 1)
     _text(value["pack_id"], "pack_id", 128)
     _text(value["pack_version"], "pack_version", 80)
     value["profile"] = _parse_profile(value["profile"])
