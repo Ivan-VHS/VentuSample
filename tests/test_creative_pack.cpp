@@ -84,7 +84,7 @@ void testReferenceKeyEstimation() {
 }
 
 void testCompleteApplicationPack() {
-    const char* fixtureRoot = std::getenv("VENTU_TEST_PACK_ROOT");
+    const auto root = fixtureRoot != nullptr && *fixtureRoot != '\0'
     const auto root = fixtureRoot != nullptr && *fixtureRoot != '\\0'
         ? std::filesystem::path(fixtureRoot)
         : std::filesystem::temp_directory_path() / "ventusample-creative-pack-tests";
