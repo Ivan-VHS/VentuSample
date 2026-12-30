@@ -94,6 +94,8 @@ private:
     QComboBox* timbreBox_{};
     QComboBox* rateBox_{};
     QComboBox* exportFormatBox_{};
+    QComboBox* beatPromptExampleBox_{};
+    QPlainTextEdit* beatPrompt_{};
     QSpinBox* bpmSpin_{};
     QSpinBox* barsSpin_{};
     QSpinBox* variationsSpin_{};
@@ -124,6 +126,13 @@ private:
     QCheckBox* masteringCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
+    QCheckBox* ventuCoreInputStageCheck_{};
+    QSlider* ventuCoreInputHighPassSlider_{};
+    QSlider* ventuCoreInputDriveSlider_{};
+    QSlider* ventuCoreInputMixSlider_{};
+    QLabel* ventuCoreInputHighPassValue_{};
+    QLabel* ventuCoreInputDriveValue_{};
+    QLabel* ventuCoreInputMixValue_{};
     QCheckBox* generationIntelligenceCheck_{};
     QComboBox* generationIntentBox_{};
     QSpinBox* generationCandidateCountSpin_{};
