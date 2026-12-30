@@ -2978,8 +2978,10 @@ void MainWindow::startCompositionRework() {
     options.bars = 48;
     constexpr double beatCount = 48.0 * 4.0;
     constexpr double maximumRenderFrames = 5'600'000.0;
+    const double renderDurationSeconds =
+        beatCount * 60.0 / static_cast<double>(p.bpm) + options.renderTailSeconds;
     const int memorySafeRate = static_cast<int>(std::floor(
-        maximumRenderFrames * static_cast<double>(p.bpm) / (beatCount * 60.0)));
+        maximumRenderFrames / renderDurationSeconds));
     options.sampleRate = std::clamp(
         std::min(p.sampleRate, std::min(44100, memorySafeRate)), 22050, 44100);
     options.exportSampleFormat = p.exportSampleFormat;
@@ -3184,6 +3186,10 @@ void MainWindow::startCompositionRework() {
                                      << "    \"audio_regions_quality_valid\": " << (result.quality.audioRegionsQualityValid ? "true" : "false") << ",\n"
                                      << "    \"signal_quality_valid\": " << (result.quality.signalQualityValid ? "true" : "false") << ",\n"
                                      << "    \"master_signal_score\": " << result.quality.masterSignal.technicalScore << ",\n"
+                                     << "    \"expected_frames\": " << result.quality.expectedFrames << ",\n"
+                                     << "    \"rendered_frames\": " << result.quality.renderedFrames << ",\n"
+                                     << "    \"musical_duration_seconds\": " << (static_cast<double>(options.bars * 4) * 60.0 / options.bpm) << ",\n"
+                                     << "    \"release_tail_seconds\": " << options.renderTailSeconds << ",\n"
                                      << "    \"stems\": [";
                             for (std::size_t index = 0u; index < result.quality.stems.size(); ++index) {
                                 const auto& stemQuality = result.quality.stems[index];
