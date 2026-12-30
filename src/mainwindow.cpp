@@ -1033,7 +1033,7 @@ void MainWindow::buildUi() {
     auto* reworkHint = new QLabel(
         "FULL BEAT COMPOSER · полноценная 48-тактовая форма: интро, два куплета, "
         "разгон, повторяющийся хук, брейк и аутро. Экспорт: мастер, отдельные Kick / "
-        "Snare / Hi-Hat / Bass / Harmony / Lead / Atmosphere stems, MIDI и карта формы.");
+        "Snare / Hi-Hat / Bass / Harmony / Lead / Vinyl Texture stems, MIDI и карта формы.");
     reworkHint->setObjectName("mutedText");
     reworkHint->setWordWrap(true);
     exportCardLayout->addWidget(reworkHint);
@@ -2972,6 +2972,8 @@ void MainWindow::startCompositionRework() {
     ventu::CompositionReworkOptions options;
     options.style = p.style;
     options.scale = p.scale;
+    options.sampler = p.sampler;
+    options.timbre = p.timbre;
     options.bpm = p.bpm;
     options.bars = 48;
     constexpr double beatCount = 48.0 * 4.0;
@@ -2982,7 +2984,19 @@ void MainWindow::startCompositionRework() {
         std::min(p.sampleRate, std::min(44100, memorySafeRate)), 22050, 44100);
     options.rootNote = p.rootNote;
     options.swingPercent = std::clamp(p.swingPercent, 50, 68);
-    options.energyPercent = std::clamp(p.densityPercent, 35, 110);
+    options.energyPercent = 100;
+    options.densityPercent = p.densityPercent;
+    options.gritPercent = p.gritPercent;
+    options.saturationPercent = p.saturationPercent;
+    options.stereoPercent = p.stereoPercent;
+    options.highPassHz = p.highPassHz;
+    options.lowPassHz = p.lowPassHz;
+    options.snareOffsetMs = p.snareOffsetMs;
+    options.busCompressionRatio = p.busCompressionRatio;
+    options.proceduralInstrumentPath = p.proceduralInstrumentPath;
+    options.tripletRolls = p.tripletRolls;
+    options.microHumanize = p.microHumanize;
+    options.vinylDust = p.vinylDust;
     options.sourceBlendPercent = p.sourceMixPercent;
     options.sourcePitchSemitones = p.sourcePitchSemitones;
     options.seed = static_cast<std::uint32_t>(std::max(0, p.seed));
@@ -3154,7 +3168,7 @@ void MainWindow::startCompositionRework() {
                             manifest << "]\n}\n";
                             manifest.close();
                             if (!manifest) {
-                                errorText = "Ошибка записи composition_rework_manifest.json";
+                                errorText = "Ошибка записи full_beat_manifest.json";
                             } else {
                                 exportedPaths.push_back(pathToQString(manifestPath));
                             }
@@ -3164,7 +3178,7 @@ void MainWindow::startCompositionRework() {
             } catch (const std::exception& exception) {
                 errorText = QString::fromUtf8(exception.what());
             } catch (...) {
-                errorText = "Неизвестная ошибка Composition Rework.";
+                errorText = "Неизвестная ошибка Full Beat Composer.";
             }
 
             if (!errorText.isEmpty()) {
