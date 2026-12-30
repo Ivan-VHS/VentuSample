@@ -1,0 +1,42 @@
+name: VentuSample Industry Conformance 2026
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "tools/industry_conformance_2026.py"
+      - "tools/ventusample_pack_audit.py"
+      - "profiles/industry-2026.sample-pack.v1.json"
+      - "tests/test_industry_conformance_2026.py"
+      - ".github/workflows/industry-conformance-2026.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/industry_conformance_2026.py"
+      - "tools/ventusample_pack_audit.py"
+      - "profiles/industry-2026.sample-pack.v1.json"
+      - "tests/test_industry_conformance_2026.py"
+      - ".github/workflows/industry-conformance-2026.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance-gate-tests:
+    name: Validate sample-pack 2026 conformance gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout VentuSample
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Compile Python validation tools
+        run: python -m compileall -q tools/industry_conformance_2026.py tools/ventusample_pack_audit.py
+      - name: Run conformance gate fixtures
+        env:
+          PYTHONPATH: tools
+        run: python -m unittest discover -s tests -p "test_industry_conformance_2026.py" -v
