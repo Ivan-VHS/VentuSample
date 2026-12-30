@@ -405,6 +405,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
     src/sample_quality.cpp
+    src/axiom_verifier.hpp
+    src/axiom_verifier.cpp
     src/reference_analysis.hpp
     src/reference_analysis.cpp
     src/generation_intelligence.hpp
@@ -652,6 +654,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_stereo_phase_tests tests/test_stereo_phase.cpp)
     target_link_libraries(ventusample_stereo_phase_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-stereo-phase-watch COMMAND ventusample_stereo_phase_tests)
+    add_executable(ventusample_axiom_verifier_tests tests/test_axiom_verifier.cpp)
+    target_link_libraries(ventusample_axiom_verifier_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-axiom-verifier-v1 COMMAND ventusample_axiom_verifier_tests)
     add_executable(ventusample_production_concept_catalog_tests tests/test_production_concept_catalog.cpp)
     target_link_libraries(ventusample_production_concept_catalog_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-production-concept-catalog COMMAND ventusample_production_concept_catalog_tests)
