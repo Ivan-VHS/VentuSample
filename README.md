@@ -1,6 +1,8 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
-> An offline-first music and sample-generation workstation combining a native Qt 6 desktop app with deterministic audio and arrangement engines.
+**Windows release trust:** tag builds can Authenticode-sign the application and setup installer before publication, retaining GitHub provenance attestations. See [release trust guidance](docs/RELEASE_TRUST.md); this does not bypass SmartScreen or antivirus scanning.
+
+![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
 > **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md)
 
