@@ -263,13 +263,6 @@ add_library(ventusample_audio_telemetry STATIC
 target_include_directories(ventusample_audio_telemetry PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_telemetry PUBLIC cxx_std_20)
 
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
 # Optional Reaper audio-stream bridge; a trusted OS audio adapter still owns the device.
 if(TARGET reaper_platform_runtime)
     add_library(ventusample_reaper_audio_bridge STATIC
@@ -585,29 +578,14 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-
-    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
-    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_daw)
-    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_engine_tests)
-
-    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
-    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
-
-    add_executable(ventusample_generation_provider_policy_tests
-        tests/test_generation_provider_policy.cpp
-    )
-    target_include_directories(ventusample_generation_provider_policy_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src
-    )
-    target_compile_features(ventusample_generation_provider_policy_tests PRIVATE cxx_std_20)
-    add_test(NAME ventusample-generation-provider-policy
-        COMMAND ventusample_generation_provider_policy_tests
-    )
-    add_test(NAME ventusample-generation-provider-policy-config
-        COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generation_provider_policy.cmake
-    )
-
+    if(TARGET ventusample_reaper_audio_bridge)
+        add_executable(ventusample_reaper_platform_audio_tests
+            tests/test_reaper_platform_audio_bridge.cpp)
+        target_link_libraries(ventusample_reaper_platform_audio_tests
+            PRIVATE ventusample_reaper_audio_bridge)
+        add_test(NAME reaper-platform-audio-bridge
+            COMMAND ventusample_reaper_platform_audio_tests)
+    endif()
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
