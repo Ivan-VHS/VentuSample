@@ -287,8 +287,8 @@ void testOneShotOnlyMusicPack() {
     ventu::CreativePackResult result;
     require(ventu::generateCreativePack(settings, result),
             "one-shot-only musical pack should generate without a full loop");
-    require(result.files.size() == 16u,
-            "one-shot-only pack should export all sixteen sound roles");
+    require(result.files.size() == 17u,
+            "one-shot-only pack should export sixteen sounds plus its manifest");
     const auto manifest = readFile(result.manifestPath);
     require(manifest.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
             manifest.find("\"complete\": true") != std::string::npos &&
