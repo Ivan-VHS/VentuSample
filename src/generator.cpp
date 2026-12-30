@@ -138,10 +138,12 @@ void addStereo(AudioBuffer& audio, std::size_t frame, double value, double pan, 
 }
 
 void recordAudioRegion(AudioBuffer& audio, std::size_t start,
-                        std::size_t requestedFrames) {
+                        std::size_t requestedFrames,
+                        std::size_t intendedFrames = 0u) {
     if (requestedFrames == 0u || start >= audio.frames()) return;
+    const std::size_t intended = intendedFrames > 0u ? intendedFrames : requestedFrames;
     const std::size_t duration = std::min(requestedFrames, audio.frames() - start);
-    if (duration > 0u) audio.audioRegions.push_back({start, duration});
+    if (duration > 0u) audio.audioRegions.push_back({start, duration, intended});
 }
 
 void addKick(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double width) {
@@ -286,7 +288,8 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                 audio.samples[destination] += rendered.samples[source];
                 audio.samples[destination + 1u] += rendered.samples[source + 1u];
             }
-            recordAudioRegion(audio, start, renderFrames);
+            recordAudioRegion(audio, start, renderFrames,
+                              duration + release);
             return;
         }
     }
@@ -340,7 +343,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                   (wave + noise) * env * releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
-    recordAudioRegion(audio, start, length);
+    recordAudioRegion(audio, start, length, requestedLength);
 }
 
 void addBass(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
@@ -367,7 +370,7 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
                       releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
-    recordAudioRegion(audio, start, length);
+    recordAudioRegion(audio, start, length, requestedLength);
 }
 
 bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
@@ -482,7 +485,8 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 output.samples[destination + 1u] += static_cast<float>(
                     right * envelope * panR * 1.41421356237);
             }
-            recordAudioRegion(output, outputStart, renderedFrames);
+            recordAudioRegion(output, outputStart, renderedFrames,
+                              std::min(maxOutputFrames, availableOutputFrames));
         }
     }
     return true;
