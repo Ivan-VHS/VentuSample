@@ -28,7 +28,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "pack_id", "pack_version", "profile_id", "seed", "asset_count",
+        "pack_id", "pack_version", "render_instance_id", "replay_render_instance_id",
+        "profile_id", "seed", "asset_count",
         "assets_scanned", "inventory_file_count", "inventory_bytes",
         "asset_set_sha256", "manifest_sha256", "replay_asset_set_sha256",
         "replay_manifest_sha256", "replay_assets_scanned", "replay_verified",
@@ -38,6 +39,8 @@
       "properties": {
         "pack_id": { "type": "string", "minLength": 1 },
         "pack_version": { "type": "string", "minLength": 1 },
+        "render_instance_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "replay_render_instance_id": { "type": "string", "minLength": 1, "maxLength": 128 },
         "profile_id": { "const": "sample-pack-2026" },
         "seed": { "type": "integer", "minimum": 0 },
         "asset_count": { "type": "integer", "minimum": 1, "maximum": 256 },
