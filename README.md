@@ -107,3 +107,8 @@ Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable
 ## Contributing and license
 
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
+
+
+## Market, enterprise and growth strategy
+
+See the [2027 market positioning, enterprise packaging, SaaS fit, SEO and 90-day growth plan](docs/GROWTH_VISIBILITY_PLAYBOOK_2026.md). It distinguishes current capabilities from commercial roadmap items and defines measurable adoption goals.
