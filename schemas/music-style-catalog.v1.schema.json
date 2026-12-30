@@ -242,7 +242,8 @@
             "additionalProperties": false,
             "required": [
               "origin",
-              "source_index",
+              "source_indices",
+              "source_labels",
               "license"
             ],
             "properties": {
@@ -252,16 +253,25 @@
                   "ventusample-native-profile"
                 ]
               },
-              "source_index": {
-                "type": [
-                  "integer",
-                  "null"
-                ],
-                "minimum": 0
-              },
               "license": {
                 "type": "string",
                 "minLength": 1
+              },
+              "source_indices": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "uniqueItems": true
+              },
+              "source_labels": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true
               }
             }
           }
