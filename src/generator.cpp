@@ -216,26 +216,6 @@ double safeSinePartial(double phase, double fundamentalHz, double ratio,
         ? 0.0 : amplitude * std::sin(phase * ratio);
 }
 
-LivingInstrumentPatch makeLivingPatch(Timbre timbre, std::uint32_t seed,
-                                      double grit, double stereoWidth) noexcept {
-    LivingInstrumentModel model = LivingInstrumentModel::PluckedString;
-    switch (timbre) {
-    case Timbre::Keys:       model = LivingInstrumentModel::ModalMetal; break;
-    case Timbre::Bell:       model = LivingInstrumentModel::ModalMetal; break;
-    case Timbre::Pluck:      model = LivingInstrumentModel::PluckedString; break;
-    case Timbre::Organ:      model = LivingInstrumentModel::Breath; break;
-    case Timbre::Brass:      model = LivingInstrumentModel::Brass; break;
-    case Timbre::Strings:    model = LivingInstrumentModel::BowedString; break;
-    case Timbre::Procedural: model = LivingInstrumentModel::Reed; break;
-    }
-    auto patch = forgeLivingInstrument(model, seed);
-    patch.brightness = std::clamp(patch.brightness + grit * 0.10, 0.0, 1.0);
-    patch.damping = std::clamp(patch.damping - grit * 0.08, 0.0, 1.0);
-    patch.stereoSpreadCents = std::clamp(
-        patch.stereoSpreadCents + stereoWidth * 3.0, 0.0, 20.0);
-    return patch;
-}
-
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
              double amp, Timbre timbre, double pan, double width, double grit,
              std::mt19937& noiseRng) {
@@ -243,48 +223,14 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
 
     const int rate = audio.sampleRate;
-    if (audio.channels != 2 || rate < 8000 || rate > 192000 ||
-        start >= audio.frames()) return;
-
-    if (sharedPatch != nullptr) {
-        const auto requestedDuration = static_cast<std::size_t>(
-            std::max(0.02, seconds) * static_cast<double>(rate));
-        const auto duration = std::min(requestedDuration, audio.frames() - start);
-        const auto release = static_cast<std::size_t>(
-            std::ceil(sharedPatch->releaseSeconds * static_cast<double>(rate)));
-        const auto renderFrames = std::min(audio.frames() - start, duration + release);
-        const auto midi = static_cast<int>(std::llround(
-            69.0 + 12.0 * std::log2(frequency / 440.0)));
-        LivingInstrumentNote note{};
-        note.startFrame = 0u;
-        note.durationFrames = duration;
-        note.midiNote = std::clamp(midi, 24, 108);
-        note.velocity = std::clamp(static_cast<int>(std::llround(
-            amp * 127.0 / 0.25)), 1, 127);
-        note.pan = std::clamp(pan, -1.0, 1.0);
-        note.seed = static_cast<std::uint32_t>(start) ^ sharedPatch->seed;
-        LivingInstrumentBuffer rendered;
-        const auto report = renderLivingInstrument(
-            *sharedPatch, {note}, rate, 2, renderFrames, rendered);
-        if (report && rendered.samples.size() == renderFrames * 2u) {
-            for (std::size_t frame = 0u; frame < renderFrames; ++frame) {
-                const auto source = frame * 2u;
-                const auto destination = (start + frame) * 2u;
-                audio.samples[destination] += rendered.samples[source];
-                audio.samples[destination + 1u] += rendered.samples[source + 1u];
-            }
-            return;
-        }
-    }
-
-    if (!std::isfinite(frequency) || frequency <= 0.0 ||
-        !std::isfinite(seconds) || seconds <= 0.0 ||
-        !std::isfinite(amp) || amp <= 0.0) return;
+    if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
+        !std::isfinite(seconds) || seconds <= 0.0) return;
 
     const auto requestedLength = static_cast<std::size_t>(
         std::max(0.02, seconds) * static_cast<double>(rate));
     const auto length = std::min(requestedLength, audio.frames() - start);
     const auto releaseSamples = std::min(length, static_cast<std::size_t>(rate / 250));
+    PolyBlepOscillator coloredOscillator(static_cast<double>(rate));
     const double attack = 0.008;
 
     for (std::size_t i = 0; i < length; ++i) {
@@ -292,33 +238,42 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
         const double env = std::min(1.0, t / attack) *
                            std::exp(-t / std::max(0.04, seconds * 0.62));
         const double phase = 2.0 * kPi * frequency * t;
-        const auto partial = [phase, frequency, rate](double ratio, double amplitude) noexcept {
-            return safeSinePartial(
-                phase, frequency, ratio, static_cast<double>(rate), amplitude);
-        };
-        double wave = 0.0;
+        const double fundamental = std::sin(phase);
+        double wave = fundamental;
         switch (timbre) {
         case Timbre::Keys:
-            wave = partial(1.0, 0.72) + partial(2.01, 0.20) + partial(3.98, 0.08);
+            wave = 0.72 * fundamental
+                 + safeSinePartial(phase, frequency, 2.01, rate, 0.20)
+                 + safeSinePartial(phase, frequency, 3.98, rate, 0.08);
             break;
         case Timbre::Bell:
-            wave = partial(1.0, 0.58) + partial(2.76, 0.28) + partial(5.41, 0.14);
+            wave = 0.58 * fundamental
+                 + safeSinePartial(phase, frequency, 2.76, rate, 0.28)
+                 + safeSinePartial(phase, frequency, 5.41, rate, 0.14);
             break;
         case Timbre::Pluck:
-            wave = partial(1.0, 0.72) + partial(2.0, 0.28);
+            wave = 0.72 * fundamental
+                 + safeSinePartial(phase, frequency, 2.0, rate, 0.28);
             break;
         case Timbre::Organ:
-            wave = partial(1.0, 1.0) + partial(2.0, 0.28) + partial(3.0, 0.12);
+            wave = fundamental
+                 + safeSinePartial(phase, frequency, 2.0, rate, 0.28)
+                 + safeSinePartial(phase, frequency, 3.0, rate, 0.12)
+                 + 0.08 * coloredOscillator.nextSample(
+                       frequency, OscillatorWaveform::Square, 0.5);
             break;
         case Timbre::Brass:
-            wave = partial(1.0, 1.0) + partial(2.0, 0.24) + partial(3.0, 0.15);
+            wave = fundamental
+                 + safeSinePartial(phase, frequency, 2.0, rate, 0.24)
+                 + safeSinePartial(phase, frequency, 3.0, rate, 0.15)
+                 + 0.08 * coloredOscillator.nextSample(frequency, OscillatorWaveform::Saw);
             wave = std::tanh(wave * 0.72);
             break;
         case Timbre::Strings:
-            wave = partial(1.0, 0.7) + partial(2.0, 0.2) + partial(4.0, 0.1);
+            wave = 0.7 * fundamental
+                 + safeSinePartial(phase, frequency, 2.0, rate, 0.2)
+                 + safeSinePartial(phase, frequency, 4.0, rate, 0.1);
             break;
-        case Timbre::Procedural:
-            break; // Recipe voices bypass the legacy oscillator.
         }
         const double noise = grit > 0.0
             ? uniform(noiseRng, -1.0, 1.0) * grit * 0.035 : 0.0;
@@ -1416,15 +1371,8 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         samplePeak = std::max(samplePeak, std::abs(static_cast<double>(sample)));
     }
     double normalizationPeak = samplePeak;
-    if (options.normalizeTruePeak && samplePeak > 0.0) {
-        // Use the same 8x windowed-sinc estimator as offline mastering rather
-        // than the lighter 4x display meter used by the UI.
-        normalizationPeak = estimateTruePeak(audio, 8u);
-        if (!std::isfinite(normalizationPeak) || normalizationPeak <= 0.0) {
-            error = "True-peak normalization could not measure the input signal.";
-            return false;
-        }
-    }
+    if (options.normalizeTruePeak && samplePeak > 0.0)
+        normalizationPeak = measure(audio).interSamplePeakEstimate;
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
