@@ -164,7 +164,7 @@ void testPackManifestContainsLoudness() {
     const std::string manifest((std::istreambuf_iterator<char>(stream)),
                                std::istreambuf_iterator<char>());
     require(stream.good() || stream.eof(), "the generated manifest must be readable");
-    require(manifest.find("\"loudness_standard\": \"ITU-R BS.1770-5\"") != std::string::npos,
+    require(manifest.find("\"loudness_standard\": \"ITU-R BS.1770-6\"") != std::string::npos,
             "the pack must declare the loudness measurement standard");
     require(manifest.find("\"integrated_lufs\": null") == std::string::npos,
             "a multi-second generated loop must contain a numeric LUFS result");
