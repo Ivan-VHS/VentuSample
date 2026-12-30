@@ -8,6 +8,7 @@ import json
 import math
 import shutil
 import wave
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -63,6 +64,7 @@ def create_fixture(destination: str | Path) -> Path:
         "version": 1,
         "pack_id": "vra26-ci-fixture",
         "pack_version": "1.0.0",
+        "render_instance_id": uuid.uuid4().hex,
         "profile": {
             "id": "sample-pack-2026",
             "sample_rate_hz": 48000,
