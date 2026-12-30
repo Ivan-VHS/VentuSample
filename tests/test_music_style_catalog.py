@@ -24,6 +24,7 @@ class MusicStyleCatalogTests(unittest.TestCase):
         self.assertGreaterEqual(metrics["genres"], 60)
         self.assertEqual(metrics["source_labels"], 757)
         self.assertEqual(metrics["native_profiles"], 14)
+        self.assertEqual(metrics["browser_rows"], 2493)
 
     def test_musicbrainz_snapshot_contains_all_source_genres(self) -> None:
         errors, metrics = validate_catalog(self.catalog)
@@ -34,6 +35,13 @@ class MusicStyleCatalogTests(unittest.TestCase):
         self.assertEqual(len({item["name"].casefold() for item in genres}), 2233)
         known_genres = {item["id"] for item in self.catalog["genres"]}
         self.assertTrue(all(item["genre_id"] in known_genres for item in genres))
+
+    def test_browser_merges_both_sources_without_duplicate_rows(self) -> None:
+        errors, metrics = validate_catalog(self.catalog)
+        self.assertEqual(errors, [])
+        self.assertEqual(metrics["styles"], 768)
+        self.assertEqual(metrics["musicbrainz_genres"], 2233)
+        self.assertEqual(metrics["browser_rows"], 2493)
 
     def test_missing_musicbrainz_term_is_rejected(self) -> None:
         broken = copy.deepcopy(self.catalog)
