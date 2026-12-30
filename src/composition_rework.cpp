@@ -631,6 +631,7 @@ bool appendProductionLane(CompositionReworkStem& destination,
     parameters.stochasticEnabled = false;
     parameters.masteringEnabled = false;
     parameters.livingEnhancementEnabled = false;
+    parameters.bypassMasterBus = true;
     parameters.normalizePeak = false;
     parameters.normalizeIntegratedLoudness = false;
 
@@ -720,7 +721,8 @@ bool renderProductionStem(CompositionReworkStem& stem,
     return true;
 }
 
-void combineStems(CompositionReworkResult& result) {
+void combineStems(CompositionReworkResult& result,
+                  const CompositionReworkOptions& options) {
     const std::size_t frames = result.stems.empty() ? 0u : result.stems.front().audio.frames();
     result.mix = makeBuffer(result.stems.front().audio.sampleRate, frames);
     for (const auto& stem : result.stems) {
@@ -735,14 +737,22 @@ void combineStems(CompositionReworkResult& result) {
                                       stem.audio.eventFrames.begin(), stem.audio.eventFrames.end());
     }
 
+    Parameters master;
+    master.sampleRate = options.sampleRate;
+    master.highPassHz = options.highPassHz;
+    master.lowPassHz = options.lowPassHz;
+    master.saturationPercent = options.saturationPercent;
+    master.busCompressionRatio = options.busCompressionRatio;
+    processMasterBus(result.mix, master);
+
     double peak = 0.0;
     for (float sample : result.mix.samples) {
         peak = std::max(peak, std::abs(static_cast<double>(sample)));
     }
-    const double scale = peak > 0.955 ? 0.955 / peak : 1.0;
-    for (float& sample : result.mix.samples) {
-        const double value = static_cast<double>(sample) * scale;
-        sample = static_cast<float>(std::tanh(value * 1.10) / std::tanh(1.10));
+    if (peak > 0.955) {
+        const double scale = 0.955 / peak;
+        for (float& sample : result.mix.samples)
+            sample = static_cast<float>(static_cast<double>(sample) * scale);
     }
     std::sort(result.mix.eventFrames.begin(), result.mix.eventFrames.end());
     std::stable_sort(result.mix.midiNotes.begin(), result.mix.midiNotes.end(),
@@ -867,7 +877,7 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
         result.error = "No composition layers were rendered";
         return result;
     }
-    combineStems(result);
+    combineStems(result, options);
     if (result.mix.samples.empty()) result.error = "Composition renderer returned empty audio";
     return result;
 }
