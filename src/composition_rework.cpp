@@ -776,8 +776,22 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
         return "Root note must be a pitch class from 0 to 11";
     if (options.swingPercent < 50 || options.swingPercent > 68)
         return "Swing must be between 50 and 68 percent";
-    if (options.energyPercent < 35 || options.energyPercent > 110)
-        return "Energy must be between 35 and 110 percent";
+    if (options.energyPercent < 0 || options.energyPercent > 120)
+        return "Energy must be between 0 and 120 percent";
+    if (options.densityPercent < 0 || options.densityPercent > 100 ||
+        options.gritPercent < 0 || options.gritPercent > 100 ||
+        options.saturationPercent < 0 || options.saturationPercent > 100 ||
+        options.stereoPercent < 0 || options.stereoPercent > 100)
+        return "Density, grit, saturation and stereo must be between 0 and 100 percent";
+    if (options.highPassHz < 0 || options.lowPassHz < 100 ||
+        options.highPassHz >= options.lowPassHz ||
+        options.lowPassHz >= options.sampleRate / 2)
+        return "High-pass and low-pass settings must form a valid audio pass band";
+    if (options.snareOffsetMs < -100 || options.snareOffsetMs > 100)
+        return "Snare offset must be between -100 and +100 ms";
+    if (!std::isfinite(options.busCompressionRatio) ||
+        options.busCompressionRatio < 1.0 || options.busCompressionRatio > 12.0)
+        return "Bus compression ratio must be between 1:1 and 12:1";
     if (options.sourceBlendPercent < 0 || options.sourceBlendPercent > 100)
         return "Source blend must be between 0 and 100 percent";
     if (options.sourcePitchSemitones < -12 || options.sourcePitchSemitones > 12)
