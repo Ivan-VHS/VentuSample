@@ -87,6 +87,14 @@ assert(audio["industry_pack_release_admission"](sample_profile, [sample_asset], 
 make malformed_profile := ["sample-pack-2026", "48000", 24, "pcm", "wav", -1.0, 0.005, 20, 400, true]
 assert(not audio["industry_sample_profile_valid"](malformed_profile), "string sample rate accepted as numeric profile data")
 
+make malformed_hash_asset := [
+    "Kick_01.wav", "one-shot", 48000, 1, 24, "pcm", "wav", 48000,
+    -1.5, -1.4, 0, 0.0001, 0, "", 0, 0, 0,
+    "short-hash",
+    true, true, true, true, 1.0, true, "source:drum-kick-001"
+]
+assert(not audio["industry_asset_evidence_valid"](malformed_hash_asset), "non-SHA256-sized digest accepted")
+
 make malformed_asset := [
     "Kick_01.wav", "one-shot", 48000, 1, "24", "pcm", "wav", 48000,
     -1.5, -1.4, 0, 0.0001, 0, "", 0, 0, 0,
