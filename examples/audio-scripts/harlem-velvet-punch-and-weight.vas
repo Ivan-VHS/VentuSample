@@ -1,0 +1,28 @@
+# Ventu Audio Script v1 — East Coast reference chain.
+# Offline and deterministic. Re-run through the quality gate after every change.
+audio "Harlem Velvet / Punch and weight" {
+    chain {
+        plugin "quantum:strange-quark" {
+            amount = 0.58;
+            tone = 0.72;
+            rate = 0.22;
+            mix = 0.68;
+        }
+
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.62;
+            wet = 0.48;
+            rate = 0.28;
+            tone = 0.64;
+            width = 0.50;
+        }
+
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+    }
+}
