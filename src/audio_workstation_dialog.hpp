@@ -2,7 +2,7 @@
 
 #include "audio_workstation.hpp"
 
-#include <QWidget>
+#include <QDialog>
 #include <array>
 #include <filesystem>
 #include <thread>
@@ -16,7 +16,7 @@ class QLineEdit;
 class QListWidget;
 class QPushButton;
 
-class AudioWorkstationDialog final : public QWidget {
+class AudioWorkstationDialog final : public QDialog {
 public:
     explicit AudioWorkstationDialog(QWidget* parent = nullptr);
     ~AudioWorkstationDialog() override;
