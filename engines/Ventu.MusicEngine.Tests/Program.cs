@@ -6,6 +6,7 @@ using Ventu.MusicEngine.Engine;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Ventu.MusicEngine.Model;
+using VentuCore.Audio;
 
 namespace Ventu.MusicEngine.Tests;
 
@@ -21,6 +22,7 @@ internal static class Program
             TestSeededRandomContract();
             TestPromptConditioning();
             TestDeterministicComposition();
+            TestOfflineDspCore();
             TestAudioRenderAndExport();
             TestModelManifestContract();
             Console.WriteLine($"Ventu.MusicEngine tests passed ({_assertions} assertions).");
@@ -153,6 +155,138 @@ internal static class Program
                 first.BassNotes.Count > 0 && first.LeadNotes.Count > 0,
             "complete song plan must contain harmony, drums, bass and lead");
         Require(first.VocalSyllables.Count > 0, "lyrics should create vocal syllable events");
+    }
+
+    private static void TestOfflineDspCore()
+    {
+        for (var step = -49; step <= 49; step++)
+        {
+            var value = step / 10.0f;
+            Require(MathF.Abs(FastMath.Tanh(value) - MathF.Tanh(value)) < 0.0002f,
+                "the rational tanh approximation must stay within its documented error bound");
+        }
+
+        var vectorSamples = new float[] { 1.0f, -2.0f, 0.25f, 4.0f, -0.5f };
+        FastMath.MultiplyInPlace(vectorSamples, 2.0f);
+        Require(vectorSamples.SequenceEqual(new float[] { 2.0f, -4.0f, 0.5f, 8.0f, -1.0f }),
+            "SIMD multiply and scalar tail must produce the same exact result");
+
+        const int sampleRate = 48000;
+        const int frames = 4096;
+        var source = new float[frames * 2];
+        for (var frame = 0; frame < frames; frame++)
+        {
+            source[frame * 2] = (float)(0.72 * Math.Sin(
+                2.0 * Math.PI * 440.0 * frame / sampleRate));
+            source[frame * 2 + 1] = 0.0f;
+        }
+
+        var saturated = new float[source.Length];
+        var ironCore = new IronCoreProcessor(
+            2, drive: 2.4, saturationPoint: 0.9, hysteresisWidth: 0.05,
+            outputGain: 1.0, wet: 1.0, oversampleFactor: 4);
+        Require(ironCore.Process(new AudioBlock(
+                source, saturated, sampleRate, 2, frames)),
+            "four-times oversampled IronCore processing should accept a valid block");
+        Require(saturated.Any(value => MathF.Abs(value) > 0.0001f),
+            "IronCore processing must preserve non-silent signal energy");
+        Require(saturated.Where((_, index) => index % 2 == 1).All(value => value == 0.0f),
+            "independent channel state must not leak left-channel signal into the right channel");
+        Require(saturated.All(float.IsFinite),
+            "IronCore processing must produce only finite samples");
+
+        var repeated = new float[source.Length];
+        var repeatedProcessor = new IronCoreProcessor(
+            2, drive: 2.4, saturationPoint: 0.9, hysteresisWidth: 0.05,
+            outputGain: 1.0, wet: 1.0, oversampleFactor: 4);
+        Require(repeatedProcessor.Process(new AudioBlock(
+                source, repeated, sampleRate, 2, frames)),
+            "a fresh IronCore instance should process the same fixture");
+        Require(saturated.SequenceEqual(repeated),
+            "IronCore output must be deterministic from identical input and initial state");
+
+        var dryCopy = new float[source.Length];
+        var bypass = new IronCoreProcessor(2, wet: 0.0);
+        Require(bypass.Process(new AudioBlock(
+                source, dryCopy, sampleRate, 2, frames)),
+            "IronCore dry bypass should be a valid processor operation");
+        Require(dryCopy.SequenceEqual(source),
+            "zero wet mix must preserve every source sample exactly");
+
+        const int compressorFrames = 8192;
+        var compressorInput = new float[compressorFrames * 2];
+        for (var frame = 0; frame < compressorFrames; frame++)
+        {
+            var value = (float)(
+                0.72 * Math.Sin(2.0 * Math.PI * 1000.0 * frame / sampleRate) +
+                0.18 * Math.Sin(2.0 * Math.PI * 5400.0 * frame / sampleRate));
+            compressorInput[frame * 2] = value;
+            compressorInput[frame * 2 + 1] = value;
+        }
+
+        var compressed = new float[compressorInput.Length];
+        var compressor = new SpectralCompressor(
+            sampleRate, 2, thresholdDb: -24.0, ratio: 4.0, wet: 1.0);
+        Require(SpectralCompressor.BandCount == 8 &&
+                SpectralCompressor.CrossoverCount == 7,
+            "the spectral processor must expose eight bands and seven crossovers");
+        Require(compressor.Process(new AudioBlock(
+                compressorInput, compressed, sampleRate, 2, compressorFrames)),
+            "the eight-band compressor should process a valid stereo block");
+
+        var sourceRms = Math.Sqrt(compressorInput.Sum(value => (double)value * value) /
+                                  compressorInput.Length);
+        var compressedRms = Math.Sqrt(compressed.Sum(value => (double)value * value) /
+                                      compressed.Length);
+        Require(compressedRms < sourceRms * 0.98,
+            "the linked multiband compressor must reduce level above its configured thresholds");
+        Require(compressed.All(float.IsFinite),
+            "the multiband crossover and recombination must remain numerically finite");
+        Require(Enumerable.Range(0, compressorFrames)
+                .All(frame => compressed[frame * 2] == compressed[frame * 2 + 1]),
+            "linked stereo detection must preserve identical left/right channel content");
+
+        var graphInput = new float[3073 * 2];
+        for (var frame = 0; frame < graphInput.Length / 2; frame++)
+        {
+            var value = (float)(0.68 * Math.Sin(
+                2.0 * Math.PI * 220.0 * frame / sampleRate));
+            graphInput[frame * 2] = value;
+            graphInput[frame * 2 + 1] = value;
+        }
+
+        var graphFirst = graphInput.ToArray();
+        var graphSecond = graphInput.ToArray();
+        using (var firstEngine = AudioEngine.CreateMaster(sampleRate, 2, maxBlockFrames: 128))
+        using (var secondEngine = AudioEngine.CreateMaster(sampleRate, 2, maxBlockFrames: 128))
+        {
+            var firstReport = firstEngine.ProcessOffline(graphFirst);
+            var secondReport = secondEngine.ProcessOffline(graphSecond);
+            Require(firstReport.Success && firstReport.BlocksProcessed > 1,
+                "the engine must process long audio through bounded blocks");
+            Require(secondReport.Success && graphFirst.SequenceEqual(graphSecond),
+                "separate master engines must produce identical output from identical input");
+            Require(graphFirst.All(float.IsFinite),
+                "the complete offline graph must publish only finite samples");
+        }
+
+        var malformed = new float[] { 0.1f, -0.1f, 0.25f };
+        var malformedBefore = malformed.ToArray();
+        using (var engine = AudioEngine.CreateMaster(sampleRate, 2))
+        {
+            var report = engine.ProcessOffline(malformed);
+            Require(!report.Success && malformed.SequenceEqual(malformedBefore),
+                "an incomplete interleaved frame must be rejected without modifying input");
+        }
+
+        var nonFinite = new float[] { 0.1f, float.NaN, 0.25f, 0.5f };
+        var nonFiniteBefore = nonFinite.ToArray();
+        using (var engine = AudioEngine.CreateMaster(sampleRate, 2))
+        {
+            var report = engine.ProcessOffline(nonFinite);
+            Require(!report.Success && nonFinite.SequenceEqual(nonFiniteBefore),
+                "NaN input must be rejected before any output mutation");
+        }
     }
 
     private static void TestAudioRenderAndExport()

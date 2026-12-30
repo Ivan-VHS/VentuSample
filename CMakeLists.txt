@@ -606,6 +606,18 @@ endif()
 if(VENTU_BUILD_TESTS)
     enable_testing()
 
+    if(VENTU_BUILD_CSHARP_MUSIC_ENGINE AND VENTU_DOTNET_EXECUTABLE)
+        add_test(NAME ventusample-csharp-music-engine
+            COMMAND "${VENTU_DOTNET_EXECUTABLE}" run
+                --project "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.MusicEngine.Tests/Ventu.MusicEngine.Tests.csproj"
+                --configuration Release
+        )
+        set_tests_properties(ventusample-csharp-music-engine PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            TIMEOUT 240
+        )
+    endif()
+
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
     )

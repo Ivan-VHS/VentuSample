@@ -1,0 +1,82 @@
+name: Ventu offline DSP build and conformance
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "src/**"
+      - "tests/**"
+      - "engines/Ventu.MusicEngine/**"
+      - "engines/Ventu.MusicEngine.Tests/**"
+      - "reaper-ports/v1/**"
+      - "docs/VentuCoreAudio.md"
+      - "docs/MUSIC_ENGINE_CSHARP.md"
+      - ".github/workflows/ventusample-offline-dsp.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "src/**"
+      - "tests/**"
+      - "engines/Ventu.MusicEngine/**"
+      - "engines/Ventu.MusicEngine.Tests/**"
+      - "reaper-ports/v1/**"
+      - "docs/VentuCoreAudio.md"
+      - "docs/MUSIC_ENGINE_CSHARP.md"
+      - ".github/workflows/ventusample-offline-dsp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native-and-managed:
+    name: Build native core and C# offline engine
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Configure portable VentuSample
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVENTU_BUILD_DESKTOP=OFF \
+            -DVENTU_BUILD_TESTS=ON \
+            -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=ON
+      - name: Build native libraries and bundled C# engine
+        run: cmake --build build --parallel 2
+      - name: Run native and C# conformance suite
+        run: ctest --test-dir build --output-on-failure
+
+  reaper-policy:
+    name: Validate Reaper-owned offline DSP policy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out pinned Reaper runtime
+        uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 5bc613ade5c9d561745d9ced99a6746120b54d11
+          path: _deps/Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check and execute DSP admission policy
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check reaper-ports/v1/dsp_chain.rpr
+          python -m reaper reaper-ports/v1/tests/dsp_chain_test.rpr | tee ventu-dsp-policy.txt
+          grep -qx "VENTU_DSP_CHAIN_V1:PASS" ventu-dsp-policy.txt
