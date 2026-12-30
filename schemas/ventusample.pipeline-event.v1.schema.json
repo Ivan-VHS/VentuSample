@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/schemas/ventusample.pipeline-event.v1.schema.json",
+  "title": "VentuSample pipeline feedback event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "version", "operation_id", "sequence", "stage", "succeeded", "message"],
+  "properties": {
+    "schema": { "const": "ventusample.pipeline-event.v1" },
+    "version": { "const": 1 },
+    "operation_id": { "type": "integer", "minimum": 1 },
+    "sequence": { "type": "integer", "minimum": 1 },
+    "stage": { "enum": ["resolve", "plan", "execute", "commit"] },
+    "succeeded": { "type": "boolean" },
+    "message": { "type": "string", "maxLength": 4096 }
+  }
+}
