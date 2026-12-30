@@ -884,3 +884,30 @@ if(VENTU_BUILD_TESTS)
         COMMAND ventusample_trill_drill_will_tests)
 endif()
 
+
+
+# Ventu language foundation: typed atom registry and bounded binary primitives.
+# This module does not claim a complete .vnt lexer, parser, or runtime.
+add_library(ventu_fundamental_atoms STATIC
+    language/ventu/fundamental_atoms.cpp
+    language/ventu/fundamental_atoms.hpp
+)
+target_include_directories(ventu_fundamental_atoms PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/language/ventu
+)
+target_compile_features(ventu_fundamental_atoms PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventu_fundamental_atoms PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(ventu_fundamental_atoms PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+    )
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventu_fundamental_atoms_tests
+        tests/test_ventu_fundamental_atoms.cpp
+    )
+    target_link_libraries(ventu_fundamental_atoms_tests PRIVATE ventu_fundamental_atoms)
+    add_test(NAME ventu-fundamental-atoms-v1 COMMAND ventu_fundamental_atoms_tests)
+endif()
