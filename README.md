@@ -100,6 +100,10 @@ The desktop target is enabled when a compatible Qt 6 installation is available. 
 
 VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
 
+## Music Style Atlas
+
+The [VentuSample Universal Music Style Atlas](docs/MUSIC_STYLE_ATLAS_V1.md) provides a complete three-column family → genre → style table. Its canonical, versioned registry is [vocabulary/music_style_atlas.v1.json](vocabulary/music_style_atlas.v1.json), validated against [the JSON Schema](schemas/music-style-atlas.v1.schema.json). Only the 14 explicitly mapped generator profiles are currently render-supported; all other rows are catalog vocabulary.
+
 ## Documentation
 
 Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
