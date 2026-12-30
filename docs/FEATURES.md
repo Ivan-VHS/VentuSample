@@ -33,15 +33,13 @@ The CRATE workflow remains the deterministic sample-generation room inside Ventu
 - Wet ≤65%, feedback ≤72%, 5–20 ms fades, bounded RMS compensation and −0.3 dBFS sample-peak protection.
 - Integrated into offline WAV export and exposed as the 19th built-in plugin.
 
-## Playback Deck
+## Automatic Sound Completion
 
-- Qt desktop playback of user-selected local audio files through Qt Multimedia.
-- Queue capped at 512 tracks; duplicate canonical paths are not added.
-- Play/pause/stop, previous/next, seek, speed, volume, mute, output selection, shuffle and repeat off/all/one.
-- Local folder import, drag-and-drop, and bounded M3U playlists (1 MiB maximum, remote URLs rejected).
-- Generated WAV files can be auditioned directly from the results list.
-- Waveform preview uses a non-mutating min/max envelope generated from the existing bounded PCM16 WAV reader; other formats may play through the platform backend without a waveform.
-- This is a local listening and audition surface, not a live recorder, real-time DSP callback, multitrack DAW, VST/AU host or hardware driver.
+- Deterministic signal-gap analysis with tonal balance, low-end stereo, crest, DC, clipping and true-peak evidence.
+- Curated auto-selection from existing Quantum Audio modules; separate mastering finalizer.
+- Source-bound plans, proposal revalidation and all-or-nothing offline application.
+- Qt WAV workflow for profile selection, chain preview and separate-file export.
+- No arbitrary extension loading or objective “perfect-sound” claim.
 
 ## Quantum Audio Engine
 

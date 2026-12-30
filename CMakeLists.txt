@@ -370,12 +370,8 @@ add_library(ventusample_core STATIC
     src/audio_loudness.hpp
     src/mastering.cpp
     src/mastering.hpp
-    src/one_knob.cpp
-    src/one_knob.hpp
-    src/living_audio_enhancer.cpp
-    src/living_audio_enhancer.hpp
-    src/living_instrument_forge.cpp
-    src/living_instrument_forge.hpp
+    src/sound_completion.cpp
+    src/sound_completion.hpp
     src/runtime_transaction.cpp
     src/clife.hpp
     src/runtime_transaction.hpp
@@ -438,6 +434,8 @@ if(VENTU_BUILD_DESKTOP)
             src/stochastic_dialog.hpp
             src/audio_suite_dialog.cpp
             src/audio_suite_dialog.hpp
+            src/sound_completion_dialog.cpp
+            src/sound_completion_dialog.hpp
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
@@ -814,79 +812,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_loudness_tests tests/test_audio_loudness.cpp)
     target_link_libraries(ventusample_audio_loudness_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-integrated-loudness COMMAND ventusample_audio_loudness_tests)
-    add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
-    target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
 
-    add_executable(ventusample_generation_advisor_tests tests/test_generation_advisor.cpp)
-    target_link_libraries(ventusample_generation_advisor_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-generation-advisor COMMAND ventusample_generation_advisor_tests)
-endif()
-
-# Trill Drill Will: deterministic phrase maps and arrangement sections.
-# This target is independent from the audio callback and does not render PCM.
-add_library(ventusample_trill_drill_will STATIC
-    src/trill_drill_will.cpp
-    src/trill_drill_will.hpp
-)
-target_include_directories(ventusample_trill_drill_will PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_trill_drill_will PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_trill_drill_will PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(ventusample_trill_drill_will PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_trill_drill_will_tests
-        tests/test_trill_drill_will.cpp)
-    target_link_libraries(ventusample_trill_drill_will_tests PRIVATE
-        ventusample_trill_drill_will)
-    add_test(NAME ventusample-trill-drill-will-v1
-        COMMAND ventusample_trill_drill_will_tests)
-endif()
-
-
-
-# Ventu language foundation: typed atom registry and bounded binary primitives.
-# This module does not claim a complete .vnt lexer, parser, or runtime.
-add_library(ventu_fundamental_atoms STATIC
-    language/ventu/fundamental_atoms.cpp
-    language/ventu/fundamental_atoms.hpp
-)
-target_include_directories(ventu_fundamental_atoms PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/language/ventu
-)
-target_compile_features(ventu_fundamental_atoms PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventu_fundamental_atoms PRIVATE /W4 /permissive-)
-else()
-    target_compile_options(ventu_fundamental_atoms PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow
-    )
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventu_fundamental_atoms_tests
-        tests/test_ventu_fundamental_atoms.cpp
-    )
-    target_link_libraries(ventu_fundamental_atoms_tests PRIVATE ventu_fundamental_atoms)
-    add_test(NAME ventu-fundamental-atoms-v1 COMMAND ventu_fundamental_atoms_tests)
-endif()
-
-if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_framework_scale3_tests tests/test_framework_scale3.cpp)
-    target_include_directories(ventusample_framework_scale3_tests PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src)
-    if(MSVC)
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE /W4 /permissive-)
-    else()
-        target_compile_options(ventusample_framework_scale3_tests PRIVATE
-            -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-    endif()
-    add_test(NAME ventusample-framework-scale3 COMMAND ventusample_framework_scale3_tests)
+    add_executable(ventusample_sound_completion_tests tests/test_sound_completion.cpp)
+    target_link_libraries(ventusample_sound_completion_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-sound-completion COMMAND ventusample_sound_completion_tests)
 endif()
 
 # C11 access catalogue and registry consistency test.

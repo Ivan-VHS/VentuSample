@@ -7,6 +7,7 @@
 #include "cineforge_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
+#include "sound_completion_dialog.hpp"
 
 #include <QApplication>
 #include <QColor>
@@ -663,12 +664,13 @@ void MainWindow::buildUi() {
             QMessageBox::warning(this, "Ventu Quality Gate", details);
         }
     });
-    analysisMenu->addAction("Очистить журнал", this, [this] {
-        if (log_) log_->clear();
-    });
-    auto* oneKnobAction = toolsMenu->addAction("ONE — Post / Mix / Master…", this, [this] {
-        ventu::OneKnobDialog dialog(this);
+    pluginsMenu->addAction("Sound Completion — автоподбор звука…", this, [this] {
+        SoundCompletionDialog dialog(this);
         dialog.exec();
+    });
+    auto* planningMenu = menuBar()->addMenu("Планирование");
+    planningMenu->addAction("Планировщик бюджета 500 грн…", this, [this] {
+        ventu::showBudgetPlanner(this);
     });
     oneKnobAction->setShortcut(QKeySequence("Ctrl+Shift+M"));
 
