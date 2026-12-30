@@ -11,16 +11,12 @@ namespace ventu {
 struct MasteringOptions {
     bool enabled{false};
     bool removeDc{true};
-    int highPassHz{25};
+    int highPassHz{20};
     double inputGainDb{0.0};
     double ceilingDbtp{-1.0};
     double lookaheadMs{5.0};
     double releaseMs{80.0};
-    unsigned oversampling{4u};
-    bool normalizeIntegratedLufs{false};
-    double targetIntegratedLufs{-11.0};
-    double maxIntegratedGainDb{9.0};
-    double maxIntegratedCutDb{12.0};
+    unsigned oversampling{8u};
 };
 
 struct MasteringReport {

@@ -54,16 +54,14 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{44100};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Float32};
+    int sampleRate{96000};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
+    bool tpdfDither{true};
     bool exportMidi{false};
     bool normalizePeak{true};
     WavSampleFormat exportFormat{WavSampleFormat::Pcm24};
@@ -78,7 +76,7 @@ struct Parameters {
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
     bool masteringEnabled{true};
-    bool livingEnhancementEnabled{true};
+    bool livingEnhancementEnabled{false};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};
@@ -128,7 +126,7 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
-    WavSampleFormat sampleFormat{WavSampleFormat::Pcm16};
+    WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     bool normalizeTruePeak{false};
 };
 
