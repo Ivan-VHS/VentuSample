@@ -1,6 +1,7 @@
 #include "sovereign_beat_77.hpp"
 
 #include <array>
+#include <cstddef>
 #include <sstream>
 #include <string_view>
 
@@ -146,7 +147,7 @@ std::string featureValue(
     case 23u: return "sidechain trigger disposition recorded for the render plan";
     case 24u: return "seeded per-hit velocity and accent curve";
     case 25u: return parameters.microHumanize ? "micro-timing and velocity humanization enabled" : "micro-timing humanization disabled by request";
-    case 26u: return "bass lane in full mix and bass stem";
+    case 26u: return std::string("bass lane in full mix; bass stem=") + (includeStems ? "included" : "not requested");
     case 27u: return "sub-bass role assigned to low-frequency bass lane";
     case 28u: return "seeded per-bar chord progression";
     case 29u: return "chordal pad layer";
@@ -162,7 +163,7 @@ std::string featureValue(
     case 39u: return toString(parameters.scale);
     case 40u: return "seeded melodic motif";
     case 41u: return parameters.sourceSamplePath.empty() ? "no external main sample; procedural source path" : "user-supplied source sample";
-    case 42u: return includeOneShots ? "OneShots/ assets included" : "one-shot export not requested";
+    case 42u: return std::string(includeOneShots ? "OneShots/ assets included" : "one-shot export not requested") + "; MIDI=" + (includeMidi ? "included" : "not requested");
     case 43u: return "Music/ loop assets";
     case 44u: return parameters.sourceChopSteps == 4 ? "4-step source chop grid" : std::to_string(parameters.sourceChopSteps) + "-step source chop grid";
     case 45u: return "granular-texture disposition recorded; no external granular engine claim";
@@ -175,7 +176,7 @@ std::string featureValue(
     case 52u: return "breath/air texture disposition recorded";
     case 53u: return "reverse-cymbal transition disposition recorded";
     case 54u: return "riser transition disposition recorded";
-    case 55u: return "downlifter transition disposition recorded";
+    case 55u: return std::string("downlifter transition disposition recorded; SoundFX=") + (includeSoundDesign ? "included" : "not requested");
     case 56u: return "EQ/filter route is recorded in the mastering profile";
     case 57u: return std::to_string(parameters.busCompressionRatio) + ":1 bus compression ratio";
     case 58u: return std::to_string(parameters.saturationPercent) + "% saturation drive";
