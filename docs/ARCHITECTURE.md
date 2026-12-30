@@ -67,8 +67,8 @@ No continuous microphone/camera/screen/biometric/global-input capture, backgroun
 |---|---|
 | Qt desktop | generator, DAW arrangement/mixer controls, device selection, transport, results/log and preferences |
 | Parameters | typed settings, validation, seed, limits |
-| Renderer | pattern scheduler, synthesis, stereo float buffers and bounded DAW block graph |
-| Asset I/O | PCM16/PCM24/Float32 import, 4–32 slice chop, windowed-sinc pitch/sample-rate resampling, WAV export |
+| Renderer | pattern scheduler, procedural MIDI-note voices, physical/modal synthesis, stereo float buffers |
+| Asset I/O | PCM16 import, 4-slice chop, pitch resample, WAV export |
 | Master | sampler color, linked stereo compression, sample-peak ceiling and opt-in linked lookahead true-peak mastering |
 | Manifest | generator settings, stochastic plan, key/mode, peak/RMS/crest, gated integrated LUFS and optional mastering report |
 | Plugin host | built-in workflow plugins plus optional Steinberg VST3 audio-effect adapter |
