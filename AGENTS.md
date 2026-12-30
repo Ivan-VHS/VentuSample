@@ -50,7 +50,7 @@ The authoritative ecosystem language contract is [VHS Language Fabric](https://g
 
 ## Ivan-VHS Engineering Operating Profile (2026-12-04)
 
-Use [ADR-0003](docs/adr/0003-domain-adapted-six-circle-architecture.md) as the canonical accepted decision for applying the six-circle manifesto to this repository; [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) carries the short ownership map.
+This section translates the owner's durable engineering preferences into repository behavior. It supplements—not replaces—this repository's architecture, safety policy, language profile, contribution guide, and release gates. Local contracts take precedence whenever a general ecosystem ambition conflicts with verified repository reality.
 
 ### Design intent
 
@@ -85,34 +85,4 @@ The ecosystem roadmap (DAK, Pytyliki, Kaskad, OPlague/Oplag, Reaper and Ventu/Ve
 
 ### Required completion note
 
-Apply [Quality and Clarity Assurance](docs/QUALITY_AND_CLARITY_ASSURANCE.md) to project/preset handling, DSP, import/export, rendering, waveform display and user-facing documentation. Preserve the declared C++20 DSP exception until a replacement passes numerical, audio and output-parity evidence. Verify signal metrics against named fixtures and tolerances; distinguish previews from final renders.
-
-## AutoForge offline audio hardening
-
-Use the [VHS AutoForge Ecosystem Hardening Standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/AUTOFORGE_ECOSYSTEM_HARDENING_V1.md) as the cross-repository adoption map. Apply the VentuSample section only.
-
-- Preserve the offline-rendering boundary. Do not imply real-time hosting, VST/AU support or hardware-driver behavior without a separately designed and verified subsystem.
-- Validate PCM dimensions, sample/frame counts, channels, sample rates and byte arithmetic before allocation, parsing or copying.
-- Make DSP graph constraints and render identity explicit; retain golden audio vectors and deterministic pack/export verification.
-- Preserve the declared C++20 DSP exception until a Pytyliki replacement passes numerical, audio, performance and output-parity gates.
-
-## Portfolio alignment v1
-
-This repository participates in the Ivan-VHS portfolio under the [Reaper Ecosystem Repository Integration v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/ECOSYSTEM_REPOSITORY_INTEGRATION_V1.md) and the [machine-readable repository registry](https://github.com/Ivan-VHS/Reaper/blob/main/.architecture/ecosystem-repository-registry.v1.json).
-
-Apply the shared [Ivan-VHS Code Style v1.1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_CODE_STYLE.md) together with this repository's existing language, domain, ABI, security and documentation standards. Local rules may refine the baseline but must not weaken it.
-
-Preserve native languages, product ownership, public APIs, ABIs, serialized formats, deterministic behavior, resource limits and existing safety boundaries. Reaper source files, a binding manifest or a layout-only CI gate are not proof of runtime integration; use the repository's recorded maturity and promote it only with executed adapter-level evidence. Keep changes focused: no mass renaming, blanket formatting or third-language runtime/tooling introduced solely for uniformity.
-
-## Ivan-VHS portfolio identity (mandatory)
-
-- Use the exact parent identity `Ivan-VHS` on public-facing product surfaces.
-- The canonical parent wordmark is `assets/ivan-vhs-brand.svg`; retain its black, yellow, warm-white and neutral-gray palette.
-- Keep product names and the VentuSample audio-workstation identity distinct from the parent portfolio identity.
-- Do not add external model/vendor names as visible product marks.
-
-## Every user message is a repository implementation task (mandatory)
-
-- Treat each actionable request as a concrete repository task: inspect relevant source, contracts and tests, then implement the smallest complete change supported by evidence.
-- Preserve repository ownership, user data, current branch work and local architecture; avoid unrelated changes.
-- Verify changed behavior with project-native checks and report exact results. Never claim implementation or verification that did not occur.
+Report: outcome and design choice; changed files/repositories; exact checks and results; contract/integration effects; Git/PR/CI/release state; remaining risks or external blockers. Keep it concise, factual and evidence-linked.
