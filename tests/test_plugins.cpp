@@ -24,10 +24,11 @@ void require(bool condition, const char* message) {
 void testBuiltinRegistry() {
     ventu::PluginManager manager;
     const auto plugins = manager.plugins();
-    require(plugins.size() == 20u, "all twenty built-in products must be registered as plugins");
+    require(plugins.size() == 21u, "all twenty-one built-in products must be registered as plugins");
     require(manager.find("Dropaul") != nullptr, "display names should resolve");
     require(manager.find("keel-koh") != nullptr, "stable plugin IDs should resolve");
     require(manager.find("stochastic-router") != nullptr, "Stochastic Router must be registered as a built-in plugin");
+    require(manager.find("generation-intelligence") != nullptr, "Generation Intelligence must be registered as a built-in plugin");
     require(manager.find("patakee") == nullptr, "retired workflow names must not be accepted");
     for (const auto& plugin : plugins) {
         require(manager.isEnabled(plugin.id), "built-in plugins should be enabled by default");
@@ -80,6 +81,15 @@ void testEnableDisableAndDispatch() {
     const auto stochastic = manager.execute("stochastic-router", context);
     require(stochastic.success && stochastic.summary.find("preview route") != std::string::npos,
             "Stochastic Router should produce a bounded in-memory preview");
+    const auto intelligence = manager.execute("generation-intelligence", context);
+    require(intelligence.success &&
+            intelligence.summary.find("candidate comparison") != std::string::npos,
+            "Generation Intelligence should compare a bounded set of local renders");
+    require(std::any_of(intelligence.details.begin(), intelligence.details.end(),
+            [](const std::string& detail) {
+                return detail.find("No file was exported") != std::string::npos;
+            }),
+            "Generation Intelligence must leave export as an explicit user action");
 }
 
 void testExtensionRegistration() {

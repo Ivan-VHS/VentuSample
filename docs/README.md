@@ -6,6 +6,8 @@
 
 ## Executable implementation
 
+- [Local Generation Intelligence v1](GENERATION_INTELLIGENCE_V1.md) — bounded deterministic offline candidate comparison, signal/cadence scoring and export-review boundary.
+
 - [Executable media preservation and LCO sonification v1](EXECUTABLE_MEDIA_LCO_V1.md) — offline media-copy/fixity workflow and deterministic non-identifying series sonification.
 - [Production concept catalogue — 133](PRODUCTION_CONCEPTS_133.md) — stable native concept IDs, family lookup and evidence-backed implementation maturity.
 
