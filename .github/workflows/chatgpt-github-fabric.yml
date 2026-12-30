@@ -10,8 +10,7 @@ on:
     workflows:
       - "Fast Feedback Quality Gate"
       - "Repository Security Assurance"
-      - "VentuSample Mobile Core"
-      - "Ventu C# Music Engine"
+      - "SAM Ecosystem Gate"
     types: [completed]
   workflow_dispatch:
   schedule:
