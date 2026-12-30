@@ -1,0 +1,52 @@
+name: Automation Roadmap Contract
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "automation-roadmap.v1.json"
+      - "automation-roadmap.v1.schema.json"
+      - "scripts/validate_automation_roadmap.py"
+      - "tests/test_automation_roadmap.py"
+      - "docs/AUTOMATION_ROADMAP.md"
+      - ".github/workflows/automation-roadmap.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 04 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: automation-roadmap-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate 20-workstream automation roadmap
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Configure Git for SHA-256 object format
+        run: git config --global init.defaultObjectFormat sha256
+      - name: Checkout exact event commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact event commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse --show-object-format)" = "sha256"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate roadmap, schema, evidence and safety controls
+        run: python scripts/validate_automation_roadmap.py --strict
+      - name: Test roadmap lifecycle contract
+        run: python -m unittest tests.test_automation_roadmap -v
