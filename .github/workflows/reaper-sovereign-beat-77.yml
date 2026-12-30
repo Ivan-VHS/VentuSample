@@ -5,6 +5,8 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "src/generator.cpp"
+      - "src/generator.hpp"
+      - "tests/test_generator.cpp"
       - "src/creative_pack.*"
       - "src/sovereign_beat_77.*"
       - "tests/test_creative_pack.cpp"
@@ -88,3 +90,7 @@ jobs:
         run: cmake --build build --target ventusample_creative_pack_tests --parallel 2
       - name: Verify the 77-point pack contract and generated one-shots
         run: ctest --test-dir build -R "^ventusample-creative-pack-sovereign-77$" --output-on-failure
+      - name: Build the native generator regression tests
+        run: cmake --build build --target ventusample_tests --parallel 2
+      - name: Verify the base generator's mandatory 77-point contract
+        run: ctest --test-dir build -R "^ventusample-generator$" --output-on-failure
