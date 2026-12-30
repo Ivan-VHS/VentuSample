@@ -160,7 +160,10 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
         "Референс используется для оценки темпа, тонального центра, спектрального баланса и плотности транзиентов. "
         "По нему создаётся новая композиция; исходная запись не переписывается. "
         "Музыкальный экспорт: PCM24, 4× oversampling, живое усиление, true-peak mastering и LUFS-контроль full mix. "
-        "Текущий renderer — процедурный офлайн-генератор, а не нейросетевой text-to-audio.");
+        "Текущий renderer — процедурный офлайн-генератор, а не нейросетевой text-to-audio. "
+        "VSAS автоматически исправляет безопасные DC/True-Peak дефекты, повторно читает каждый WAV, "
+        "сверяет SHA-256 и публикует пакет атомарно без очереди ручного одобрения. "
+        "Внешние референсы и пользовательские семплы блокируют автоматическую дистрибуцию.");
     note->setWordWrap(true);
     note->setStyleSheet("padding:10px;border:1px solid palette(mid);border-radius:6px;");
     root->addWidget(note);
@@ -293,13 +296,23 @@ void CreativePackDialog::generate() {
                                       QString::fromStdString(result.error));
                 return;
             }
-            status_->setText(QString("ГОТОВО · %1 файлов · seed %2 · %3")
+            const QString releaseState = result.automaticReleaseEligible
+                ? QStringLiteral("AUTO-DISTRIBUTION ELIGIBLE")
+                : QStringLiteral("AUTOMATIC DISTRIBUTION BLOCKED");
+            status_->setText(QString("ГОТОВО · %1 файлов · seed %2 · %3 · %4")
                 .arg(static_cast<qulonglong>(result.files.size()))
                 .arg(result.seed)
+                .arg(releaseState)
                 .arg(pathToQString(result.packDirectory)));
-            QString details = QString("Пакет создан.\n\nПапка: %1\nManifest: %2")
+            QString details = QString("Пакет создан и автоматически проверен.\n\nПапка: %1\nManifest: %2\n\nАвтоматически исправлено WAV: %3\nПроверено после экспорта: %4/%5\nРешение публикации: %6")
                 .arg(pathToQString(result.packDirectory),
-                     pathToQString(result.manifestPath));
+                     pathToQString(result.manifestPath))
+                .arg(static_cast<qulonglong>(result.audioQuality.automaticallyRepairedAssets))
+                .arg(static_cast<qulonglong>(result.audioQuality.postExportVerifiedAssets))
+                .arg(static_cast<qulonglong>(result.audioQuality.postExportAssets.size()))
+                .arg(releaseState);
+            for (const auto& reason : result.sourcePolicy.blockedReasons)
+                details += QString("\nБлокирующая политика: %1").arg(QString::fromStdString(reason));
             if (result.referenceAnalyzed) {
                 details += QString("\n\nРеференс: %1 BPM · tempo %2 · key %3 · swing %4%%")
                     .arg(result.reference.estimatedBpm)
