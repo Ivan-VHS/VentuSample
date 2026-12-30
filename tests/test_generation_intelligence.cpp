@@ -105,7 +105,7 @@ void testDeterministicCandidateRankingAndRerender() {
     denied.qualityGatePassed = false;
     ventu::AudioBuffer deniedOutput;
     require(!ventu::renderRecommendedCandidate(denied, nullptr, deniedOutput, error),
-            "manual promotion flags cannot bypass a failed quality gate");
+            "a false quality-gate result cannot bypass automatic export admission");
     require(deniedOutput.samples.empty(),
             "blocked candidate export must leave the destination untouched");
 }
