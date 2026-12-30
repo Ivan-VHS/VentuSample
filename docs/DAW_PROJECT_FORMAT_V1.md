@@ -22,7 +22,7 @@ V1 does not serialize in-process native audio processor state. The save operatio
 
 ## Tests
 
-`ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption and the unsupported-processor guard.
+`ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption and the unsupported-processor guard. `ventusample-daw-offline-render` covers finite insert tails, comp-region rendering, mastered bounce and empty-project rejection.
 
 ## Reaper operation policy
 
