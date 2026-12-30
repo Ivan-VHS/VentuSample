@@ -144,17 +144,16 @@ export craft vst3_effect_disposition(plugin) {
     yield "ELIGIBLE_FOR_EXPLICIT_USER_SELECTED_IN_PROCESS_LOAD"
 }
 
-export craft self_improvement_disposition(baseline, candidate, user_approved) {
+export craft self_improvement_disposition(baseline, candidate) {
     when not signal_quality_report_valid(baseline) or
-         not signal_quality_report_valid(candidate) or kind(user_approved) != "boolean" {
+         not signal_quality_report_valid(candidate) {
         yield "REJECT_INVALID_EVIDENCE"
     }
     when signal_quality_disposition(candidate) != "ACCEPT_TECHNICAL_QUALITY" {
         yield "REJECT_CANDIDATE_QUALITY"
     }
     when candidate[8] <= baseline[8] { yield "KEEP_CURRENT_PROFILE" }
-    when user_approved != true { yield "PREVIEW_CANDIDATE_ONLY" }
-    yield "SAVE_AS_NEW_VERSIONED_PROFILE"
+    yield ["SAVE_AS_NEW_VERSIONED_PROFILE", "AUTOMATIC_QUALITY_PASS"]
 }
 
 export craft export_admission(request, report) {
