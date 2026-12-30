@@ -47,6 +47,8 @@ ValidationReport validateProject(const Project& project) {
     if (project.name.empty() || project.name.size() > 256u) report.errors.emplace_back("project name must contain 1..256 characters");
     if (project.sampleRate < 8000u || project.sampleRate > 192000u) report.errors.emplace_back("project sample rate must be between 8000 and 192000 Hz");
     if (!std::isfinite(project.tempo) || project.tempo < 20.0 || project.tempo > 400.0) report.errors.emplace_back("project tempo must be finite and between 20 and 400 BPM");
+    if (!std::isfinite(project.masterGainDb) || project.masterGainDb < kMinGainDb || project.masterGainDb > kMaxGainDb)
+        report.errors.emplace_back("project master gain is outside -96..+24 dB");
     if (project.numerator == 0u || project.numerator > 32u ||
         (project.denominator != 1u && project.denominator != 2u && project.denominator != 4u &&
          project.denominator != 8u && project.denominator != 16u)) report.errors.emplace_back("time signature is unsupported");
@@ -68,6 +70,7 @@ ValidationReport validateProject(const Project& project) {
         if (track.kind != TrackKind::Audio && !track.clips.empty()) report.errors.emplace_back("only audio tracks can contain audio clips; MIDI event playback is not implemented yet");
         if (track.kind != TrackKind::Audio && track.armed) report.errors.emplace_back("only audio tracks can be record-armed");
         if (track.clips.size() > kMaxClipsPerTrack) report.errors.emplace_back("track exceeds the clip limit");
+        if (track.sends.size() > kMaxSendsPerTrack) report.errors.emplace_back("track exceeds the 1024-send limit");
         if (track.inserts.size() > kMaxInsertsPerTrack) report.errors.emplace_back("track exceeds the 32-insert processor limit");
         for (const auto& insert : track.inserts) if (!insert) report.errors.emplace_back("track insert processor cannot be null");
 
@@ -461,7 +464,7 @@ bool AudioEngine::prepare(const Project& project, std::size_t maxBlockFrames, st
     masterLeft_=std::move(masterLeft);masterRight_=std::move(masterRight);
     masterInsertLatencyFrames_=masterLatency;masterInsertTailFrames_=masterTail;
     maxBlockFrames_=maxBlockFrames;sampleRate_=project.sampleRate;
-    hasSolo_=anySolo;masterGain_.store(1.0f,std::memory_order_release);positionFrames_.store(0u,std::memory_order_release);
+    hasSolo_=anySolo;masterGain_.store(dbToGain(static_cast<float>(project.masterGainDb)),std::memory_order_release);positionFrames_.store(0u,std::memory_order_release);
     recording_.store(false,std::memory_order_release);recordingOverflow_.store(false,std::memory_order_release);recordingFrames_.store(0u,std::memory_order_release);
     recordingBuffer_.clear();recordingCapacityFrames_=0u;recordingTrackId_=0u;clearMeters();prepared_.store(true,std::memory_order_release);return true;
 }
