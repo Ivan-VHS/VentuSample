@@ -36,11 +36,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-24.04
-            qt-host: linux
-            qt-arch: gcc_64
+            qt_host: linux
+            qt_arch: gcc_64
           - os: windows-2022
-            qt-host: windows
-            qt-arch: win64_msvc2022_64
+            qt_host: windows
+            qt_arch: win64_msvc2022_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -53,9 +53,9 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: "6.12.0"
-          host: ${{ matrix.qt-host }}
+          host: ${{ matrix.qt_host }}
           target: desktop
-          arch: ${{ matrix.qt-arch }}
+          arch: ${{ matrix.qt_arch }}
           modules: qtmultimedia
           install-deps: true
           cache: true
