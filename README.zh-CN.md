@@ -1,10 +1,7 @@
 # VentuSample：原生音乐与采样工作站
 
-<p align="center"><strong>确定性采样创作与多轨音频制作。</strong></p>
-<!-- README_LANGUAGE_SWITCHER -->
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
-<!-- /README_LANGUAGE_SWITCHER -->
-
+**确定性采样创作与多轨音频制作。**
+[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
 [English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
 ## 功能
