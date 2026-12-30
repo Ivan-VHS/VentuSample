@@ -78,6 +78,7 @@ struct BeatStemQualityReport {
     std::string name;
     std::size_t frames{0u};
     std::size_t eventCount{0u};
+    std::size_t audioRegionCount{0u};
     std::size_t midiEventCount{0u};
     std::size_t activeBars{0u};
     double activeBarPercent{0.0};
