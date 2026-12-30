@@ -80,5 +80,24 @@
     "verify-clean-build-and-runtime-security-boundaries",
     "retire-duplicates-only-after-consumer-migration-evidence"
   ],
-  "status": "governance-binding-added; implementation-inventory-required"
+  "status": "first-end-to-end-render-pipeline-integrated; full-crategraph-and-session-convergence-pending",
+  "implementation": {
+    "composition_root": "ventusample_core; src/facade.cpp is the public command adapter and ventusample_daw is linked as a single-owner leaf target.",
+    "unified_pipeline": [
+      "src/pipeline_unifier.hpp",
+      "src/pipeline_unifier.cpp"
+    ],
+    "feedback": "FeedbackBus fans out typed resolve/plan/execute/commit events to multiple control-plane listeners; callbacks are invoked outside its lock and listener failures do not cancel rendering.",
+    "evidence": [
+      "tests/test_pipeline_unifier.cpp",
+      "tests/test_facade.cpp",
+      "CMakeLists.txt"
+    ],
+    "completed_slice": "Seeded offline generator render through existing WAV export, with one operation identity, typed stage diagnostics, render telemetry and a commit receipt.",
+    "remaining_gaps": [
+      "Converge arrangement::Project and daw::Project only after a versioned media/session migration and parity tests.",
+      "Route the full workstation editing, pack, MIDI, analysis and mastering surface through the four stages.",
+      "Add persistent session receipts and recovery only after the canonical CrateGraph format is selected."
+    ]
+  }
 }
