@@ -3190,6 +3190,7 @@ void MainWindow::startCompositionRework() {
                                          << "\", \"passed\": " << (stemQuality.passed ? "true" : "false")
                                          << ", \"technical_score\": " << stemQuality.signal.technicalScore
                                          << ", \"event_count\": " << stemQuality.eventCount
+                                         << ", \"audio_region_count\": " << stemQuality.audioRegionCount
                                          << ", \"midi_event_count\": " << stemQuality.midiEventCount
                                          << ", \"active_bars\": " << stemQuality.activeBars
                                          << ", \"active_bar_percent\": " << stemQuality.activeBarPercent
