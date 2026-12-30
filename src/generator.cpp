@@ -2120,6 +2120,16 @@ static BatchResult generatePackImpl(
         // The final post-remediation measurement is the authoritative output evidence.
         masteringReport.outputTruePeakDbtp = qualityReport.truePeakDbtp;
         masteringReport.outputDcOffset = qualityReport.dcOffset;
+        exportMetadata.mastered = masteringReport.processed;
+        exportMetadata.outputTruePeakDbtp = qualityReport.truePeakDbtp;
+        exportMetadata.outputDcOffset = qualityReport.dcOffset;
+        exportMetadata.maxGainReductionDb = std::max(
+            exportMetadata.maxGainReductionDb, masteringReport.maxGainReductionDb);
+        exportMetadata.appliedLoudnessGainDb = masteringReport.appliedLoudnessGainDb;
+        exportMetadata.hasOutputIntegratedLufs = masteringReport.outputIntegratedLufs.has_value();
+        if (masteringReport.outputIntegratedLufs.has_value()) {
+            exportMetadata.outputIntegratedLufs = *masteringReport.outputIntegratedLufs;
+        }
 
         exportMetadata.qualityAudited = true;
         exportMetadata.qualityPassed = qualityReport.passed;
@@ -2353,7 +2363,7 @@ static BatchResult generatePackImpl(
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions,
                                            qualityReport, error) ||
-                    !writeWave(path, audio, error, exportOptions, nullptr)) {
+                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
                     result.error = error;
                     return result;
                 }
@@ -2440,7 +2450,7 @@ static BatchResult generatePackImpl(
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions,
                                        qualityReport, error) ||
-                !writeWave(path, audio, error, exportOptions, nullptr)) {
+                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
                 result.error = error;
                 return result;
             }
