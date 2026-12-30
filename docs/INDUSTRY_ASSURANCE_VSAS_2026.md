@@ -101,3 +101,11 @@ The CI gate must run:
 - the existing pack-manifest audit tests.
 
 A check that was skipped, unavailable or not executed is **unverified**, never silently passed.
+
+## Standards references
+
+- [EBU R 128 — Loudness normalisation and permitted maximum level](https://tech.ebu.ch/publications/r128/) is currently listed by EBU as version 5.0 (November 2023). It recommends -23 LUFS for average **programme loudness** and uses Loudness Range and Maximum True Peak descriptors. This is a broadcast programme recommendation, not a per-one-shot or sample-pack loudness target.
+- [EBU Tech 3285 — Broadcast Wave Format](https://tech.ebu.ch/publications/tech3285/) specifies BWF v2, based on RIFF/WAVE and including the Broadcast Audio Extension and loudness metadata. A plain PCM WAV is not automatically a BWF delivery.
+- [EBU Loudness resources](https://tech.ebu.ch/loudness) list separate supplements for short-form, streaming, radio and cinematic content. Select the appropriate current supplement and delivery contract rather than copying a single LUFS number across asset types.
+
+These references are normative inputs for the relevant profiles. The sample-pack profile above remains an explicit VentuSample delivery policy; its 24-bit PCM and -1 dBTP thresholds are product policy choices, not quotations from EBU R 128 or BWF.
