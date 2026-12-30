@@ -118,7 +118,11 @@ Unifier::Unifier(FeedbackBus& feedback,
 
 void Unifier::publish(std::uint64_t operationId, Stage stage,
                       bool succeeded, const std::string& message) const noexcept {
-    (void)feedback_.publish(Event{operationId, 0u, stage, succeeded, message});
+    try {
+        (void)feedback_.publish(Event{operationId, 0u, stage, succeeded, message});
+    } catch (...) {
+        // Feedback is observational; allocation failure must not terminate a render.
+    }
 }
 
 void Unifier::failTelemetry() noexcept {
