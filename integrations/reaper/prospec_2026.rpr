@@ -377,8 +377,8 @@ export craft audit_pack(expected_paths, delivered_paths, assets, profile, receip
          not unique_text_list_valid(expected_paths, 1, 100000, 512) or
          not unique_text_list_valid(delivered_paths, 1, 100000, 512) {
         yield [PROSPEC_AUDIT_SCHEMA, "HOLD", 0, 0, 0, 0, 0, 0, 1, 0,
-               [["VS-PROSPEC-PACK-INPUT-INVALID", ""]], "", 0, "", "", "", "", "",
-               "", profile[4], false, profile[9], 0]
+               [["VS-PROSPEC-PACK-INPUT-INVALID", ""]], "unknown", 0, "", "", "", "",
+               "unknown", "not_run", "", "any", false, 0, 0]
     }
 
     vary pass_count := 0
@@ -411,7 +411,9 @@ export craft audit_pack(expected_paths, delivered_paths, assets, profile, receip
             } otherwise {
                 change audited_count := audited_count + 1
                 make decision := asset_disposition(found[1], profile)
-                change minimum_score := min(minimum_score, decision[1])
+                when decision[1] < minimum_score {
+                    change minimum_score := decision[1]
+                }
                 when found[1][17] == "itu-r-bs.1770-6" {
                     change bs1770_count := bs1770_count + 1
                 }
