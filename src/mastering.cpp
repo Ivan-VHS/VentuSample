@@ -183,7 +183,7 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         return false;
     }
     if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
+        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0 ||
         !std::isfinite(options.maxIntegratedGainDb) ||
         options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
         !std::isfinite(options.maxIntegratedCutDb) ||
