@@ -111,7 +111,7 @@ The report records issue codes, affected asset, onset, PCM-region and MIDI count
 
 ### Event-duration measurement
 
-The audio model carries exact PCM region metadata for each generated kick, snare, hat, percussion hit, pitched instrument voice, bass note and source chop. Every region records its start frame and the actual rendered frame count, including the generated release where applicable. The composition renderer offsets these regions into the song timeline and the BQC gate rejects zero-length regions, invalid starts and any region whose end extends beyond the stem or master. MIDI note lengths and scheduled onset frames are checked independently; PCM region metadata is not inferred from MIDI.
+The audio model carries exact PCM region metadata for every generated kick, snare, hat, percussion hit, pitched instrument voice, bass note and source chop. Each region records its start frame, intended duration and actual rendered duration, including the generated release where applicable. The composition renderer offsets these regions into the song timeline. BQC rejects zero-length regions, invalid starts, regions truncated at a phrase/track boundary and any region whose end extends beyond its stem or master. It also checks each region's PCM samples for non-finite values, clipping, silence and excessive DC offset. MIDI note lengths and scheduled onset frames are checked independently; PCM region metadata is not inferred from MIDI. Whole-stem Hi-Fi analysis additionally measures peak/true peak, RMS, crest, spectral balance and stereo integrity.
 
 ### Artistic review boundary
 
