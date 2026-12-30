@@ -14,6 +14,7 @@ CATALOG_PATH = ROOT / "catalog" / "music-style-catalog.v1.json"
 EXPECTED_SCHEMA = "ventusample.music-style-catalog.v1"
 EXPECTED_SOURCE_COUNT = 757
 EXPECTED_MUSICBRAINZ_COUNT = 2233
+EXPECTED_BROWSER_ROWS = 2493
 EXPECTED_RENDERER_STYLES = [
     "BoomBap",
     "EastCoast",
@@ -39,7 +40,7 @@ def normalize_label(value: str) -> str:
 
 def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]]:
     errors: list[str] = []
-    metrics = {"families": 0, "genres": 0, "styles": 0, "source_labels": 0, "native_profiles": 0, "musicbrainz_genres": 0}
+    metrics = {"families": 0, "genres": 0, "styles": 0, "source_labels": 0, "native_profiles": 0, "musicbrainz_genres": 0, "browser_rows": 0}
 
     if catalog.get("schema") != EXPECTED_SCHEMA:
         errors.append(f"schema must be {EXPECTED_SCHEMA!r}")
@@ -223,6 +224,16 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
     if len(source_labels) != len(set(source_labels)):
         errors.append("an exact upstream source label was imported more than once")
 
+    browser_match_keys = set(normalized_labels)
+    for style in styles:
+        aliases = style.get("aliases", [])
+        if isinstance(aliases, list):
+            browser_match_keys.update(
+                normalize_label(alias) for alias in aliases
+                if isinstance(alias, str) and alias.strip()
+            )
+
+    browser_additions = 0
     musicbrainz_ids: set[str] = set()
     musicbrainz_names: set[str] = set()
     for position, genre in enumerate(musicbrainz_genres):
@@ -245,6 +256,9 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
             if normalized_name in musicbrainz_names:
                 errors.append(f"duplicate normalized MusicBrainz genre name {name!r}")
             musicbrainz_names.add(normalized_name)
+            if normalized_name not in browser_match_keys:
+                browser_additions += 1
+                browser_match_keys.add(normalized_name)
         if genre_parent_id not in genre_by_id:
             errors.append(f"MusicBrainz genre {name!r} references missing genre group {genre_parent_id!r}")
         if genre.get("classification_confidence") not in {"high", "medium", "low"}:
@@ -257,6 +271,12 @@ def validate_catalog(catalog: dict[str, Any]) -> tuple[list[str], dict[str, int]
     if len(musicbrainz_ids) != EXPECTED_MUSICBRAINZ_COUNT:
         errors.append(f"expected {EXPECTED_MUSICBRAINZ_COUNT} MusicBrainz IDs, found {len(musicbrainz_ids)}")
     metrics["musicbrainz_genres"] = len(musicbrainz_ids)
+    metrics["browser_rows"] = len(style_by_id) + browser_additions
+    if metrics["browser_rows"] != EXPECTED_BROWSER_ROWS:
+        errors.append(
+            f"expected {EXPECTED_BROWSER_ROWS} normalized browser rows, "
+            f"found {metrics['browser_rows']}"
+        )
 
     expected_renderer_ids = set(EXPECTED_RENDERER_STYLES)
     if set(native_style_ids) != expected_renderer_ids:
@@ -323,7 +343,8 @@ def main() -> int:
         f"{metrics['families']} families, "
         f"{metrics['genres']} genres, "
         f"{metrics['native_profiles']} native renderer profiles, "
-        f"{metrics['musicbrainz_genres']} MusicBrainz genre records"
+        f"{metrics['musicbrainz_genres']} MusicBrainz genre records, "
+        f"{metrics['browser_rows']} deduplicated browser rows"
     )
     return 0
 
