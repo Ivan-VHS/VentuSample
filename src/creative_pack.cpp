@@ -1,4 +1,5 @@
 #include "creative_pack.hpp"
+#include "sovereign_beat_77.hpp"
 
 #include "audio_workstation.hpp"
 #include "sample_quality.hpp"
@@ -321,6 +322,15 @@ bool writeManifest(const CreativePackSettings& settings,
         manifest << "  \"reference_analysis\": null,\n";
     }
 
+    manifest << "  \"sovereign_beat\": "
+             << buildSovereignBeat77Manifest(
+                    parameters,
+                    settings.includeMusic,
+                    settings.includeStems,
+                    settings.includeMidi,
+                    settings.includeOneShots,
+                    settings.includeCineForge)
+             << ",\n";
     manifest << "  \"files\": [\n";
     for (std::size_t index = 0; index < result.files.size(); ++index) {
         const auto relative = std::filesystem::relative(result.files[index], result.packDirectory);
@@ -407,7 +417,7 @@ bool generateCreativePack(const CreativePackSettings& settings,
             (settings.includeStems ? 4.0 : 1.0)
         : 0.0;
     const double oneShotOutputCount = settings.includeOneShots
-        ? static_cast<double>(settings.musicVariations) * 8.0
+        ? static_cast<double>(settings.musicVariations) * 16.0
         : 0.0;
     const double musicBytes = musicDurationSeconds * parameters.sampleRate
         * 6.0 * musicOutputCount;
@@ -504,8 +514,9 @@ bool generateCreativePack(const CreativePackSettings& settings,
         Parameters kitParameters = parameters;
         kitParameters.target = Target::OneShotKit;
         kitParameters.exportMidi = false;
-        const std::array<const char*, 8> hitNames{
-            "kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"
+        const std::array<const char*, 16> hitNames{
+            "kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck",
+            "open_hat", "ride", "crash", "tom", "shaker", "cowbell", "woodblock", "flam"
         };
         for (int variation = 0; variation < settings.musicVariations; ++variation) {
             for (const char* hit : hitNames) {
