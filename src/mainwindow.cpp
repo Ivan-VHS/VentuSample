@@ -2703,11 +2703,21 @@ void MainWindow::wireSystemUnifier() {
 
 void MainWindow::appendLog(const QString& message) {
     if (!log_) return;
-    // Keep the event bounded; the full text remains visible when direct fallback is needed.
-    const QByteArray bounded = message.left(500).toUtf8();
-    const std::string detail(bounded.constData(), static_cast<std::size_t>(bounded.size()));
-    if (!systemUnifier_.publish("workstation-shell", "log", detail)) {
-        log_->appendPlainText(message);
+    if (message.isEmpty()) {
+        if (!systemUnifier_.publish("workstation-shell", "log", {}))
+            log_->appendPlainText(message);
+        return;
+    }
+
+    // Split long output into bounded events without dropping the tail.
+    constexpr int chunkLength = 500;
+    for (int offset = 0; offset < message.size(); offset += chunkLength) {
+        const QByteArray chunk = message.mid(offset, chunkLength).toUtf8();
+        const std::string detail(chunk.constData(), static_cast<std::size_t>(chunk.size()));
+        if (!systemUnifier_.publish("workstation-shell", "log", detail)) {
+            log_->appendPlainText(message);
+            return;
+        }
     }
 }
 
@@ -2814,6 +2824,8 @@ void MainWindow::startFullSongGeneration() {
                 systemUnifier_.setModuleState(
                     "music-engine", ventu::ModuleHealth::Ready,
                     "Full-song render and export completed.");
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Ready, "Full-song assets exported.");
                 appendLog("VENTU MUSIC ENGINE · generated full song · " + outputDirectory);
                 if (!stdoutText.isEmpty()) appendLog(stdoutText.left(4000));
                 QMessageBox::information(this, "Композиция создана",
@@ -2822,6 +2834,8 @@ void MainWindow::startFullSongGeneration() {
                 systemUnifier_.setModuleState(
                     "music-engine", ventu::ModuleHealth::Failed,
                     stderrText.isEmpty() ? "Music engine exited unsuccessfully." : stderrText.left(1800).toStdString());
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Failed, "Full-song export did not complete.");
                 appendLog("VENTU MUSIC ENGINE · failed · " + stderrText);
                 QMessageBox::warning(this, "Ошибка генерации",
                     stderrText.isEmpty() ? "Движок завершился с кодом " +
@@ -2844,6 +2858,8 @@ void MainWindow::startFullSongGeneration() {
 
     systemUnifier_.setModuleState(
         "music-engine", ventu::ModuleHealth::Busy, "Full-song generation started.");
+    systemUnifier_.setModuleState(
+        "export", ventu::ModuleHealth::Busy, "Full-song stem and MIDI export started.");
     process->start(enginePath, {"--request", requestPath});
     appendLog("VENTU MUSIC ENGINE · starting · " + enginePath);
 }
@@ -2891,6 +2907,8 @@ void MainWindow::startGeneration() {
     setBusy(true);
     systemUnifier_.setModuleState(
         "render-engine", ventu::ModuleHealth::Busy, "Offline sample-pack render started.");
+    systemUnifier_.setModuleState(
+        "export", ventu::ModuleHealth::Busy, "Pack export started.");
     appendLog(QString("START  %1 BPM · %2 bars · %3 variants · seed %4")
         .arg(p.bpm).arg(p.bars).arg(p.variations).arg(p.seed));
     appendLog(QString("PROFILE  %1 / %2 / %3 / %4 Hz / %5")
@@ -2976,6 +2994,8 @@ void MainWindow::startGeneration() {
                 systemUnifier_.setModuleState(
                     "render-engine", ventu::ModuleHealth::Ready,
                     "Render was cancelled; partial outputs were removed.");
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Ready, "Cancelled pack outputs were removed.");
                 appendLog("CANCELLED  partial WAV/MIDI outputs from this pack were removed");
                 openFolderButton_->setEnabled(false);
                 return;
@@ -2984,6 +3004,8 @@ void MainWindow::startGeneration() {
                 statusLabel_->setText("Ошибка экспорта — подробности в журнале.");
                 systemUnifier_.setModuleState(
                     "render-engine", ventu::ModuleHealth::Failed, error.left(1800).toStdString());
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Failed, "Pack export did not complete.");
                 appendLog("ERROR  " + error);
                 QMessageBox::critical(this, "Ошибка генерации", error);
                 return;

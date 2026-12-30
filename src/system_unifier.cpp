@@ -10,7 +10,7 @@ namespace ventu {
 namespace {
 
 bool containsNul(std::string_view value) noexcept {
-    return value.find('\\0') != std::string_view::npos;
+    return value.find('\0') != std::string_view::npos;
 }
 
 } // namespace
@@ -31,7 +31,8 @@ bool SystemUnifier::validIdentifier(std::string_view value) noexcept {
 }
 
 bool SystemUnifier::validHealth(ModuleHealth health) noexcept {
-    return health >= ModuleHealth::Disabled && health <= ModuleHealth::Failed;
+    return static_cast<std::uint8_t>(health) <=
+           static_cast<std::uint8_t>(ModuleHealth::Failed);
 }
 
 bool SystemUnifier::registerModule(ModuleDescriptor descriptor, std::string& error) {
@@ -80,7 +81,8 @@ bool SystemUnifier::registerModule(ModuleDescriptor descriptor, std::string& err
         ? "optional capability is not available in this build"
         : "registered";
     entry.descriptor = std::move(descriptor);
-    modules_.emplace(entry.descriptor.id, std::move(entry));
+    const std::string moduleId = entry.descriptor.id;
+    modules_.emplace(moduleId, std::move(entry));
     error.clear();
     return true;
 }
