@@ -14,7 +14,7 @@ namespace {
 
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kTwoPi = 2.0 * kPi;
-constexpr std::size_t kMaxFrames = 3'100'000u;
+constexpr std::size_t kMaxFrames = 8'500'000u;
 constexpr std::array<int, 8> kCrateOrder{0, 2, 1, 3, 4, 6, 5, 7};
 
 struct SectionState {
@@ -227,6 +227,7 @@ std::vector<CompositionBlock> buildArrangement(int bars) {
                                 int energy, const char* label) {
         if (count > 0) blocks.push_back({kind, first, count, energy, label});
     };
+
     if (bars == 4) {
         add(CompositionBlockKind::Intro, 0, 1, 42, "Intro");
         add(CompositionBlockKind::Theme, 1, 1, 62, "Theme");
@@ -239,7 +240,7 @@ std::vector<CompositionBlock> buildArrangement(int bars) {
         add(CompositionBlockKind::Hook, 5, 1, 100, "Hook");
         add(CompositionBlockKind::Break, 6, 1, 42, "Break");
         add(CompositionBlockKind::Outro, 7, 1, 32, "Outro");
-    } else {
+    } else if (bars == 16) {
         add(CompositionBlockKind::Intro, 0, 2, 40, "Intro");
         add(CompositionBlockKind::Theme, 2, 4, 64, "Theme A");
         add(CompositionBlockKind::Build, 6, 2, 86, "Build");
@@ -247,6 +248,22 @@ std::vector<CompositionBlock> buildArrangement(int bars) {
         add(CompositionBlockKind::Break, 12, 2, 39, "Break");
         add(CompositionBlockKind::Return, 14, 1, 92, "Return");
         add(CompositionBlockKind::Outro, 15, 1, 28, "Outro");
+    } else if (bars == 32) {
+        add(CompositionBlockKind::Intro, 0, 4, 40, "Intro");
+        add(CompositionBlockKind::Theme, 4, 8, 68, "Verse A");
+        add(CompositionBlockKind::Build, 12, 4, 84, "Build");
+        add(CompositionBlockKind::Hook, 16, 8, 100, "Main Hook");
+        add(CompositionBlockKind::Break, 24, 4, 42, "Bridge Break");
+        add(CompositionBlockKind::Outro, 28, 4, 32, "Outro");
+    } else if (bars == 48) {
+        add(CompositionBlockKind::Intro, 0, 4, 38, "Intro");
+        add(CompositionBlockKind::Theme, 4, 8, 68, "Verse A");
+        add(CompositionBlockKind::Build, 12, 4, 84, "Pre-Hook Build");
+        add(CompositionBlockKind::Hook, 16, 8, 100, "Main Hook");
+        add(CompositionBlockKind::Theme, 24, 8, 66, "Verse B");
+        add(CompositionBlockKind::Hook, 32, 8, 100, "Final Hook");
+        add(CompositionBlockKind::Break, 40, 4, 40, "Bridge Break");
+        add(CompositionBlockKind::Outro, 44, 4, 30, "Outro");
     }
     return blocks;
 }
@@ -308,14 +325,20 @@ void renderChords(CompositionReworkStem& stem, const CompositionReworkOptions& o
             addMidi(stem.audio, start, duration, chordNotes[voice], 69,
                     MidiPart::Melody, static_cast<std::uint8_t>(2u));
         }
-        if (section.kind == CompositionBlockKind::Build ||
+
+        const bool accentedSection = section.kind == CompositionBlockKind::Build ||
             section.kind == CompositionBlockKind::Hook ||
-            section.kind == CompositionBlockKind::Return) {
-            const std::size_t upperStart = frameAt(static_cast<double>(bar * 4 + 2),
-                                                   framesPerBeat, totalFrames);
-            const std::size_t upperDuration = end > upperStart ? end - upperStart : 0u;
-            synthNote(stem.audio, upperStart, upperDuration, chordNotes[2] + 12,
-                      velocity * 0.34, 0.28, 0, rng);
+            section.kind == CompositionBlockKind::Return;
+        if (accentedSection) {
+            const std::size_t stabStart = frameAt(static_cast<double>(bar * 4 + 2.5),
+                                                  framesPerBeat, totalFrames);
+            const std::size_t stabDuration = std::max<std::size_t>(
+                1u, frameAt(0.42, framesPerBeat, totalFrames));
+            const int stabNote = chordNotes[2] + 12;
+            synthNote(stem.audio, stabStart, stabDuration, stabNote,
+                      velocity * 0.52, 0.28, 2, rng);
+            addMidi(stem.audio, stabStart, stabDuration, stabNote, 76,
+                    MidiPart::Melody, static_cast<std::uint8_t>(2u));
         }
     }
 }
@@ -344,11 +367,11 @@ void renderLead(CompositionReworkStem& stem, const CompositionReworkOptions& opt
             const std::size_t duration = std::max<std::size_t>(
                 1u, frameAt(noteBeats, framesPerBeat, totalFrames));
             int degree = motifDegrees[(i + phrase) % motifDegrees.size()];
-            if ((bar / 4) % 2 != 0 && i >= 4u) degree -= 1;
+            if ((bar / 8) % 2 != 0 && i >= 4u) degree -= 1;
             if (section.kind == CompositionBlockKind::Hook && i < 4u) degree += 2;
+            if (section.kind == CompositionBlockKind::Build && i >= 5u) degree += 1;
             degree += chordDegree;
             const int octave = (section.kind == CompositionBlockKind::Hook && i % 3u == 0u) ? 3 : 2;
-            degree += randomInt(rng, -1, 1);
             const int note = std::clamp(
                 scaleNote(options.rootNote, intervals, degree, octave), 48, 96);
             const double accent = (i == 0u || i == 4u) ? 1.25 : 0.85;
@@ -392,10 +415,13 @@ void renderBass(CompositionReworkStem& stem, const CompositionReworkOptions& opt
     }
 }
 
-void renderDrums(CompositionReworkStem& stem, const CompositionReworkOptions& options,
-                 const std::vector<CompositionBlock>& blocks, double framesPerBeat,
-                 std::mt19937& rng) {
-    const std::size_t totalFrames = stem.audio.frames();
+void renderDrums(CompositionReworkStem& kickStem,
+                  CompositionReworkStem& snareStem,
+                  CompositionReworkStem& hatStem,
+                  const CompositionReworkOptions& options,
+                  const std::vector<CompositionBlock>& blocks,
+                  double framesPerBeat, std::mt19937& rng) {
+    const std::size_t totalFrames = kickStem.audio.frames();
     const bool halfTime = options.style == Style::ModernTrap ||
                           options.style == Style::AtlantaTrap ||
                           options.style == Style::UKDrill ||
@@ -409,37 +435,47 @@ void renderDrums(CompositionReworkStem& stem, const CompositionReworkOptions& op
         const SectionState section = stateAtBar(blocks, bar, options.energyPercent);
         const double drumEnergy = section.drumGain;
         const double barBeat = static_cast<double>(bar * 4);
+        const bool sparseSection = section.kind == CompositionBlockKind::Intro ||
+                                   section.kind == CompositionBlockKind::Break ||
+                                   section.kind == CompositionBlockKind::Outro;
+        const bool sectionEnd = std::any_of(blocks.begin(), blocks.end(),
+            [bar](const CompositionBlock& block) {
+                return bar == block.firstBar + block.barCount - 1;
+            });
         const std::array<double, 5> kickBeats{0.0, 1.5, 2.0, 2.75, 3.5};
-        const int kickCount = options.style == Style::JazzRap ? 3 : 4;
+        int kickCount = options.style == Style::JazzRap ? 3 : 4;
+        if (sparseSection) kickCount = section.kind == CompositionBlockKind::Break ? 2 : 1;
+        else if (section.kind == CompositionBlockKind::Hook ||
+                 section.kind == CompositionBlockKind::Return) kickCount = 5;
+
         for (int i = 0; i < kickCount; ++i) {
             if (i == 2 && (bar % 2 == 0)) continue;
             if (i == 3 && section.kind != CompositionBlockKind::Hook &&
-                section.kind != CompositionBlockKind::Build) continue;
+                section.kind != CompositionBlockKind::Build &&
+                section.kind != CompositionBlockKind::Return) continue;
             const std::size_t frame = schedule(barBeat + kickBeats[static_cast<std::size_t>(i)]);
-            const double amp = 0.49 * drumEnergy * (i == 0 ? 1.0 : 0.78);
-            addKick(stem.audio, frame, amp, rng);
-            addMidi(stem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.16),
+            const double accent = (i == 0) ? 1.0 : (i == 4 ? 0.84 : 0.76);
+            addKick(kickStem.audio, frame, 0.49 * drumEnergy * accent, rng);
+            addMidi(kickStem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.16),
                     36, i == 0 ? 112 : 92, MidiPart::Drums, static_cast<std::uint8_t>(10u));
         }
 
-        if (section.kind != CompositionBlockKind::Intro &&
-            section.kind != CompositionBlockKind::Outro &&
-            section.kind != CompositionBlockKind::Break) {
+        if (!sparseSection || sectionEnd) {
             const std::array<double, 2> snareBeats = halfTime
                 ? std::array<double, 2>{3.0, 3.0}
                 : std::array<double, 2>{1.0, 3.0};
-            const int snareCount = halfTime ? 1 : 2;
+            const int snareCount = (sparseSection || halfTime) ? 1 : 2;
             for (int i = 0; i < snareCount; ++i) {
-                const double beat = barBeat + snareBeats[static_cast<std::size_t>(i)];
+                const double beat = barBeat + (sparseSection ? 3.0 : snareBeats[static_cast<std::size_t>(i)]);
                 const std::size_t frame = schedule(beat);
-                addSnare(stem.audio, frame, 0.36 * drumEnergy, rng);
-                addMidi(stem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.12),
+                addSnare(snareStem.audio, frame, 0.36 * drumEnergy, rng);
+                addMidi(snareStem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.12),
                         38, 102, MidiPart::Drums, static_cast<std::uint8_t>(10u));
             }
-            if (bar % 2 == 1 && section.kind != CompositionBlockKind::Build) {
+            if (!sparseSection && bar % 2 == 1 && section.kind != CompositionBlockKind::Build) {
                 const std::size_t ghost = schedule(barBeat + 2.75);
-                addSnare(stem.audio, ghost, 0.12 * drumEnergy, rng, true);
-                addMidi(stem.audio, ghost, static_cast<std::size_t>(options.sampleRate * 0.07),
+                addSnare(snareStem.audio, ghost, 0.12 * drumEnergy, rng, true);
+                addMidi(snareStem.audio, ghost, static_cast<std::size_t>(options.sampleRate * 0.07),
                         38, 42, MidiPart::Drums, static_cast<std::uint8_t>(10u));
             }
         }
@@ -452,26 +488,31 @@ void renderDrums(CompositionReworkStem& stem, const CompositionReworkOptions& op
             double beat = barBeat + static_cast<double>(step) * division;
             if (step % 2 == 1 && subdivisions == 8) beat += swing * 0.50;
             if (step % 4 == 2 && subdivisions == 16) beat += swing * 0.24;
-            const double probability = (step % 2 == 0) ? 0.96 :
-                (section.kind == CompositionBlockKind::Hook ? 0.76 : 0.52);
+            double probability = (step % 2 == 0) ? 0.96 :
+                (section.kind == CompositionBlockKind::Hook ? 0.80 : 0.52);
+            if (sparseSection) probability *= section.kind == CompositionBlockKind::Break ? 0.48 : 0.62;
             if (randomUnit(rng) > probability) continue;
             const std::size_t frame = schedule(beat);
-            const bool open = step == subdivisions - 1 && (bar % 2 == 1);
+            const bool open = step == subdivisions - 1 &&
+                (bar % 2 == 1 || section.kind == CompositionBlockKind::Hook);
             const double amp = (step % 2 == 0 ? 0.105 : 0.075) * drumEnergy;
             const double pan = (step % 2 == 0 ? -0.16 : 0.16);
-            addHat(stem.audio, frame, amp, pan, rng, open);
-            addMidi(stem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.04),
+            addHat(hatStem.audio, frame, amp, pan, rng, open);
+            addMidi(hatStem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.04),
                     open ? 46 : 42, open ? 72 : 60, MidiPart::Drums,
                     static_cast<std::uint8_t>(10u));
         }
 
-        if ((bar + 1) % 4 == 0 && (section.kind == CompositionBlockKind::Build ||
-                                  section.kind == CompositionBlockKind::Hook)) {
+        if ((bar + 1) % 4 == 0 &&
+            (section.kind == CompositionBlockKind::Build ||
+             section.kind == CompositionBlockKind::Hook ||
+             section.kind == CompositionBlockKind::Return ||
+             (section.kind == CompositionBlockKind::Break && sectionEnd))) {
             for (int fill = 0; fill < 4; ++fill) {
                 const double beat = barBeat + 3.0 + static_cast<double>(fill) * 0.25;
                 const std::size_t frame = schedule(beat);
-                addSnare(stem.audio, frame, (0.13 + 0.025 * fill) * drumEnergy, rng, true);
-                addMidi(stem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.055),
+                addSnare(snareStem.audio, frame, (0.13 + 0.025 * fill) * drumEnergy, rng, true);
+                addMidi(snareStem.audio, frame, static_cast<std::size_t>(options.sampleRate * 0.055),
                         38, 48 + fill * 7, MidiPart::Drums, static_cast<std::uint8_t>(10u));
             }
         }
@@ -587,8 +628,9 @@ void combineStems(CompositionReworkResult& result) {
 std::string validateCompositionRework(const CompositionReworkOptions& options,
                                       const AudioBuffer* source) {
     if (options.bpm < 60 || options.bpm > 190) return "BPM must be between 60 and 190";
-    if (options.bars != 4 && options.bars != 8 && options.bars != 16)
-        return "Composition length must be 4, 8 or 16 bars";
+    if (options.bars != 4 && options.bars != 8 && options.bars != 16 &&
+        options.bars != 32 && options.bars != 48)
+        return "Composition length must be 4, 8, 16, 32 or 48 bars";
     if (options.sampleRate < 22050 || options.sampleRate > 48000)
         return "Sample rate must be between 22050 and 48000 Hz";
     if (options.rootNote < 0 || options.rootNote > 11)
@@ -685,13 +727,23 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
         result.stems.push_back(std::move(bass));
     }
     if (options.includeDrums) {
-        CompositionReworkStem drums;
-        drums.name = "Drum Break";
-        drums.mixGain = 0.86;
-        drums.audio = makeBuffer(options.sampleRate, totalFrames);
+        CompositionReworkStem kick;
+        kick.name = "Kick";
+        kick.mixGain = 0.94;
+        kick.audio = makeBuffer(options.sampleRate, totalFrames);
+        CompositionReworkStem snare;
+        snare.name = "Snare";
+        snare.mixGain = 0.90;
+        snare.audio = makeBuffer(options.sampleRate, totalFrames);
+        CompositionReworkStem hats;
+        hats.name = "Hi_Hat_Percussion";
+        hats.mixGain = 0.82;
+        hats.audio = makeBuffer(options.sampleRate, totalFrames);
         std::mt19937 rng(seedFor(seed, 5u));
-        renderDrums(drums, options, result.arrangement, framesPerBeat, rng);
-        result.stems.push_back(std::move(drums));
+        renderDrums(kick, snare, hats, options, result.arrangement, framesPerBeat, rng);
+        result.stems.push_back(std::move(kick));
+        result.stems.push_back(std::move(snare));
+        result.stems.push_back(std::move(hats));
     }
     if (options.includeTexture) {
         CompositionReworkStem texture;
