@@ -131,21 +131,27 @@ else()
     target_compile_options(ventusample_pytyliki_dsp PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-add_library(ventusample_repository_path_policy STATIC
-    src/native_dsp/repository_path_policy.c
-    src/native_dsp/repository_path_policy.h
+# Offline binaural spatial renderer; no device, callback or network ownership.
+add_library(ventusample_spatial_audio STATIC
+    src/native_dsp/spatial_audio.c
+    src/native_dsp/spatial_audio.h
 )
-target_include_directories(ventusample_repository_path_policy PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
+set_target_properties(ventusample_spatial_audio PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS OFF
 )
-set_target_properties(ventusample_repository_path_policy PROPERTIES
-    C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
-)
-if(MSVC)
-    target_compile_options(ventusample_repository_path_policy PRIVATE /W4 /sdl)
-else()
-    target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+if(UNIX)
+    target_link_libraries(ventusample_spatial_audio PUBLIC m)
 endif()
+if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+add_subdirectory(modules/budget-planner)
 
 # Standalone multitrack DAW graph and transport; intentionally independent of Qt.
 add_library(ventusample_daw STATIC
@@ -302,26 +308,11 @@ target_compile_features(ventusample_audio_archive_evidence PUBLIC cxx_std_20)
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-# Independent deterministic renderer for complete game and OS sound-theme packs.
-add_library(ventusample_game_audio STATIC
-    src/game_audio_pack.cpp
-    src/game_audio_pack.hpp
-)
-target_include_directories(ventusample_game_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_game_audio PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_game_audio PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
-    if(TARGET ${target})
-        if(MSVC)
-            target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
-        else()
-            target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-        endif()
+foreach(target ventusample_spatial_audio ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
+    else()
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
 endforeach()
 
@@ -417,7 +408,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_spatial_audio ventusample_musical_time ventusample_pytyliki_dsp ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -551,7 +542,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_daw ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
+    foreach(target ventusample_core ventusample_spatial_audio ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_budget_planner ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -559,14 +550,15 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
-    if(TARGET ventusample_reaper_audio_bridge)
-        add_executable(ventusample_reaper_platform_audio_tests
-            tests/test_reaper_platform_audio_bridge.cpp)
-        target_link_libraries(ventusample_reaper_platform_audio_tests
-            PRIVATE ventusample_reaper_audio_bridge)
-        add_test(NAME reaper-platform-audio-bridge
-            COMMAND ventusample_reaper_platform_audio_tests)
+    add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.c)
+    target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
+    if(MSVC)
+        target_compile_options(ventusample_spatial_audio_tests PRIVATE /W4 /sdl)
+    else()
+        target_compile_options(ventusample_spatial_audio_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
+    add_test(NAME ventusample-spatial-audio COMMAND ventusample_spatial_audio_tests)
+
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
