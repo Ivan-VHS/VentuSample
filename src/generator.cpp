@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "sovereign_beat_77.hpp"
 #include "production_resampler.hpp"
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
@@ -1876,9 +1877,13 @@ static BatchResult generatePackImpl(
     ProgressCallback progress
 ) {
     BatchResult result;
+    if (!sovereignBeat77CatalogValid()) {
+        result.error = "Sovereign Beat 77 catalogue is incomplete or out of order.";
+        return result;
+    }
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
     const std::size_t filesPerVariation =
-        p.target == Target::OneShotKit ? 8u : 1u;
+        p.target == Target::OneShotKit ? 16u : 1u;
     result.totalFiles = static_cast<std::size_t>(p.variations) * filesPerVariation;
     const auto cancellationRequested = [&]() noexcept {
         return cancelRequested != nullptr &&
@@ -1921,7 +1926,10 @@ static BatchResult generatePackImpl(
         if (loadedSourceSample.samples.empty()) { result.error = sourceError; return result; }
         sourcePtr = &loadedSourceSample;
     }
-    const std::array<const char*, 8> kitNames{"kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"};
+    const std::array<const char*, 16> kitNames{
+        "kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck",
+        "open_hat", "ride", "crash", "tom", "shaker", "cowbell", "woodblock", "flam"
+    };
     const std::array<const char*, 12> noteNames{"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"};
     const std::string basePrefix = "VentuSample_" + slug(toString(p.style)) + "_" + std::to_string(p.bpm) + "BPM";
     const bool tonalTarget = p.target != Target::Drums && p.target != Target::OneShotKit;
@@ -2174,7 +2182,16 @@ static BatchResult generatePackImpl(
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
-             << "\",\n  \"files\": [\n";
+             << "\\",\\n";
+    manifest << "  \\"sovereign_beat\\": "
+             << buildSovereignBeat77Manifest(
+                    p,
+                    true,
+                    false,
+                    p.exportMidi,
+                    p.target == Target::OneShotKit,
+                    false)
+             << ",\\n  \\"files\\": [\\n";
     const auto appendSignalQuality = [](std::ostringstream& stream,
                                         const SampleQualityReport& quality) {
         stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
