@@ -20,11 +20,15 @@ void require(bool condition, const char* message) {
 }
 
 void testValidation() {
-    const ventu::Parameters defaults;
-    require(defaults.sampleRate == 96000, "new generation defaults should use 96 kHz rendering");
-    require(defaults.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
-            "generated packs should default to 24-bit PCM delivery");
-    require(defaults.tpdfDither, "24-bit pack export should default to deterministic TPDF dither");
+    ventu::Parameters qualityDefaults;
+    require(qualityDefaults.sampleRate == 48000,
+            "maximum-quality generation should default to a 48 kHz render");
+    require(qualityDefaults.exportSampleFormat == ventu::WavSampleFormat::Pcm24,
+            "maximum-quality generation should default to 24-bit PCM");
+    require(qualityDefaults.tpdfDither,
+            "integer PCM export should enable deterministic TPDF dither by default");
+    require(qualityDefaults.masteringEnabled,
+            "maximum-quality generation should enable linked true-peak mastering by default");
 
     ventu::Parameters p;
     require(p.sampleRate == 48000, "new generator configurations should default to 48 kHz");
@@ -352,6 +356,66 @@ void testTpdfDitherIsDeterministic() {
     std::filesystem::remove_all(directory, ec);
 }
 
+std::uint16_t readLittleEndian16(const std::string& bytes, std::size_t offset) {
+    require(offset + 1u < bytes.size(), "WAV header field must be present");
+    return static_cast<std::uint16_t>(
+        static_cast<unsigned char>(bytes[offset]) |
+        (static_cast<unsigned char>(bytes[offset + 1u]) << 8u));
+}
+
+void testMaximumQualityPackExportUsesVersionedHighResolutionFormats() {
+    ventu::Parameters parameters;
+    parameters.target = ventu::Target::Drums;
+    parameters.bpm = 120;
+    parameters.bars = 1;
+    parameters.variations = 1;
+    parameters.lowPassHz = 10000;
+
+    const auto root = std::filesystem::temp_directory_path() /
+                      "ventusample-maximum-quality-export-tests";
+    std::error_code errorCode;
+    std::filesystem::remove_all(root, errorCode);
+
+    const auto pcm24Directory = root / "pcm24";
+    const auto pcm24 = ventu::generatePack(parameters, pcm24Directory);
+    require(static_cast<bool>(pcm24), "maximum-quality PCM24 pack should export");
+    const auto pcm24Bytes = readBinaryFile(pcm24.files.front());
+    require(readLittleEndian16(pcm24Bytes, 34u) == 24u,
+            "default pack WAV should use 24-bit PCM");
+    std::ifstream pcm24ManifestFile(pcm24Directory / "ventusample_manifest.json",
+                                    std::ios::binary);
+    const std::string pcm24Manifest(
+        (std::istreambuf_iterator<char>(pcm24ManifestFile)),
+        std::istreambuf_iterator<char>());
+    require(pcm24Manifest.find("ventusample.pack.v3") != std::string::npos,
+            "high-resolution exports should use the versioned v3 pack manifest");
+    require(pcm24Manifest.find("wav_pcm24_stereo") != std::string::npos,
+            "the v3 manifest should identify the PCM24 WAV container");
+    require(pcm24Manifest.find("\"mastering_oversampling\": 8") != std::string::npos,
+            "the v3 manifest should record 8x true-peak mastering");
+
+    parameters.exportSampleFormat = ventu::WavSampleFormat::Float32;
+    const auto floatDirectory = root / "float32";
+    const auto floatPack = ventu::generatePack(parameters, floatDirectory);
+    require(static_cast<bool>(floatPack), "Float32 archival pack should export");
+    const auto floatBytes = readBinaryFile(floatPack.files.front());
+    require(readLittleEndian16(floatBytes, 20u) == 3u,
+            "Float32 WAV should use the IEEE-float format code");
+    require(readLittleEndian16(floatBytes, 34u) == 32u,
+            "Float32 WAV should declare 32-bit samples");
+    std::ifstream floatManifestFile(floatDirectory / "ventusample_manifest.json",
+                                    std::ios::binary);
+    const std::string floatManifest(
+        (std::istreambuf_iterator<char>(floatManifestFile)),
+        std::istreambuf_iterator<char>());
+    require(floatManifest.find("wav_float32_stereo") != std::string::npos,
+            "the v3 manifest should identify Float32 WAV exports");
+    require(floatManifest.find("\"dither\": \"off\"") != std::string::npos,
+            "Float32 exports must not claim integer-PCM dither");
+
+    std::filesystem::remove_all(root, errorCode);
+}
+
 void testPeakNormalizationIsOptInAndRecorded() {
     const auto directory = std::filesystem::temp_directory_path() / "ventusample-normalization-tests";
     std::error_code ec;
@@ -648,47 +712,7 @@ void testWaveAndPackExport() {
     require(std::filesystem::exists(pack / "ventusample_manifest.json"), "sample pack should include a manifest");
     std::ifstream manifest(pack / "ventusample_manifest.json", std::ios::binary);
     const std::string json((std::istreambuf_iterator<char>(manifest)), std::istreambuf_iterator<char>());
-
-    std::array<unsigned char, 36> generatedHeader{};
-    std::ifstream generatedWav(batch.files.front(), std::ios::binary);
-    generatedWav.read(reinterpret_cast<char*>(generatedHeader.data()),
-                      static_cast<std::streamsize>(generatedHeader.size()));
-    require(static_cast<bool>(generatedWav), "generated Float32 WAV header should be readable");
-    const unsigned generatedFormat = static_cast<unsigned>(generatedHeader[20]) |
-        (static_cast<unsigned>(generatedHeader[21]) << 8u);
-    const unsigned generatedBits = static_cast<unsigned>(generatedHeader[34]) |
-        (static_cast<unsigned>(generatedHeader[35]) << 8u);
-    require(generatedFormat == 3u && generatedBits == 32u,
-            "generated packs should default to unclipped Float32 WAV");
-    require(json.find("wav_ieee_float32_stereo") != std::string::npos &&
-            json.find("\"export_sample_format\": \"float32\"") != std::string::npos,
-            "pack manifest should describe the actual Float32 output format");
-
-    auto pcm24Parameters = p;
-    pcm24Parameters.variations = 1;
-    pcm24Parameters.sourceSamplePath.clear();
-    pcm24Parameters.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
-    const auto pcm24Pack = ventu::generatePack(pcm24Parameters, temp / "pcm24-pack");
-    require(static_cast<bool>(pcm24Pack), "explicit PCM24 pack generation should succeed");
-    std::array<unsigned char, 36> pcm24Header{};
-    std::ifstream pcm24Wav(pcm24Pack.files.front(), std::ios::binary);
-    pcm24Wav.read(reinterpret_cast<char*>(pcm24Header.data()),
-                  static_cast<std::streamsize>(pcm24Header.size()));
-    const unsigned pcm24Format = static_cast<unsigned>(pcm24Header[20]) |
-        (static_cast<unsigned>(pcm24Header[21]) << 8u);
-    const unsigned pcm24Bits = static_cast<unsigned>(pcm24Header[34]) |
-        (static_cast<unsigned>(pcm24Header[35]) << 8u);
-    require(pcm24Format == 1u && pcm24Bits == 24u,
-            "pack format selection should produce signed 24-bit PCM");
-    std::ifstream pcm24ManifestFile(
-        temp / "pcm24-pack" / "ventusample_manifest.json", std::ios::binary);
-    const std::string pcm24Manifest(
-        (std::istreambuf_iterator<char>(pcm24ManifestFile)),
-        std::istreambuf_iterator<char>());
-    require(pcm24Manifest.find("wav_pcm24_stereo") != std::string::npos &&
-            pcm24Manifest.find("\"export_sample_format\": \"pcm24\"") != std::string::npos,
-            "PCM24 manifest should accurately describe the exported file");
-    require(json.find("ventusample.pack.v2") != std::string::npos, "manifest should use the v2 schema id");
+    require(json.find("ventusample.pack.v3") != std::string::npos, "manifest should use the v3 schema id");
     require(json.find("\"musical_key\": \"C Minor\"") != std::string::npos,
             "manifest should export a readable musical key label");
     require(json.find("\"mode_family\": \"minor\"") != std::string::npos,
@@ -1246,6 +1270,7 @@ int main() {
     testStereoMetering();
     testHighResolutionWavFormatsRoundTrip();
     testTpdfDitherIsDeterministic();
+    testMaximumQualityPackExportUsesVersionedHighResolutionFormats();
     testPeakNormalizationIsOptInAndRecorded();
     testStereoMeteringExtended();
     testTpdfDitherIsDeterministicExtended();

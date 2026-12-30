@@ -14,6 +14,7 @@ from typing import Any
 
 
 VENTUSAMPLE_PACK_SCHEMA = "ventusample.pack.v1"
+VENTUSAMPLE_PACK_V3_SCHEMA = "ventusample.pack.v3"
 VENTUSAMPLE_PACK_COMPARISON_SCHEMA = "ventusample.pack-comparison.v1"
 MAX_PACK_FILES = 256
 
@@ -36,7 +37,7 @@ _TARGETS = {"Full Loop", "Melody", "Drums", "Bass", "One-Shot Kit"}
 _KEYS = {"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"}
 _SCALES = {"Natural Minor", "Harmonic Minor", "Dorian", "Phrygian", "Major", "Minor Pentatonic"}
 _SAMPLERS = {"Clean", "MPC 2500", "MPC 3000XL", "MPC 5000"}
-_TIMBRES = {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings"}
+_TIMBRES = {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings", "Procedural"}
 _SAMPLE_RATES = {22050, 44100, 48000, 96000}
 
 
@@ -73,8 +74,111 @@ def _safe_filename(value: Any, name: str) -> str:
     return value
 
 
+def _canonicalize_v3_pack(pack: Mapping[str, Any]) -> dict[str, Any]:
+    """Validate the v3 export contract, then project stable fields into audit v1 metrics."""
+    required_top = _TOP_LEVEL_FIELDS
+    optional_top = {
+        "measurement_basis", "loudness_standard", "mastering_algorithm",
+        "mastering_options", "stochastic_enabled", "stochastic_intensity_percent",
+        "stochastic_trigger_mode", "living_enhancement", "procedural_instrument",
+        "instrument_engine",
+    }
+    keys = set(pack)
+    missing = required_top - keys
+    extra = keys - required_top - optional_top
+    if missing or extra:
+        raise ValueError(
+            "VentuSample v3 fields are invalid; "
+            f"missing={sorted(missing)}, extra={sorted(extra)}"
+        )
+    if pack.get("schema") != VENTUSAMPLE_PACK_V3_SCHEMA:
+        raise ValueError(f"VentuSample pack schema must be {VENTUSAMPLE_PACK_V3_SCHEMA}")
+
+    audio_formats = {
+        "wav_pcm16_stereo": ("pcm16", 16),
+        "wav_pcm24_stereo": ("pcm24", 24),
+        "wav_float32_stereo": ("float32", 32),
+    }
+    audio_format = pack.get("audio_format")
+    if audio_format not in audio_formats:
+        raise ValueError("VentuSample v3 audio_format must describe PCM16, PCM24 or Float32 stereo WAV")
+    expected_format, expected_depth = audio_formats[audio_format]
+
+    parameters = pack.get("parameters")
+    if not isinstance(parameters, Mapping):
+        raise TypeError("VentuSample v3 parameters must be an object")
+    required_parameters = _PARAMETER_FIELDS | {
+        "source_chop_steps", "musical_key", "mode_family",
+        "export_sample_format", "tpdf_dither", "mastering_enabled",
+        "mastering_oversampling",
+    }
+    if set(parameters) != required_parameters:
+        raise ValueError("VentuSample v3 parameters must contain the complete versioned parameter snapshot")
+    if parameters.get("export_sample_format") != expected_format:
+        raise ValueError("VentuSample v3 audio_format and export_sample_format must agree")
+    if not isinstance(parameters.get("tpdf_dither"), bool):
+        raise TypeError("VentuSample v3 parameters.tpdf_dither must be boolean")
+    if not isinstance(parameters.get("mastering_enabled"), bool):
+        raise TypeError("VentuSample v3 parameters.mastering_enabled must be boolean")
+    _integer(parameters.get("mastering_oversampling"), "parameters.mastering_oversampling", 2, 8)
+    if parameters["mastering_oversampling"] not in {2, 4, 8}:
+        raise ValueError("parameters.mastering_oversampling must be 2, 4 or 8")
+    _integer(parameters.get("source_chop_steps"), "parameters.source_chop_steps", 4, 32)
+    if parameters["source_chop_steps"] not in {4, 8, 16, 32}:
+        raise ValueError("parameters.source_chop_steps must be 4, 8, 16 or 32")
+    if not isinstance(parameters.get("musical_key"), str) or not isinstance(parameters.get("mode_family"), str):
+        raise TypeError("VentuSample v3 tonal metadata must be strings")
+    sample_rate = _integer(parameters.get("sample_rate"), "parameters.sample_rate", 22050, 96000)
+    if sample_rate not in _SAMPLE_RATES:
+        raise ValueError("parameters.sample_rate must be one of 22050, 44100, 48000 or 96000")
+
+    files = pack.get("files")
+    if not isinstance(files, list) or not 1 <= len(files) <= MAX_PACK_FILES:
+        raise ValueError(f"VentuSample v3 files must contain 1..{MAX_PACK_FILES} records")
+    for index, item in enumerate(files):
+        if not isinstance(item, Mapping):
+            raise TypeError(f"VentuSample v3 files[{index}] must be an object")
+        for field in ("file", "peak", "rms", "crest_db", "variation", "sample_rate",
+                      "sample_format", "bit_depth", "true_peak_dbtp"):
+            if field not in item:
+                raise ValueError(f"VentuSample v3 files[{index}] is missing {field}")
+        _safe_filename(item["file"], f"VentuSample v3 files[{index}].file")
+        if not item["file"].lower().endswith(".wav"):
+            raise ValueError(f"VentuSample v3 files[{index}].file must use the .wav extension")
+        file_rate = _integer(item["sample_rate"], f"files[{index}].sample_rate", 22050, 96000)
+        if file_rate != sample_rate:
+            raise ValueError(f"VentuSample v3 files[{index}].sample_rate must match the render sample rate")
+        if item["sample_format"] != expected_format:
+            raise ValueError(f"VentuSample v3 files[{index}].sample_format must match the pack format")
+        if _integer(item["bit_depth"], f"files[{index}].bit_depth", 16, 32) != expected_depth:
+            raise ValueError(f"VentuSample v3 files[{index}].bit_depth must match the pack format")
+        _real(item["true_peak_dbtp"], f"files[{index}].true_peak_dbtp", -300.0, 100.0)
+        if expected_format == "float32" and item.get("dither", "off") != "off":
+            raise ValueError("Float32 WAV exports must not apply integer PCM dither")
+        if item.get("dither", "off") not in {"off", "tpdf"}:
+            raise ValueError(f"VentuSample v3 files[{index}].dither is invalid")
+
+    # Reuse the stable v1 feature vector after separately validating all v3-only
+    # fields. This keeps historical comparisons dimensionally compatible.
+    core_parameters = {name: parameters[name] for name in _PARAMETER_FIELDS}
+    core_files = [
+        {name: item[name] for name in _FILE_FIELDS}
+        for item in files
+    ]
+    return {
+        "schema": VENTUSAMPLE_PACK_SCHEMA,
+        "generator": pack["generator"],
+        "audio_format": "wav_pcm16_stereo",
+        "parameters": core_parameters,
+        "source_sample": pack["source_sample"],
+        "files": core_files,
+    }
+
+
 def _validate_pack(pack: Any) -> tuple[dict[str, float], dict[str, Any]]:
     label = "VentuSample pack"
+    if isinstance(pack, Mapping) and pack.get("schema") == VENTUSAMPLE_PACK_V3_SCHEMA:
+        pack = _canonicalize_v3_pack(pack)
     if not isinstance(pack, Mapping):
         raise TypeError(f"{label} must be a JSON object")
     keys = set(pack)

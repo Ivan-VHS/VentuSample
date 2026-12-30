@@ -640,7 +640,7 @@ void MainWindow::buildUi() {
     heroText->addWidget(heroTitle);
     heroText->addWidget(heroSub);
     hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24 DEFAULT  •  ПОВТОРЯЕМОЕ ЗЕРНО");
+    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24  •  48 kHz  •  ПОВТОРЯЕМОЕ ЗЕРНО");
     badge->setObjectName("statusPill");
     badge->setAlignment(Qt::AlignCenter);
     hero->addWidget(badge, 0, Qt::AlignVCenter);
@@ -676,7 +676,7 @@ void MainWindow::buildUi() {
     scaleBox_ = new QComboBox(); addChoice(scaleBox_, scaleNames(), 0, "Музыкальный лад");
     samplerBox_ = new QComboBox(); addChoice(samplerBox_, samplerNames(), 2, "Профиль семплера");
     timbreBox_ = new QComboBox(); addChoice(timbreBox_, timbreNames(), 0, "Тембр");
-    rateBox_ = new QComboBox(); addChoice(rateBox_, rateNames(), 3, "Частота дискретизации");
+    rateBox_ = new QComboBox(); addChoice(rateBox_, rateNames(), 2, "Частота дискретизации");
     exportFormatBox_ = new QComboBox();
     addChoice(exportFormatBox_, {"PCM16", "PCM24", "Float32"}, 1, "Формат WAV-экспорта");
 
@@ -693,7 +693,7 @@ void MainWindow::buildUi() {
     addField(2, 0, "СЭМПЛЕРНЫЙ ХАРАКТЕР", samplerBox_);
     addField(2, 1, "ТЕМБР МЕЛОДИИ", timbreBox_);
     addField(3, 0, "ЧАСТОТА ДИСКРЕТИЗАЦИИ", rateBox_);
-    addField(3, 1, "ФОРМАТ WAV-ЭКСПОРТА", exportFormatBox_);
+    addField(3, 1, "ФОРМАТ ЭКСПОРТА WAV", exportFormatBox_);
 
 
     auto* structureGrid = new QGridLayout();
@@ -747,10 +747,14 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16-экспорте");
-    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг для PCM16 / PCM24");
+    tpdfDitherCheck_->setChecked(true);
+    tpdfDitherCheck_->setToolTip("Детерминированный TPDF-дизеринг снижает ошибки квантования целочисленного PCM. Для Float32 автоматически отключается; seed фиксируется в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
+    masteringCheck_ = new ventu::ui_materials::MaterialToggle("Linked True-Peak Master · 8× oversampling");
+    masteringCheck_->setChecked(true);
+    masteringCheck_->setToolTip("Стереосвязанный lookahead-limiter с 8× windowed-sinc true-peak-контролем и потолком −1 dBTP. Фильтр НЧ не включается автоматически.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
@@ -796,9 +800,6 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
     filterGrid->addWidget(masteringCheck_, 13, 0, 1, 3);
-    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
-    filterGrid->addWidget(new QLabel("ФОРМАТ WAV"), 15, 0);
-    filterGrid->addWidget(exportFormatBox_, 15, 1, 1, 2);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -1011,7 +1012,7 @@ void MainWindow::buildUi() {
     auto* aboutText = new QLabel(
         "<h2>VentuSample — локальная звуковая рабочая станция</h2>"
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
-        " Все вычисления выполняются локально; pack по умолчанию печатается в PCM24 с True-Peak-нормализацией.</p>"
+        " Все вычисления выполняются локально, WAV по умолчанию экспортируется в PCM24 с выбором PCM16 или Float32.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
@@ -1670,13 +1671,9 @@ void MainWindow::loadSettings() {
     setCombo(scaleBox_, settings.value("scale", "Natural Minor").toString());
     setCombo(samplerBox_, settings.value("sampler", "MPC 3000XL").toString());
     setCombo(timbreBox_, settings.value("timbre", "Keys").toString());
-    setCombo(rateBox_, settings.value("rate", "44100").toString());
-    const int savedExportFormat = settings.value(
-        "export_format", static_cast<int>(ventu::WavSampleFormat::Float32)).toInt();
-    const int savedExportIndex = exportFormatBox_->findData(savedExportFormat);
-    exportFormatBox_->setCurrentIndex(savedExportIndex >= 0
-        ? savedExportIndex : exportFormatBox_->findData(
-            static_cast<int>(ventu::WavSampleFormat::Float32)));
+    setCombo(rateBox_, settings.value("rate", "48000").toString());
+    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_sample_format", 1).toInt(), 0, 2));
+    masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
     bpmSpin_->setValue(settings.value("bpm", 93).toInt());
     barsSpin_->setValue(settings.value("bars", 4).toInt());
     variationsSpin_->setValue(settings.value("variations", 8).toInt());
@@ -1694,13 +1691,7 @@ void MainWindow::loadSettings() {
     humanizeCheck_->setChecked(settings.value("humanize", true).toBool());
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
-    exportFormatBox_->setCurrentIndex(std::clamp(
-        exportFormatBox_->findData(settings.value("export_format", static_cast<int>(ventu::WavSampleFormat::Float32)).toInt()), 0, 2));
-    const bool integerPcmExport = exportFormatBox_->currentData().toInt()
-        != static_cast<int>(ventu::WavSampleFormat::Float32);
-    tpdfDitherCheck_->setEnabled(integerPcmExport);
-    tpdfDitherCheck_->setChecked(integerPcmExport
-        && settings.value("tpdf_dither", true).toBool());
+    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", true).toBool());
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
@@ -1770,7 +1761,8 @@ void MainWindow::saveSettings() {
     settings.setValue("sampler", samplerBox_->currentText());
     settings.setValue("timbre", timbreBox_->currentText());
     settings.setValue("rate", rateBox_->currentText());
-    settings.setValue("export_format", exportFormatBox_->currentData().toInt());
+    settings.setValue("export_sample_format", exportFormatBox_->currentIndex());
+    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
     settings.setValue("bpm", bpmSpin_->value());
     settings.setValue("bars", barsSpin_->value());
     settings.setValue("variations", variationsSpin_->value());
@@ -2289,8 +2281,8 @@ ventu::Parameters MainWindow::parameters() const {
     p.lowPassHz = lpSlider_->value();
     p.snareOffsetMs = snareOffsetSpin_->value();
     p.sampleRate = rateBox_->currentText().toInt();
-    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(
-        exportFormatBox_->currentData().toInt());
+    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
+    p.masteringEnabled = masteringCheck_->isChecked();
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.proceduralInstrumentPath = proceduralInstrumentPath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
@@ -2329,9 +2321,8 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     timbreBox_->setCurrentIndex(static_cast<int>(p.timbre));
     proceduralInstrumentPath_->setText(QString::fromUtf8(p.proceduralInstrumentPath.c_str()));
     rateBox_->setCurrentText(QString::number(p.sampleRate));
-    const int exportIndex = exportFormatBox_->findData(
-        static_cast<int>(p.exportSampleFormat));
-    if (exportIndex >= 0) exportFormatBox_->setCurrentIndex(exportIndex);
+    exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportSampleFormat));
+    masteringCheck_->setChecked(p.masteringEnabled);
     bpmSpin_->setValue(p.bpm);
     barsSpin_->setValue(p.bars);
     variationsSpin_->setValue(p.variations);

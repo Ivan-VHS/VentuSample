@@ -11,7 +11,7 @@ namespace ventu {
 struct MasteringOptions {
     bool enabled{false};
     bool removeDc{true};
-    int highPassHz{20};
+    int highPassHz{0};
     double inputGainDb{0.0};
     double ceilingDbtp{-1.0};
     double lookaheadMs{5.0};

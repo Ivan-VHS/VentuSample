@@ -21,6 +21,7 @@ enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
 
 enum class SeedDomain : std::uint32_t {
     Pattern = 0xA341316Cu,
@@ -54,7 +55,7 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{96000};
+    int sampleRate{48000};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
@@ -62,6 +63,7 @@ struct Parameters {
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{true};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{true};
     WavSampleFormat exportFormat{WavSampleFormat::Pcm24};
@@ -83,8 +85,6 @@ struct Parameters {
     int livingDeHarshPercent{30};
 };
 
-enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
-
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
 /*
@@ -102,7 +102,7 @@ struct MidiNoteEvent {
 };
 
 struct AudioBuffer {
-    int sampleRate{44100};
+    int sampleRate{48000};
     int channels{2};
     std::vector<float> samples;
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
