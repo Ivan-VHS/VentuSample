@@ -35,9 +35,10 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
         self.pack = create_vra26_fixture.create_fixture(self.base / "pack")
+        self.replay = create_vra26_fixture.create_fixture(self.base / "replay")
 
     def scan(self) -> dict[str, object]:
-        return scanner.scan_release(self.pack, self.analyzer)
+        return scanner.scan_release(self.pack, self.analyzer, replay_directory=self.replay)
 
     def read_manifest(self) -> dict[str, object]:
         path = self.pack / "ventusample-release.json"
@@ -69,6 +70,25 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
         self.assertTrue(report["policy_input"]["assets"][0][18])
         self.assertEqual(report["policy_input"]["pack"][0],
                          "ventusample.industry-release-evidence.v1")
+
+    def test_missing_second_render_keeps_release_blocked(self) -> None:
+        report = scanner.scan_release(self.pack, self.analyzer)
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertFalse(report["release"]["replay_verified"])
+        self.assertFalse(report["policy_input"]["pack"][13])
+        self.assertIn("pack.replay_directory_missing",
+                      {item["code"] for item in report["findings"]})
+
+    def test_different_second_render_bytes_block_release(self) -> None:
+        replay_asset = self.replay / "Audio" / "Loop_Fminor_120BPM_1bar.wav"
+        changed = bytearray(replay_asset.read_bytes())
+        changed[-1] ^= 0x01
+        replay_asset.write_bytes(changed)
+        report = self.scan()
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertIn("pack.replay_output_mismatch",
+                      {item["code"] for item in report["findings"]})
+        self.assertFalse(report["policy_input"]["pack"][13])
 
     def test_report_sha_is_reproducible_and_binds_policy_input(self) -> None:
         report = self.scan()
@@ -193,6 +213,7 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
         with redirect_stdout(io.StringIO()):
             exit_code = scanner.main([
                 str(self.pack), "--analyzer", str(self.analyzer),
+                "--replay-directory", str(self.replay),
                 "--report", str(report_path),
             ])
         self.assertEqual(exit_code, 3)
