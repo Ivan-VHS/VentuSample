@@ -728,24 +728,6 @@ std::string toString(Timbre value) {
     }
     return "Keys";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "PCM16";
-    case WavSampleFormat::Pcm24: return "PCM24";
-    case WavSampleFormat::Float32: return "Float32";
-    }
-    return "PCM16";
-}
-
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "pcm16";
-    case WavSampleFormat::Pcm24: return "pcm24";
-    case WavSampleFormat::Float32: return "float32";
-    }
-    return "pcm24";
-}
-
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
@@ -2195,8 +2177,10 @@ static BatchResult generatePackImpl(
     const char* exportFormatName = p.exportSampleFormat == WavSampleFormat::Pcm24
         ? "pcm24" : (p.exportSampleFormat == WavSampleFormat::Float32
             ? "float32" : "pcm16");
+    const unsigned sampleBitDepth = p.exportSampleFormat == WavSampleFormat::Pcm16
+        ? 16u : (p.exportSampleFormat == WavSampleFormat::Pcm24 ? 24u : 32u);
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\", \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v3\", \"generator\": \"VentuSample native DSP 0.3.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -2230,7 +2214,7 @@ static BatchResult generatePackImpl(
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
                  << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
                  << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
-                 << ", \"sample_format\": \"PCM24\", \"tpdf_dither\": true"
+                 << ", \"sample_format\": \"pcm24\", \"tpdf_dither\": true"
                  << ", \"quality_audit\": \"automatic-remediation-and-remeasurement\", \"release_gate\": \"pass-or-blocked\", \"human_review\": false, \"deterministic\": true},\n";
     }
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
@@ -2283,8 +2267,7 @@ static BatchResult generatePackImpl(
              << ", \"studio_maximum_quality_enabled\": " << (p.studioMaximumQualityEnabled ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate << ", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
-             << ", \"export_sample_format\": \"" << sampleFormat
-             << "\", \"tpdf_dither\": " << (p.tpdfDither ? "true" : "false")
+             << ", \"tpdf_dither\": " << (p.tpdfDither ? "true" : "false")
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : (p.sourceSamplePath.empty() ? std::string("provided_source_sample") : pathFromUtf8(p.sourceSamplePath).filename().string()))
@@ -2384,7 +2367,7 @@ static BatchResult generatePackImpl(
                          << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                          << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
-                         << ", \"sample_format\": \"" << sampleFormat
+                         << ", \"sample_format\": \"" << exportFormatName
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
                 manifest << ", \"integrated_lufs\": ";
@@ -2480,7 +2463,7 @@ static BatchResult generatePackImpl(
                      << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                      << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
-                         << ", \"sample_format\": \"" << sampleFormat
+                         << ", \"sample_format\": \"" << exportFormatName
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << masteringReport.outputTruePeakDbtp;
             manifest << ", \"integrated_lufs\": ";
