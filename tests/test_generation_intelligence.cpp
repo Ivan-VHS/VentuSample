@@ -86,13 +86,28 @@ void testDeterministicCandidateRankingAndRerender() {
 
     ventu::AudioBuffer recommended;
     std::string error;
-    require(ventu::renderRecommendedCandidate(first, nullptr, recommended, error),
-            "the selected variation should be reproducible on demand");
-    const auto expected = ventu::render(
-        first.effectiveParameters, first.recommendedVariation);
-    require(!recommended.samples.empty() &&
-            recommended.samples == expected.samples,
-            "re-rendered recommendation must match the original deterministic candidate");
+    if (first.qualityGatePassed) {
+        require(ventu::renderRecommendedCandidate(first, nullptr, recommended, error),
+                "a passing candidate should be reproducible on demand");
+        const auto expected = ventu::render(
+            first.effectiveParameters, first.recommendedVariation);
+        require(!recommended.samples.empty() &&
+                recommended.samples == expected.samples,
+                "re-rendered recommendation must match the deterministic candidate");
+    } else {
+        require(!ventu::renderRecommendedCandidate(first, nullptr, recommended, error),
+                "a non-passing candidate must never reach export");
+        require(recommended.samples.empty(),
+                "a blocked candidate must not replace the export buffer");
+    }
+
+    auto denied = first;
+    denied.qualityGatePassed = false;
+    ventu::AudioBuffer deniedOutput;
+    require(!ventu::renderRecommendedCandidate(denied, nullptr, deniedOutput, error),
+            "manual promotion flags cannot bypass a failed quality gate");
+    require(deniedOutput.samples.empty(),
+            "blocked candidate export must leave the destination untouched");
 }
 
 void testReferenceConditioningIsReadOnly() {
