@@ -78,6 +78,11 @@ VentuSample is a desktop audio workstation for arranging, recording, mixing and 
 
 The offline media-preservation utility exposes one `preserve_media()` workflow for content-addressed copying, atomic manifest writing and optional fixity verification; source roots are protected from output writes. See [Unified media preservation workflow](docs/UNIFIED_MEDIA_PRESERVATION.md).
 
+
+## Repository handbook
+
+Russian-language guide: [start](docs/handbook/index.md) · [learning path](docs/handbook/LEARNING_PATH.md) · [architecture](docs/handbook/ARCHITECTURE_MAP.md) · [verification](docs/handbook/QUALITY_AND_COMPLETION.md).
+
 ## Desktop application
 
 [**VentuSample desktop releases and downloads**](https://github.com/Ivan-VHS/VentuSample/releases)
