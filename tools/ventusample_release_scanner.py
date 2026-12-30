@@ -266,14 +266,17 @@ def _parse_profile(value: Any) -> dict[str, Any]:
 
 def _validate_manifest(manifest: Any) -> dict[str, Any]:
     value = _fields(manifest, {
-        "schema", "version", "pack_id", "pack_version", "profile", "seed",
-        "assets", "documents", "reproducibility", "compatibility",
+        "schema", "version", "pack_id", "pack_version", "render_instance_id",
+        "profile", "seed", "assets", "documents", "reproducibility", "compatibility",
     }, "manifest")
     if value["schema"] != MANIFEST_SCHEMA:
         raise ReleaseScanError(f"manifest schema must be {MANIFEST_SCHEMA}")
     _integer(value["version"], "manifest.version", 1, 1)
     _text(value["pack_id"], "pack_id", 128)
     _text(value["pack_version"], "pack_version", 80)
+    _text(value["render_instance_id"], "render_instance_id", 128)
+    if not TOKEN.fullmatch(value["render_instance_id"]):
+        raise ReleaseScanError("render_instance_id must be a stable token")
     value["profile"] = _parse_profile(value["profile"])
     value["seed"] = _integer(value["seed"], "seed", 0, 2**32 - 1)
     if not isinstance(value["assets"], list) or not 1 <= len(value["assets"]) <= MAX_ASSETS:
@@ -426,6 +429,9 @@ def _verify_replay_directory(
        replay_manifest["pack_version"] != manifest["pack_version"]:
         _add_finding(findings, "pack.replay_identity_mismatch",
                      "Second render pack id/version does not match the release package.")
+    if replay_manifest["render_instance_id"] == manifest["render_instance_id"]:
+        _add_finding(findings, "pack.replay_instance_not_independent",
+                     "Second render must have a distinct render-instance identifier.")
     if replay_manifest["seed"] != manifest["seed"] or \
        replay_manifest["reproducibility"]["seed"] != manifest["seed"]:
         _add_finding(findings, "pack.replay_seed_mismatch",
@@ -916,6 +922,12 @@ def scan_release(
         "release": {
             "pack_id": manifest["pack_id"],
             "pack_version": manifest["pack_version"],
+            "render_instance_id": manifest["render_instance_id"],
+            "replay_render_instance_id": replay_manifest_sha256 and (
+                _validate_manifest(_read_json(_safe_file(
+                    Path(replay_directory).resolve(strict=True), manifest_relative
+                )))["render_instance_id"]
+            ) or "",
             "profile_id": PROFILE_ID,
             "seed": manifest["seed"],
             "asset_count": len(manifest["assets"]),
@@ -996,6 +1008,8 @@ def _blocked_input_report(message: str) -> dict[str, Any]:
         "release": {
             "pack_id": "unknown",
             "pack_version": "unknown",
+            "render_instance_id": "unknown",
+            "replay_render_instance_id": "unknown",
             "profile_id": PROFILE_ID,
             "seed": 0,
             "asset_count": 1,
