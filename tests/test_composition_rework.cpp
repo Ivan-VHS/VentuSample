@@ -82,6 +82,57 @@ int main() {
     require(first.arrangement.size() >= 5u,
             "8-bar render should contain named composition sections");
 
+    require(first.quality.analyzed && first.quality.passed,
+            "the integrated Beat Quality Control gate should pass a valid composition");
+    require(first.quality.timelineAligned && first.quality.requiredStemsPresent &&
+            first.quality.eventDurationsValid,
+            "BQC should verify the shared timeline, required roles and event bounds");
+    require(first.quality.stems.size() == first.stems.size(),
+            "BQC should measure every exported stem independently");
+    require(!first.quality.productionReady,
+            "22.05 kHz output must be marked preview-only, not Hi-Fi production-ready");
+    require(first.mix.samples.back() == 0.0F,
+            "the final master sample should be faded to zero to prevent an export click");
+
+    auto shortenedStems = first.stems;
+    shortenedStems.front().audio.samples.resize(
+        shortenedStems.front().audio.samples.size() - 2u);
+    const auto misaligned = ventu::analyzeBeatQuality(
+        options, first.arrangement, shortenedStems, first.mix);
+    require(!misaligned.passed && !misaligned.timelineAligned,
+            "BQC must reject a stem whose duration differs from the master");
+    require(std::any_of(misaligned.issues.begin(), misaligned.issues.end(),
+        [](const ventu::BeatQualityIssue& issue) {
+            return issue.code == "beat.stem.timeline_mismatch";
+        }), "a duration mismatch must have a stable diagnostic code");
+
+    auto missingKick = first.stems;
+    missingKick.erase(std::remove_if(missingKick.begin(), missingKick.end(),
+        [](const ventu::CompositionReworkStem& stem) { return stem.name == "Kick"; }),
+        missingKick.end());
+    const auto incomplete = ventu::analyzeBeatQuality(
+        options, first.arrangement, missingKick, first.mix);
+    require(!incomplete.passed && !incomplete.requiredStemsPresent,
+            "BQC must reject a beat with a missing required instrument stem");
+
+    auto invalidEvents = first.stems;
+    auto eventStem = std::find_if(invalidEvents.begin(), invalidEvents.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.midiNotes.empty(); });
+    require(eventStem != invalidEvents.end(), "fixture should contain MIDI note durations");
+    eventStem->audio.midiNotes.front().durationFrames = eventStem->audio.frames() + 1u;
+    const auto badDuration = ventu::analyzeBeatQuality(
+        options, first.arrangement, invalidEvents, first.mix);
+    require(!badDuration.passed && !badDuration.eventDurationsValid,
+            "BQC must reject a MIDI event that runs past the end of its track");
+
+    auto productionOptions = options;
+    productionOptions.bars = 4;
+    productionOptions.sampleRate = 44100;
+    productionOptions.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    const auto productionRender = ventu::renderCompositionRework(productionOptions);
+    require(static_cast<bool>(productionRender) && productionRender.quality.productionReady,
+            "44.1 kHz PCM24 composition should pass the Hi-Fi production profile");
+
     bool hasMelody = false;
     bool hasBass = false;
     bool hasDrums = false;
