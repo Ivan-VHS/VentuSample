@@ -11,10 +11,10 @@ POINTS = {"implemented": 1.0, "planned": 0.25, "not_assessed": 0.0, "not_applica
 
 ACTION_RULES = {
     "license_review": {
-        "statuses": {"manual_required", "planned", "not_assessed"},
+        "statuses": {"planned", "not_assessed"},
         "priority": "P0",
-        "title": "Complete license and third-party rights review",
-        "acceptance": "Record license compatibility, notices, asset permissions and redistribution obligations before commercial distribution."
+        "title": "Enforce automated source-provenance and license admission",
+        "acceptance": "Require machine-readable source references, license identifiers and redistribution/derivative permissions for imported assets; block commercial export when provenance data is missing or invalid. Native procedural assets use deterministic first-party provenance."
     },
     "support_model": {
         "statuses": {"planned", "not_assessed"},
@@ -107,6 +107,12 @@ def assess_profile(source: str | Path | Mapping[str, Any], *, root: str | Path |
     required = {"market_validation", "pricing", "unit_economics", "license_review", "support_model", "distribution", "boundary"}
     if not isinstance(operations, dict) or not required.issubset(operations):
         raise QualityProfileError("commercial_operations is incomplete")
+    if operations.get("license_review") not in {
+        "automated_provenance_gate", "planned", "not_assessed"
+    }:
+        raise QualityProfileError(
+            "license_review must use automated_provenance_gate, planned or not_assessed; manual review is not a release control"
+        )
     base = Path(root).resolve() if root is not None else (Path(source).resolve().parent if not isinstance(source, Mapping) else Path.cwd().resolve())
     sums = {a: [0.0, 0.0, 0] for a in AXES}
     issues, rows = [], []
@@ -166,7 +172,7 @@ def assess_profile(source: str | Path | Mapping[str, Any], *, root: str | Path |
                       "weighted_points": round(earned, 3), "maximum_points": round(maximum, 3),
                       "applicable_criteria": count}
     open_items = [{"field": k, "status": v} for k, v in operations.items()
-                  if k != "boundary" and v in {"not_assessed", "not_set", "manual_required", "planned"}]
+                  if k != "boundary" and v in {"not_assessed", "not_set", "planned"}]
     scores = [item["maturity_percent"] for item in axes.values() if item["maturity_percent"] is not None]
     return {"schema": "anatidae.quality-commercial-report.v1", "project": project, "criteria_count": len(rows),
             "evidence": {"references": refs, "files_found": found, "files_missing": refs-found,
