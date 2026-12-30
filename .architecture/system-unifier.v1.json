@@ -1,0 +1,63 @@
+{
+  "schema": "ventusample.system-unifier.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "role": "control-plane-module-registry-and-feedback-hub",
+  "composition": "single-modular-monolith",
+  "module_catalog": "standardModuleCatalog",
+  "constraints": {
+    "max_modules": 64,
+    "max_dependencies_per_module": 16,
+    "max_feedback_history": 256,
+    "max_identifier_bytes": 64,
+    "max_event_detail_bytes": 2048,
+    "callbacks_run_outside_registry_mutex": true,
+    "callbacks_are_reentrant": true,
+    "failing_subscriber_does_not_stop_fanout": true
+  },
+  "control_plane": [
+    "module-registration",
+    "dependency-validation",
+    "module-health",
+    "feedback-publication",
+    "subscriber-fanout",
+    "bounded-event-history"
+  ],
+  "modules": [
+    "system-unifier",
+    "project-graph",
+    "source-library",
+    "chop-desk",
+    "pocket-engine",
+    "tone-lab",
+    "plugins",
+    "route-graph",
+    "analysis",
+    "mastering",
+    "render-engine",
+    "export",
+    "presets",
+    "quality",
+    "composition-rework",
+    "music-engine",
+    "audio-preview",
+    "reaper-bridge",
+    "workstation-shell"
+  ],
+  "boundaries": {
+    "audio_dsp_owner": "VentuSample C++20/C11",
+    "orchestration_policy_owner": "Reaper",
+    "generic_native_mechanisms_owner": "Pytyliki",
+    "audio_callback_calls_unifier": false,
+    "creates_second_dsp_engine": false,
+    "claims_ventu_vnt_compiler_runtime": false,
+    "optional_reaper_runtime_must_be_verified": true
+  },
+  "evidence": [
+    "src/system_unifier.hpp",
+    "src/system_unifier.cpp",
+    "src/mainwindow.cpp",
+    "tests/test_system_unifier.cpp",
+    "CMakeLists.txt"
+  ]
+}

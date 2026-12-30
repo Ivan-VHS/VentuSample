@@ -156,6 +156,11 @@ add_library(ventusample_spatial_audio STATIC
 target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
 if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+if(MSVC)
     target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
@@ -204,28 +209,6 @@ if(VENTU_BUILD_VST3_HOST)
     else()
         target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
-endif()
-
-# Shared timing contract used by the sequencer, transport and project model.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
-# Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
-)
-target_include_directories(ventusample_spatial_audio PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-if(MSVC)
-    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 add_library(ventusample_occasion_planner STATIC
@@ -418,6 +401,8 @@ add_library(ventusample_core STATIC
     src/living_instrument_forge.cpp
     src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
+    src/system_unifier.cpp
+    src/system_unifier.hpp
     src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -605,6 +590,15 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    add_executable(ventusample_system_unifier_tests
+        tests/test_system_unifier.cpp
+    )
+    target_link_libraries(ventusample_system_unifier_tests PRIVATE ventusample_core)
+    target_compile_features(ventusample_system_unifier_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-system-unifier
+        COMMAND ventusample_system_unifier_tests
+    )
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp

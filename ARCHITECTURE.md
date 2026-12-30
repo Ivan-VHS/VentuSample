@@ -77,3 +77,12 @@ VentuSample is one offline audio-production product with one authoritative Crate
 - Retire duplicate algorithms only after deterministic audio fixtures, render-hash comparisons, graph/latency tests and project-format compatibility checks pass.
 
 A monolithization change is complete only when a saved CrateGraph renders consistently through the supported print and preview paths, with stable output and no parallel audio-domain authority.
+
+
+## Unified system coordination and feedback
+
+The native workstation, generator, offline render pipeline, export path and optional companion integrations are registered through `ventu::SystemUnifier`. The unifier validates the dependency graph, exposes bounded module health and fans out control-plane feedback to subscribers. Its catalog is the single place where the workstation's module relationships are declared.
+
+The unifier is deliberately outside the audio callback/data plane: no UI callback, allocation-heavy feedback dispatch, filesystem access or subscriber invocation is moved into real-time DSP. Callback-safe audio counters remain in `AudioTelemetry`; render progress and completion are routed through the unifier from the control plane.
+
+Reaper keeps ownership of general product policy and orchestration. VentuSample keeps audio graph semantics and DSP. The optional Reaper bridge is reported as disabled until the linked Reaper ABI is actually available; a declarative `.rpr` file or a build manifest alone does not upgrade runtime status.
