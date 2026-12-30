@@ -515,6 +515,14 @@ def _verify_replay_directory(
             if after != before:
                 _add_finding(findings, "pack.replay_asset_changed_during_scan",
                              "Second render asset changed during verification.", relative)
+        replay_manifest_relative = replay_manifest_path.relative_to(replay_root).as_posix()
+        final_manifest_hash = (
+            _hash_file(final_replay_inventory[replay_manifest_relative])[1]
+            if replay_manifest_relative in final_replay_inventory else ""
+        )
+        if final_manifest_hash != replay_manifest_sha256:
+            _add_finding(findings, "pack.replay_manifest_changed_during_scan",
+                         "Second render manifest changed during verification.")
     except (ReleaseScanError, OSError) as error:
         _add_finding(findings, "pack.replay_inventory_unstable",
                      f"Second render package could not be revalidated: {error}")
@@ -925,7 +933,7 @@ def scan_release(
             "pack_id": manifest["pack_id"],
             "pack_version": manifest["pack_version"],
             "render_instance_id": manifest["render_instance_id"],
-            "replay_render_instance_id": replay_render_instance_id,
+            "replay_render_instance_id": replay_render_instance_id or "unknown",
             "profile_id": PROFILE_ID,
             "seed": manifest["seed"],
             "asset_count": len(manifest["assets"]),
@@ -934,8 +942,8 @@ def scan_release(
             "inventory_bytes": final_total_bytes,
             "asset_set_sha256": actual_asset_set_digest,
             "manifest_sha256": manifest_hash_at_start,
-            "replay_asset_set_sha256": replay_asset_set_digest,
-            "replay_manifest_sha256": replay_manifest_sha256,
+            "replay_asset_set_sha256": replay_asset_set_digest or "0" * 64,
+            "replay_manifest_sha256": replay_manifest_sha256 or "0" * 64,
             "replay_assets_scanned": replay_asset_count,
             "replay_verified": replay_verified,
             "replay_verification_mode": "independent_second_render",
