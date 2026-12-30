@@ -2029,132 +2029,44 @@ void MainWindow::applyTheme() {
         QTabBar::tab:hover { border-color: %10; }
         QTabBar::tab:selected { color: %2; background: %1; border-bottom: 3px solid %6; }
         QCheckBox { spacing: 9px; padding: 3px; }
-        QCheckBox::indicator { width: 20px; height: 20px; }
-        QCheckBox::indicator:checked { background: %6; border: 2px solid %6; border-radius: 3px; }
-        QListWidget::item { padding: 7px; }
-        QListWidget::item:selected { background: %8; color: %2; }
-
-        QDialog { background: %1; color: %2; }
-        QFrame { border-color: %4; }
-        QPushButton#studioHeaderAction {
-            background: %3; color: %5; border: 1px solid %4;
-            border-radius: 7px; padding: 6px 11px;
-            min-height: 30px; font-size: 8pt; font-weight: 800;
+        QCheckBox::indicator {
+            width: 22px; height: 22px; border: 1px solid %4;
+            border-top: 1px solid %5; border-bottom: 2px solid %1;
+            border-radius: 5px;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:0.45 %3, stop:1 %1);
         }
-        QPushButton#studioHeaderAction:hover {
-            background: %8; color: %6; border-color: %6;
+        QCheckBox::indicator:checked {
+            background: qradialgradient(cx:0.35, cy:0.25, radius:1.0, fx:0.35, fy:0.25,
+                stop:0 %7, stop:0.45 %6, stop:1 %1);
+            border: 1px solid %6;
         }
-        QFrame#studioPanel, QFrame#studioStatus,
-        QFrame#studioSidePanel, QFrame#studioCenterPanel {
-            background: %3; border: 1px solid %4; border-radius: 11px;
+        QPushButton#primaryButton, QPushButton#dangerButton {
+            background: transparent; border: 0; padding: 10px 16px;
+            min-height: 32px; border-radius: 0;
         }
-        QWidget#ventuStudioShell { background: %1; }
-        QFrame#studioSidePanel { background: %3; }
-        QFrame#studioCenterPanel { background: %3; }
-        QLabel#studioPanelTitle {
-            color: %2; font-size: 10pt; font-weight: 800;
-            padding: 2px 0;
+        QPushButton#primaryButton:hover, QPushButton#primaryButton:pressed,
+        QPushButton#primaryButton:disabled, QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:hover, QPushButton#dangerButton:pressed,
+        QPushButton#dangerButton:disabled, QPushButton#dangerButton:focus {
+            background: transparent; border: 0;
         }
-        QLabel#studioEyebrow {
-            color: %5; font-family: "Cascadia Mono", "Consolas", monospace;
-            font-size: 8pt; font-weight: 700;
+        /* NeonPulse pack browser: sharp, tactile leaves and clear selected state. */
+        QListWidget::item {
+            padding: 9px 10px; margin: 3px;
+            border: 1px solid %4; border-radius: 5px;
         }
-        QLabel#studioTagStrip {
-            color: %6; background: %1; border: 1px solid %4;
-            border-radius: 7px; padding: 7px 8px; font-size: 8pt; font-weight: 700;
+        QListWidget::item:hover { background: %3; border-color: %6; }
+        QListWidget::item:selected {
+            background: %8; color: %2;
+            border-color: %6; border-left: 3px solid %6;
         }
-        QLabel#studioTransportChip {
-            color: %2; background: %3; border: 1px solid %4;
-            border-radius: 7px; padding: 8px 13px; font-weight: 800;
+        QToolBox::tab {
+            padding: 10px 13px; margin: 2px;
+            border: 1px solid %4; border-radius: 5px;
+            background: %3; color: %5; font-weight: 700;
         }
-        QPlainTextEdit#studioPrompt, QPlainTextEdit#studioHistoryLog {
-            background: %1; color: %2; border: 1px solid %4;
-            border-radius: 8px; padding: 9px;
-            selection-background-color: %8; selection-color: %2;
-        }
-        QLineEdit#studioLibrarySearch {
-            background: %1; color: %2; border: 1px solid %4;
-            border-radius: 8px; padding: 8px 10px; min-height: 34px;
-        }
-        QListWidget#studioSampleLibrary {
-            background: %1; color: %2; alternate-background-color: %3;
-            border: 1px solid %4; border-radius: 8px;
-            selection-background-color: %8; selection-color: %2;
-        }
-        QListWidget#studioSampleLibrary::item {
-            padding: 10px 8px; border-bottom: 1px solid %4; min-height: 30px;
-        }
-        QListWidget#studioSampleLibrary::item:selected {
-            background: %8; border-left: 3px solid %6;
-        }
-        QScrollArea#studioSettingsScroll { background: transparent; border: 0; }
-        QTabBar#studioWorkspaceNav { background: transparent; }
-        QTabBar#studioWorkspaceNav::tab {
-            background: %3; color: %5; border: 1px solid %4;
-            padding: 10px 16px; min-height: 30px; margin-right: 5px;
-            border-radius: 8px; font-size: 9pt; font-weight: 750;
-        }
-        QTabBar#studioWorkspaceNav::tab:hover { color: %2; border-color: %10; }
-        QTabBar#studioWorkspaceNav::tab:selected {
-            background: %8; color: %6; border: 1px solid %6;
-        }
-        QTabWidget#generatorPages::pane { border: 0; padding: 0; background: transparent; }
-        QFrame#studioDivider { color: %4; background: %4; border: 0; }
-        QTabWidget#generatorPages::pane,
-        QTabWidget#arrangementTabs::pane {
-            background: %1; border: 1px solid %4; border-radius: 10px;
-            top: -1px; padding: 4px;
-        }
-        QTabWidget#generatorPages QTabBar::tab,
-        QTabWidget#arrangementTabs QTabBar::tab {
-            padding: 8px 13px; min-height: 28px; font-size: 9pt;
-        }
-        QWidget#generatorPages QGroupBox {
-            margin-top: 10px; padding: 10px 10px 8px;
-        }
-        QWidget#generatorPages QGroupBox::title {
-            font-size: 8pt; padding: 0 5px;
-        }
-        QTreeWidget {
-            background: %3; alternate-background-color: %1; color: %2;
-            border: 1px solid %4; border-radius: 8px;
-            selection-background-color: %8; selection-color: %2;
-        }
-        QTreeWidget::item { padding: 5px 8px; border-bottom: 1px solid %4; }
-        QTreeWidget::item:selected { background: %8; color: %2; }
-        QHeaderView::section {
-            background: %3; color: %5; border: 0;
-            border-bottom: 1px solid %4; padding: 7px 9px;
-            font-size: 8pt; font-weight: 750;
-        }
-        QSplitter::handle { background: %4; }
-        QSplitter::handle:hover { background: %6; }
-        QTabBar::tab:!selected { margin-top: 3px; }
-        QTableView, QTableWidget {
-            background: %3; alternate-background-color: %1;
-            color: %2; gridline-color: %4;
-            border: 1px solid %4; border-radius: 10px;
-            selection-background-color: %8; selection-color: %2;
-        }
-        QHeaderView::section {
-            background: %3; color: %5; border: 0;
-            border-right: 1px solid %4; border-bottom: 1px solid %4;
-            padding: 9px 11px; font-weight: 700;
-        }
-        QScrollBar:horizontal {
-            background: %1; height: 12px; margin: 2px;
-            border: 1px solid %4; border-radius: 6px;
-        }
-        QScrollBar::handle:horizontal {
-            background: %4; min-width: 30px; border-radius: 8px;
-        }
-        QScrollBar::handle:horizontal:hover { background: %6; }
-        QScrollBar::add-line:horizontal,QScrollBar::sub-line:horizontal { width: 0; }
-        QToolTip {
-            background: %3; color: %2; border: 1px solid %4;
-            padding: 7px 9px; border-radius: 8px;
-        }
-
+        QToolBox::tab:selected { border-color: %6; color: %2; }
         QToolTip { background: %3; color: %2; border: 1px solid %4; padding: 6px 8px; }
         QScrollBar:vertical { background: %1; width: 12px; margin: 2px; }
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
