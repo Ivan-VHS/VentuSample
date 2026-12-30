@@ -129,6 +129,13 @@ void testCompleteApplicationPack() {
             "reference-driven complete application pack should generate");
     require(result.success && result.referenceAnalyzed,
             "successful reference pack should include its analysis receipt");
+    require(result.audioQuality.postExportAuditPassed,
+            "every exported WAV must pass read-back quality and integrity verification");
+    require(result.audioQuality.postExportVerifiedAssets > 0u &&
+            result.audioQuality.postExportVerifiedAssets == result.audioQuality.postExportAssets.size(),
+            "post-export evidence must cover every discovered WAV asset");
+    require(result.audioQuality.postExportVerifiedAssets >= result.audioQuality.auditedAssets,
+            "post-export scan must cover at least the natively pre-audited generator assets");
     require(std::filesystem::exists(result.manifestPath),
             "creative pack manifest should exist");
     require(result.files.size() >= 70u,
@@ -171,6 +178,13 @@ void testCompleteApplicationPack() {
             "manifest should record domain and reference provenance");
     require(manifest.find("wav_pcm24_stereo") != std::string::npos,
             "Creative Pack manifest should declare PCM24 stereo");
+    require(manifest.find("ventusample.industry-assurance.v1") != std::string::npos &&
+            manifest.find("full_decode_readback") != std::string::npos &&
+            manifest.find("sha256") != std::string::npos,
+            "industry assurance must contain read-back and SHA-256 evidence");
+    require(manifest.find("\\\"distribution_disposition\\\": \\\"review_required\\\"") != std::string::npos &&
+            manifest.find("\\\"rights_status\\\": \\\"not_assessed\\\"") != std::string::npos,
+            "technical conformance must not falsely imply distribution rights clearance");
     require(manifest.find("\"living_enhancement\": true") != std::string::npos,
             "Creative Pack manifest should record Living Audio Enhancement");
     require(manifest.find("\"true_peak_mastering\": true") != std::string::npos,
