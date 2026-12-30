@@ -9,16 +9,22 @@ on:
   workflow_run:
     workflows:
       - "VentuSample CI"
-      - "CodeQL"
+      - "CodeQL Security Analysis"
       - "Repository quality"
       - "Secret history scan"
       - "Orchestration Contract"
       - "CodeQL Security Analysis"
     types: [completed]
   push:
-    branches-ignore: [main]
+    branches: [main]
+    paths:
+      - ".github/auto-merge-omega.sh"
+      - ".github/auto-merge-omega-policy.v1.json"
+      - ".github/workflows/merge-conveyor.yml"
+
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
