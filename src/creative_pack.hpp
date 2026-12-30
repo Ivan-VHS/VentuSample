@@ -47,7 +47,6 @@ struct CreativePackSettings {
     std::filesystem::path referencePath;
     std::filesystem::path outputDirectory;
     ReferenceApplyOptions referenceOptions{};
-    bool automaticBestMode{true};
 };
 
 struct CreativePackAudioEvidence {
