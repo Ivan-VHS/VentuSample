@@ -98,8 +98,8 @@ def pack_manifest(filename: str) -> dict:
     }
 
 
-def rights_attestation(filename: str) -> dict:
-    return {
+def rights_attestation(filename: str, source_sample: str = "") -> dict:
+    result = {
         "schema": "ventusample.rights-attestation.v1",
         "attestation": {"attested_by": "VentuSample test", "date": "2026-12-30"},
         "assets": [{
@@ -110,6 +110,15 @@ def rights_attestation(filename: str) -> dict:
             "derivatives_allowed": True
         }]
     }
+    if source_sample:
+        result["sources"] = [{
+            "file": source_sample,
+            "status": "licensed",
+            "license_id": "TEST-LICENSE-1",
+            "redistribution_allowed": True,
+            "derivatives_allowed": True
+        }]
+    return result
 
 
 class IndustryConformanceTests(unittest.TestCase):
@@ -140,7 +149,7 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["status"], "BLOCKED")
             self.assertFalse(report["commercial_release_eligible"])
 
-    def test_technical_pass_requires_rights_attestation_for_commercial_release(self) -> None:
+    def test_native_generated_pack_passes_without_manual_rights_review(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             write_pcm24_stereo(root / "loop.wav")
@@ -150,11 +159,49 @@ class IndustryConformanceTests(unittest.TestCase):
             )
             report = audit_pack(root, Path("ventusample_manifest.json"), PROFILE)
             self.assertEqual(report["technical_status"], "PASS")
-            self.assertEqual(report["status"], "REVIEW")
-            self.assertFalse(report["commercial_release_eligible"])
+            self.assertEqual(report["status"], "PASS")
+            self.assertTrue(report["commercial_release_eligible"])
+            self.assertEqual(report["rights_attestation"]["status"], "native_generated")
             self.assertEqual(report["reaper_policy_projection"], [
-                "REVIEW", "PASS", False, 0, 1, "missing"
+                "PASS", "PASS", True, 0, 0, "native_generated"
             ])
+
+    def test_imported_source_without_machine_rights_data_is_blocked(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_pcm24_stereo(root / "loop.wav")
+            manifest = pack_manifest("loop.wav")
+            manifest["source_sample"] = "imported-source.wav"
+            (root / "ventusample_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8"
+            )
+            report = audit_pack(root, Path("ventusample_manifest.json"), PROFILE)
+            self.assertEqual(report["status"], "BLOCKED")
+            self.assertFalse(report["commercial_release_eligible"])
+            self.assertIn(
+                "RIGHTS-SOURCE-PROVENANCE-MISSING",
+                {item["code"] for item in report["issues"]}
+            )
+
+    def test_imported_source_with_complete_machine_rights_data_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_pcm24_stereo(root / "loop.wav")
+            manifest = pack_manifest("loop.wav")
+            manifest["source_sample"] = "imported-source.wav"
+            (root / "ventusample_manifest.json").write_text(
+                json.dumps(manifest), encoding="utf-8"
+            )
+            rights = root / "rights.json"
+            rights.write_text(
+                json.dumps(rights_attestation("loop.wav", "imported-source.wav")),
+                encoding="utf-8"
+            )
+            report = audit_pack(
+                root, Path("ventusample_manifest.json"), PROFILE, rights
+            )
+            self.assertEqual(report["status"], "PASS")
+            self.assertTrue(report["commercial_release_eligible"])
 
     def test_complete_pack_with_attestation_passes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
