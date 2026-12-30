@@ -2982,8 +2982,9 @@ void MainWindow::startCompositionRework() {
         beatCount * 60.0 / static_cast<double>(p.bpm) + options.renderTailSeconds;
     const int memorySafeRate = static_cast<int>(std::floor(
         maximumRenderFrames / renderDurationSeconds));
-    options.sampleRate = std::clamp(
-        std::min(p.sampleRate, std::min(44100, memorySafeRate)), 22050, 44100);
+    const int requestedStandardRate = p.sampleRate >= 44100 ? 44100 : 22050;
+    const int memorySafeStandardRate = memorySafeRate >= 44100 ? 44100 : 22050;
+    options.sampleRate = std::min(requestedStandardRate, memorySafeStandardRate);
     options.exportSampleFormat = p.exportSampleFormat;
     options.rootNote = p.rootNote;
     options.swingPercent = std::clamp(p.swingPercent, 50, 68);
