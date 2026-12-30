@@ -344,8 +344,8 @@ while IFS= read -r encoded_pr; do
     continue
   fi
 
-  echo "All current-head gates passed; requesting an exact-head squash merge."
-  if merge_output="$(gh pr merge "$PR_URL" --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
+  echo "All current-head gates passed; enabling GitHub's protected auto-merge for this exact head."
+  if merge_output="$(gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then
     printf '%s\n' "$merge_output"
   else
     merge_status=$?
