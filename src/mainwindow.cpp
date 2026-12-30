@@ -3146,14 +3146,17 @@ void MainWindow::startCompositionRework() {
                         } else {
                             manifest << "{\n"
                                      << "  \"schema\": \"ventusample.full-beat.v1\",\n"
-                                     << "  \"engine\": \"composition-rework-cpp20-v2\",\n"
+                                     << "  \"engine\": \"ventusample-production-dsp-full-beat-v3\",\n"
+                                     << "  \"render_kind\": \"complete_instrumental_beat\",\n"
+                                     << "  \"arrangement_profile\": \"48_bar_song_form\",\n"
                                      << "  \"tempo_bpm\": " << options.bpm << ",\n"
                                      << "  \"bars\": " << options.bars << ",\n"
                                      << "  \"sample_rate\": " << options.sampleRate << ",\n"
                                      << "  \"seed\": " << options.seed << ",\n"
                                      << "  \"key\": \"" << keyLabel.toUtf8().constData() << "\",\n"
                                      << "  \"scale\": \"" << scaleLabel.toUtf8().constData() << "\",\n"
-                                     << "  \"source_reworked\": " << (source != nullptr ? "true" : "false") << ",\n"
+                                     << "  \"source_reworked\": "
+                                     << (source != nullptr && options.sourceBlendPercent > 0 ? "true" : "false") << ",\n"
                                      << "  \"stems\": [";
                             for (std::size_t index = 0u; index < result.stems.size(); ++index) {
                                 if (index != 0u) manifest << ", ";
