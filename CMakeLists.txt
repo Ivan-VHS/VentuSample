@@ -839,6 +839,44 @@ if(VENTU_BUILD_TESTS)
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         )
     endif()
+    set_tests_properties(
+        ventusample-musical-time
+        ventusample-signal-analysis-v1
+        ventusample-genre-profile-v1
+        ventusample-signal-analysis-readonly-v1
+        ventusample-audio-analysis-example-v1
+        ventusample-stereo-phase-watch
+        ventusample-pytyliki-wav-boundaries
+        ventusample-pytyliki-dsp-engine
+        ventusample-native-wav-boundaries
+        ventusample-audio-waveform-envelope
+        ventusample-native-dsp-engine
+        ventusample-pytyliki-audio-analysis-v1
+        ventusample-pytyliki-audio-genre-v1
+        ventusample-pytyliki-audio-loudness-v1
+        ventusample-pytyliki-adaa-saturation
+        ventusample-genreflow-audio-boundary
+        ventusample-pytyliki-audio-analysis-example
+        ventusample-audio-diagnostics
+        ventusample-resample
+        ventusample-sound-truth-v1
+        ventusample-midi-file
+        ventusample-offline-spectrum
+        ventusample-sample-workbench
+        ventusample-audio-evidence-v1
+        ventusample-spatial-audio-v1
+        ventusample-generator
+        ventusample-production-resampler
+        ventusample-loudness-export
+        ventusample-audio-workstation-332
+        ventusample-audio-production-ai
+        ventusample-quantum-audio
+        ventusample-quantum-audio-chain
+        ventusample-stochastic-routing
+        ventusample-realtime-spsc-queue
+        ventusample-audio-script-v1
+        PROPERTIES LABELS "dsp;native"
+    )
 endif()
 
 
