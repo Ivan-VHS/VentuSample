@@ -20,6 +20,10 @@ on:
       - "tests/reaper/apple_digital_masters_v1_conformance.rpr"
       - "schemas/apple-digital-masters-readiness.v1.schema.json"
       - "docs/APPLE_DIGITAL_MASTERS_V1_RU.md"
+      - "docs/MASTERING.md"
+      - "tests/test_mastering.cpp"
+      - "src/mastering.cpp"
+      - "src/mastering.hpp"
       - ".github/workflows/apple-digital-masters-readiness.yml"
   workflow_dispatch:
 
