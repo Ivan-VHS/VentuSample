@@ -23,3 +23,7 @@ V1 does not serialize in-process native audio processor state. The save operatio
 ## Tests
 
 `ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption and the unsupported-processor guard.
+
+## Reaper operation policy
+
+`reaper-ops/project_store.rpr` is the executable admission contract for save/open requests. It requires valid domain state, a valid integrity result for opens, support for inserted processor state and explicit user confirmation. It does not write files or process audio; VentuSample's native project store remains the file and audio owner. The pinned Reaper runtime executes the positive, negative and boundary fixture in `.github/workflows/reaper-project-store.yml`.
