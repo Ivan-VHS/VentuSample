@@ -69,7 +69,7 @@ The log records the selected candidate, selection score and technical score. Its
 - `GenerationCandidateAssessment`
 - `GenerationIntelligenceResult`
 
-The result contains the selected audio preview, selected parameters, every candidate's parameter set and quality evidence, the intent fit, and cancellation/error state. The caller's source sample is read-only.
+The result contains the selected audio preview, selected parameters, every candidate's parameter set and quality evidence, the intent fit, and cancellation/error state. The caller's source sample is read-only. A selected candidate is re-rendered and measured again before it can replace an export buffer; a failed remeasurement blocks it automatically.
 
 ## Boundaries and next evidence
 
