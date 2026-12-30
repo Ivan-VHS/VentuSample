@@ -175,6 +175,21 @@ int main() {
     require(!ventu::renderCompositionRework(invalid),
             "unsafe tempo should fail closed before allocating audio");
 
+    auto fxOnly = options;
+    fxOnly.bars = 48;
+    fxOnly.includeDrums = false;
+    fxOnly.includeBass = false;
+    fxOnly.includeChords = false;
+    fxOnly.includeLead = false;
+    require(!ventu::validateCompositionRework(fxOnly).empty(),
+            "a 48-bar full beat must reject a texture/FX-only arrangement");
+
+    auto missingRhythm = options;
+    missingRhythm.bars = 48;
+    missingRhythm.includeDrums = false;
+    require(!ventu::validateCompositionRework(missingRhythm).empty(),
+            "a full beat must not be accepted without a drum arrangement");
+
     auto minimal = options;
     minimal.includeDrums = false;
     minimal.includeBass = false;
