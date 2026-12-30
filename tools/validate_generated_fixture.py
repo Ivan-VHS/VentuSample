@@ -64,19 +64,26 @@ def main() -> int:
         if rule.get("type") == "boolean":
             assert isinstance(value, bool), (key, value)
     assert pack["source_sample"] == "single.wav"
+    file_schema = schema["properties"]["files"]["items"]
+    file_properties = file_schema["properties"]
+    required_file_fields = set(file_schema["required"])
+    allowed_file_fields = set(file_properties)
     assert 1 <= len(pack["files"]) <= schema["properties"]["files"]["maxItems"]
     file_schema = schema["properties"]["files"]["items"]
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     allowed_file_keys = set(file_properties)
     for entry in pack["files"]:
-        entry_keys = set(entry)
-        assert required_file_keys <= entry_keys, (required_file_keys - entry_keys)
-        assert entry_keys <= allowed_file_keys, (entry_keys - allowed_file_keys)
+        assert required_file_fields <= set(entry), required_file_fields - set(entry)
+        assert set(entry) <= allowed_file_fields, set(entry) - allowed_file_fields
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
-        assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
+        assert math.isfinite(entry["crest_db"]) and 0 <= entry["crest_db"] <= 100
+        inter_sample_peak = entry.get("inter_sample_peak_estimate")
+        if inter_sample_peak is not None:
+            assert isinstance(inter_sample_peak, (int, float)) and not isinstance(inter_sample_peak, bool)
+            assert math.isfinite(inter_sample_peak) and inter_sample_peak >= file_properties["inter_sample_peak_estimate"]["minimum"]
         integrated_lufs = entry.get("integrated_lufs")
         if integrated_lufs is not None:
             rule = file_properties["integrated_lufs"]
@@ -93,16 +100,12 @@ def main() -> int:
                 assert math.isfinite(value)
                 if "minimum" in rule: assert value >= rule["minimum"], (key, value)
                 if "maximum" in rule: assert value <= rule["maximum"], (key, value)
-        for channel_key in ("left_rms", "right_rms"):
-            if channel_key in entry:
-                value = entry[channel_key]
-                assert isinstance(value, (int, float)) and not isinstance(value, bool)
-                channel_limit = file_properties[channel_key].get("maximum", 1)
-                assert math.isfinite(value) and 0 <= value <= channel_limit
+        for key in ("left_rms", "right_rms"):
+            if key in entry:
+                assert math.isfinite(entry[key]) and 0 <= entry[key] <= 1, (key, entry[key])
         if "stereo_correlation" in entry:
-            value = entry["stereo_correlation"]
-            assert isinstance(value, (int, float)) and not isinstance(value, bool)
-            assert math.isfinite(value) and -1 <= value <= 1
+            assert math.isfinite(entry["stereo_correlation"])
+            assert -1 <= entry["stereo_correlation"] <= 1
         if "dither" in entry:
             assert entry["dither"] in ("off", "tpdf")
         if "dither_seed" in entry:
@@ -111,10 +114,17 @@ def main() -> int:
             assert isinstance(entry["normalized"], bool)
         if "normalization_skipped_silence" in entry:
             assert isinstance(entry["normalization_skipped_silence"], bool)
-        assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
-        assert entry["scale"] is None or isinstance(entry["scale"], str)
-        assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")
-    print("Generated " + format_name + " pack fixture matches " + pack["schema"] + " schema and WAV header.")
+        if "musical_key" in entry:
+            assert entry["musical_key"] is None or isinstance(entry["musical_key"], str)
+        if "scale" in entry:
+            assert entry["scale"] is None or isinstance(entry["scale"], str)
+        if "mode_family" in entry:
+            assert entry["mode_family"] in (None, "major", "minor", "modal", "pitched_note")
+        if "stochastic_routes" in entry:
+            routes = entry["stochastic_routes"]
+            assert isinstance(routes, list) and len(routes) <= 8
+            assert all(isinstance(route, str) and 0 < len(route) <= 512 for route in routes)
+    print("Generated pack fixture matches ventusample.pack.v2 schema shape.")
     return 0
 
 

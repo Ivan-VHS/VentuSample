@@ -1547,8 +1547,15 @@ void MainWindow::showPlugins(const QString& selected) {
                                                result.success ? "OK" : "FAILED"));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
-    applyMaterialPalette(&dialog,
-        materialPaletteForTheme(themeBox_->currentData().toString()));
+    connect(search, &QLineEdit::textChanged, &dialog, [refresh, updateDetails] {
+        refresh();
+        updateDetails();
+    });
+    auto* findShortcut = new QShortcut(QKeySequence::Find, &dialog);
+    connect(findShortcut, &QShortcut::activated, &dialog, [search] {
+        search->setFocus();
+        search->selectAll();
+    });
     updateDetails();
     ventu::ui_ux::applyAccessibleDefaults(&dialog);
     dialog.exec();
