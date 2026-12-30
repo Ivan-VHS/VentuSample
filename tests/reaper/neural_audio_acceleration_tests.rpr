@@ -73,7 +73,7 @@ assert(runtime["audio_accelerator_admission"](sample_task, amd_hip, [true, 8192]
        "AMD HIP inference is admitted only through offline worker")
 assert(runtime["audio_accelerator_admission"](sample_task, cpu_fallback, [true, 8192])[0] == "ALLOW_OFFLINE",
        "portable CPU fallback remains available")
-assert(not runtime["audio_accelerator_admission"](sample_task, invalid_amd_cuda, [true, 8192])[0] == "ALLOW_OFFLINE",
+assert(runtime["audio_accelerator_admission"](sample_task, invalid_amd_cuda, [true, 8192])[0] == "REJECT",
        "AMD cannot claim the NVIDIA CUDA runtime")
 assert(runtime["audio_accelerator_admission"](sample_task, amd_hip, [true, 1024])[0] == "DEFER",
        "host memory budget must be enforced")

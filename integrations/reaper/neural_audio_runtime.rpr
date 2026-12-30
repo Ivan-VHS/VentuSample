@@ -40,6 +40,9 @@ export craft audio_task_admission(task, worker_policy) {
 # Vendor-neutral offline accelerator admission. Device selection is policy;
 # trusted host adapters still own driver calls and buffer lifetime.
 export craft audio_accelerator_admission(task, device, worker_policy) {
+    when not audio_task_valid(task) {
+        yield ["REJECT", "VENTU-NN-0301", "invalid offline neural task"]
+    }
     yield acceleration["audio_accelerator_admission"](task, device, worker_policy)
 }
 
