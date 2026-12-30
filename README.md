@@ -155,7 +155,10 @@ The desktop target is enabled when a compatible Qt 6 installation is available. 
 ## Project scope
 
 **Explore:** [Architecture](docs/) · [Visual atlas](docs/visual-atlas/IDENTITY.md) · [Releases](https://github.com/Ivan-VHS/VentuSample/releases) · [License](LICENSE)
+## Repository Atlas
 
-## Ivan-VHS brand standard
+A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
 
-VentuSample uses the canonical Ivan-VHS portfolio wordmark while keeping its audio/DSP product identity distinct.
+Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
+
+The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
