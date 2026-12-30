@@ -764,6 +764,9 @@ std::string validate(const Parameters& p) {
     if (p.exportSampleFormat == WavSampleFormat::Float32 && p.tpdfDither)
         return "TPDF dithering is only available for PCM16/PCM24 export.";
     if (p.bpm < 60 || p.bpm > 190) return "BPM должен находиться в диапазоне 60–190.";
+    if (!std::isfinite(p.renderTailSeconds) ||
+        p.renderTailSeconds < 0.0 || p.renderTailSeconds > 2.0)
+        return "Render tail must be finite and between 0 and 2 seconds.";
     if (p.rootNote < 0 || p.rootNote > 11) return "Тональность должна быть в диапазоне 0–11.";
     if (p.bars < 1 || p.bars > 16) return "Длина должна составлять 1–16 тактов.";
     if (p.variations < 1 || p.variations > 32) return "Количество вариантов должно быть в диапазоне 1–32.";
@@ -826,7 +829,9 @@ std::string validate(const Parameters& p) {
         return "TPDF-дизеринг применим только к PCM16/PCM24.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
-    const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
+    const double durationSeconds =
+        (p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars) +
+        p.renderTailSeconds;
     const double outputCount = static_cast<double>(p.variations) * (p.target == Target::OneShotKit ? 8.0 : 1.0);
     const double estimatedBytes = durationSeconds * p.sampleRate * 6.0 * outputCount;
     if (estimatedBytes > 512.0 * 1024.0 * 1024.0)
@@ -1029,7 +1034,8 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
         renderSourceSample = &resampledSourceSample;
     }
     const bool kitHit = !oneShot.empty();
-    const double duration = kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
+    const double duration =
+        (kitHit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars) + p.renderTailSeconds;
     const auto frameCount = static_cast<std::size_t>(std::max(1.0, std::ceil(duration * p.sampleRate)));
     audio.samples.assign(frameCount * 2, 0.0F);
     std::mt19937 patternRng(deriveSeed(static_cast<std::uint32_t>(p.seed), variation, SeedDomain::Pattern));
