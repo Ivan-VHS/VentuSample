@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "module-map-aligned-with-current-source-paths; native-ci-pending",
+  "status": "facade-and-control-plane-unifier-wired-to-core; broader-module-adoption-and-native-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -91,7 +91,11 @@
         "src/octa8.hpp",
         "src/verse_product_catalog.cpp",
         "src/verse_product_catalog.hpp",
-        "src/daw_render.cpp"
+        "src/daw_render.cpp",
+        "src/facade.cpp",
+        "src/facade.hpp",
+        "src/ventu_unifier.cpp",
+        "src/ventu_unifier.hpp"
       ],
       "role": "Aggregate offline generator, local generation-intelligence and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
       "depends_on": [
@@ -103,7 +107,9 @@
         "daw-engine"
       ],
       "tests": [
-        "tests/test_daw_render.cpp"
+        "tests/test_daw_render.cpp",
+        "tests/test_facade.cpp",
+        "tests/test_ventu_unifier.cpp"
       ]
     },
     {
