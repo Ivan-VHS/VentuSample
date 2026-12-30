@@ -1,0 +1,151 @@
+{
+  "schema": "vhs.polyglot-fabric.v1",
+  "id": "VentuSample",
+  "name": "VentuSample · Audio Engine Fabric",
+  "lanes": [
+    {
+      "id": "python-tooling-tests",
+      "language": "Python",
+      "argv": [
+        "{python}",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "optional": false,
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "audio-native-configure",
+      "language": "C/C++",
+      "argv": [
+        "cmake",
+        "-S",
+        ".",
+        "-B",
+        "{build_dir}",
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DBUILD_TESTING=ON",
+        "-DFETCHCONTENT_FULLY_DISCONNECTED=ON"
+      ],
+      "build_key": "audio-native",
+      "requires": [
+        "cmake"
+      ],
+      "optional": true,
+      "timeout_seconds": 900
+    },
+    {
+      "id": "audio-native-build",
+      "language": "C/C++",
+      "argv": [
+        "cmake",
+        "--build",
+        "{build_dir}",
+        "--config",
+        "Release",
+        "--parallel",
+        "2"
+      ],
+      "build_key": "audio-native",
+      "depends_on": [
+        "audio-native-configure"
+      ],
+      "requires": [
+        "cmake"
+      ],
+      "optional": true,
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "audio-native-tests",
+      "language": "C/C++",
+      "argv": [
+        "ctest",
+        "--test-dir",
+        "{build_dir}",
+        "-C",
+        "Release",
+        "--output-on-failure"
+      ],
+      "build_key": "audio-native",
+      "depends_on": [
+        "audio-native-build"
+      ],
+      "requires": [
+        "ctest"
+      ],
+      "optional": true,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "dotnet-audio-engine-tests",
+      "language": "C#",
+      "argv": [
+        "dotnet",
+        "run",
+        "--project",
+        "engines/Ventu.MusicEngine.Tests/Ventu.MusicEngine.Tests.csproj",
+        "--configuration",
+        "Release",
+        "--no-restore"
+      ],
+      "requires": [
+        "dotnet",
+        "engines/Ventu.MusicEngine.Tests/obj/project.assets.json"
+      ],
+      "optional": true,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "swift-autofill-tests",
+      "language": "Swift",
+      "argv": [
+        "swift",
+        "test",
+        "--package-path",
+        "native-autofill",
+        "--skip-update"
+      ],
+      "requires": [
+        "swift"
+      ],
+      "optional": true,
+      "timeout_seconds": 1200
+    },
+    {
+      "id": "android-kotlin-tests",
+      "language": "Kotlin / Android",
+      "argv": [
+        "gradle",
+        "--offline",
+        "--no-daemon",
+        "-p",
+        "mobile/android",
+        ":app:testDebugUnitTest"
+      ],
+      "requires": [
+        "gradle"
+      ],
+      "optional": true,
+      "timeout_seconds": 1800
+    },
+    {
+      "id": "reaper-dsl-check",
+      "language": "Reaper",
+      "argv": [
+        "reaper",
+        "--check",
+        "tests/reaper_audio_orchestrator_checks.rpr"
+      ],
+      "requires": [
+        "reaper"
+      ],
+      "optional": true,
+      "timeout_seconds": 180
+    }
+  ]
+}
