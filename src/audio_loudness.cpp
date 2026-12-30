@@ -28,7 +28,7 @@ struct BiquadCoefficients {
     double a2;
 };
 
-// ITU-R BS.1770-5 Annex 1, Tables 1 and 2, at 48 kHz.
+// ITU-R BS.1770-6 Annex 1, Tables 1 and 2, for mono/stereo measurement at 48 kHz.
 constexpr BiquadCoefficients kKWeightShelf48k{
     1.53512485958697, -2.69169618940638, 1.19839281085285,
     -1.69065929318241, 0.73248077421585
