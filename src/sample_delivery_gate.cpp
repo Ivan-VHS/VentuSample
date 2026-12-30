@@ -399,10 +399,29 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
                    "Assign a versioned policy identifier.", true);
     }
     std::string qualitySettingsError;
-    if (policy.allowedSampleRates.empty() || policy.allowedChannels.empty() ||
+    const bool invalidSampleRates =
+        policy.allowedSampleRates.empty() ||
+        policy.allowedSampleRates.size() > 8u ||
+        std::any_of(policy.allowedSampleRates.begin(),
+                    policy.allowedSampleRates.end(),
+            [](std::uint32_t rate) { return rate < 8000u || rate > 192000u; });
+    const bool invalidChannels =
+        policy.allowedChannels.empty() || policy.allowedChannels.size() > 2u ||
+        std::any_of(policy.allowedChannels.begin(), policy.allowedChannels.end(),
+            [](std::uint16_t channels) { return channels != 1u && channels != 2u; });
+    const bool invalidBitDepths =
+        policy.allowedPcmBitDepths.size() > 4u ||
+        std::any_of(policy.allowedPcmBitDepths.begin(),
+                    policy.allowedPcmBitDepths.end(),
+            [](std::uint16_t bits) {
+                return bits != 8u && bits != 16u && bits != 24u && bits != 32u;
+            });
+    if (invalidSampleRates || invalidChannels ||
         (policy.allowedPcmBitDepths.empty() && !policy.allowFloat32) ||
-        policy.maximumFileBytes == 0u || policy.maximumFrames == 0u ||
+        policy.maximumFileBytes == 0u || policy.maximumFileBytes > 512ull * kMiB ||
+        policy.maximumFrames == 0u || policy.maximumFrames > 20000000ull ||
         policy.maximumDecodedBytes < sizeof(float) ||
+        policy.maximumDecodedBytes > 256ull * kMiB ||
         !std::isfinite(policy.maximumTruePeakDbtp) ||
         policy.maximumTruePeakDbtp < -24.0 || policy.maximumTruePeakDbtp > 0.0 ||
         !validateSampleQualitySettings(policy.quality, policy.qualityOptions,
@@ -568,6 +587,23 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
                     }
                 }
             }
+        }
+
+        // Close the audit's time-of-check/time-of-use window: the bytes
+        // inspected by the decoder must still match the digest recorded above.
+        pack::FileDigest confirmation;
+        std::string confirmationError;
+        if (!pack::sha256File(resolved, confirmation, confirmationError)) {
+            addFinding(assetReport.findings, "delivery.asset.recheck_failed",
+                asset.relativePath, confirmationError,
+                "Keep the asset stable and readable for the complete audit.", true);
+        } else if (!assetReport.actualSha256.empty() &&
+                   (confirmation.sha256 != assetReport.actualSha256 ||
+                    confirmation.byteSize != assetReport.actualBytes)) {
+            addFinding(assetReport.findings, "delivery.asset.changed_during_audit",
+                asset.relativePath,
+                "Asset bytes changed while the delivery audit was running.",
+                "Freeze the export directory, regenerate its manifest and rerun the complete audit.", true);
         }
 
         assetReport.passed = !hasBlockingFinding(assetReport.findings);
