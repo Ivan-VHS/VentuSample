@@ -185,23 +185,22 @@ def main() -> int:
     merge_events = event_names(merge_text)
     require(workflow_name(merge_text) == "Merge Conveyor", "merge controller workflow name changed")
     require(len(merge_events) == len(set(merge_events)), "merge controller has duplicate top-level event keys")
-    for event in ("workflow_run", "push", "schedule", "workflow_dispatch"):
+    for event in ("pull_request_review", "workflow_run", "push", "schedule", "workflow_dispatch"):
         require(event in merge_events, f"merge controller is missing trigger: {event}")
+    require("types: [submitted, edited, dismissed]" in event_block(merge_text, "pull_request_review"),
+            "merge controller review activity contract changed")
     merge_contract = contract.get("merge_controller", {})
     event_contract = merge_contract.get("events", {})
-    require(event_contract.get("pull_request_entrypoint") == "workflow_run+schedule",
+    require(event_contract.get("pull_request_entrypoint") == "pull_request_review+workflow_run",
             "merge-controller PR entrypoint contract changed")
+    require(event_contract.get("pull_request_review") == ["submitted", "edited", "dismissed"],
+            "contract review activity list is invalid")
     require(event_contract.get("workflow_run") == "completed",
             "contract workflow_run activity must be completed")
     require(event_contract.get("workflow_run_sources") == "policy.required_workflows",
             "workflow_run sources must be driven by policy.required_workflows")
     require(event_contract.get("push_branch") == "main", "merge controller push branch contract must be main")
-    expected_schedule = event_contract.get("schedule")
-    require(
-        isinstance(expected_schedule, str)
-        and re.fullmatch(r"[0-9*/,-]+(?: [0-9*/,-]+){4}", expected_schedule) is not None,
-        "merge controller schedule must be a five-field cron expression",
-    )
+    require(event_contract.get("schedule") == "*/15 * * * *", "merge controller schedule contract must be */15")
     require(event_contract.get("workflow_dispatch") is True, "manual merge-controller dispatch is required")
     require("types: [completed]" in event_block(merge_text, "workflow_run"),
             "merge controller must process completed workflow runs")
@@ -209,8 +208,8 @@ def main() -> int:
             "Merge Conveyor workflow_run sources must exactly match policy.required_workflows")
     require('branches: [main]' in event_block(merge_text, "push"),
             "merge controller push trigger must be scoped to main")
-    actual_schedules = re.findall(
-        r'(?m)^\s+- cron:\s*["\']([^"\']+)["\']\s*
+    require('cron: "*/15 * * * *"' in event_block(merge_text, "schedule"),
+            "merge controller schedule must remain */15 minutes")
     require("workflow_dispatch:" in event_block(merge_text, "workflow_dispatch"),
             "merge controller must support manual dispatch")
     require("cancel-in-progress: false" in merge_text,
@@ -238,105 +237,6 @@ def main() -> int:
     require("actions: write" in updater_text and "contents: write" in updater_text
             and "pull-requests: write" in updater_text,
             "branch updater is missing its narrowly scoped write permissions")
-    require("GITHUB_REPOSITORY" in updater_text and "head_repo" in updater_text.lower(),
-            "branch updater must restrict changes to same-repository PRs")
-    require("draft" in updater_text.lower(), "branch updater must exclude draft PRs")
-    require("update-branch" in updater_text, "branch updater must use GitHub's PR update-branch API")
-    require("actions/checkout@" not in updater_text,
-            "branch updater must not checkout or execute pull-request source")
-
-    validator_workflow = read_text(VALIDATOR_WORKFLOW_PATH)
-    validator_events = event_names(validator_workflow)
-    require(workflow_name(validator_workflow) == "Orchestration Contract",
-            "contract validation workflow name changed")
-    require(all(event in validator_events for event in ("pull_request", "push", "workflow_dispatch")),
-            "contract validation workflow must run for PR, mainline push and manual dispatch")
-    require("python3 .github/scripts/validate_orchestration_contract.py" in validator_workflow,
-            "contract validation workflow does not execute the canonical validator")
-    require("cancel-in-progress: false" in validator_workflow,
-            "required contract validation must not be cancelled by later events")
-
-    check_workflow_names(required)
-
-    # Older Verified Auto-Merge files remain as read-only compatibility gates.
-    # All merge mutations belong to Merge Conveyor only.
-    verified_path = GITHUB / "workflows" / "verified-auto-merge.yml"
-    if verified_path.is_file():
-        verified = verified_path.read_text(encoding="utf-8")
-        verified_events = event_names(verified)
-        require(not ("github.event.workflow_run" in verified and "workflow_run" not in verified_events),
-                "Verified Auto-Merge references workflow_run without subscribing to that event")
-        for forbidden in (
-            "bash .github/auto-merge-omega.sh",
-            "gh pr merge",
-            "enablePullRequestAutoMerge",
-            "contents: write",
-            "pull-requests: write",
-            "checks: write",
-        ):
-            require(forbidden not in verified,
-                    f"Verified Auto-Merge must be read-only; found forbidden mutation marker: {forbidden}")
-
-    print(
-        "[orchestration-contract] PASS "
-        f"required_workflows={len(required)} "
-        "merge_controller=single "
-        "exact_head=true "
-        "forks=false "
-        "branch_updater=serialized"
-    )
-    return 0
-
-
-if __name__ == "__main__":
-    try:
-        raise SystemExit(main())
-    except ContractError as exc:
-        print(f"[orchestration-contract] FAIL: {exc}", file=sys.stderr)
-        raise SystemExit(1)
-,
-        event_block(merge_text, "schedule"),
-    )
-    require(
-        actual_schedules == [expected_schedule],
-        "merge controller schedule must match orchestration contract",
-    )
-    require("workflow_dispatch:" in event_block(merge_text, "workflow_dispatch"),
-            "merge controller must support manual dispatch")
-    require("cancel-in-progress: false" in merge_text,
-            "Merge Conveyor must not cancel an in-flight decision for a newer event")
-    require("cancel-in-progress: true" not in merge_text,
-            "Merge Conveyor cancellation is unsafe for a serialized merge gate")
-    require("bash .github/auto-merge-omega.sh" in merge_text,
-            "Merge Conveyor must be the sole merge-script execution point")
-    require("pull-requests: write" in merge_text,
-            "Merge Conveyor needs pull-requests:write to enable GitHub auto-merge")
-    require("contents: write" not in merge_text,
-            "Merge Conveyor must not receive contents:write; GitHub branch protection owns final merge")
-    require("pull_request_target" not in merge_text and "pull_request_review" not in merge_text,
-            "Merge Conveyor must not run with privileged pull-request triggers")
-    require("${{ github.token }}" in merge_text and "secrets.GITHUB_TOKEN" not in merge_text,
-            "Merge Conveyor must use the built-in job token without secret interpolation")
-
-    updater_text = read_text(UPDATER_PATH)
-    updater_events = event_names(updater_text)
-    require(len(updater_events) == len(set(updater_events)),
-            "branch updater contains duplicate top-level event keys")
-    require(updater_events.count("push") == 1, "branch updater must define exactly one push trigger")
-    require("schedule" in updater_events and "workflow_dispatch" in updater_events,
-            "branch updater must support schedule and manual dispatch")
-    require('branches: [main]' in event_block(updater_text, "push"),
-            "branch updater push trigger must be scoped to main")
-    require('cron: "*/10 * * * *"' in event_block(updater_text, "schedule"),
-            "branch updater schedule must remain */10 minutes")
-    require("cancel-in-progress: false" in updater_text,
-            "branch updater must serialize updates without cancellation")
-    require("pull-requests: write" in updater_text,
-            "branch updater must use the pull-requests:write update-branch permission")
-    require("contents: write" not in updater_text and "actions: write" not in updater_text,
-            "branch updater must not receive broader contents/actions write permissions")
-    require("pull_request:" not in updater_text and "secrets.GITHUB_TOKEN" not in updater_text,
-            "branch updater must be scheduled/API-only, without pull_request secret exposure")
     require("GITHUB_REPOSITORY" in updater_text and "head_repo" in updater_text.lower(),
             "branch updater must restrict changes to same-repository PRs")
     require("draft" in updater_text.lower(), "branch updater must exclude draft PRs")

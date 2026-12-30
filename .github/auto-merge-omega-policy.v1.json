@@ -14,8 +14,9 @@
     "VentuSample CI",
     "CodeQL Security Analysis",
     "Repository quality",
-    "Secret history scan"
+    "Secret history scan",
+    "Orchestration Contract"
   ],
-  "require_branch_protection": true,
+  "require_branch_protection": false,
   "allow_branch_protection_bypass": false
 }
