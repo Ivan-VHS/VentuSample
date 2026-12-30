@@ -79,7 +79,11 @@ def main() -> int:
         size = final_path.stat().st_size
         if size != asset["file_bytes"]:
             return fail(f"file size mismatch for {asset['path']}")
-        digest = hashlib.sha256(final_path.read_bytes()).hexdigest()
+        hasher = hashlib.sha256()
+        with final_path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                hasher.update(chunk)
+        digest = hasher.hexdigest()
         if digest != asset["sha256"]:
             return fail(f"SHA-256 mismatch for {asset['path']}")
         total_bytes += size
