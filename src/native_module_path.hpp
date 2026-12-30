@@ -18,7 +18,7 @@ enum class NativeModuleKind {
 // This classifies file containers only. ABI validation and code loading remain
 // with Steinberg's VST3 hosting SDK, and callers must supply trusted locations.
 [[nodiscard]] inline NativeModuleKind classifyNativeModulePath(
-    const std::filesystem::path& path) noexcept {
+    const std::filesystem::path& path) {
     auto extension = path.extension().string();
     std::transform(extension.begin(), extension.end(), extension.begin(),
         [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
