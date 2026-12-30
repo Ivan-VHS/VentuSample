@@ -52,7 +52,7 @@ make valid_request := [
 ]
 make malformed_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, true, false
+    true, true
 ]
 make excessive_candidates := [
     GENERATION_SCHEMA, 9, 0, 48000, 4,
@@ -72,11 +72,11 @@ make upload_request := [
 ]
 make unsupported_sample_rate := [
     GENERATION_SCHEMA, 4, 0, 192000, 4,
-    true, true, false, true
+    true, true, false
 ]
 make excessive_bars := [
     GENERATION_SCHEMA, 4, 0, 48000, 17,
-    true, true, false, true
+    true, true, false
 ]
 
 assert(generation_intelligence_admission(valid_request) == "ADMIT_LOCAL_AUTOMATED_GENERATION",
