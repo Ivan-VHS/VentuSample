@@ -418,6 +418,10 @@ add_library(ventusample_core STATIC
     src/living_instrument_forge.cpp
     src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
+    src/facade.cpp
+    src/facade.hpp
+    src/ventu_unifier.cpp
+    src/ventu_unifier.hpp
     src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -778,6 +782,15 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_runtime_transaction_tests tests/test_runtime_transaction.cpp)
     target_link_libraries(ventusample_runtime_transaction_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-runtime-transaction COMMAND ventusample_runtime_transaction_tests)
+
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-facade COMMAND ventusample_facade_tests)
+
+    add_executable(ventusample_unifier_tests tests/test_ventu_unifier.cpp)
+    target_link_libraries(ventusample_unifier_tests PRIVATE ventusample_core)
+    target_compile_features(ventusample_unifier_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-control-plane-unifier COMMAND ventusample_unifier_tests)
 
     add_executable(ventusample_audio_telemetry_tests tests/test_audio_telemetry.cpp)
     target_link_libraries(ventusample_audio_telemetry_tests PRIVATE ventusample_audio_telemetry)
