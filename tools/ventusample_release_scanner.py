@@ -120,8 +120,10 @@ def _timestamp(value: Any, label: str) -> str:
 def _attestation(value: Any, label: str, extra: set[str] | None = None) -> dict[str, Any]:
     fields = {"status", "reviewer", "reviewed_at"} | (extra or set())
     item = _fields(value, fields, label)
-    if item["status"] not in {"passed", "failed", "pending"}:
+    status = _text(item["status"], f"{label}.status", 16)
+    if status not in {"passed", "failed", "pending"}:
         raise ReleaseScanError(f"{label}.status must be passed, failed or pending")
+    item["status"] = status
     if item["status"] == "passed":
         _text(item["reviewer"], f"{label}.reviewer", 128)
         _timestamp(item["reviewed_at"], f"{label}.reviewed_at")
@@ -292,7 +294,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         if path.casefold() in seen:
             raise ReleaseScanError(f"duplicate asset path: {path}")
         seen.add(path.casefold())
-        kind = item["kind"]
+        kind = _text(item["kind"], f"assets[{index}].kind", 16)
         if kind not in {"one-shot", "loop", "stem", "fx"}:
             raise ReleaseScanError(f"assets[{index}].kind is unsupported")
         key = _text(item["key"], f"assets[{index}].key", 64)
@@ -539,8 +541,11 @@ def scan_release(
                          "Native Sample Quality Gate did not produce a converged passing report.", relative)
 
         frames = int(wav_info.get("frames") or 0)
-        channels = int(wav_info.get("channels") or 1)
-        sample_rate = int(wav_info.get("sample_rate_hz") or profile["sample_rate_hz"])
+        channels = int(wav_info.get("channels") or 0)
+        sample_rate = int(wav_info.get("sample_rate_hz") or 0)
+        measured_bit_depth = int(wav_info.get("bit_depth") or 0)
+        measured_encoding = wav_info.get("encoding") or ""
+        measured_container = wav_info.get("container") or ""
         sample_peak = float(metrics.get("sample_peak_dbfs", -120.0))
         true_peak = float(metrics.get("true_peak_estimate_dbtp", 6.0))
         clipped_samples = int(metrics.get("clipped_samples", 1))
@@ -629,8 +634,8 @@ def scan_release(
         }
         scanned_assets.append(scanned_asset)
         policy_assets.append([
-            relative, item["kind"], sample_rate, channels, profile["bit_depth"],
-            profile["encoding"], profile["container"], frames, sample_peak, true_peak,
+            relative, item["kind"], sample_rate, channels, measured_bit_depth,
+            measured_encoding, measured_container, frames, sample_peak, true_peak,
             clipped_samples, dc_offset, bpm, item["key"], bars, beats_per_bar,
             expected_loop_frames, actual[1] if actual else "0" * 64,
             checksum_ok, rights_ok, audition_ok, native_pass, mono_ratio,
@@ -900,7 +905,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             raise ReleaseScanError("release report must be written outside the input package")
         write_report(report, report_path)
-    except (ReleaseScanError, OSError) as error:
+    except (ReleaseScanError, OSError, TypeError, KeyError, OverflowError) as error:
         try:
             pack_root = args.pack_directory.resolve(strict=True)
             report_path.resolve().relative_to(pack_root)
