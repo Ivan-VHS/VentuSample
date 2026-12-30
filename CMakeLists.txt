@@ -405,6 +405,8 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
     src/sample_quality.cpp
+    src/wav_probe.cpp
+    src/wav_probe.hpp
     src/reference_analysis.hpp
     src/reference_analysis.cpp
     src/generation_intelligence.hpp
@@ -441,6 +443,15 @@ if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+add_executable(ventusample_release_analyze tools/ventusample_release_analyze.cpp)
+target_link_libraries(ventusample_release_analyze PRIVATE ventusample_core)
+target_compile_features(ventusample_release_analyze PRIVATE cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_release_analyze PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_release_analyze PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
@@ -826,6 +837,11 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_ventusample_pack_audit.py -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)
+        add_test(NAME ventusample-industry-release-scanner
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_industry_release_scanner.py)
+        set_tests_properties(ventusample-industry-release-scanner PROPERTIES
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+            ENVIRONMENT "VENTU_RELEASE_ANALYZER=$<TARGET_FILE:ventusample_release_analyze>")
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
         set_tests_properties(
             ventusample-pack-audit
