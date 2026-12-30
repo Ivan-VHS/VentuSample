@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Ivan-VHS/Builder-UPT/main/schemas/ivan-vhs-velocity-profile.v1.schema.json",
+  "schema": "ivan-vhs.velocity-profile.v1",
+  "version": 1,
+  "project": {
+    "id": "ventusample",
+    "repository": "Ivan-VHS/VentuSample",
+    "role": "Sole owner for offline audio DSP, sample creation, procedural composition and audio rendering.",
+    "primary_lane": "Domain & Integration Engineering"
+  },
+  "style": {
+    "signature": "Ivan-VHS / VHS Signal Architect",
+    "operating_mode": [
+      "high-agency",
+      "builder-first",
+      "low-ceremony",
+      "evidence-led",
+      "reversible-by-default"
+    ],
+    "code": "Human-written, direct, cohesive functions, meaningful names, local conventions, no template sludge or ornamental abstractions.",
+    "visual": "Black, white and signal-yellow; restrained analog VHS texture; strong hierarchy, low noise and clear state.",
+    "interaction": "Keyboard-first, fast feedback, visible evidence and user-directed control."
+  },
+  "autonomy": {
+    "default_required_approvals_for_routine_changes": 0,
+    "do_not_forge_github_reviews": true,
+    "fast_lane": {
+      "enabled": true,
+      "opt_in_marker": "[VHS-FASTLANE]",
+      "label": "vhs:auto-merge",
+      "merge_method": "squash",
+      "requires_same_repository_branch": true,
+      "requires_all_workflows_success": true,
+      "requires_all_check_runs_success": true,
+      "docs_only": true,
+      "allowed_prefixes": [
+        "docs/"
+      ],
+      "allowed_root_files": [
+        "README.md",
+        "README.ru.md",
+        "README.uk.md",
+        "README.zh-CN.md",
+        "CHANGELOG.md"
+      ],
+      "blocked_prefixes": [
+        ".github/",
+        "security/",
+        "src/",
+        "engines/",
+        "audio/",
+        "dsp/",
+        "render/",
+        "tests/",
+        "presets/",
+        "docs/dsp/",
+        "docs/render-contracts/"
+      ],
+      "max_changed_files": 25,
+      "max_changed_lines": 500
+    },
+    "human_review_required_for": [
+      "Keep audio production and DSP ownership in VentuSample; do not introduce duplicate audio engines elsewhere.",
+      "Preserve deterministic offline rendering, pack manifests, signal-integrity and numerical output contracts.",
+      "Real-time hardware audio and host integrations remain separately scoped."
+    ]
+  },
+  "delivery": {
+    "build_orchestrator": "Builder-UPT",
+    "manifest": "builder-upt.json",
+    "fast_feedback": [
+      "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON",
+      "cmake --build build --parallel",
+      "ctest --test-dir build --output-on-failure"
+    ],
+    "verification_status": "partial-unverified-on-this-run"
+  },
+  "boundaries": [
+    "Keep audio production and DSP ownership in VentuSample; do not introduce duplicate audio engines elsewhere.",
+    "Preserve deterministic offline rendering, pack manifests, signal-integrity and numerical output contracts.",
+    "Real-time hardware audio and host integrations remain separately scoped."
+  ]
+}
