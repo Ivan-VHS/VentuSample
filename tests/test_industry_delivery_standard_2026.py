@@ -71,7 +71,7 @@ class IndustryDeliveryStandard2026Tests(unittest.TestCase):
         self.assertEqual(splice["destination"], "Splice Sounds")
         self.assertFalse(splice["content_origin"]["generative_ai_audio_allowed"])
         self.assertTrue(splice["content_origin"]["human_made_content_required"])
-        self.assertIn("Destination-specific", self.standard["positioning"]["rule"])
+        self.assertIn("distributor", self.standard["positioning"]["rule"])
 
     def test_technical_score_cannot_override_mandatory_failures(self):
         decision = self.standard["quality_decision"]
