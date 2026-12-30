@@ -254,6 +254,7 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
 
     SampleQualityProfile qualityProfile;
     qualityProfile.truePeakCeilingDbtp = -1.15;
+    qualityProfile.maximumDcOffset = 0.0045;
     qualityProfile.passingScore = 75u;
     qualityProfile.loudnessToleranceDb = 2.0;
     if (workstation.mastering.normalizeIntegratedLoudness)
@@ -353,7 +354,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
 
     SampleQualityProfile profile;
     profile.truePeakCeilingDbtp = -1.15;
-    profile.maximumDcOffset = 0.005;
+    profile.maximumDcOffset = 0.0045;
     profile.passingScore = 75u;
     profile.targetIntegratedLufs.reset(); // Individual samples are not loudness-normalized by default.
 
