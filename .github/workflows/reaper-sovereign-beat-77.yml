@@ -1,0 +1,90 @@
+name: VentuSample Sovereign Beat 77 conformance
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "src/generator.cpp"
+      - "src/creative_pack.*"
+      - "src/sovereign_beat_77.*"
+      - "tests/test_creative_pack.cpp"
+      - "schemas/ventusample.sovereign-beat-77.v1.schema.json"
+      - "integrations/reaper/sovereign_beat_77_v1.rpr"
+      - "integrations/reaper/tests/sovereign_beat_77_v1.rpr"
+      - "CMakeLists.txt"
+      - ".github/workflows/reaper-sovereign-beat-77.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/generator.cpp"
+      - "src/creative_pack.*"
+      - "src/sovereign_beat_77.*"
+      - "tests/test_creative_pack.cpp"
+      - "schemas/ventusample.sovereign-beat-77.v1.schema.json"
+      - "integrations/reaper/sovereign_beat_77_v1.rpr"
+      - "integrations/reaper/tests/sovereign_beat_77_v1.rpr"
+      - "CMakeLists.txt"
+      - ".github/workflows/reaper-sovereign-beat-77.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sovereign-beat-77:
+    name: Reaper policy and VentuSample pack implementation
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout VentuSample
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Checkout canonical Reaper policy runtime
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 987adf2f2932000659fb67c435902841a4cac1d6
+          path: _deps/Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check canonical policy, fixture and VentuSample adapter
+        working-directory: _deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check ecosystem/ventusample/sovereign_beat_77_v1.rpr
+          python -m reaper --check tests/ventusample_sovereign_beat_77_v1.rpr
+          python -m reaper --check ../../integrations/reaper/sovereign_beat_77_v1.rpr
+          python -m reaper --check ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr
+      - name: Run canonical conformance through reference interpreter
+        working-directory: _deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy.txt
+          grep -qx "REAPER_VENTUSAMPLE_SOVEREIGN_BEAT_77_V1:PASS" sovereign-policy.txt
+      - name: Run canonical conformance through bytecode VM
+        working-directory: _deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy-vm.txt
+          grep -qx "REAPER_VENTUSAMPLE_SOVEREIGN_BEAT_77_V1:PASS" sovereign-policy-vm.txt
+      - name: Run the VentuSample adapter through reference interpreter
+        working-directory: _deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter.txt
+          grep -qx "VENTUSAMPLE_SOVEREIGN_BEAT_77_ADAPTER_V1:PASS" sovereign-adapter.txt
+      - name: Run the VentuSample adapter through bytecode VM
+        working-directory: _deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --engine vm ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter-vm.txt
+          grep -qx "VENTUSAMPLE_SOVEREIGN_BEAT_77_ADAPTER_V1:PASS" sovereign-adapter-vm.txt
+      - name: Configure the Creative Pack Foundry
+        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
+      - name: Build the Creative Pack Foundry tests
+        run: cmake --build build --target ventusample_creative_pack_tests --parallel 2
+      - name: Verify the 77-point pack contract and generated one-shots
+        run: ctest --test-dir build -R "^ventusample-creative-pack-sovereign-77$" --output-on-failure
