@@ -4,6 +4,7 @@ import json
 import unittest
 from pathlib import Path
 
+from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parents[1]
 MAP_PATH = ROOT / '.vhs' / 'workstream-map.v1.json'
@@ -17,9 +18,8 @@ class WorkstreamMapContractTests(unittest.TestCase):
         cls.schema = json.loads(SCHEMA_PATH.read_text(encoding='utf-8'))
 
     def test_schema_and_local_map_validate(self) -> None:
-        self.assertEqual(self.schema['$schema'], 'https://json-schema.org/draft/2020-12/schema')
-        self.assertEqual(self.schema['properties']['version']['const'], '1.1.0')
-        self.assertIn('language_track', self.schema['required'])
+        Draft202012Validator.check_schema(self.schema)
+        Draft202012Validator(self.schema).validate(self.work_map)
         self.assertEqual(self.work_map['version'], '1.1.0')
 
     def test_repository_and_canonical_language_identity(self) -> None:
