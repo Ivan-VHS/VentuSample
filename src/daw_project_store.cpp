@@ -49,14 +49,18 @@ std::uint64_t checksum(std::span<const std::uint8_t> bytes) noexcept {
 
 class Writer final {
 public:
-    void u8(std::uint8_t value) { bytes_.push_back(value); }
+    void u8(std::uint8_t value) {
+        if (ensure(1u)) bytes_.push_back(value);
+    }
 
     void u32(std::uint32_t value) {
+        if (!ensure(4u)) return;
         for (unsigned shift = 0u; shift < 32u; shift += 8u)
             bytes_.push_back(static_cast<std::uint8_t>((value >> shift) & 0xffu));
     }
 
     void u64(std::uint64_t value) {
+        if (!ensure(8u)) return;
         for (unsigned shift = 0u; shift < 64u; shift += 8u)
             bytes_.push_back(static_cast<std::uint8_t>((value >> shift) & 0xffu));
     }
@@ -65,14 +69,32 @@ public:
     void f64(double value) { u64(std::bit_cast<std::uint64_t>(value)); }
 
     void string(std::string_view value) {
+        if (value.size() > std::numeric_limits<std::uint32_t>::max()
+            || value.size() > kMaxFileBytes - kHeaderBytes - 4u
+            || !ensure(value.size() + 4u)) {
+            overflowed_ = true;
+            return;
+        }
         u32(static_cast<std::uint32_t>(value.size()));
-        bytes_.insert(bytes_.end(), value.begin(), value.end());
+        if (!overflowed_)
+            bytes_.insert(bytes_.end(), value.begin(), value.end());
     }
 
     [[nodiscard]] const std::vector<std::uint8_t>& bytes() const noexcept { return bytes_; }
+    [[nodiscard]] bool valid() const noexcept { return !overflowed_; }
 
 private:
+    bool ensure(std::size_t count) noexcept {
+        constexpr auto maximum = static_cast<std::size_t>(kMaxFileBytes - kHeaderBytes);
+        if (overflowed_ || count > maximum - bytes_.size()) {
+            overflowed_ = true;
+            return false;
+        }
+        return true;
+    }
+
     std::vector<std::uint8_t> bytes_;
+    bool overflowed_{false};
 };
 
 class Reader final {
@@ -124,6 +146,7 @@ public:
     }
 
     [[nodiscard]] bool finished() const noexcept { return offset_ == bytes_.size(); }
+    [[nodiscard]] std::size_t remaining() const noexcept { return bytes_.size() - offset_; }
 
 private:
     bool take(std::size_t count) {
@@ -244,7 +267,7 @@ bool writePayload(const Project& project, Writer& writer, std::string& error) {
         }
     }
 
-    if (writer.bytes().size() > kMaxFileBytes - kHeaderBytes) {
+    if (!writer.valid()) {
         error = "serialized project exceeds the 512 MiB file-size limit.";
         return false;
     }
@@ -297,7 +320,7 @@ bool readPayload(std::span<const std::uint8_t> payload, Project& project, std::s
         if (!reader.u64(value64)
             || value64 == 0u
             || value64 > static_cast<std::uint64_t>(kMaxAudioFrames) * asset->channels
-            || value64 > payload.size() / sizeof(float)) {
+            || value64 > reader.remaining() / sizeof(float)) {
             error = "embedded audio sample count is outside the supported bounds.";
             return false;
         }
