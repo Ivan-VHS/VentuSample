@@ -131,8 +131,8 @@ make lufs_missing := map_alter(valid_report, "integrated_lufs_measured", false)
 assert(adm["apple_adm_delivery_gate"](lufs_missing),
        "a missing LUFS reading is not a fabricated failure or Apple delivery blocker")
 
-make approved_evidence := map_alter(valid_report, "apple_studio_approved", true)
-change approved_evidence.adaptive_master_present := true
+make studio_approved := map_alter(valid_report, "apple_studio_approved", true)
+make approved_evidence := map_alter(studio_approved, "adaptive_master_present", true)
 make approved_result := adm["apple_adm_evaluate"](approved_evidence)
 assert(approved_result.status == "external_approval_recorded_pending_apple_confirmation",
        "even external approval evidence remains subject to Apple confirmation")
