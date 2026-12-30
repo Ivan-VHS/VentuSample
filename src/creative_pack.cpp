@@ -107,6 +107,18 @@ void randomizeParameters(Parameters& parameters, std::uint32_t seed) {
     parameters.livingEnhancementEnabled = true;
 }
 
+struct StagingDirectoryGuard {
+    std::filesystem::path path;
+    bool committed{false};
+
+    ~StagingDirectoryGuard() {
+        if (!committed && !path.empty()) {
+            std::error_code ignored;
+            std::filesystem::remove_all(path, ignored);
+        }
+    }
+};
+
 bool makeDirectory(const std::filesystem::path& path, std::string& error) {
     std::error_code ec;
     if (!std::filesystem::create_directories(path, ec) && ec) {
@@ -307,6 +319,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
     result.audioQuality.postExportMinimumTechnicalScore = 100u;
     result.audioQuality.postExportMaximumTruePeakDbtp = -120.0;
     result.audioQuality.postExportMaximumDcOffset = 0.0;
+    result.audioQuality.automaticallyRepairedAssets = 0u;
     result.audioQuality.postExportAuditPassed = false;
 
     SampleQualityProfile profile;
@@ -418,7 +431,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
         pack::FileDigest digest;
         std::string digestError;
         if (!pack::sha256File(file, digest, digestError) ||
-            !pack::validSha256(digest.sha256) || digest.byteSize != info.fileBytes) {
+            !pack::validSha256(digest.sha256) || digest.byteSize != finalInfo.fileBytes) {
             error = "Post-export SHA-256 verification failed for "
                 + file.filename().string() + ": " + digestError;
             return false;
@@ -436,10 +449,10 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
         evidence.relativePath = relative.generic_string();
         evidence.sha256 = digest.sha256;
         evidence.fileBytes = digest.byteSize;
-        evidence.frames = info.totalFrames;
-        evidence.sampleRateHz = info.sampleRate;
-        evidence.channels = info.channels;
-        evidence.bitsPerSample = info.bitsPerSample;
+        evidence.frames = finalInfo.totalFrames;
+        evidence.sampleRateHz = finalInfo.sampleRate;
+        evidence.channels = finalInfo.channels;
+        evidence.bitsPerSample = finalInfo.bitsPerSample;
         evidence.technicalScore = quality.technicalScore;
         evidence.grade = toString(quality.grade);
         evidence.sampleFormat = "pcm24";
@@ -732,18 +745,29 @@ bool generateCreativePack(const CreativePackSettings& settings,
         return false;
     }
 
-    result.packDirectory = settings.outputDirectory /
+    std::error_code outputError;
+    std::filesystem::create_directories(settings.outputDirectory, outputError);
+    if (outputError || !std::filesystem::is_directory(settings.outputDirectory, outputError) || outputError) {
+        result.error = "Не удалось создать или проверить папку экспорта: " + outputError.message();
+        return false;
+    }
+
+    const auto finalPackDirectory = settings.outputDirectory /
         (packSlug(settings.packName) + "_seed_" + std::to_string(result.seed));
+    auto stagingDirectory = finalPackDirectory;
+    stagingDirectory += ".staging";
     std::error_code existsError;
-    if (std::filesystem::exists(result.packDirectory, existsError) || existsError) {
-        result.error = "Папка пака уже существует или её нельзя проверить. Существующие результаты не перезаписываются.";
-        result.packDirectory.clear();
+    if (std::filesystem::exists(finalPackDirectory, existsError) || existsError ||
+        std::filesystem::exists(stagingDirectory, existsError) || existsError) {
+        result.error = "Папка готового пака или staging уже существует либо её нельзя проверить. Существующие результаты не перезаписываются.";
         return false;
     }
-    if (!makeDirectory(result.packDirectory, result.error)) {
-        result.packDirectory.clear();
+    if (!std::filesystem::create_directory(stagingDirectory, existsError) || existsError) {
+        result.error = "Не удалось атомарно создать staging-папку: " + existsError.message();
         return false;
     }
+    StagingDirectoryGuard stagingGuard{stagingDirectory};
+    result.packDirectory = stagingDirectory;
 
     const auto musicDirectory = result.packDirectory / "Music";
     const auto stemsDirectory = result.packDirectory / "Stems";
@@ -866,6 +890,38 @@ bool generateCreativePack(const CreativePackSettings& settings,
     if (!writeManifest(settings, parameters, result, result.manifestPath, result.error))
         return false;
     result.files.push_back(result.manifestPath);
+
+    // Publish only a completely generated, repaired, read-back-verified and
+    // hashed pack. The final rename stays within the same parent filesystem.
+    std::vector<std::filesystem::path> relativeFiles;
+    relativeFiles.reserve(result.files.size());
+    for (const auto& file : result.files) {
+        const auto relative = std::filesystem::relative(file, stagingDirectory, existsError);
+        if (existsError || relative.empty() || relative.is_absolute()) {
+            result.error = "Не удалось безопасно подготовить файлы для атомарной публикации.";
+            return false;
+        }
+        relativeFiles.push_back(relative);
+    }
+
+    if (std::filesystem::exists(finalPackDirectory, existsError) || existsError) {
+        result.error = "Итоговая папка появилась во время генерации; публикация отменена.";
+        return false;
+    }
+    std::filesystem::rename(stagingDirectory, finalPackDirectory, existsError);
+    if (existsError) {
+        result.error = "Не удалось атомарно опубликовать готовый пакет: " + existsError.message();
+        return false;
+    }
+
+    result.packDirectory = finalPackDirectory;
+    for (std::size_t index = 0u; index < result.files.size(); ++index)
+        result.files[index] = finalPackDirectory / relativeFiles[index];
+    result.manifestPath = finalPackDirectory / result.manifestPath.filename();
+    if (!result.previewPath.empty())
+        result.previewPath = finalPackDirectory / std::filesystem::relative(
+            result.previewPath, stagingDirectory, existsError);
+    stagingGuard.committed = true;
     result.success = true;
     return true;
 }
