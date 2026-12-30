@@ -112,6 +112,12 @@ struct MidiNoteEvent {
     MidiPart part{MidiPart::Melody};
 };
 
+struct AudioRegionEvent {
+    // Exact rendered PCM span for one voice, hit, chop or other sound event.
+    std::size_t frame{0u};
+    std::size_t durationFrames{0u};
+};
+
 struct AudioBuffer {
     int sampleRate{48000};
     int channels{2};
@@ -119,6 +125,8 @@ struct AudioBuffer {
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
     std::vector<std::size_t> eventFrames;
     std::vector<MidiNoteEvent> midiNotes;
+    /* Exact per-event PCM spans, independent from MIDI note durations. */
+    std::vector<AudioRegionEvent> audioRegions;
     std::size_t frames() const noexcept { return samples.size() / static_cast<std::size_t>(channels); }
 };
 
