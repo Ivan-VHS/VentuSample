@@ -79,6 +79,7 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 namespace {
 
@@ -2697,7 +2698,9 @@ void MainWindow::consumeKernelFeedback(
 
             const QString detail = QString::fromUtf8(copy.detail.data());
             const QString line = QString("[VentuKernel · %1 · %2] %3")
-                .arg(module, kind, detail);
+                .arg(module)
+                .arg(kind)
+                .arg(detail);
             window->log_->appendPlainText(line);
             if (window->statusLabel_ &&
                 (copy.kind == ventu::kernel::EventKind::Completed ||
