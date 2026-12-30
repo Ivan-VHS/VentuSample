@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "project": {
+    "name": "VentuSample",
+    "model": "polyglot",
+    "description": "Language-neutral integration layer; original toolchains remain authoritative."
+  },
+  "discovery": {
+    "exclude_dirs": [],
+    "extensions": {
+      ".rpr": "reaper",
+      ".opl": "opl",
+      ".oplag": "oplag"
+    }
+  },
+  "interoperability": {
+    "contracts": [
+      "versioned-json",
+      "stdin-stdout",
+      "local-ipc",
+      "native-ffi"
+    ],
+    "artifact_root": "build/polyglot"
+  },
+  "runtimes": {},
+  "build": {
+    "targets": {
+      "default": {
+        "steps": [
+          {
+            "id": "configure",
+            "command": [
+              "cmake",
+              "--preset",
+              "portable-release"
+            ]
+          },
+          {
+            "id": "compile",
+            "command": [
+              "cmake",
+              "--build",
+              "--preset",
+              "portable-release",
+              "--parallel",
+              "2"
+            ],
+            "depends_on": [
+              "configure"
+            ]
+          },
+          {
+            "id": "test",
+            "command": [
+              "ctest",
+              "--preset",
+              "portable-release"
+            ],
+            "depends_on": [
+              "compile"
+            ]
+          },
+          {
+            "id": "python-source-compile",
+            "command": [
+              "python",
+              "-m",
+              "compileall",
+              "-q",
+              "tools",
+              "scripts",
+              "tests"
+            ]
+          },
+          {
+            "id": "python-roadmap-contract",
+            "command": [
+              "python",
+              "scripts/validate_automation_roadmap.py",
+              "--strict"
+            ]
+          },
+          {
+            "id": "python-evolution-contract",
+            "command": [
+              "python",
+              "tools/validate_engineering_evolution.py"
+            ]
+          },
+          {
+            "id": "python-evolution-tests",
+            "command": [
+              "python",
+              "-m",
+              "unittest",
+              "discover",
+              "-s",
+              "tests",
+              "-p",
+              "test_engineering_evolution.py",
+              "-v"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "services": []
+}
