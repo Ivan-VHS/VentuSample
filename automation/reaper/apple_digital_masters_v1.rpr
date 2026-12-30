@@ -59,8 +59,18 @@ export craft apple_adm_file_stem_valid(value) {
          contains(value, ":") or contains(value, "*") or
          contains(value, "?") or contains(value, "\"") or
          contains(value, "<") or contains(value, ">") or
-         contains(value, "|") or contains(value, " ") or
-         contains(value, ".") or contains(value, "\n") or
+         contains(value, "|") or contains(value, "!") or
+         contains(value, "@") or contains(value, "#") or
+         contains(value, "$") or contains(value, "%") or
+         contains(value, "^") or contains(value, "&") or
+         contains(value, "=") or contains(value, "+") or
+         contains(value, ";") or contains(value, ",") or
+         contains(value, "(") or contains(value, ")") or
+         contains(value, "[") or contains(value, "]") or
+         contains(value, "{") or contains(value, "}") or
+         contains(value, "'") or contains(value, "`") or
+         contains(value, " ") or contains(value, ".") or
+         contains(value, "\n") or
          contains(value, "\r") or contains(value, "\t") {
         yield false
     }
@@ -121,6 +131,7 @@ export craft apple_adm_report_shape_valid(report) {
     when not ("schema" in report) or report.schema != APPLE_ADM_SCHEMA { yield false }
     when not ("file_stem" in report) or
          not ("container" in report) or
+         not ("delivery_codec" in report) or
          not ("delivery_bit_depth" in report) or
          not ("source_bit_depth" in report) or
          not ("sample_rate" in report) or
@@ -182,6 +193,7 @@ export craft apple_adm_delivery_gate(report) {
     when not apple_adm_report_shape_valid(report) { yield false }
     yield apple_adm_file_stem_valid(report.file_stem) and
         apple_adm_container_supported(report.container) and
+        report.delivery_codec == "pcm" and
         apple_adm_integer(report.delivery_bit_depth, 24, 32) and
         apple_adm_integer(report.source_bit_depth, 24, 64) and
         report.delivery_bit_depth <= report.source_bit_depth and
