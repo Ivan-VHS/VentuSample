@@ -78,6 +78,7 @@ private:
     void exportMidi();
     void analyzeWavSource();
     void startGeneration();
+    QString generationActionLabel() const;
     void startFullSongGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
