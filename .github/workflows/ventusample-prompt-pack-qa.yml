@@ -46,7 +46,7 @@ jobs:
       - name: Install Qt 6 desktop dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes qt6-base-dev qt6-multimedia-dev
+          sudo apt-get install --yes qt6-base-dev qt6-multimedia-dev imagemagick xdotool xvfb
 
       - name: Configure the native desktop build
         run: cmake --preset desktop-release -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
@@ -57,3 +57,29 @@ jobs:
 
       - name: Run prompt and full-pack integration tests
         run: ctest --preset desktop-release -R "ventusample-creative-(prompt|pack)" --output-on-failure
+
+      - name: Capture the built native Creative Pack dialog
+        run: |
+          mkdir -p artifacts
+          xvfb-run -a -s "-screen 0 1600x1200x24" bash -lc '
+            ./build/desktop-release/VentuSample --creative-pack-studio-preview &
+            app_pid=$!
+            trap "kill "$app_pid" 2>/dev/null || true" EXIT
+            window_id=""
+            for attempt in $(seq 1 15); do
+              window_id=$(xdotool search --onlyvisible --name "Creative Pack Foundry" 2>/dev/null | head -n 1 || true)
+              if [ -n "$window_id" ]; then break; fi
+              sleep 1
+            done
+            test -n "$window_id"
+            sleep 2
+            import -window "$window_id" artifacts/VentuSample-Prompt-Pack-Beat-Studio.png
+          '
+
+      - name: Upload native Qt screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ventusample-prompt-pack-studio-screen
+          path: artifacts/VentuSample-Prompt-Pack-Beat-Studio.png
+          if-no-files-found: error
+          retention-days: 7

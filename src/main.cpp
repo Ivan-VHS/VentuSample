@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "creative_pack_dialog.hpp"
 #include "ui_ux.hpp"
 
 #include <QApplication>
@@ -26,6 +27,12 @@ int main(int argc, char* argv[]) {
         std::puts("VentuSample 0.2.0");
         return 0;
     }
+    if (app.arguments().contains(QStringLiteral("--creative-pack-studio-preview"))) {
+        CreativePackDialog dialog;
+        dialog.show();
+        return app.exec();
+    }
+
     MainWindow window;
     window.show();
     return app.exec();
