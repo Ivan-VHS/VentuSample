@@ -24,7 +24,7 @@ Ventu's −1 dBTP ceiling and −16…−14 LUFS range are local defaults for a 
 The evaluator accepts a map with schema `ventusample.apple-digital-masters-readiness.v1`. The minimum release fields include:
 
 - `file_stem`: basename without extension, e.g. `Artist_Title_Master`; no path, spaces or unsafe punctuation.
-- `container`: `wav` or `aiff`.
+- `container`: `wav` or `aiff`; `delivery_codec` must be `pcm` (a WAV/AIFF extension does not make a lossy payload lossless).
 - `source_bit_depth`, `delivery_bit_depth`: integer depth; delivery must be 24–32 and cannot exceed source depth.
 - `source_sample_rate`, `sample_rate`: source and delivery rates. Delivery must be in the Apple-supported list, must not exceed the source rate, and any downsample must declare `production_sinc`.
 - `source_codec`: `pcm`, `flac` or `alac`; lossy MP3/AAC inputs are rejected.
