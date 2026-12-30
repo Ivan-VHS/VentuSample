@@ -728,6 +728,14 @@ std::string toString(Timbre value) {
     }
     return "Keys";
 }
+std::string toString(WavSampleFormat value) {
+    switch (value) {
+    case WavSampleFormat::Pcm16: return "PCM16";
+    case WavSampleFormat::Pcm24: return "PCM24";
+    case WavSampleFormat::Float32: return "Float32";
+    }
+    return "PCM16";
+}
 
 std::string toString(WavSampleFormat value) {
     switch (value) {
@@ -786,7 +794,23 @@ std::string validate(const Parameters& p) {
         return "Неподдерживаемый формат WAV-экспорта.";
     }
     if (!std::isfinite(p.targetPeakDbfs) || p.targetPeakDbfs < -36.0 || p.targetPeakDbfs > 0.0)
-        return "Целевой True Peak должен находиться в диапазоне от -36 до 0 dBTP.";
+        return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
+    if (p.normalizePeak && p.normalizeIntegratedLoudness)
+        return "Выбери один режим нормализации: пиковый уровень или интегральную громкость LUFS.";
+    if (p.normalizeIntegratedLoudness &&
+        (!std::isfinite(p.targetIntegratedLufs) ||
+         p.targetIntegratedLufs < -36.0 || p.targetIntegratedLufs > 0.0 ||
+         !std::isfinite(p.maxLoudnessGainDb) ||
+         p.maxLoudnessGainDb < 0.0 || p.maxLoudnessGainDb > 24.0 ||
+         !std::isfinite(p.truePeakCeilingDbtp) ||
+         p.truePeakCeilingDbtp < -12.0 || p.truePeakCeilingDbtp > -0.1))
+        return "Проверь LUFS-цель, ограничение усиления и true-peak ceiling.";
+    if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Float32)
+        return "Unsupported WAV sample format.";
+    if (p.tpdfDither && p.exportSampleFormat == WavSampleFormat::Float32)
+        return "TPDF-дизеринг применим только к PCM16/PCM24.";
     if (!std::isfinite(p.busCompressionRatio) || p.busCompressionRatio < 1.0 || p.busCompressionRatio > 12.0)
         return "Коэффициент компрессии должен находиться в диапазоне 1:1–12:1.";
     const double durationSeconds = p.target == Target::OneShotKit ? 1.35 : (60.0 / p.bpm) * 4.0 * p.bars;
@@ -1387,6 +1411,20 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "True-peak normalization requires normalizePeak to be enabled.";
         return false;
     }
+    if (options.normalizePeak && options.normalizeIntegratedLoudness) {
+        error = "Choose either sample-peak or integrated-loudness normalization, not both.";
+        return false;
+    }
+    if (options.normalizeIntegratedLoudness &&
+        (!std::isfinite(options.targetIntegratedLufs) ||
+         options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > 0.0 ||
+         !std::isfinite(options.maxLoudnessGainDb) ||
+         options.maxLoudnessGainDb < 0.0 || options.maxLoudnessGainDb > 24.0 ||
+         !std::isfinite(options.truePeakCeilingDbtp) ||
+         options.truePeakCeilingDbtp < -12.0 || options.truePeakCeilingDbtp > -0.1)) {
+        error = "Integrated-loudness export settings are outside their supported ranges.";
+        return false;
+    }
 
     const std::uint64_t sampleCount = static_cast<std::uint64_t>(audio.samples.size());
     const std::uint64_t bytesPerSample = bitsPerSample / 8u;
@@ -1416,15 +1454,14 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
 
     double gain = 1.0;
     const bool normalizationSkipped = options.normalizePeak && normalizationPeak <= 1.0e-12;
-    bool loudnessNormalizationApplied = false;
-    bool loudnessNormalizationSkipped = options.normalizeIntegratedLoudness;
-    bool loudnessCeilingLimited = false;
-    bool loudnessMeasurementAvailable = false;
-    double inputIntegratedLufs = -120.0;
-    double outputIntegratedLufs = -120.0;
-    double loudnessGainDb = 0.0;
-    double loudnessInputTruePeakDbtp = -240.0;
-    double loudnessOutputTruePeakDbtp = -240.0;
+    bool loudnessNormalizationSkipped = false;
+    bool loudnessMaximumGainLimited = false;
+    bool loudnessTruePeakLimited = false;
+    double requestedLoudnessGainDb = 0.0;
+    double truePeakGuardReductionDb = 0.0;
+    double appliedGainDb = 0.0;
+    LoudnessAnalysis inputLoudness;
+    LoudnessAnalysis outputLoudness;
 
     if (options.normalizePeak && !normalizationSkipped) {
         gain = std::pow(10.0, options.targetPeakDbfs / 20.0) / normalizationPeak;
@@ -1462,6 +1499,61 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
             loudnessCeilingLimited = loudnessGainDb + 1.0e-9 < targetGainDb;
             outputIntegratedLufs = inputIntegratedLufs + loudnessGainDb;
             loudnessOutputTruePeakDbtp = loudnessInputTruePeakDbtp + loudnessGainDb;
+        }
+    }
+
+    if (options.normalizeIntegratedLoudness) {
+        inputLoudness = analyzeIntegratedLoudness(audio);
+        if (!inputLoudness.valid) {
+            error = inputLoudness.message.empty()
+                ? "Integrated loudness analysis rejected the export buffer."
+                : inputLoudness.message;
+            return false;
+        }
+        if (!inputLoudness.integratedLufs.has_value()) {
+            loudnessNormalizationSkipped = true;
+        } else {
+            requestedLoudnessGainDb =
+                options.targetIntegratedLufs - *inputLoudness.integratedLufs;
+            const double boundedGainDb = std::clamp(
+                requestedLoudnessGainDb, -options.maxLoudnessGainDb,
+                options.maxLoudnessGainDb);
+            loudnessMaximumGainLimited =
+                std::abs(boundedGainDb - requestedLoudnessGainDb) > 1.0e-9;
+
+            const double requestedGain = std::pow(10.0, boundedGainDb / 20.0);
+            const double estimatedTruePeak = measure(audio).interSamplePeakEstimate;
+            const double truePeakCeiling =
+                std::pow(10.0, options.truePeakCeilingDbtp / 20.0);
+            const double truePeakSafeGain = estimatedTruePeak > 1.0e-12
+                ? truePeakCeiling / estimatedTruePeak : requestedGain;
+            gain = std::min(requestedGain, truePeakSafeGain);
+            if (!std::isfinite(gain) || gain <= 0.0) {
+                error = "Integrated-loudness gain could not be represented safely.";
+                return false;
+            }
+            appliedGainDb = 20.0 * std::log10(gain);
+            loudnessTruePeakLimited = gain + 1.0e-12 < requestedGain;
+            if (loudnessTruePeakLimited)
+                truePeakGuardReductionDb = std::max(0.0, boundedGainDb - appliedGainDb);
+        }
+    }
+
+    if (options.normalizePeak || options.normalizeIntegratedLoudness) {
+        appliedGainDb = 20.0 * std::log10(gain);
+        if (!inputLoudness.valid) inputLoudness = analyzeIntegratedLoudness(audio);
+        if (!inputLoudness.valid) {
+            error = inputLoudness.message.empty()
+                ? "Integrated loudness analysis rejected the export buffer."
+                : inputLoudness.message;
+            return false;
+        }
+        outputLoudness = analyzeIntegratedLoudness(audio, appliedGainDb);
+        if (!outputLoudness.valid) {
+            error = outputLoudness.message.empty()
+                ? "Post-normalization loudness analysis failed."
+                : outputLoudness.message;
+            return false;
         }
     }
 
@@ -1576,15 +1668,38 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->loudnessInputTruePeakDbtp = loudnessInputTruePeakDbtp;
         metadata->loudnessOutputTruePeakDbtp = loudnessOutputTruePeakDbtp;
         metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
-        if (options.normalizeTruePeak && !normalizationSkipped) {
-            // Report the 8x measured output target after normalization. The
-            // final integer quantization changes this by less than one LSB.
-            metadata->outputTruePeakDbtp = 20.0 * std::log10(
-                std::max(normalizationPeak * gain, 1.0e-12));
-        }
+        metadata->loudnessNormalizationRequested = options.normalizeIntegratedLoudness;
+        metadata->loudnessNormalizationApplied = options.normalizeIntegratedLoudness &&
+            !loudnessNormalizationSkipped && std::abs(appliedGainDb) > 1.0e-9;
+        metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
+        metadata->loudnessMaximumGainLimited = loudnessMaximumGainLimited;
+        metadata->loudnessTruePeakLimited = loudnessTruePeakLimited;
+        metadata->inputIntegratedLufsValid = inputLoudness.integratedLufs.has_value();
+        metadata->outputIntegratedLufsValid = outputLoudness.integratedLufs.has_value();
+        if (inputLoudness.integratedLufs.has_value())
+            metadata->inputIntegratedLufs = *inputLoudness.integratedLufs;
+        if (outputLoudness.integratedLufs.has_value())
+            metadata->outputIntegratedLufs = *outputLoudness.integratedLufs;
+        metadata->requestedLoudnessGainDb = requestedLoudnessGainDb;
+        metadata->appliedGainDb = appliedGainDb;
+        metadata->truePeakGuardReductionDb = truePeakGuardReductionDb;
+        metadata->targetIntegratedLufs = options.targetIntegratedLufs;
+        metadata->truePeakCeilingDbtp = options.truePeakCeilingDbtp;
     }
     return true;
 }
+static AudioStats measureAfterExportGain(const AudioBuffer& audio,
+                                         const WavExportMetadata& metadata) {
+    AudioStats stats = measure(audio);
+    const double gain = std::pow(10.0, metadata.appliedGainDb / 20.0);
+    stats.peak *= gain;
+    stats.interSamplePeakEstimate *= gain;
+    stats.rms *= gain;
+    stats.leftRms *= gain;
+    stats.rightRms *= gain;
+    return stats;
+}
+
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
                int bpm, std::string& error) {
     error.clear();
@@ -1883,9 +1998,12 @@ static BatchResult generatePackImpl(
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.normalizeTruePeak = p.normalizePeak;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.sampleFormat = p.exportSampleFormat;
-        exportOptions.tpdfDither = p.tpdfDither &&
-                                   p.exportSampleFormat != WavSampleFormat::Float32;
+        exportOptions.normalizeIntegratedLoudness = p.normalizeIntegratedLoudness;
+        exportOptions.targetIntegratedLufs = p.targetIntegratedLufs;
+        exportOptions.maxLoudnessGainDb = p.maxLoudnessGainDb;
+        exportOptions.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1935,12 +2053,19 @@ static BatchResult generatePackImpl(
         proceduralMetadata = std::move(instrument);
     }
 
-    const std::string sampleFormat = toString(p.exportSampleFormat);
-    const std::string audioFormat = "wav_" + sampleFormat + "_stereo";
-    const int sampleBitDepth = p.exportSampleFormat == WavSampleFormat::Pcm16 ? 16
-        : (p.exportSampleFormat == WavSampleFormat::Pcm24 ? 24 : 32);
+    const char* audioFormat = "wav_pcm16_stereo";
+    if (p.exportSampleFormat == WavSampleFormat::Pcm24) audioFormat = "wav_pcm24_stereo";
+    if (p.exportSampleFormat == WavSampleFormat::Float32) audioFormat = "wav_float32_stereo";
+
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v3\",\n  \"generator\": \"VentuSample native DSP 0.3.0\",\n  \"audio_format\": \"" << audioFormat << "\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormat << "\",\n";
+    manifest << "  \"export_settings\": {\"sample_format\": \"" << toString(p.exportSampleFormat)
+             << "\", \"peak_normalization_enabled\": " << (p.normalizePeak ? "true" : "false")
+             << ", \"integrated_loudness_normalization_enabled\": " << (p.normalizeIntegratedLoudness ? "true" : "false")
+             << ", \"target_integrated_lufs\": " << p.targetIntegratedLufs
+             << ", \"maximum_loudness_gain_db\": " << p.maxLoudnessGainDb
+             << ", \"true_peak_ceiling_dbtp\": " << p.truePeakCeilingDbtp
+             << "},\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -2104,9 +2229,8 @@ static BatchResult generatePackImpl(
                     result.error = error;
                     return result;
                 }
-                const auto stats = measure(audio);
-                const auto loudness = analyzeIntegratedLoudness(audio);
-                const auto quality = analyzeSampleQuality(audio);
+                const auto stats = measureAfterExportGain(audio, exportMetadata);
+                const auto loudness = analyzeIntegratedLoudness(audio, exportMetadata.appliedGainDb);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (!first) manifest << ",\n";
@@ -2130,7 +2254,27 @@ static BatchResult generatePackImpl(
                          << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
-                appendSignalQuality(manifest, quality);
+                         if (exportMetadata.loudnessNormalizationRequested) {
+                             manifest << ", \"loudness_normalization\": {\"applied\": "
+                                      << (exportMetadata.loudnessNormalizationApplied ? "true" : "false")
+                                      << ", \"skipped_no_integrated_window\": "
+                                      << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false")
+                                      << ", \"maximum_gain_limited\": "
+                                      << (exportMetadata.loudnessMaximumGainLimited ? "true" : "false")
+                                      << ", \"true_peak_guard_limited\": "
+                                      << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
+                                      << ", \"input_integrated_lufs\": ";
+                             if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                             else manifest << "null";
+                             manifest << ", \"output_integrated_lufs\": ";
+                             if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                             else manifest << "null";
+                             manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
+                                      << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
+                                      << ", \"applied_gain_db\": " << exportMetadata.appliedGainDb
+                                      << ", \"true_peak_guard_reduction_db\": " << exportMetadata.truePeakGuardReductionDb
+                                      << ", \"true_peak_ceiling_dbtp\": " << exportMetadata.truePeakCeilingDbtp << "}";
+                         }
                 if (exportMetadata.mastered) {
                     manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                              << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
@@ -2187,8 +2331,8 @@ static BatchResult generatePackImpl(
                 }
                 result.midiFiles.push_back(midiPath);
             }
-            const auto stats = measure(audio);
-            const auto loudness = analyzeIntegratedLoudness(audio);
+            const auto stats = measureAfterExportGain(audio, exportMetadata);
+            const auto loudness = analyzeIntegratedLoudness(audio, exportMetadata.appliedGainDb);
             result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
             result.files.push_back(path);
             if (!first) manifest << ",\n";
@@ -2212,7 +2356,27 @@ static BatchResult generatePackImpl(
                      << ", \"dither_seed\": " << (exportOptions.tpdfDither ? exportMetadata.ditherSeed : 0u)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
-            appendSignalQuality(manifest, quality);
+                     if (exportMetadata.loudnessNormalizationRequested) {
+                         manifest << ", \"loudness_normalization\": {\"applied\": "
+                                  << (exportMetadata.loudnessNormalizationApplied ? "true" : "false")
+                                  << ", \"skipped_no_integrated_window\": "
+                                  << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false")
+                                  << ", \"maximum_gain_limited\": "
+                                  << (exportMetadata.loudnessMaximumGainLimited ? "true" : "false")
+                                  << ", \"true_peak_guard_limited\": "
+                                  << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
+                                  << ", \"input_integrated_lufs\": ";
+                         if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                         else manifest << "null";
+                         manifest << ", \"output_integrated_lufs\": ";
+                         if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                         else manifest << "null";
+                         manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
+                                  << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
+                                  << ", \"applied_gain_db\": " << exportMetadata.appliedGainDb
+                                  << ", \"true_peak_guard_reduction_db\": " << exportMetadata.truePeakGuardReductionDb
+                                  << ", \"true_peak_ceiling_dbtp\": " << exportMetadata.truePeakCeilingDbtp << "}";
+                     }
             if (exportMetadata.mastered) {
                                 manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                          << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp

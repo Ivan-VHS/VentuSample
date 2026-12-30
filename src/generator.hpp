@@ -68,6 +68,11 @@ struct Parameters {
     bool normalizePeak{true};
     WavSampleFormat exportFormat{WavSampleFormat::Pcm24};
     double targetPeakDbfs{-1.0};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{12.0};
+    double truePeakCeilingDbtp{-1.0};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm16};
     bool tripletRolls{true};
     bool microHumanize{true};
     bool vinylDust{false};
@@ -130,6 +135,7 @@ struct WavExportOptions {
     bool normalizeTruePeak{false};
     bool normalizeIntegratedLoudness{false};
     double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{12.0};
     double truePeakCeilingDbtp{-1.0};
 };
 
@@ -161,17 +167,20 @@ struct WavExportMetadata {
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
+    bool loudnessNormalizationRequested{false};
+    bool loudnessNormalizationApplied{false};
     bool loudnessNormalizationSkipped{false};
-    double loudnessNormalizationGainDb{0.0};
-    bool inputIntegratedLufsAvailable{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
+    bool inputIntegratedLufsValid{false};
+    bool outputIntegratedLufsValid{false};
     double inputIntegratedLufs{-120.0};
-    bool outputIntegratedLufsAvailable{false};
     double outputIntegratedLufs{-120.0};
-    bool qualityAudited{false};
-    bool qualityPassed{false};
-    unsigned qualityScore{0u};
-    std::string qualityGrade;
-    std::size_t qualityIssueCount{0u};
+    double requestedLoudnessGainDb{0.0};
+    double appliedGainDb{0.0};
+    double truePeakGuardReductionDb{0.0};
+    double targetIntegratedLufs{-14.0};
+    double truePeakCeilingDbtp{-1.0};
 };
 
 struct CadenceStats {

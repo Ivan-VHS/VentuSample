@@ -692,8 +692,10 @@ void MainWindow::buildUi() {
     addField(1, 1, "ЛАД", scaleBox_);
     addField(2, 0, "СЭМПЛЕРНЫЙ ХАРАКТЕР", samplerBox_);
     addField(2, 1, "ТЕМБР МЕЛОДИИ", timbreBox_);
+    exportFormatBox_ = new QComboBox();
+    addChoice(exportFormatBox_, {"PCM16", "PCM24", "Float32"}, 0, "Формат экспорта WAV");
     addField(3, 0, "ЧАСТОТА ДИСКРЕТИЗАЦИИ", rateBox_);
-    addField(3, 1, "ФОРМАТ ЭКСПОРТА WAV", exportFormatBox_);
+    addField(3, 1, "ФОРМАТ WAV", exportFormatBox_);
 
 
     auto* structureGrid = new QGridLayout();
@@ -747,9 +749,8 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг для PCM16 / PCM24");
-    tpdfDitherCheck_->setChecked(true);
-    tpdfDitherCheck_->setToolTip("Детерминированный TPDF-дизеринг снижает ошибки квантования целочисленного PCM. Для Float32 автоматически отключается; seed фиксируется в manifest.");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16/PCM24");
+    tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     masteringCheck_ = new ventu::ui_materials::MaterialToggle("Linked True-Peak Master · 8× oversampling");
@@ -764,8 +765,59 @@ void MainWindow::buildUi() {
     targetPeakSpin_->setSuffix(" dBTP");
     targetPeakSpin_->setAccessibleName("Целевой True Peak dBTP");
     targetPeakSpin_->setEnabled(false);
-    QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
-                     targetPeakSpin_, &QDoubleSpinBox::setEnabled);
+    QObject::connect(normalizePeakCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+        if (enabled && normalizeIntegratedLoudnessCheck_->isChecked())
+            normalizeIntegratedLoudnessCheck_->setChecked(false);
+        targetPeakSpin_->setEnabled(enabled);
+    });
+    normalizeIntegratedLoudnessCheck_ =
+        new ventu::ui_materials::MaterialToggle("Целевая интегральная громкость LUFS");
+    targetIntegratedLufsSpin_ = new QDoubleSpinBox();
+    targetIntegratedLufsSpin_->setRange(-36.0, 0.0);
+    targetIntegratedLufsSpin_->setDecimals(1);
+    targetIntegratedLufsSpin_->setValue(-14.0);
+    targetIntegratedLufsSpin_->setSuffix(" LUFS");
+    targetIntegratedLufsSpin_->setAccessibleName("Целевая интегральная громкость LUFS");
+    maxLoudnessGainSpin_ = new QDoubleSpinBox();
+    maxLoudnessGainSpin_->setRange(0.0, 24.0);
+    maxLoudnessGainSpin_->setDecimals(1);
+    maxLoudnessGainSpin_->setValue(12.0);
+    maxLoudnessGainSpin_->setSuffix(" dB max");
+    maxLoudnessGainSpin_->setAccessibleName("Максимальная компенсация громкости");
+    truePeakCeilingSpin_ = new QDoubleSpinBox();
+    truePeakCeilingSpin_->setRange(-12.0, -0.1);
+    truePeakCeilingSpin_->setDecimals(1);
+    truePeakCeilingSpin_->setValue(-1.0);
+    truePeakCeilingSpin_->setSuffix(" dBTP");
+    truePeakCeilingSpin_->setAccessibleName("Ограничение межсэмплового пика");
+    const auto setLoudnessControlsEnabled = [this](bool enabled) {
+        targetIntegratedLufsSpin_->setEnabled(enabled);
+        maxLoudnessGainSpin_->setEnabled(enabled);
+        truePeakCeilingSpin_->setEnabled(enabled);
+    };
+    QObject::connect(normalizeIntegratedLoudnessCheck_, &QCheckBox::toggled, this,
+                     [this, setLoudnessControlsEnabled](bool enabled) {
+        if (enabled && normalizePeakCheck_->isChecked())
+            normalizePeakCheck_->setChecked(false);
+        setLoudnessControlsEnabled(enabled);
+    });
+    masteringCheck_ =
+        new ventu::ui_materials::MaterialToggle("Linked true-peak mastering · lookahead");
+    masteringCheck_->setToolTip("Включает DC/HP-коррекцию и связанный по стерео oversampled lookahead limiter.");
+    livingEnhancementCheck_ =
+        new ventu::ui_materials::MaterialToggle("Living Audio Enhancer · тепло и транзиенты");
+    livingWarmthSlider_ = addSliderRow(filterGrid, 15, "Аналоговое тепло", 0, 100, 35, &livingWarmthValue_);
+    livingTransientPunchSlider_ = addSliderRow(filterGrid, 16, "Атака / punch", 0, 100, 25, &livingTransientPunchValue_);
+    livingStereoWidthSlider_ = addSliderRow(filterGrid, 17, "Живая стереоширина", 0, 100, 45, &livingStereoWidthValue_);
+    livingDeHarshSlider_ = addSliderRow(filterGrid, 18, "Смягчение резкости", 0, 100, 30, &livingDeHarshValue_);
+    const auto setLivingControlsEnabled = [this](bool enabled) {
+        livingWarmthSlider_->setEnabled(enabled);
+        livingTransientPunchSlider_->setEnabled(enabled);
+        livingStereoWidthSlider_->setEnabled(enabled);
+        livingDeHarshSlider_->setEnabled(enabled);
+    };
+    QObject::connect(livingEnhancementCheck_, &QCheckBox::toggled, this,
+                     setLivingControlsEnabled);
     filterGrid->addWidget(tpdfDitherCheck_, 7, 0, 1, 3);
     filterGrid->addWidget(new QLabel("ФОРМАТ ВЫХОДНОГО WAV"), 13, 0);
     filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
@@ -800,6 +852,22 @@ void MainWindow::buildUi() {
     filterGrid->addWidget(targetPeakSpin_, 11, 2);
     filterGrid->addWidget(midiExportCheck_, 12, 0, 1, 3);
     filterGrid->addWidget(masteringCheck_, 13, 0, 1, 3);
+    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
+    filterGrid->addWidget(normalizeIntegratedLoudnessCheck_, 19, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ЦЕЛЬ LUFS"), 20, 0);
+    filterGrid->addWidget(new QLabel("МАКС. GAIN"), 20, 1);
+    filterGrid->addWidget(new QLabel("TRUE PEAK"), 20, 2);
+    filterGrid->addWidget(targetIntegratedLufsSpin_, 21, 0);
+    filterGrid->addWidget(maxLoudnessGainSpin_, 21, 1);
+    filterGrid->addWidget(truePeakCeilingSpin_, 21, 2);
+    QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+                     this, [this](int format) {
+        const bool integerPcm = format != static_cast<int>(ventu::WavSampleFormat::Float32);
+        tpdfDitherCheck_->setEnabled(integerPcm);
+        if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+    });
+    setLivingControlsEnabled(false);
+    setLoudnessControlsEnabled(false);
     detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
     studioLayout->addLayout(detailRow);
 
@@ -1700,9 +1768,8 @@ void MainWindow::loadSettings() {
     setCombo(scaleBox_, settings.value("scale", "Natural Minor").toString());
     setCombo(samplerBox_, settings.value("sampler", "MPC 3000XL").toString());
     setCombo(timbreBox_, settings.value("timbre", "Keys").toString());
-    setCombo(rateBox_, settings.value("rate", "48000").toString());
-    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_sample_format", 1).toInt(), 0, 2));
-    masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
+    setCombo(rateBox_, settings.value("rate", "44100").toString());
+    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_format", 0).toInt(), 0, 2));
     bpmSpin_->setValue(settings.value("bpm", 93).toInt());
     barsSpin_->setValue(settings.value("bars", 4).toInt());
     variationsSpin_->setValue(settings.value("variations", 8).toInt());
@@ -1722,6 +1789,12 @@ void MainWindow::loadSettings() {
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
+    masteringCheck_->setChecked(settings.value("mastering_enabled", false).toBool());
+    livingEnhancementCheck_->setChecked(settings.value("living_enabled", false).toBool());
+    livingWarmthSlider_->setValue(settings.value("living_warmth", 35).toInt());
+    livingTransientPunchSlider_->setValue(settings.value("living_transient_punch", 25).toInt());
+    livingStereoWidthSlider_->setValue(settings.value("living_stereo_width", 45).toInt());
+    livingDeHarshSlider_->setValue(settings.value("living_de_harsh", 30).toInt());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", false).toBool());
     generationIntelligenceCheck_->setChecked(
         settings.value("generation_intelligence", false).toBool());
@@ -1731,9 +1804,21 @@ void MainWindow::loadSettings() {
         settings.value("generation_candidates", 6).toInt(), 1,
         static_cast<int>(ventu::kMaximumGenerationCandidates)));
     targetPeakSpin_->setValue(settings.value("target_peak_dbfs", -1.0).toDouble());
-    masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
-    livingEnhancementCheck_->setChecked(settings.value("living_enhancement_enabled", true).toBool());
-    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_format", 1).toInt(), 0, 2));
+    normalizeIntegratedLoudnessCheck_->setChecked(
+        settings.value("normalize_integrated_loudness", false).toBool());
+    targetIntegratedLufsSpin_->setValue(settings.value("target_integrated_lufs", -14.0).toDouble());
+    maxLoudnessGainSpin_->setValue(settings.value("max_loudness_gain_db", 12.0).toDouble());
+    truePeakCeilingSpin_->setValue(settings.value("true_peak_ceiling_dbtp", -1.0).toDouble());
+    if (exportFormatBox_->currentIndex() == static_cast<int>(ventu::WavSampleFormat::Float32))
+        tpdfDitherCheck_->setChecked(false);
+    targetPeakSpin_->setEnabled(normalizePeakCheck_->isChecked());
+    targetIntegratedLufsSpin_->setEnabled(normalizeIntegratedLoudnessCheck_->isChecked());
+    maxLoudnessGainSpin_->setEnabled(normalizeIntegratedLoudnessCheck_->isChecked());
+    truePeakCeilingSpin_->setEnabled(normalizeIntegratedLoudnessCheck_->isChecked());
+    livingWarmthSlider_->setEnabled(livingEnhancementCheck_->isChecked());
+    livingTransientPunchSlider_->setEnabled(livingEnhancementCheck_->isChecked());
+    livingStereoWidthSlider_->setEnabled(livingEnhancementCheck_->isChecked());
+    livingDeHarshSlider_->setEnabled(livingEnhancementCheck_->isChecked());
     stochasticIntensitySlider_->setValue(settings.value("stochastic_intensity", 45).toInt());
     stochasticTriggerBox_->setCurrentIndex(std::clamp(settings.value("stochastic_trigger", 0).toInt(), 0, 2));
     const auto poolMask = static_cast<unsigned int>(settings.value("stochastic_pool_mask", 255).toUInt());
@@ -1797,8 +1882,7 @@ void MainWindow::saveSettings() {
     settings.setValue("sampler", samplerBox_->currentText());
     settings.setValue("timbre", timbreBox_->currentText());
     settings.setValue("rate", rateBox_->currentText());
-    settings.setValue("export_sample_format", exportFormatBox_->currentIndex());
-    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("export_format", exportFormatBox_->currentIndex());
     settings.setValue("bpm", bpmSpin_->value());
     settings.setValue("bars", barsSpin_->value());
     settings.setValue("variations", variationsSpin_->value());
@@ -1819,14 +1903,21 @@ void MainWindow::saveSettings() {
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
     settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
+    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("living_enabled", livingEnhancementCheck_->isChecked());
+    settings.setValue("living_warmth", livingWarmthSlider_->value());
+    settings.setValue("living_transient_punch", livingTransientPunchSlider_->value());
+    settings.setValue("living_stereo_width", livingStereoWidthSlider_->value());
+    settings.setValue("living_de_harsh", livingDeHarshSlider_->value());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
     settings.setValue("generation_intelligence", generationIntelligenceCheck_->isChecked());
     settings.setValue("generation_intent", generationIntentBox_->currentIndex());
     settings.setValue("generation_candidates", generationCandidateCountSpin_->value());
     settings.setValue("target_peak_dbfs", targetPeakSpin_->value());
-    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
-    settings.setValue("living_enhancement_enabled", livingEnhancementCheck_->isChecked());
-    settings.setValue("export_format", exportFormatBox_->currentIndex());
+    settings.setValue("normalize_integrated_loudness", normalizeIntegratedLoudnessCheck_->isChecked());
+    settings.setValue("target_integrated_lufs", targetIntegratedLufsSpin_->value());
+    settings.setValue("max_loudness_gain_db", maxLoudnessGainSpin_->value());
+    settings.setValue("true_peak_ceiling_dbtp", truePeakCeilingSpin_->value());
     settings.setValue("stochastic_intensity", stochasticIntensitySlider_->value());
     settings.setValue("stochastic_trigger", stochasticTriggerBox_->currentIndex());
     unsigned int poolMask = 0u;
@@ -2320,7 +2411,6 @@ ventu::Parameters MainWindow::parameters() const {
     p.snareOffsetMs = snareOffsetSpin_->value();
     p.sampleRate = rateBox_->currentText().toInt();
     p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
-    p.masteringEnabled = masteringCheck_->isChecked();
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.proceduralInstrumentPath = proceduralInstrumentPath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
@@ -2338,9 +2428,16 @@ ventu::Parameters MainWindow::parameters() const {
     p.normalizePeak = normalizePeakCheck_->isChecked();
     p.studioMaximumQualityEnabled = maximumQualityCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
+    p.normalizeIntegratedLoudness = normalizeIntegratedLoudnessCheck_->isChecked();
+    p.targetIntegratedLufs = targetIntegratedLufsSpin_->value();
+    p.maxLoudnessGainDb = maxLoudnessGainSpin_->value();
+    p.truePeakCeilingDbtp = truePeakCeilingSpin_->value();
     p.masteringEnabled = masteringCheck_->isChecked();
     p.livingEnhancementEnabled = livingEnhancementCheck_->isChecked();
-    p.exportFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
+    p.livingWarmthPercent = livingWarmthSlider_->value();
+    p.livingTransientPunchPercent = livingTransientPunchSlider_->value();
+    p.livingStereoWidthPercent = livingStereoWidthSlider_->value();
+    p.livingDeHarshPercent = livingDeHarshSlider_->value();
     p.stochasticIntensityPercent = stochasticIntensitySlider_->value();
     p.stochasticTriggerMode = stochasticTriggerBox_->currentIndex();
     p.stochasticTopology = stochasticTopologyBox_->currentIndex();
@@ -2360,7 +2457,6 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     proceduralInstrumentPath_->setText(QString::fromUtf8(p.proceduralInstrumentPath.c_str()));
     rateBox_->setCurrentText(QString::number(p.sampleRate));
     exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportSampleFormat));
-    masteringCheck_->setChecked(p.masteringEnabled);
     bpmSpin_->setValue(p.bpm);
     barsSpin_->setValue(p.bars);
     variationsSpin_->setValue(p.variations);
@@ -2381,12 +2477,31 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     exportFormatBox_->setCurrentIndex(exportFormatBox_->findData(static_cast<int>(p.exportSampleFormat)));
     tpdfDitherCheck_->setChecked(p.tpdfDither);
     midiExportCheck_->setChecked(p.exportMidi);
+    masteringCheck_->setChecked(p.masteringEnabled);
+    livingEnhancementCheck_->setChecked(p.livingEnhancementEnabled);
+    livingWarmthSlider_->setValue(p.livingWarmthPercent);
+    livingTransientPunchSlider_->setValue(p.livingTransientPunchPercent);
+    livingStereoWidthSlider_->setValue(p.livingStereoWidthPercent);
+    livingDeHarshSlider_->setValue(p.livingDeHarshPercent);
     normalizePeakCheck_->setChecked(p.normalizePeak);
     maximumQualityCheck_->setChecked(p.studioMaximumQualityEnabled);
     targetPeakSpin_->setValue(p.targetPeakDbfs);
-    masteringCheck_->setChecked(p.masteringEnabled);
-    livingEnhancementCheck_->setChecked(p.livingEnhancementEnabled);
-    exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportFormat));
+    normalizeIntegratedLoudnessCheck_->setChecked(p.normalizeIntegratedLoudness);
+    targetIntegratedLufsSpin_->setValue(p.targetIntegratedLufs);
+    maxLoudnessGainSpin_->setValue(p.maxLoudnessGainDb);
+    truePeakCeilingSpin_->setValue(p.truePeakCeilingDbtp);
+    const bool floatExport = p.exportSampleFormat == ventu::WavSampleFormat::Float32;
+    tpdfDitherCheck_->setEnabled(!floatExport);
+    if (floatExport) tpdfDitherCheck_->setChecked(false);
+    targetPeakSpin_->setEnabled(normalizePeakCheck_->isChecked());
+    const bool loudnessEnabled = normalizeIntegratedLoudnessCheck_->isChecked();
+    targetIntegratedLufsSpin_->setEnabled(loudnessEnabled);
+    maxLoudnessGainSpin_->setEnabled(loudnessEnabled);
+    truePeakCeilingSpin_->setEnabled(loudnessEnabled);
+    livingWarmthSlider_->setEnabled(p.livingEnhancementEnabled);
+    livingTransientPunchSlider_->setEnabled(p.livingEnhancementEnabled);
+    livingStereoWidthSlider_->setEnabled(p.livingEnhancementEnabled);
+    livingDeHarshSlider_->setEnabled(p.livingEnhancementEnabled);
     stochasticIntensitySlider_->setValue(p.stochasticIntensityPercent);
     stochasticTriggerBox_->setCurrentIndex(p.stochasticTriggerMode);
     stochasticTopologyBox_->setCurrentIndex(p.stochasticTopology);

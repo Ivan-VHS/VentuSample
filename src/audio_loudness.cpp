@@ -115,7 +115,7 @@ double blockLoudness(double weightedPower) {
 
 template <typename Visitor>
 void visitGatingBlocks(const AudioBuffer& audio, std::size_t blockFrames,
-                        std::size_t stepFrames, Visitor&& visitor) {
+                        std::size_t stepFrames, double gainLinear, Visitor&& visitor) {
     const auto channels = static_cast<std::size_t>(audio.channels);
     KWeightingFilter leftFilter(audio.sampleRate);
     KWeightingFilter rightFilter(audio.sampleRate);
@@ -124,11 +124,13 @@ void visitGatingBlocks(const AudioBuffer& audio, std::size_t blockFrames,
 
     for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
         const std::size_t sampleIndex = frame * channels;
-        const double left = leftFilter.process(static_cast<double>(audio.samples[sampleIndex]));
+        const double left = leftFilter.process(
+            static_cast<double>(audio.samples[sampleIndex]) * gainLinear);
         double weightedPower = left * left;
 
         if (channels == 2u) {
-            const double right = rightFilter.process(static_cast<double>(audio.samples[sampleIndex + 1u]));
+            const double right = rightFilter.process(
+                static_cast<double>(audio.samples[sampleIndex + 1u]) * gainLinear);
             weightedPower += right * right;
         }
 
@@ -148,7 +150,20 @@ void visitGatingBlocks(const AudioBuffer& audio, std::size_t blockFrames,
 } // namespace
 
 LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio) {
+    return analyzeIntegratedLoudness(audio, 0.0);
+}
+
+LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio, double gainDb) {
     LoudnessAnalysis report;
+    if (!std::isfinite(gainDb) || gainDb < -240.0 || gainDb > 240.0) {
+        report.message = "analysis gain must be finite and between -240 and +240 dB";
+        return report;
+    }
+    const double gainLinear = std::pow(10.0, gainDb / 20.0);
+    if (!std::isfinite(gainLinear) || gainLinear <= 0.0) {
+        report.message = "analysis gain could not be represented";
+        return report;
+    }
 
     if (audio.sampleRate < 8000 || audio.sampleRate > 192000) {
         report.message = "sample rate must be between 8000 and 192000 Hz";
@@ -194,7 +209,7 @@ LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio) {
     report.blockCount = 1u + (report.frames - blockFrames) / stepFrames;
     double absolutePowerSum = 0.0;
 
-    visitGatingBlocks(audio, blockFrames, stepFrames, [&](double power) {
+    visitGatingBlocks(audio, blockFrames, stepFrames, gainLinear, [&](double power) {
         if (blockLoudness(power) > kAbsoluteGateLufs) {
             absolutePowerSum += power;
             ++report.absoluteGatedBlockCount;
@@ -212,7 +227,7 @@ LoudnessAnalysis analyzeIntegratedLoudness(const AudioBuffer& audio) {
     report.relativeGateLufs = absoluteGatedLufs - kRelativeGateOffsetLufs;
 
     double relativePowerSum = 0.0;
-    visitGatingBlocks(audio, blockFrames, stepFrames, [&](double power) {
+    visitGatingBlocks(audio, blockFrames, stepFrames, gainLinear, [&](double power) {
         const double loudness = blockLoudness(power);
         if (loudness > kAbsoluteGateLufs && loudness > *report.relativeGateLufs) {
             relativePowerSum += power;
