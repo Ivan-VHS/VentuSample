@@ -289,7 +289,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                 audio.samples[destination + 1u] += rendered.samples[source + 1u];
             }
             recordAudioRegion(audio, start, renderFrames,
-                              duration + release);
+                              requestedDuration + release);
             return;
         }
     }
