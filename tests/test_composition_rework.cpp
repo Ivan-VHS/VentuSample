@@ -14,6 +14,16 @@ void require(bool condition, const std::string& message) {
     }
 }
 
+double bufferRms(const ventu::AudioBuffer& audio) {
+    if (audio.samples.empty()) return 0.0;
+    long double sum = 0.0L;
+    for (float sample : audio.samples) {
+        const long double value = static_cast<long double>(sample);
+        sum += value * value;
+    }
+    return std::sqrt(static_cast<double>(sum / audio.samples.size()));
+}
+
 double sectionRms(const ventu::AudioBuffer& audio, std::size_t first, std::size_t count) {
     if (audio.channels != 2 || first >= audio.frames() || count == 0u) return 0.0;
     const std::size_t end = std::min(audio.frames(), first + count);
@@ -30,6 +40,10 @@ double sectionRms(const ventu::AudioBuffer& audio, std::size_t first, std::size_
 }
 
 int main() {
+    ventu::CompositionReworkOptions defaults;
+    require(defaults.bars == 48,
+            "the composition composer should default to a full 48-bar beat");
+
     ventu::CompositionReworkOptions options;
     options.bpm = 93;
     options.bars = 8;
@@ -42,8 +56,18 @@ int main() {
             "same options and seed should produce byte-stable float samples");
     require(first.mix.frames() > static_cast<std::size_t>(options.sampleRate * 15),
             "an 8-bar sample should be a musical phrase, not a one-shot");
-    require(first.stems.size() == 5u,
-            "default render should expose harmony, motif, bass, drums and texture stems");
+    require(first.stems.size() == 7u,
+            "default render should expose harmony, motif, bass, kick, snare, hats and texture stems");
+    require(first.stems[3].name == "Kick" &&
+            first.stems[4].name == "Snare" &&
+            first.stems[5].name == "Hi_Hat_Percussion",
+            "kick, snare and hi-hat must be independently editable stems");
+    for (const auto& stem : first.stems) {
+        require(stem.audio.frames() == first.mix.frames(),
+                "every stem must share the full arrangement timeline");
+        require(bufferRms(stem.audio) > 0.0001,
+                "every enabled musical stem must contain real audio, not an empty placeholder");
+    }
     require(first.arrangement.size() >= 5u,
             "8-bar render should contain named composition sections");
 
@@ -85,10 +109,32 @@ int main() {
     }
     const auto reworked = ventu::renderCompositionRework(options, &source);
     require(static_cast<bool>(reworked), "composition with a source recording should render");
-    require(reworked.stems.size() == 6u && reworked.stems.front().name == "Source Rework",
-            "provided source should become its own reworked musical stem");
+    require(reworked.stems.size() == 8u && reworked.stems.front().name == "Source Rework",
+            "provided source should become its own reworked musical stem ahead of seven core stems");
     require(reworked.mix.samples != first.mix.samples,
             "source composition must audibly alter the final render");
+
+    auto fullBeatOptions = options;
+    fullBeatOptions.bars = 48;
+    fullBeatOptions.sampleRate = 22050;
+    fullBeatOptions.seed = 884423u;
+    const auto fullBeat = ventu::renderCompositionRework(fullBeatOptions);
+    require(static_cast<bool>(fullBeat),
+            "the renderer should create a complete 48-bar instrumental beat");
+    require(fullBeat.mix.frames() > static_cast<std::size_t>(fullBeatOptions.sampleRate * 120),
+            "a 48-bar beat at 93 BPM must exceed two minutes, not behave like a one-shot");
+    require(fullBeat.arrangement.size() == 8u,
+            "the full beat must contain intro, two verses, builds, hooks, bridge and outro");
+    require(fullBeat.stems.size() == 7u,
+            "the full beat must export seven independent core stems");
+    const std::size_t fullBarFrames = fullBeat.mix.frames() / 48u;
+    const double fullIntro = sectionRms(fullBeat.mix, 0u, fullBarFrames * 4u);
+    const double fullHook = sectionRms(fullBeat.mix, fullBarFrames * 16u, fullBarFrames * 8u);
+    const double fullBreak = sectionRms(fullBeat.mix, fullBarFrames * 40u, fullBarFrames * 4u);
+    require(fullHook > fullIntro * 0.65,
+            "main hook should have a materially stronger musical presence than the intro");
+    require(fullBreak < fullHook,
+            "bridge break should make a perceptible dynamic drop before the ending");
 
     auto invalid = options;
     invalid.bars = 12;
