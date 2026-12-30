@@ -16,15 +16,9 @@ ctest --test-dir build --output-on-failure -R "ventusample-repository-path-polic
 
 Запусти `build/VentuSample` (на Windows — `build/Release/VentuSample.exe`) и выбери **Вид и навигация → Открыть нативный Control Center…**. Каталог встраивается в Qt-ресурсы и доступен даже в portable-сборке без исходного checkout. В таком режиме локальное открытие файлов отключено, остаётся безопасная GitHub-навигация. Для локальной навигации по исходникам укажи корень checkout через `VENTUSAMPLE_ROOT`.
 
-## Необязательный HTML preview
+## Browser runtime boundary
 
-`control-center/index.html` сохранён как отдельная браузерная справка. Он не загружается в Qt-приложение и не является обязательной desktop-средой:
-
-```sh
-python -m http.server 8080 --directory control-center
-```
-
-Открой `http://localhost:8080`.
+The former browser dashboard and its CSS/JavaScript shell have been retired. The supported Control Center is the native Qt 6 Widgets dialog embedded in VentuSample Studio. It reads the local catalogue directly and does not start an HTTP server or WebView.
 
 ## Главное приложение
 
@@ -55,7 +49,7 @@ python -m http.server 8080 --directory control-center
 - **REAPER Audio Contract** — `integrations/reaper/audio_contract.rpr`: Контракт интеграции с Reaper. [docs]
 
 ### Графика и дизайн
-- **IVHS Color System** — `design-system/ivhs-color-system-v1.css`: Общие цветовые токены. [primary]
+- **IVHS Color System** — `design-system/sovereign/sovereign.tokens.json` and `design-system/sovereign/sovereign.qss`: native semantic tokens and Qt theme. [primary]
 - **Ivan-VHS Brand** — `assets/ivan-vhs-brand.svg`: Общий брендовый знак. [docs]
 - **UI / UX Layer** — `src/ui_ux.cpp`: Реализация интерфейсного слоя. [partial]
 
