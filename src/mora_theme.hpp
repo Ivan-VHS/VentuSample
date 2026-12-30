@@ -14,6 +14,7 @@ enum class Theme {
     Mosscore,
 };
 
+// New installations use the Mora noir workspace. Light mode remains selectable.
 inline constexpr Theme defaultTheme = Theme::Dark;
 inline constexpr char defaultThemeId[] = "dark";
 
@@ -56,35 +57,19 @@ inline constexpr Palette palette(Theme theme) noexcept {
     if (theme == Theme::Mosscore) {
         // Quiet organic variant: muted olive, chalk and mineral sage.
         return {
-            "#F3F4EC", "#FBFCF8", "#20251F", "#4E584C", "#6C756D",
-            "#D8DED1", "#8F9B63", "#A8B18A", "#171B14",
-            "#698E83", "#101A17", "#E3E9D9", "#536044",
-            "#6F8D77", "#101A17"
+            "#FFFFFF", "#F5F5F5", "#080808", "#303030", "#666666",
+            "#D0D0D0", "#FFD700", "#B18F00", "#080808",
+            "#AA4541", "#FFFFFF", "#FFF1A3", "#8C7200",
+            "#E5E5E5", "#080808"
         };
     }
-    if (theme == Theme::LobsterNoir) {
-        // Press-burgundy variant with restrained amber and muted mineral teal.
-        return {
-            "#1D1218", "#2B1B25", "#F4E8DC", "#E0CFC0", "#BFAE9F",
-            "#59404E", "#D3A15E", "#E3B978", "#1D1218",
-            "#779C95", "#101A18", "#44303D", "#E3B978",
-            "#A96D82", "#1D1218"
-        };
-    }
-    if (theme == Theme::Light) {
-        return {
-            "#F7F0E5", "#FFFBF4", "#20170F", "#574333", "#806C58",
-            "#DCCCB8", "#BC6E31", "#D98A45", "#20170F",
-            "#B7A06F", "#20170F", "#F1DFC2", "#603716",
-            "#DCC7A9", "#20170F"
-        };
-    }
-    // Dark, Amber, Imperial and Veles use the single MORA Noir base palette.
+    // Mora Dark, Amber, Imperial and Veles share one neutral workspace palette.
+    // The signal channel remains red for clipping and critical audio states.
     return {
-        "#08090B", "#111417", "#F5F6F4", "#D5D9D8", "#A4ACB0",
-        "#343A40", "#F4D34E", "#FFE27A", "#101113",
-        "#85C99A", "#102019", "#3B3520", "#F4D34E",
-        "#20252A", "#F5F6F4"
+        "#080808", "#141414", "#FFFFFF", "#E5E5E5", "#A6A6A6",
+        "#3A3A3A", "#FFD700", "#FFE45C", "#080808",
+        "#FF7777", "#080808", "#2B2200", "#FFD700",
+        "#E5E5E5", "#080808"
     };
 }
 
