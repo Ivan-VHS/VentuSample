@@ -76,15 +76,15 @@ export craft signal_quality_disposition(report) {
     yield "ACCEPT_TECHNICAL_QUALITY"
 }
 
-export craft local_assistant_recommendations(report) {
+export craft automatic_remediation_plan(report) {
     when not signal_quality_report_valid(report) { yield ["REJECT_INVALID_ANALYSIS"] }
-    make suggestions := []
-    when report[6] > 5 { change suggestions := push(suggestions, "preview_dc_block") }
-    when report[4] > -1000 { change suggestions := push(suggestions, "preview_linked_true_peak_limiter") }
-    when report[7] < -200 { change suggestions := push(suggestions, "preview_stereo_width_reduction") }
-    when report[8] < 75 { change suggestions := push(suggestions, "compare_seeded_variations_and_recheck") }
-    when size(suggestions) == 0 { change suggestions := push(suggestions, "preserve_current_signal_and_settings") }
-    yield ["LOCAL_RULE_ASSISTANT", suggestions, "recommendations_only_no_audio_mutation"]
+    make actions := []
+    when report[6] > 5 { change actions := push(actions, "remove_dc_offset_per_channel") }
+    when report[4] > -1000 { change actions := push(actions, "apply_linked_true_peak_limiter_8x") }
+    when report[7] < -200 { change actions := push(actions, "reduce_stereo_side_energy_and_remeasure") }
+    when report[8] < 75 { change actions := push(actions, "render_next_deterministic_candidate") }
+    when size(actions) == 0 { change actions := push(actions, "retain_verified_signal") }
+    yield ["AUTOMATIC_REMEDIATION_PLAN", actions, "bounded_offline_execution_then_mandatory_remeasurement"]
 }
 
 export craft local_neural_model_valid(model) {
