@@ -132,6 +132,7 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
+    bool ditherApplied{false};
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     bool normalizeTruePeak{false};
     bool normalizeIntegratedLoudness{false};
