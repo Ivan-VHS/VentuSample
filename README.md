@@ -88,6 +88,8 @@ The CMake project can keep the native core buildable when the optional .NET SDK 
 
 ## Build and test
 
+The native Qt desktop is verified on Linux and Windows by [VentuSample Native Desktop](.github/workflows/ventusample-native-desktop.yml), including the DAW, persistence, offline print and offscreen workstation smoke tests.
+
 ~~~bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel
