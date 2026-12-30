@@ -358,6 +358,8 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
+    src/audio_script.cpp
+    src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/production_concept_catalog.cpp
     src/production_concept_catalog.hpp
