@@ -511,6 +511,19 @@ bool writeManifest(const CreativePackSettings& settings,
              << "  \"asset_domain\": \"" << domainName(settings.domain) << "\",\n"
              << "  \"generation_mode\": \"" << modeName(settings.mode) << "\",\n"
              << "  \"seed\": " << result.seed << ",\n"
+             << "  \"automatic_best_mode\": " << (result.automaticBestMode ? "true" : "false") << ",\n"
+             << "  \"automatic_release\": {\n"
+             << "    \"human_approval_required\": false,\n"
+             << "    \"eligible\": " << (result.automaticReleaseEligible ? "true" : "false") << ",\n"
+             << "    \"disposition\": \"" << result.automaticReleaseDisposition << "\",\n"
+             << "    \"external_source_inputs\": " << result.sourcePolicy.externalSourceInputs << ",\n"
+             << "    \"policy_reasons\": [";
+    for (std::size_t index = 0; index < result.sourcePolicy.blockedReasons.size(); ++index) {
+        if (index != 0u) manifest << ", ";
+        manifest << "\"" << jsonEscape(result.sourcePolicy.blockedReasons[index]) << "\"";
+    }
+    manifest << "]\n"
+             << "  },\n"
              << "  \"audio_quality\": {\n"
              << "    \"audio_format\": \"wav_pcm24_stereo\",\n"
              << "    \"dither\": " << (parameters.tpdfDither ? "\"tpdf\"" : "\"off\"") << ",\n"
@@ -519,9 +532,11 @@ bool writeManifest(const CreativePackSettings& settings,
              << "    \"integrated_loudness_normalization\": " << (parameters.masteringNormalizeIntegratedLoudness ? "true" : "false") << ",\n"
              << "    \"target_integrated_lufs\": " << parameters.masteringTargetIntegratedLufs << ",\n"
              << "    \"true_peak_ceiling_dbtp\": -1.0,\n"
-             << "    \"oversampling\": 4,\n"
+             << "    \"mastering_oversampling\": 4,\n"
+             << "    \"automatic_repair_oversampling\": 8,\n"
              << "    \"quality_gate\": \"technical-v1\",\n"
              << "    \"audited_files\": " << result.audioQuality.auditedAssets << ",\n"
+             << "    \"automatically_repaired_assets\": " << result.audioQuality.automaticallyRepairedAssets << ",\n"
              << "    \"minimum_technical_score\": " << result.audioQuality.minimumTechnicalScore << ",\n"
              << "    \"maximum_true_peak_dbtp\": " << result.audioQuality.maximumTruePeakDbtp << ",\n"
              << "    \"maximum_dc_offset\": " << result.audioQuality.maximumDcOffset << ",\n"
@@ -539,15 +554,22 @@ bool writeManifest(const CreativePackSettings& settings,
              << "    \"policy_version\": 1,\n"
              << "    \"technical_disposition\": \""
              << (result.audioQuality.postExportAuditPassed ? "conformant" : "not_certified") << "\",\n"
-             << "    \"distribution_disposition\": \"review_required\",\n"
-             << "    \"rights_status\": \"not_assessed\",\n"
-             << "    \"rights_note\": \"Resolve source ownership, license, attribution and redistribution permissions before commercial distribution.\",\n"
+             << "    \"distribution_disposition\": \""
+             << (result.automaticReleaseEligible ? "ready_for_automatic_distribution" : "blocked_unverified_external_source") << "\",\n"
+             << "    \"rights_status\": \""
+             << (result.automaticReleaseEligible ? "generated_only" : "blocked_unverified_external_source") << "\",\n"
+             << "    \"rights_note\": \"Automatic generated-only policy: external audio, reference samples and custom instrument recipes are blocked without a machine-verifiable source-rights contract. This is not a third-party legal certification.\",\n"
+             << "    \"human_approval_required\": false,\n"
+             << "    \"automatic_release_eligible\": " << (result.automaticReleaseEligible ? "true" : "false") << ",\n"
+             << "    \"external_source_inputs\": " << result.sourcePolicy.externalSourceInputs << ",\n"
              << "    \"verification_method\": [\"wav_probe\", \"full_decode_readback\", \"sample_quality_gate\", \"sha256_file\"],\n"
              << "    \"summary\": {\n"
              << "      \"audio_assets_total\": " << result.audioQuality.postExportAssets.size() << ",\n"
              << "      \"post_export_verified_assets\": " << result.audioQuality.postExportVerifiedAssets << ",\n"
              << "      \"failed_assets\": 0,\n"
              << "      \"sha256_failures\": 0,\n"
+             << "      \"automatically_repaired_assets\": " << result.audioQuality.automaticallyRepairedAssets << ",\n"
+             << "      \"automatic_release_eligible\": " << (result.automaticReleaseEligible ? "true" : "false") << ",\n"
              << "      \"minimum_technical_score\": " << result.audioQuality.postExportMinimumTechnicalScore << ",\n"
              << "      \"maximum_true_peak_estimate_dbtp\": " << result.audioQuality.postExportMaximumTruePeakDbtp << ",\n"
              << "      \"true_peak_ceiling_dbtp\": -1.0,\n"
@@ -571,7 +593,13 @@ bool writeManifest(const CreativePackSettings& settings,
                  << "        \"sample_peak_dbfs\": " << asset.samplePeakDbfs << ",\n"
                  << "        \"true_peak_estimate_dbtp\": " << asset.truePeakEstimateDbtp << ",\n"
                  << "        \"rms_dbfs\": " << asset.rmsDbfs << ",\n"
-                 << "        \"dc_offset\": " << asset.dcOffset << "\n"
+                 << "        \"dc_offset\": " << asset.dcOffset << ",\n"
+                 << "        \"automatic_repairs\": [";
+        for (std::size_t repair = 0; repair < asset.automaticRepairs.size(); ++repair) {
+            if (repair != 0u) manifest << ", ";
+            manifest << "\"" << jsonEscape(asset.automaticRepairs[repair]) << "\"";
+        }
+        manifest << "]\n"
                  << "      }" << (index + 1u == result.audioQuality.postExportAssets.size() ? "\n" : ",\n");
     }
     manifest << "    ]\n"
