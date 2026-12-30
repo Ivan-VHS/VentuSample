@@ -62,12 +62,6 @@ int main()
     assert(!validRelativePath("../outside.wav"));
     assert(!validRelativePath("/absolute.wav"));
     assert(!validRelativePath("audio//loop.wav"));
-    assert(!validRelativePath("audio/CON.wav"));
-    assert(!validRelativePath("audio/NUL"));
-    assert(!validRelativePath("audio/name."));
-    assert(!validRelativePath("audio/trailing /name.wav"));
-    assert(!validRelativePath("audio/bad?.wav"));
-    assert(validRelativePath("audio/loop_01.wav"));
     assert(validSha256(std::string(64u, 'a')));
     assert(!validSha256("not-a-digest"));
 

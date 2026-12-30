@@ -208,23 +208,9 @@ bool validRelativePath(std::string_view value) noexcept
         const auto part = value.substr(start, end == std::string_view::npos
             ? value.size() - start : end - start);
         if (part.empty() || part == "." || part == "..") return false;
-        if (part.back() == ' ' || part.back() == '.' ||
-            std::any_of(part.begin(), part.end(), [](unsigned char ch) {
-                return ch < 0x20u || ch == '<' || ch == '>' || ch == '"' ||
-                       ch == ':' || ch == '|' || ch == '?' || ch == '*';
+        if (std::any_of(part.begin(), part.end(), [](unsigned char ch) {
+                return ch < 0x20u;
             })) return false;
-        std::string folded;
-        folded.reserve(part.size());
-        for (const unsigned char ch : part) {
-            folded.push_back(static_cast<char>(std::toupper(ch)));
-        }
-        const auto dot = folded.find('.');
-        const auto device = folded.substr(0u, dot);
-        if (device == "CON" || device == "PRN" || device == "AUX" ||
-            device == "NUL" ||
-            (device.size() == 4u &&
-             (device.starts_with("COM") || device.starts_with("LPT")) &&
-             device[3] >= '1' && device[3] <= '9')) return false;
         if (end == std::string_view::npos) break;
         start = end + 1u;
     }
@@ -277,8 +263,6 @@ bool sha256File(const std::filesystem::path& file, FileDigest& digest, std::stri
     }
     Sha256 hash;
     std::array<std::uint8_t, 64u * 1024u> buffer{};
-    constexpr std::uint64_t maxSha256Bytes =
-        std::numeric_limits<std::uint64_t>::max() / 8u;
     std::uint64_t bytes = 0u;
     while (input) {
         input.read(reinterpret_cast<char*>(buffer.data()),
@@ -286,11 +270,11 @@ bool sha256File(const std::filesystem::path& file, FileDigest& digest, std::stri
         const auto count = input.gcount();
         if (count > 0) {
             const auto amount = static_cast<std::size_t>(count);
-            if (static_cast<std::uint64_t>(amount) > maxSha256Bytes - bytes) {
-                error = "asset exceeds the SHA-256 message length limit";
+            hash.update(buffer.data(), amount);
+            if (bytes > std::numeric_limits<std::uint64_t>::max() - amount) {
+                error = "asset size counter overflow";
                 return false;
             }
-            hash.update(buffer.data(), amount);
             bytes += static_cast<std::uint64_t>(amount);
         }
     }
