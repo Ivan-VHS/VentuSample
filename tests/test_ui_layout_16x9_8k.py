@@ -52,6 +52,7 @@ class VentuNativeUiContractTests(unittest.TestCase):
         self.assertIn("ventusample-daw-project-store", source)
         self.assertIn("ventusample-daw-engine", source)
         self.assertIn("ventusample-daw-offline-render", source)
+        self.assertIn("ventusample-qt-workstation-smoke", source)
 
     def test_qt_declarations_are_not_duplicated(self):
         header = self.read("src/mainwindow.hpp")
