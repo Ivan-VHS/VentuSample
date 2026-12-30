@@ -18,6 +18,15 @@ double targetFit(double observed, double target, double tolerance) noexcept {
     return std::clamp(100.0 * (1.0 - distance / tolerance), 0.0, 100.0);
 }
 
+bool passesAutomaticQualityGate(const SampleQualityReport& report) noexcept {
+    if (!report.valid || !report.passed || !report.converged) return false;
+    return std::none_of(report.issues.begin(), report.issues.end(),
+        [](const SampleQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Warning ||
+                   issue.severity == SampleQualitySeverity::Error;
+        });
+}
+
 bool isBetterCandidate(const GenerationCandidateEvidence& candidate,
                        const GenerationCandidateEvidence& current) noexcept {
     if (candidate.qualityPassed != current.qualityPassed) {
@@ -61,7 +70,7 @@ void scoreCandidate(GenerationCandidateEvidence& candidate,
         candidate.lowEndScore * static_cast<double>(weights.lowEndWeightPercent) +
         candidate.stereoScore * static_cast<double>(weights.stereoWeightPercent);
     candidate.compositeScore = std::clamp(weighted / 100.0, 0.0, 100.0);
-    candidate.qualityPassed = quality.passed;
+    candidate.qualityPassed = passesAutomaticQualityGate(quality);
     candidate.valid = true;
 }
 
@@ -258,7 +267,8 @@ bool renderRecommendedCandidate(
         result.recommendedVariation < 0 ||
         result.recommendedIndex >= result.candidates.size() ||
         !result.candidates[result.recommendedIndex].valid ||
-        !result.candidates[result.recommendedIndex].qualityPassed) {
+        !result.candidates[result.recommendedIndex].qualityPassed ||
+        !passesAutomaticQualityGate(result.candidates[result.recommendedIndex].quality)) {
         error = "BLOCKED: no candidate passed the automatic quality gate";
         return false;
     }
@@ -273,7 +283,7 @@ bool renderRecommendedCandidate(
         }
         const auto finalQuality = analyzeSampleQuality(
             candidate, result.qualityProfile, result.qualityOptions);
-        if (!finalQuality.valid || !finalQuality.passed) {
+        if (!passesAutomaticQualityGate(finalQuality)) {
             error = finalQuality.message.empty()
                 ? "BLOCKED: re-rendered candidate failed the automatic quality gate"
                 : "BLOCKED: re-rendered candidate failed automatic quality verification: " +
