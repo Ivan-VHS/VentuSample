@@ -71,7 +71,9 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
-#include <functional>
+#include <fstream>
+#include <sstream>
+#include <system_error>
 
 namespace {
 
@@ -795,13 +797,13 @@ void MainWindow::buildUi() {
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    cancelButton_ = new QPushButton("Отменить");
-    cancelButton_->setEnabled(false);
-    cancelButton_->setAccessibleName("Отменить текущую генерацию");
-    openFolderButton_ = new QPushButton("Открыть папку");
+    compositionButton_ = new ventu::ui_materials::MaterialButton("ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
+    compositionButton_->setObjectName("secondaryButton");
+    compositionButton_->setMinimumHeight(48);
+    openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
     openFolderButton_->setEnabled(false);
     actionRow->addWidget(generateButton_, 1);
-    actionRow->addWidget(cancelButton_);
+    actionRow->addWidget(compositionButton_, 1);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
     progress_ = new QProgressBar();
@@ -1341,13 +1343,7 @@ void MainWindow::buildUi() {
         if (!integerPcm) tpdfDitherCheck_->setChecked(false);
     });
     connect(generateButton_, &QPushButton::clicked, this, &MainWindow::startGeneration);
-    connect(cancelButton_, &QPushButton::clicked, this, [this] {
-        if (!cancelButton_->isEnabled()) return;
-        cancelRequested_.store(true, std::memory_order_relaxed);
-        cancelButton_->setEnabled(false);
-        statusLabel_->setText("Отмена запрошена · текущий файл завершится, затем пакет будет удалён.");
-        appendLog("CANCEL REQUESTED  waiting for the current WAV export boundary");
-    });
+    connect(compositionButton_, &QPushButton::clicked, this, &MainWindow::startCompositionRework);
     connect(openFolderButton_, &QPushButton::clicked, this, [this] {
         const QString path = lastOutputDirectory_.isEmpty() ? outputPath_->text() : lastOutputDirectory_;
         if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
@@ -2889,9 +2885,6 @@ void MainWindow::startCompositionRework() {
     const QString keyLabel = keyBox_->currentText();
     const QString scaleLabel = q(ventu::toString(p.scale));
     const bool exportMidi = p.exportMidi;
-    const auto exportFormat = p.exportSampleFormat;
-    const bool exportDither = p.tpdfDither;
-    const auto exportSeed = static_cast<std::uint32_t>(std::max(0, p.seed));
 
     const auto reply = QMessageBox::question(this, "Composition Rework",
         QString("Создать цельный %1-тактовый фрагмент · %2 BPM · %3 · %4?\n\n"
@@ -2914,7 +2907,7 @@ void MainWindow::startCompositionRework() {
     try {
         worker_ = std::thread([this, options, targetDirectory, targetPath,
                                sourceAudio = std::move(sourceAudio), exportMidi,
-                               keyLabel, scaleLabel, exportFormat, exportDither, exportSeed] {
+                               keyLabel, scaleLabel] {
             QStringList exportedPaths;
             QString errorText;
             int stemCount = 0;
@@ -2931,20 +2924,9 @@ void MainWindow::startCompositionRework() {
                     }
 
                     std::string writeError;
-                    const auto writeAudio = [&](const std::filesystem::path& path,
-                                                const ventu::AudioBuffer& audio,
-                                                std::size_t ordinal) {
-                        auto wavOptions = ventu::maximumFidelityWavExportOptions();
-                        wavOptions.sampleFormat = exportFormat;
-                        wavOptions.tpdfDither = exportDither &&
-                            exportFormat != ventu::WavSampleFormat::Float32;
-                        wavOptions.ditherSeed = ventu::deriveSeed(
-                            exportSeed, static_cast<int>(ordinal), ventu::SeedDomain::Noise);
-                        return ventu::writeWave(path, audio, writeError, wavOptions);
-                    };
                     if (errorText.isEmpty()) {
                         const auto mixPath = targetDirectory / "composition_rework.wav";
-                        if (!writeAudio(mixPath, result.mix, 0u)) {
+                        if (!ventu::writeWave(mixPath, result.mix, writeError)) {
                             errorText = q(writeError);
                         } else {
                             exportedPaths.push_back(pathToQString(mixPath));
@@ -2952,13 +2934,12 @@ void MainWindow::startCompositionRework() {
                     }
 
                     if (errorText.isEmpty()) {
-                        std::size_t stemOrdinal = 1u;
                         for (const auto& stem : result.stems) {
                             std::string fileStem = stem.name;
                             std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
                             const auto stemPath = targetDirectory / (fileStem + ".wav");
                             writeError.clear();
-                            if (!writeAudio(stemPath, stem.audio, stemOrdinal++)) {
+                            if (!ventu::writeWave(stemPath, stem.audio, writeError)) {
                                 errorText = q(writeError);
                                 break;
                             }
@@ -2983,14 +2964,9 @@ void MainWindow::startCompositionRework() {
                         if (!manifest) {
                             errorText = "Не удалось создать composition_rework_manifest.json";
                         } else {
-                            const char* audioFormatName =
-                                exportFormat == ventu::WavSampleFormat::Float32 ? "wav_ieee_float32_stereo" :
-                                exportFormat == ventu::WavSampleFormat::Pcm24 ? "wav_pcm24_stereo" :
-                                                                              "wav_pcm16_stereo";
                             manifest << "{\n"
                                      << "  \"schema\": \"ventusample.composition-rework.v1\",\n"
                                      << "  \"engine\": \"composition-rework-cpp20-v1\",\n"
-                                     << "  \"audio_format\": \"" << audioFormatName << "\",\n"
                                      << "  \"tempo_bpm\": " << options.bpm << ",\n"
                                      << "  \"bars\": " << options.bars << ",\n"
                                      << "  \"sample_rate\": " << options.sampleRate << ",\n"
@@ -3059,7 +3035,7 @@ void MainWindow::startCompositionRework() {
                         .arg(stemCount));
                     openFolderButton_->setEnabled(true);
                     lastOutputDirectory_ = targetPath;
-                    tabs_->setCurrentIndex(0);
+                    tabs_->setCurrentIndex(1);
                 }, Qt::QueuedConnection);
         });
     } catch (const std::exception& exception) {
@@ -3068,178 +3044,6 @@ void MainWindow::startCompositionRework() {
         appendLog("COMPOSITION REWORK THREAD ERROR  " + message);
         QMessageBox::critical(this, "Не удалось запустить Composition Rework", message);
     }
-}
-
-void MainWindow::updateResponsiveLayout() {
-    const int windowWidth = centralWidget()
-        ? centralWidget()->width()
-        : width();
-
-    const int activeTab = tabs_ ? tabs_->currentIndex() : -1;
-    const bool focusedWorkspace = activeTab == workstationTabIndex_
-#ifdef VENTU_HAS_DAW_STUDIO
-        || activeTab == dawTabIndex_
-#endif
-        ;
-
-    // The inspector is a wide-screen aid, not a permanent tax on laptop layouts.
-    const int inspectorWidth = std::clamp(windowWidth / 8, 220, 260);
-    const bool showInspector = windowWidth >= 1680 && !focusedWorkspace;
-    if (inspectorPanel_) inspectorPanel_->setVisible(showInspector);
-    if (workspaceSplitter_) {
-        workspaceSplitter_->setSizes({
-            std::max(1, windowWidth - (showInspector ? inspectorWidth : 0)),
-            showInspector ? inspectorWidth : 0
-        });
-    }
-
-    const int workspaceWidth = std::max(
-        1, windowWidth - (showInspector ? inspectorWidth : 0));
-    const bool stackParameterCards = workspaceWidth < 1120;
-    const bool stackBottomCards = workspaceWidth < 1180;
-    const bool compactControls = workspaceWidth < 960;
-    const bool compactSourceForm = workspaceWidth < 1120;
-    const bool narrowControls = workspaceWidth < 760;
-    const bool compactToolbar = workspaceWidth < 820;
-
-    const auto setDirection = [](QBoxLayout* layout, bool vertical) {
-        if (!layout) return;
-        layout->setDirection(vertical ? QBoxLayout::TopToBottom
-                                      : QBoxLayout::LeftToRight);
-    };
-
-    setDirection(responsiveUpperLayout_, stackParameterCards);
-    setDirection(responsiveDetailLayout_, stackParameterCards);
-    setDirection(responsiveBottomLayout_, stackBottomCards);
-    setDirection(responsiveQuickActionsLayout_, compactToolbar);
-    setDirection(responsiveExportPathLayout_, narrowControls);
-    setDirection(responsiveExportActionsLayout_, narrowControls);
-
-    if (responsiveUpperLayout_) {
-        responsiveUpperLayout_->setStretch(0, stackParameterCards ? 0 : 3);
-        responsiveUpperLayout_->setStretch(1, stackParameterCards ? 0 : 2);
-    }
-    if (responsiveDetailLayout_) {
-        responsiveDetailLayout_->setStretch(0, 1);
-        responsiveDetailLayout_->setStretch(1, 1);
-    }
-    if (responsiveBottomLayout_) {
-        responsiveBottomLayout_->setStretch(0, 1);
-        responsiveBottomLayout_->setStretch(1, stackBottomCards ? 0 : 2);
-    }
-
-    if (responsiveRootLayout_) {
-        const int inset = narrowControls ? 6 : compactControls ? 8 : 12;
-        responsiveRootLayout_->setContentsMargins(inset, inset, inset, inset);
-        responsiveRootLayout_->setSpacing(compactControls ? 9 : 14);
-    }
-    if (responsiveQuickActionsLayout_)
-        responsiveQuickActionsLayout_->setSpacing(compactToolbar ? 6 : 8);
-
-    // Reflow the source form itself: a five-column desktop form becomes a
-    // readable three-column form on compact laptops instead of crushing sliders.
-    if (sourceGrid_) {
-        const QList<QWidget*> sourceControls{
-            sourceSamplePath_, sourceBrowseButton_,
-            sourceMixLabel_, sourceMixSlider_, sourceMixValue_,
-            sourcePitchLabel_, sourcePitchSpin_,
-            sourceChopLabel_, sourceChopGridBox_,
-            analyzeReferenceButton_, applyReferenceButton_,
-            referenceInfluenceLabel_, referenceInfluenceSlider_,
-            referenceInfluenceValue_, referenceAnalysisLabel_
-        };
-        for (QWidget* control : sourceControls)
-            if (control) sourceGrid_->removeWidget(control);
-
-        if (compactSourceForm) {
-            sourceGrid_->addWidget(sourceSamplePath_, 0, 0, 1, 2);
-            sourceGrid_->addWidget(sourceBrowseButton_, 0, 2);
-            sourceGrid_->addWidget(sourceMixLabel_, 1, 0);
-            sourceGrid_->addWidget(sourceMixSlider_, 1, 1);
-            sourceGrid_->addWidget(sourceMixValue_, 1, 2);
-            sourceGrid_->addWidget(sourcePitchLabel_, 2, 0);
-            sourceGrid_->addWidget(sourcePitchSpin_, 2, 1, 1, 2);
-            sourceGrid_->addWidget(sourceChopLabel_, 3, 0);
-            sourceGrid_->addWidget(sourceChopGridBox_, 3, 1);
-            sourceGrid_->addWidget(analyzeReferenceButton_, 3, 2);
-            sourceGrid_->addWidget(referenceInfluenceLabel_, 4, 0);
-            sourceGrid_->addWidget(referenceInfluenceSlider_, 4, 1);
-            sourceGrid_->addWidget(referenceInfluenceValue_, 4, 2);
-            sourceGrid_->addWidget(applyReferenceButton_, 5, 0);
-            sourceGrid_->addWidget(referenceAnalysisLabel_, 5, 1, 1, 2);
-            sourceGrid_->setColumnStretch(0, 1);
-            sourceGrid_->setColumnStretch(1, 2);
-            sourceGrid_->setColumnStretch(2, 1);
-            sourceGrid_->setColumnStretch(3, 0);
-            sourceGrid_->setColumnStretch(4, 0);
-        } else {
-            sourceGrid_->addWidget(sourceSamplePath_, 0, 0, 1, 3);
-            sourceGrid_->addWidget(sourceBrowseButton_, 0, 3);
-            sourceGrid_->addWidget(sourceMixLabel_, 1, 0);
-            sourceGrid_->addWidget(sourceMixSlider_, 1, 1);
-            sourceGrid_->addWidget(sourceMixValue_, 1, 2);
-            sourceGrid_->addWidget(sourcePitchLabel_, 1, 3);
-            sourceGrid_->addWidget(sourcePitchSpin_, 1, 4);
-            sourceGrid_->addWidget(sourceChopLabel_, 2, 0);
-            sourceGrid_->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
-            sourceGrid_->addWidget(analyzeReferenceButton_, 2, 3);
-            sourceGrid_->addWidget(applyReferenceButton_, 2, 4);
-            sourceGrid_->addWidget(referenceInfluenceLabel_, 3, 0);
-            sourceGrid_->addWidget(referenceInfluenceSlider_, 3, 1);
-            sourceGrid_->addWidget(referenceInfluenceValue_, 3, 2);
-            sourceGrid_->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
-            for (int column = 0; column < 5; ++column)
-                sourceGrid_->setColumnStretch(column, column == 1 ? 2 : 1);
-        }
-    }
-
-    // Decorative identity yields space to useful controls on laptop displays.
-    if (brandSubtitle_) brandSubtitle_->setVisible(!compactControls);
-    if (signalGraphic_) signalGraphic_->setVisible(!compactControls);
-    if (draperyBanner_) draperyBanner_->setVisible(!compactControls);
-    if (heroBadge_) heroBadge_->setVisible(!compactControls);
-}
-
-void MainWindow::fitToScreen(QScreen* screen) {
-    if (!screen) return;
-
-    const QRect available = screen->availableGeometry();
-    if (available.width() <= 0 || available.height() <= 0) return;
-
-    const QRect currentFrame = frameGeometry();
-    if (currentFrame.width() > available.width()
-        || currentFrame.height() > available.height()) {
-        resize(fitLandscapeWindow(size(), screen));
-    }
-
-    const QRect resizedFrame = frameGeometry();
-    if (!available.contains(resizedFrame)) {
-        const int maxX = std::max(available.left(),
-            available.right() - resizedFrame.width() + 1);
-        const int maxY = std::max(available.top(),
-            available.bottom() - resizedFrame.height() + 1);
-        move(std::clamp(resizedFrame.left(), available.left(), maxX),
-             std::clamp(resizedFrame.top(), available.top(), maxY));
-    }
-
-    updateResponsiveLayout();
-}
-
-void MainWindow::resizeEvent(QResizeEvent* event) {
-    QMainWindow::resizeEvent(event);
-    updateResponsiveLayout();
-}
-
-void MainWindow::showEvent(QShowEvent* event) {
-    QMainWindow::showEvent(event);
-
-    if (!screenChangeConnected_ && windowHandle()) {
-        connect(windowHandle(), &QWindow::screenChanged,
-                this, &MainWindow::fitToScreen);
-        screenChangeConnected_ = true;
-    }
-
-    updateResponsiveLayout();
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {

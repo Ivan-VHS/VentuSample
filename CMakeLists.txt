@@ -731,9 +731,9 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
 
-    add_executable(ventusample_arrangement_tests tests/test_arrangement_project.cpp)
-    target_link_libraries(ventusample_arrangement_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-offline-arrangement-project COMMAND ventusample_arrangement_tests)
+    add_executable(ventusample_composition_rework_tests tests/test_composition_rework.cpp)
+    target_link_libraries(ventusample_composition_rework_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-composition-rework-v1 COMMAND ventusample_composition_rework_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)

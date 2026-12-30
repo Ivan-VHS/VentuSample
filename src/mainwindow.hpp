@@ -1,7 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
-#include "music_reference.hpp"
+#include "composition_rework.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
@@ -77,7 +77,7 @@ private:
     void exportMidi();
     void analyzeWavSource();
     void startGeneration();
-    void startFullSongGeneration();
+    void startCompositionRework();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
@@ -150,7 +150,7 @@ private:
     QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
-    QPushButton* cancelButton_{};
+    QPushButton* compositionButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};
     QLabel* statusLabel_{};
