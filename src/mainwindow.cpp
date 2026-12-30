@@ -49,8 +49,11 @@
 #include <QKeySequence>
 #include <QPlainTextEdit>
 #include <QProgressBar>
-#include <QPainter>
-#include <QPainterPath>
+#include <QProcess>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QFile>
+#include <QUuid>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QSplitter>
@@ -351,6 +354,8 @@ void MainWindow::buildUi() {
 
     auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+    processMenu->addAction("Создать полноценную композицию (C# Music Engine)…",
+                           this, &MainWindow::startFullSongGeneration);
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
     analysisMenu->addAction("Открыть Unified Audio Workstation…", this, [this] {
