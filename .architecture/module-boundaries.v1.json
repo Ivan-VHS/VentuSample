@@ -180,7 +180,7 @@
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
     "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
     "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources.",
-    "The DAW graph and transport are compiled only by ventusample_daw; ventusample_core links that target, while offline render orchestration stays in core with generator and mastering."
+    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",
