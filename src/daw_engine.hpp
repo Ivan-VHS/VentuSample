@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 namespace ventu::daw {
-inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxCompRegions=4096u, kMaxAutomationPoints=100000u, kMaxInsertsPerTrack=32u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
+inline constexpr std::size_t kMaxTracks=64u, kMaxClipsPerTrack=4096u, kMaxTakesPerClip=64u, kMaxCompRegions=4096u, kMaxAutomationPoints=100000u, kMaxInsertsPerTrack=32u, kMaxSendsPerTrack=1024u, kMaxAudioFrames=20'000'000u, kMaxBlockFrames=8192u;
 using TrackId=std::uint64_t;
 struct AudioAsset final { std::string id; unsigned sampleRate{48000u}; unsigned channels{2u}; std::vector<float> samples; [[nodiscard]] std::size_t frameCount() const noexcept; };
 enum class TrackKind : std::uint8_t { Audio, Bus, Midi };
@@ -32,7 +32,7 @@ public:
  [[nodiscard]] virtual std::size_t tailFrames() const noexcept = 0;
 };
 struct Track final { TrackId id{0u}; std::string name; TrackKind kind{TrackKind::Audio}; float gainDb{0.0f}; float pan{0.0f}; bool muted{false}; bool solo{false}; bool armed{false}; TrackId outputBusId{0u}; std::vector<MixerSend> sends; std::vector<Clip> clips; std::vector<AutomationLane> automation; std::vector<std::shared_ptr<AudioProcessor>> inserts; };
-struct Project final { std::string name{"Untitled"}; unsigned sampleRate{48000u}; double tempo{120.0}; unsigned numerator{4u}; unsigned denominator{4u}; std::vector<Track> tracks; std::vector<std::shared_ptr<AudioProcessor>> masterInserts; };
+struct Project final { std::string name{"Untitled"}; unsigned sampleRate{48000u}; double tempo{120.0}; float masterGainDb{0.0f}; unsigned numerator{4u}; unsigned denominator{4u}; std::vector<Track> tracks; std::vector<std::shared_ptr<AudioProcessor>> masterInserts; };
 struct ValidationReport final { std::vector<std::string> errors; [[nodiscard]] bool valid() const noexcept { return errors.empty(); } };
 [[nodiscard]] ValidationReport validateProject(const Project& project);
 [[nodiscard]] bool addTrack(Project& project, Track track, std::string* error=nullptr);
