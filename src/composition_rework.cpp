@@ -167,6 +167,10 @@ void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
         const int slice = kCrateOrder[phraseIndex];
         const std::size_t sourceStart = static_cast<std::size_t>(slice) * sliceFrames;
         const std::size_t outputStart = static_cast<std::size_t>(bar) * barFrames;
+        if (outputStart < stem.audio.frames()) {
+            const std::size_t regionFrames = std::min(barFrames, stem.audio.frames() - outputStart);
+            stem.audio.audioRegions.push_back({outputStart, regionFrames});
+        }
         for (std::size_t frame = 0u; frame < barFrames && outputStart + frame < stem.audio.frames(); ++frame) {
             const double rawPosition = static_cast<double>(frame) *
                 static_cast<double>(sliceFrames) / static_cast<double>(barFrames) * pitchRatio;
@@ -300,6 +304,18 @@ bool appendProductionLane(CompositionReworkStem& destination,
         if (event < phrase.frames() && firstFrame + event < destination.audio.frames())
             destination.audio.eventFrames.push_back(firstFrame + event);
     }
+    for (const auto& sourceRegion : phrase.audioRegions) {
+        if (sourceRegion.frame >= copyFrames || sourceRegion.durationFrames == 0u) continue;
+        const std::size_t destinationFrame = firstFrame + sourceRegion.frame;
+        if (destinationFrame >= destination.audio.frames()) continue;
+        const std::size_t duration = std::min({
+            sourceRegion.durationFrames,
+            copyFrames - sourceRegion.frame,
+            destination.audio.frames() - destinationFrame
+        });
+        if (duration > 0u)
+            destination.audio.audioRegions.push_back({destinationFrame, duration});
+    }
     for (auto note : phrase.midiNotes) {
         if (note.frame < phrase.frames() && firstFrame + note.frame < destination.audio.frames()) {
             note.frame += firstFrame;
@@ -351,6 +367,8 @@ void combineStems(CompositionReworkResult& result,
                                     stem.audio.midiNotes.begin(), stem.audio.midiNotes.end());
         result.mix.eventFrames.insert(result.mix.eventFrames.end(),
                                       stem.audio.eventFrames.begin(), stem.audio.eventFrames.end());
+        result.mix.audioRegions.insert(result.mix.audioRegions.end(),
+                                       stem.audio.audioRegions.begin(), stem.audio.audioRegions.end());
     }
 
     Parameters master;
@@ -375,6 +393,11 @@ void combineStems(CompositionReworkResult& result,
             sample = static_cast<float>(static_cast<double>(sample) * scale);
     }
     std::sort(result.mix.eventFrames.begin(), result.mix.eventFrames.end());
+    std::stable_sort(result.mix.audioRegions.begin(), result.mix.audioRegions.end(),
+        [](const AudioRegionEvent& left, const AudioRegionEvent& right) {
+            if (left.frame != right.frame) return left.frame < right.frame;
+            return left.durationFrames < right.durationFrames;
+        });
     std::stable_sort(result.mix.midiNotes.begin(), result.mix.midiNotes.end(),
         [](const MidiNoteEvent& left, const MidiNoteEvent& right) {
             if (left.frame != right.frame) return left.frame < right.frame;
@@ -593,6 +616,7 @@ BeatQualityReport analyzeBeatQuality(
         stemReport.frames = stem.audio.channels > 0
             ? stem.audio.samples.size() / static_cast<std::size_t>(stem.audio.channels) : 0u;
         stemReport.eventCount = stem.audio.eventFrames.size();
+        stemReport.audioRegionCount = stem.audio.audioRegions.size();
         stemReport.midiEventCount = stem.audio.midiNotes.size();
         stemReport.timelineAligned = validTimelineAudio(stem.audio);
         if (!stemReport.timelineAligned) {
@@ -636,6 +660,29 @@ BeatQualityReport analyzeBeatQuality(
                 activeBars[bar] = true;
             }
 
+            // Exact PCM regions are supplied by the sound generators, not inferred
+            // from MIDI. Validate their complete rendered extents against the track.
+            for (const auto& region : stem.audio.audioRegions) {
+                const bool regionValid = region.frame < frames &&
+                    region.durationFrames > 0u &&
+                    region.durationFrames <= frames - std::min(region.frame, frames);
+                if (!regionValid) {
+                    stemReport.eventMetadataValid = false;
+                    continue;
+                }
+                const std::size_t firstBar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(region.frame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(frames)));
+                const std::size_t lastFrame = region.frame + region.durationFrames - 1u;
+                const std::size_t lastBar = std::min(totalBars - 1u,
+                    static_cast<std::size_t>(
+                        static_cast<long double>(lastFrame) * static_cast<long double>(totalBars) /
+                        static_cast<long double>(frames)));
+                for (std::size_t bar = firstBar; bar <= lastBar; ++bar)
+                    activeBars[bar] = true;
+            }
+
             // Read the rendered PCM to measure actual audible bar occupancy.
             const std::size_t channels = static_cast<std::size_t>(stem.audio.channels);
             for (std::size_t bar = 0u; bar < totalBars; ++bar) {
@@ -668,6 +715,12 @@ BeatQualityReport analyzeBeatQuality(
         stemReport.activeBarPercent = 100.0 * static_cast<double>(stemReport.activeBars) /
             static_cast<double>(totalBars);
 
+        if (eventfulRole && stemReport.audioRegionCount == 0u) {
+            stemReport.eventMetadataValid = false;
+            addIssue("beat.audio_regions.missing", SampleQualitySeverity::Error,
+                     "content", stem.name,
+                     "The musical stem has no exact rendered PCM event-region metadata.");
+        }
         if (eventfulRole && stemReport.eventCount == 0u &&
             stemReport.midiEventCount == 0u) {
             stemReport.eventMetadataValid = false;
@@ -679,7 +732,7 @@ BeatQualityReport analyzeBeatQuality(
             allEventMetadataValid = false;
             addIssue("beat.events.out_of_bounds", SampleQualitySeverity::Error,
                      "timing", stem.name,
-                     "An onset or MIDI note has an invalid frame, zero duration or extends beyond the track.");
+                     "An onset, MIDI note or exact PCM event region has an invalid frame, zero duration or extends beyond the track.");
         } else if (eventfulRole && stemReport.activeBars == 0u) {
             addIssue("beat.stem.silent", SampleQualitySeverity::Error,
                      "content", stem.name, "The stem has no measurable audible bar activity.");
