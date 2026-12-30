@@ -211,7 +211,8 @@ void testCompleteApplicationPack() {
                 return path.parent_path().filename() == "OneShots" &&
                     path.filename().string().starts_with(prefix);
             });
-        require(found, "Sovereign percussion one-shot should be exported: " + std::string(hit));
+        const std::string message = "Sovereign percussion one-shot should be exported: " + std::string(hit);
+        require(found, message.c_str());
     }
 
     ventu::CreativePackResult collision;
