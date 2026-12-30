@@ -49,7 +49,7 @@ The policy never overwrites the active preset, source sample or project automati
 
 **Active:** the native render pipeline performs DC correction, linked true-peak limiting, stereo-side reduction when phase/mono evidence requires it, and bounded deterministic re-rendering when a candidate fails. It records the before/after metrics and only exports a passing result.
 
-**Policy-only:** the new model descriptor validates SAM's reaper.neural-network.v1 shape together with DAK's bounded user-CPU limits (1–512 vector widths, up to 16 MiB model storage and up to 65,536 steps). Model metadata must carry a SHA-256-sized identity, be explicitly approved, use an offline worker, and prohibit network upload and callback execution.
+**Policy-only:** the new model descriptor validates SAM's reaper.neural-network.v1 shape together with DAK's bounded user-CPU limits (1–512 vector widths, up to 16 MiB model storage and up to 65,536 steps). Model metadata must match a verified SHA-256 asset identity, run only in a bounded offline worker, and prohibit network upload and callback execution. The current repository does not ship the neural runtime or model weights, so model admission remains closed until those assets are actually installed and verified.
 
 **Not enabled:** the current Ventu provider policy still disables neural model inference. A valid model descriptor is not proof that a model file, inference runtime, trained weights or audio model are installed. Cloud generation, remote inference, paid APIs and remote audio upload remain disabled. No claim of Suno-level or general-purpose neural music generation is made.
 
