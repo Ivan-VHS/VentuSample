@@ -28,6 +28,8 @@ struct CompositionBlock {
 struct CompositionReworkOptions {
     Style style{Style::EastCoast};
     Scale scale{Scale::NaturalMinor};
+    Sampler sampler{Sampler::MPC3000XL};
+    Timbre timbre{Timbre::Keys};
     int bpm{93};
     int bars{48};
     int sampleRate{44100};
