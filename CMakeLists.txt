@@ -443,6 +443,25 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+# The Creative Pack Foundry is a real, testable offline target. Keep its
+# domain renderer beside the shared core without hiding it in the desktop UI.
+add_library(ventusample_creative_pack STATIC
+    src/cineforge.cpp
+    src/cineforge.hpp
+    src/creative_pack.cpp
+    src/creative_pack.hpp
+    src/sovereign_beat_77.cpp
+    src/sovereign_beat_77.hpp
+)
+target_include_directories(ventusample_creative_pack PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(ventusample_creative_pack PUBLIC ventusample_core)
+target_compile_features(ventusample_creative_pack PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_creative_pack PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_creative_pack PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
 target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
 target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
@@ -748,6 +767,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_game_audio_pack_tests tests/test_game_audio_pack.cpp)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
     add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
+
+    add_executable(ventusample_creative_pack_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_creative_pack_tests PRIVATE ventusample_creative_pack)
+    add_test(NAME ventusample-creative-pack-sovereign-77 COMMAND ventusample_creative_pack_tests)
 
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
