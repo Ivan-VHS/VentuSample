@@ -365,8 +365,6 @@ else()
 endif()
 
 add_library(ventusample_core STATIC
-    src/facade.cpp
-    src/facade.hpp
     src/clife.cpp
     src/generator.cpp
     src/procedural_instrument.cpp

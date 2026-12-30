@@ -12,13 +12,8 @@ FIXTURE = Path(tempfile.gettempdir()) / "ventusample-tests" / "pack"
 
 
 def main() -> int:
-    format_name = sys.argv[1] if len(sys.argv) > 1 else "pcm16"
-    if format_name not in FIXTURES:
-        raise ValueError(f"unsupported generated fixture format: {format_name}")
-    directory_name, schema_name = FIXTURES[format_name]
-    fixture = FIXTURE_ROOT / directory_name
-    schema = json.loads((ROOT / "schemas" / schema_name).read_text(encoding="utf-8"))
-    pack = json.loads((fixture / "ventusample_manifest.json").read_text(encoding="utf-8"))
+    schema = json.loads((ROOT / "schemas/ventusample.pack.v2.schema.json").read_text(encoding="utf-8"))
+    pack = json.loads((FIXTURE / "ventusample_manifest.json").read_text(encoding="utf-8"))
     file_schema = schema["properties"]["files"]["items"]
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
@@ -72,13 +67,8 @@ def main() -> int:
     assert 1 <= len(pack["files"]) <= files_schema["maxItems"]
 
     for entry in pack["files"]:
-        entry_keys = set(entry)
-        assert required_file_keys.issubset(entry_keys), (
-            required_file_keys - entry_keys
-        )
-        assert entry_keys.issubset(allowed_file_keys), (
-            entry_keys - allowed_file_keys
-        )
+        assert required_file_keys.issubset(entry), (required_file_keys - set(entry))
+        assert set(entry).issubset(file_properties), (set(entry) - set(file_properties))
         assert (FIXTURE / entry["file"]).is_file()
         assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
         assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
