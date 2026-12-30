@@ -110,6 +110,12 @@ bool loadFromFile(const std::filesystem::path& path,
         return false;
     }
     std::error_code filesystemError;
+    const auto sourceStatus = std::filesystem::symlink_status(path, filesystemError);
+    if (filesystemError || std::filesystem::is_symlink(sourceStatus) ||
+        !std::filesystem::is_regular_file(sourceStatus)) {
+        error = "creative session source must be an existing regular file, not a symbolic link or special path.";
+        return false;
+    }
     const auto size = std::filesystem::file_size(path, filesystemError);
     if (filesystemError) {
         error = "could not inspect the creative session file: " + filesystemError.message();
