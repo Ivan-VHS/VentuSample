@@ -2989,9 +2989,11 @@ void MainWindow::startCompositionRework() {
     options.gritPercent = p.gritPercent;
     options.saturationPercent = p.saturationPercent;
     options.stereoPercent = p.stereoPercent;
-    options.highPassHz = p.highPassHz;
-    options.lowPassHz = std::min(
-        p.lowPassHz, static_cast<int>(options.sampleRate * 0.49));
+    options.highPassHz = std::min(
+        p.highPassHz, static_cast<int>(options.sampleRate * 0.35));
+    options.lowPassHz = std::clamp(
+        p.lowPassHz, options.highPassHz + 100,
+        static_cast<int>(options.sampleRate * 0.49));
     options.snareOffsetMs = p.snareOffsetMs;
     options.busCompressionRatio = p.busCompressionRatio;
     options.proceduralInstrumentPath = p.proceduralInstrumentPath;
