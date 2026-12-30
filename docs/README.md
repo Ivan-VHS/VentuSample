@@ -1,14 +1,20 @@
 # VentuSample documentation
 
-The root [README](../README.md) is the product entry point for the deterministic offline-rendering workflow, supported formats, build commands and execution boundaries. The [VentuSample Studio screenshot](../assets/screenshots/ventusample-studio.png) is a captured application view; the workflow graphic is supplemental and does not imply real-time playback.
+## Shared ecosystem architecture
+
+- [Ivan-VHS ecosystem architecture v1](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_ECOSYSTEM_ARCHITECTURE_V1.md) — shared ownership, module boundaries, versioned contracts, compatibility and CI rules across the eight repositories.
+
+## Executable implementation
 
 ## Start here
 
-- [Feature matrix](FEATURES.md) — generator, offline DSP, pack formats and desktop maturity.
-- [Architecture](ARCHITECTURE.md) — ownership and signal/data flow.
-- [CRATE Production Suite](CRATE_PRODUCTION_SUITE.md) — sample selection, chopping, groove, texture and export workflow.
-- [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — deterministic starting presets.
-- [Creative Session v1](VENTUSAMPLE_CREATIVE_SESSION_V1.md) — native session record and canonical serializer; automatic generator/UI persistence is not yet connected.
+## 🧸 Kids’ Corner
+
+## Research-data presentation
+
+- [Digital Necropolis media preservation v2](DIGITAL_NECROPOLIS_MEDIA_PRESERVATION_V2.md) — provenance-aware audio archive, non-destructive digitization, offline derivatives and memorial-media disclosure.
+
+- [Crystalline Pact audio annotations](ENVIRONMENTAL_SONIFICATION_LCO_V1.md#crystalline-pact-audio-annotations) — offline sonification of explicitly sourced SASV and laboratory series; central ontology: [Kaskad CP v1](https://github.com/Ivan-VHS/Kaskad/blob/main/docs/CRYSTALLINE_PACT_ALPHA_GENESIS_V1.md).
 
 - [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
 - [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) — sidecar to the canonical pack.v2 manifest for rights, lineage, integrity and replay verification.
@@ -41,7 +47,6 @@ The root [README](../README.md) is the product entry point for the deterministic
 ## Documentation rule
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
-
 
 > **Psychoporter 666 documentation profile v1.0** · Reviewed 2026-11-25 (UTC)
 
@@ -96,6 +101,7 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 
 - [PROJECT LADDER](PROJECT_LADDER.md) — project evolution and maturity reference.
 
-## Human continuity research
+## Documentation quality
 
-- [HC-CRG Offline Telemetry Sonification v1](HC_CRG_TELEMETRY_SONIFICATION_V1.md) — optional deterministic offline sonification of non-personal facility telemetry; not an alarm, diagnosis or equipment-control path.
+- [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
+- [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
