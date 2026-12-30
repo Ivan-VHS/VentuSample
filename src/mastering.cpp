@@ -146,16 +146,6 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "input gain must be finite and between -24 and +24 dB";
         return false;
     }
-    if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0) {
-        error = "target integrated loudness must be between -36 and -8 LUFS";
-        return false;
-    }
-    if (!std::isfinite(options.maxLoudnessGainDb) ||
-        options.maxLoudnessGainDb < 0.0 || options.maxLoudnessGainDb > 24.0) {
-        error = "maximum loudness gain must be between 0 and 24 dB";
-        return false;
-    }
     if (!std::isfinite(options.ceilingDbtp) || options.ceilingDbtp < -12.0 || options.ceilingDbtp > -0.1) {
         error = "true-peak ceiling must be between -12 and -0.1 dBTP";
         return false;
@@ -310,6 +300,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         report.outputSamplePeak = inputMetrics.samplePeak;
         report.outputRms = inputMetrics.rms;
         report.outputDcOffset = inputMetrics.dcOffset;
+        const auto bypassLoudness = analyzeIntegratedLoudness(audio);
+        report.inputIntegratedLufs = bypassLoudness.integratedLufs;
+        report.outputIntegratedLufs = bypassLoudness.integratedLufs;
         report.inputTruePeakDbtp = toDb(measureTruePeak(
             audio.samples, frames, channels, options.oversampling));
         report.outputTruePeakDbtp = report.inputTruePeakDbtp;
@@ -323,24 +316,27 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     applyHighPass(processed, frames, channels, audio.sampleRate, options.highPassHz);
 
     double loudnessGainDb = 0.0;
+    AudioBuffer loudnessStage;
+    loudnessStage.sampleRate = audio.sampleRate;
+    loudnessStage.channels = audio.channels;
+    loudnessStage.samples = std::move(processed);
+    const auto inputLoudness = analyzeIntegratedLoudness(loudnessStage);
+    report.inputIntegratedLufs = inputLoudness.integratedLufs;
     if (options.normalizeIntegratedLoudness) {
-        AudioBuffer loudnessStage;
-        loudnessStage.sampleRate = audio.sampleRate;
-        loudnessStage.channels = audio.channels;
-        loudnessStage.samples = std::move(processed);
-        const auto loudness = analyzeIntegratedLoudness(loudnessStage);
-        report.inputIntegratedLufs = loudness.integratedLufs;
-        if (loudness.integratedLufs.has_value() &&
-            std::isfinite(*loudness.integratedLufs)) {
+        if (inputLoudness.integratedLufs.has_value() &&
+            std::isfinite(*inputLoudness.integratedLufs)) {
+            const double requestedGain =
+                options.targetIntegratedLufs - *inputLoudness.integratedLufs;
+            const double maximumBoost = std::min(
+                options.maxLoudnessGainDb, options.maxIntegratedGainDb);
             loudnessGainDb = std::clamp(
-                options.targetIntegratedLufs - *loudness.integratedLufs,
-                -24.0, options.maxLoudnessGainDb);
+                requestedGain, -options.maxIntegratedCutDb, maximumBoost);
         } else {
             // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
         }
-        processed = std::move(loudnessStage.samples);
     }
+    processed = std::move(loudnessStage.samples);
     report.appliedLoudnessGainDb = loudnessGainDb;
     const double inputGain = std::pow(
         10.0, (options.inputGainDb + loudnessGainDb) / 20.0);
@@ -413,6 +409,14 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
             return report;
         }
     }
+
+    AudioBuffer outputLoudnessStage;
+    outputLoudnessStage.sampleRate = audio.sampleRate;
+    outputLoudnessStage.channels = audio.channels;
+    outputLoudnessStage.samples = std::move(processed);
+    report.outputIntegratedLufs =
+        analyzeIntegratedLoudness(outputLoudnessStage).integratedLufs;
+    processed = std::move(outputLoudnessStage.samples);
 
     const auto outputMetrics = measureSignal(processed, frames, channels);
     report.outputSamplePeak = outputMetrics.samplePeak;
