@@ -11,6 +11,7 @@
 - 面向 14 种嘻哈及相邻风格配置的可复现立体声节奏模式。
 - 导入 PCM16、PCM24 和 IEEE Float32 WAV，可将每小节切分为 4/8/16/32 段并按半音移调。
 - 导出带有 peak 和 RMS 元数据的 PCM16 WAV。
+- 以 `.ventu` 格式保存和重新打开 DAW 会话，嵌入音频并保留轨道、分轨、路由、Comp 区域和自动化。当前版本遇到仍插入的原生插件时会拒绝保存，避免静默丢失插件状态。
 - 采样包清单、受限资源检查和确定性元数据对比。
 - 如果安装了 .NET 10 SDK，可选用本地 C# 音乐引擎进行编曲和整曲渲染。
 
@@ -40,6 +41,8 @@ ctest --test-dir build --output-on-failure
 ## 文档
 
 - [项目契约](docs/UNIFIED_PROJECT_CONTRACT.md)
+- [DAW 项目格式 v1](docs/DAW_PROJECT_FORMAT_V1.md)
+- [Reaper 操作策略](reaper-ops/project_store.rpr)
 - [节奏与渲染一致性](docs/QUALITY_MONOLITH_RHYTHM.md)
 - [嘻哈预设示例](examples/hip-hop-presets/README.md)
 - [快速入门](GETTING_STARTED.md)
