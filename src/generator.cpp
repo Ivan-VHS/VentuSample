@@ -137,9 +137,17 @@ void addStereo(AudioBuffer& audio, std::size_t frame, double value, double pan, 
     audio.samples[base + 1] += static_cast<float>(value * right);
 }
 
+void recordAudioRegion(AudioBuffer& audio, std::size_t start,
+                        std::size_t requestedFrames) {
+    if (requestedFrames == 0u || start >= audio.frames()) return;
+    const std::size_t duration = std::min(requestedFrames, audio.frames() - start);
+    if (duration > 0u) audio.audioRegions.push_back({start, duration});
+}
+
 void addKick(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.48);
+    recordAudioRegion(audio, start, length);
     double phase = 0.0;
     const double click = uniform(rng, 0.03, 0.12);
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
@@ -156,6 +164,7 @@ void addKick(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rn
 void addSnare(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double pan, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.32);
+    recordAudioRegion(audio, start, length);
     double previous = 0.0;
     double phase = 0.0;
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
@@ -173,6 +182,7 @@ void addSnare(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& r
 void addHat(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& rng, double pan, double width, double decay = 0.055) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * decay);
+    recordAudioRegion(audio, start, length);
     double previous = 0.0;
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
         const double t = static_cast<double>(i) / rate;
@@ -190,6 +200,7 @@ void addPerc(AudioBuffer& audio, std::size_t start, double amp, std::mt19937& pi
             std::mt19937& noiseRng, double pan, double width) {
     const int rate = audio.sampleRate;
     const auto length = static_cast<std::size_t>(rate * 0.19);
+    recordAudioRegion(audio, start, length);
     const double f = uniform(pitchRng, 620.0, 1450.0);
     for (std::size_t i = 0; i < length && start + i < audio.frames(); ++i) {
         const double t = static_cast<double>(i) / rate;
@@ -275,6 +286,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                 audio.samples[destination] += rendered.samples[source];
                 audio.samples[destination + 1u] += rendered.samples[source + 1u];
             }
+            recordAudioRegion(audio, start, renderFrames);
             return;
         }
     }
@@ -328,6 +340,7 @@ void addTone(AudioBuffer& audio, std::size_t start, double frequency, double sec
                   (wave + noise) * env * releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
+    recordAudioRegion(audio, start, length);
 }
 
 void addBass(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
@@ -354,6 +367,7 @@ void addBass(AudioBuffer& audio, std::size_t start, double frequency, double sec
                       releaseFade(i, length, releaseSamples) * amp,
                   pan, width);
     }
+    recordAudioRegion(audio, start, length);
 }
 
 bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
@@ -439,10 +453,12 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             const std::size_t frames = std::min(maxOutputFrames, availableOutputFrames);
             const double pan = (step % 2u == 0u ? -0.12 : 0.12) * width;
 
+            std::size_t renderedFrames = 0u;
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
                 if (sourcePosition >= static_cast<double>(sourceLength)) break;
+                renderedFrames = frame + 1u;
                 double left = resampler.sample(
                     source, sourceStart, sourceLength, sourcePosition, 0u);
                 double right = source.channels == 2
@@ -466,6 +482,7 @@ bool mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
                 output.samples[destination + 1u] += static_cast<float>(
                     right * envelope * panR * 1.41421356237);
             }
+            recordAudioRegion(output, outputStart, renderedFrames);
         }
     }
     return true;
