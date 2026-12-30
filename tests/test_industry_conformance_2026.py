@@ -1,21 +1,24 @@
 from __future__ import annotations
 
 import json
+import math
 import struct
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 from industry_conformance_2026 import audit_pack, inspect_wav
 
-ROOT = Path(__file__).resolve().parents[1]
 PROFILE = ROOT / "profiles" / "industry-2026.sample-pack.v1.json"
 
 
 def write_pcm24_stereo(path: Path, frames: int = 96_000) -> None:
     values = bytearray()
     for index in range(frames):
-        value = int(0.2 * 8_388_607 * (1 if (index // 24000) % 2 == 0 else -1))
+        value = int(0.2 * 8_388_607 * math.sin(2.0 * math.pi * 440.0 * index / 48_000))
         encoded = (value & 0xFFFFFF).to_bytes(3, "little")
         values.extend(encoded)
         values.extend(encoded)
