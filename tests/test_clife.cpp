@@ -4,6 +4,11 @@
 
 #include "clife.hpp"
 
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
+#include <cassert>
 #include <cstdint>
 #include <iostream>
 #include <stdexcept>
