@@ -1934,7 +1934,9 @@ static BatchResult generatePackImpl(
     const std::array<const char*, 8> kitNames{"kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"};
     const std::array<const char*, 12> noteNames{"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"};
     const std::string basePrefix = "VentuSample_" + slug(toString(p.style)) + "_" + std::to_string(p.bpm) + "BPM";
-    const bool tonalTarget = p.target != Target::Drums && p.target != Target::OneShotKit;
+    const bool tonalTarget = p.target != Target::Drums &&
+        p.target != Target::Kick && p.target != Target::Snare &&
+        p.target != Target::HiHat && p.target != Target::OneShotKit;
     const std::string packPrefix = basePrefix + (tonalTarget ? "_" + musicalKeyFileTag(p.rootNote, p.scale) : "");
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
