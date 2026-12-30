@@ -215,6 +215,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         resize(1600, 900);
     }
     buildUi();
+    static_cast<void>(kernel_.feedback().subscribe(
+        &MainWindow::consumeKernelFeedback, this));
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
     if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
@@ -230,6 +232,8 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 }
 
 MainWindow::~MainWindow() {
+    static_cast<void>(kernel_.feedback().unsubscribe(
+        &MainWindow::consumeKernelFeedback, this));
     cancelRequested_.store(true, std::memory_order_relaxed);
     if (worker_.joinable()) worker_.join();
 }
@@ -2644,7 +2648,66 @@ void MainWindow::setBusy(bool busy) {
 }
 
 void MainWindow::appendLog(const QString& message) {
+    const QByteArray utf8 = message.toUtf8();
+    static_cast<void>(kernel_.report(
+        ventu::kernel::Module::Application,
+        ventu::kernel::EventKind::Progress,
+        true,
+        std::string_view(utf8.constData(), static_cast<std::size_t>(utf8.size()))));
     log_->appendPlainText(message);
+}
+
+void MainWindow::consumeKernelFeedback(
+    void* context, const ventu::kernel::FeedbackEvent& event) noexcept {
+    auto* window = static_cast<MainWindow*>(context);
+    if (window == nullptr || event.module == ventu::kernel::Module::Application) return;
+
+    try {
+        const auto copy = event;
+        QMetaObject::invokeMethod(window, [window, copy] {
+            if (window->log_ == nullptr) return;
+
+            QString module;
+            switch (copy.module) {
+            case ventu::kernel::Module::Application: module = "application"; break;
+            case ventu::kernel::Module::Session: module = "session"; break;
+            case ventu::kernel::Module::Source: module = "source"; break;
+            case ventu::kernel::Module::Chop: module = "chop"; break;
+            case ventu::kernel::Module::Pocket: module = "pocket"; break;
+            case ventu::kernel::Module::Tone: module = "tone"; break;
+            case ventu::kernel::Module::Routing: module = "routing"; break;
+            case ventu::kernel::Module::Generator: module = "generator"; break;
+            case ventu::kernel::Module::Workstation: module = "workstation"; break;
+            case ventu::kernel::Module::Mastering: module = "mastering"; break;
+            case ventu::kernel::Module::Analysis: module = "analysis"; break;
+            case ventu::kernel::Module::Export: module = "export"; break;
+            case ventu::kernel::Module::Reaper: module = "reaper"; break;
+            case ventu::kernel::Module::Diagnostics: module = "diagnostics"; break;
+            }
+
+            QString kind;
+            switch (copy.kind) {
+            case ventu::kernel::EventKind::Started: kind = "started"; break;
+            case ventu::kernel::EventKind::Progress: kind = "progress"; break;
+            case ventu::kernel::EventKind::Completed: kind = "completed"; break;
+            case ventu::kernel::EventKind::Failed: kind = "failed"; break;
+            case ventu::kernel::EventKind::Warning: kind = "warning"; break;
+            case ventu::kernel::EventKind::Measurement: kind = "measurement"; break;
+            }
+
+            const QString detail = QString::fromUtf8(copy.detail.data());
+            const QString line = QString("[VentuKernel · %1 · %2] %3")
+                .arg(module, kind, detail);
+            window->log_->appendPlainText(line);
+            if (window->statusLabel_ &&
+                (copy.kind == ventu::kernel::EventKind::Completed ||
+                 copy.kind == ventu::kernel::EventKind::Failed)) {
+                window->statusLabel_->setText(line.left(220));
+            }
+        }, Qt::QueuedConnection);
+    } catch (...) {
+        // Feedback must never unwind through a worker or UI observer boundary.
+    }
 }
 
 void MainWindow::startFullSongGeneration() {
@@ -2854,22 +2917,32 @@ void MainWindow::startGeneration() {
                     }
                 }
                 if (!result.cancelled && result.error.empty()) {
-                    result = ventu::generatePack(
-                        exportParameters, pathFromQString(canonical), &cancelRequested_,
+                    ventu::FacadeRequest facadeRequest;
+                    facadeRequest.operation = ventu::FacadeOperation::GeneratePack;
+                    facadeRequest.parameters = &exportParameters;
+                    facadeRequest.outputDirectory = pathFromQString(canonical);
+                    facadeRequest.cancelRequested = &cancelRequested_;
+                    facadeRequest.progress =
                         [this](std::size_t completed, std::size_t total) {
-                        QMetaObject::invokeMethod(this, [this, completed, total] {
-                            if (progress_) {
-                                progress_->setRange(0, static_cast<int>(total));
-                                progress_->setValue(static_cast<int>(completed));
-                            }
-                            if (statusLabel_) {
-                                statusLabel_->setText(QString("Рендеринг · %1 / %2 WAV-файлов завершено")
-                                    .arg(static_cast<qulonglong>(completed))
-                                    .arg(static_cast<qulonglong>(total)));
-                            }
-                        }, Qt::QueuedConnection);
-                        }
-                    );
+                            QMetaObject::invokeMethod(this, [this, completed, total] {
+                                if (progress_) {
+                                    progress_->setRange(0, static_cast<int>(total));
+                                    progress_->setValue(static_cast<int>(completed));
+                                }
+                                if (statusLabel_) {
+                                    statusLabel_->setText(QString("Рендеринг · %1 / %2 WAV-файлов завершено")
+                                        .arg(static_cast<qulonglong>(completed))
+                                        .arg(static_cast<qulonglong>(total)));
+                                }
+                            }, Qt::QueuedConnection);
+                        };
+                    auto operation = kernel_.execute(facadeRequest);
+                    result = std::move(operation.batch);
+                    if (!operation.success && result.error.empty() && !result.cancelled) {
+                        result.error = operation.message.empty()
+                            ? "VentuSample facade rejected generation."
+                            : operation.message;
+                    }
                 }
             } catch (const std::exception& exception) {
                 result.error = std::string("Необработанная ошибка рендеринга: ") + exception.what();

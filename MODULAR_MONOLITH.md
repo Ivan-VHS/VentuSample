@@ -47,3 +47,17 @@ Build the portable engine once and link all supported desktop/CLI surfaces to it
 - Realtime code respects hard callback constraints.
 - UI and device adapters cannot redefine audio semantics.
 - Plug-in and SDK optionality does not fragment the core product.
+
+
+## Implemented composition slice — VentuKernel v1
+
+The first executable application-level unifier is now `VentuKernel`, compiled into the same `ventusample_core` target as the existing generator, DAW, DSP and workstation services.
+
+- The public `FacadeRequest` path now belongs to the core build and has a registered native test.
+- The sample-pack workflow routes through the facade and `VentuKernel`; the existing worker, cancellation and queued progress path remains intact.
+- A bounded feedback hub exposes 256 retained events and up to 16 observers. MainWindow receives non-application module events through Qt's queued event mechanism.
+- An attached `CreativeSession` can record operation metadata without owning audio buffers.
+- Real-time block rendering and input capture remain outside this control-plane hub. They continue through the prepared engine and atomic telemetry path.
+- Reaper remains the optional policy/orchestration boundary; this integration does not duplicate DSP or claim a default linked Reaper runtime.
+
+See [VentuKernel Integration v1](docs/VENTU_KERNEL_INTEGRATION_V1.md). The complete source/consumer migration and clean native CI verification are still required before the modular-monolith migration can be called complete.

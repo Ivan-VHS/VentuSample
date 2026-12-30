@@ -2,7 +2,7 @@
   "schema": "ventusample.module-boundaries.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "module-map-aligned-with-current-source-paths; native-ci-pending",
+  "status": "module-map-aligned-with-current-source-paths; ventu-kernel-v1-wired; native-ci-pending",
   "modules": [
     {
       "id": "pytyliki-compat-dsp",
@@ -91,7 +91,13 @@
         "src/octa8.hpp",
         "src/verse_product_catalog.cpp",
         "src/verse_product_catalog.hpp",
-        "src/daw_render.cpp"
+        "src/daw_render.cpp",
+        "src/audio_workstation.cpp",
+        "src/audio_workstation.hpp",
+        "src/facade.cpp",
+        "src/facade.hpp",
+        "src/ventu_kernel.cpp",
+        "src/ventu_kernel.hpp"
       ],
       "role": "Aggregate offline generator, local generation-intelligence and processing target; implementation sources have one owning target and shared leaf services are consumed through explicit CMake links.",
       "depends_on": [
@@ -103,7 +109,10 @@
         "daw-engine"
       ],
       "tests": [
-        "tests/test_daw_render.cpp"
+        "tests/test_daw_render.cpp",
+        "tests/test_audio_workstation.cpp",
+        "tests/test_facade.cpp",
+        "tests/test_ventu_kernel.cpp"
       ]
     },
     {
@@ -180,7 +189,10 @@
     "Each native leaf implementation has one CMake owner; ventusample_core consumes atomic-quantum and careguard through target links and never recompiles their implementation sources.",
     "Core source ownership is exclusive: atomic quantum and careguard are compiled only by their dedicated libraries and consumed by ventusample_core through PUBLIC target dependencies.",
     "Offline stochastic routing and signal-evidence validation are independent static libraries; ventusample_core consumes them through target links and does not own their implementation sources.",
-    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist."
+    "The former budget-planner target and dialog are absent from the current source tree and CMake graph; do not report them as extracted until implementation paths and focused tests exist.",
+    "The facade and VentuKernel are part of the single ventusample_core composition target; they do not create a second audio engine.",
+    "FeedbackHub is a bounded control-plane event fan-out; never call it from RenderAudioBlock or CaptureInput real-time callbacks.",
+    "Application surfaces and offline processing may publish through the same feedback channel; CreativeSession mirroring stores metadata only."
   ],
   "remaining_hotspots": [
     "genre contract depends on generator-owned validate() and toString(Style); extract a parameter-contract leaf before further isolation",

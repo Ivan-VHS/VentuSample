@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "ventu_kernel.hpp"
 #include "music_reference.hpp"
 #include "composition_rework.hpp"
 #include "plugin_manager.hpp"
@@ -81,6 +82,8 @@ private:
     void startFullSongGeneration();
     void setBusy(bool busy);
     void appendLog(const QString& message);
+    static void consumeKernelFeedback(
+        void* context, const ventu::kernel::FeedbackEvent& event) noexcept;
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
                    const QString& accessibleName = {});
     QSlider* addSliderRow(class QGridLayout* grid, int row, const QString& label,
@@ -146,6 +149,7 @@ private:
     QComboBox* stochasticTopologyBox_{};
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
     ventu::PluginManager pluginManager_{};
+    ventu::kernel::VentuKernel kernel_;
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
@@ -180,7 +184,6 @@ private:
     int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
