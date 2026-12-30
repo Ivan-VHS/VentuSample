@@ -61,6 +61,44 @@ void testLivingInstrumentForgeFeedsTheMainRenderer() {
     require(ventu::measure(strings).rms > 0.0, "living string render must not be silent");
 }
 
+
+void testSourceSampleRateConversionUsesProductionSinc() {
+    ventu::Parameters p;
+    p.target = ventu::Target::Melody;
+    p.sampleRate = 22050;
+    p.lowPassHz = 10000;
+    p.bpm = 120;
+    p.bars = 1;
+    p.variations = 1;
+    p.sourceMixPercent = 100;
+    p.sourcePitchSemitones = 0;
+    p.sourceChopSteps = 4;
+    p.microHumanize = false;
+
+    ventu::AudioBuffer source;
+    source.sampleRate = 48000;
+    source.channels = 2;
+    constexpr std::size_t frames = 48000u;
+    source.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const double value = 0.25 * std::sin(2.0 * 3.14159265358979323846 *
+            1000.0 * static_cast<double>(frame) / source.sampleRate);
+        source.samples[frame * 2u] = static_cast<float>(value);
+        source.samples[frame * 2u + 1u] = static_cast<float>(value);
+    }
+
+    const auto first = ventu::render(p, 0, {}, &source);
+    const auto repeated = ventu::render(p, 0, {}, &source);
+    require(!first.samples.empty(),
+            "source samples with a mismatched sample rate should resample and render");
+    require(first.sampleRate == p.sampleRate,
+            "rendered audio must keep the project sample rate after source conversion");
+    require(first.samples == repeated.samples,
+            "production source resampling must be deterministic for a fixed seed");
+    for (const float sample : first.samples)
+        require(std::isfinite(sample), "resampled-source render must stay finite");
+}
+
 void testDeterministicRender() {
     ventu::Parameters p;
     p.sampleRate = 22050;
@@ -776,6 +814,7 @@ int main() {
     testValidation();
     testLivingInstrumentForgeFeedsTheMainRenderer();
     testDeterministicRender();
+    testSourceSampleRateConversionUsesProductionSinc();
     testSeedDomainsAreStableAndIndependent();
     testPhraseGridAndSwing();
     testCadenceGridAudit();
