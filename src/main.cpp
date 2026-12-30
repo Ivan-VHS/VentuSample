@@ -4,9 +4,10 @@
 #include <QApplication>
 #include <QCoreApplication>
 #include <QFont>
-#include <QFontDatabase>
-#include <QStringList>
 #include <cstdio>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 int main(int argc, char* argv[]) {
     QApplication app(argc, argv);
@@ -14,7 +15,6 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setApplicationName("VentuSample");
     QCoreApplication::setApplicationVersion("0.2.0");
     QApplication::setFont(QFont("Segoe UI", 10));
-    ventu::ui_ux::applyApplicationTheme(app);
     if (app.arguments().contains(QStringLiteral("--self-test"))) {
         // Construct the real window and all UI/domain adapters, but do not
         // show it or start the event loop. CI uses this to catch packaging
