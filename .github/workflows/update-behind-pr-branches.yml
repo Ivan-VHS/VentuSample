@@ -7,7 +7,10 @@ on:
       - ".github/workflows/update-behind-pr-branches.yml"
       - ".github/auto-merge-omega-policy.v1.json"
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "23 */6 * * *"
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened]
   workflow_dispatch:
 
 # Updating a same-repository PR branch requires write access to contents
