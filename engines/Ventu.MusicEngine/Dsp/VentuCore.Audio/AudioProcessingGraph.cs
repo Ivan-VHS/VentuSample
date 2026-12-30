@@ -83,10 +83,10 @@ public sealed class AudioProcessingGraph : IDisposable
                 float[]? secondBuffer = null;
                 try
                 {
-                    var first = _vault.Rent();
-                    var second = _vault.Rent();
-                    firstBuffer = first;
-                    secondBuffer = second;
+                    firstBuffer = _vault.Rent();
+                    secondBuffer = _vault.Rent();
+                    var first = firstBuffer;
+                    var second = secondBuffer;
                     targetSamples.CopyTo(first);
 
                     float[] current = first;
