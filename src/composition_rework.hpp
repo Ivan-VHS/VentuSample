@@ -102,6 +102,7 @@ struct BeatQualityReport {
     bool requiredStemsPresent{false};
     bool eventDurationsValid{false};
     bool audioRegionsQualityValid{false};
+    bool signalQualityValid{false};
     std::size_t expectedFrames{0u};
     std::size_t renderedFrames{0u};
     unsigned arrangementScore{0u};
