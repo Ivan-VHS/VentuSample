@@ -839,6 +839,14 @@ def audit_pack(
         )
         report["status"] = "BLOCKED"
         report["technical_status"] = "BLOCKED"
+    report["reaper_policy_projection"] = [
+        report["status"],
+        report["technical_status"],
+        report["commercial_release_eligible"],
+        report["summary"]["blocked"],
+        report["summary"]["warnings"],
+        report.get("rights_attestation", {}).get("status", "missing"),
+    ]
     return report
 
 
