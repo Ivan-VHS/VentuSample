@@ -58,6 +58,10 @@ struct Parameters {
     int sampleRate{48000};
     std::string sourceSamplePath;
     std::string promptText; // bounded prompt source; stored with the rendered pack manifest
+    bool ventuCoreAnalogInputStageEnabled{false};
+    int ventuCoreAnalogInputHighPassHz{0};
+    int ventuCoreAnalogInputDrivePercent{40};
+    int ventuCoreAnalogInputMixPercent{0};
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
