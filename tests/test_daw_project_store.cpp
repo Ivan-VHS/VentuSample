@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <limits>
 #include <memory>
@@ -118,7 +119,7 @@ int main() {
             std::filesystem::copy_options::overwrite_existing);
         std::fstream file(corruptedPath, std::ios::binary | std::ios::in | std::ios::out);
         require(static_cast<bool>(file), "corruption fixture should open");
-        file.seekp(-1, std::ios::end);
+        file.seekg(-1, std::ios::end);
         char byte = 0;
         file.read(&byte, 1);
         file.clear();
