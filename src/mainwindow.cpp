@@ -3181,6 +3181,8 @@ void MainWindow::startCompositionRework() {
                                      << "    \"required_stems_present\": " << (result.quality.requiredStemsPresent ? "true" : "false") << ",\n"
                                      << "    \"timeline_aligned\": " << (result.quality.timelineAligned ? "true" : "false") << ",\n"
                                      << "    \"event_durations_valid\": " << (result.quality.eventDurationsValid ? "true" : "false") << ",\n"
+                                     << "    \"audio_regions_quality_valid\": " << (result.quality.audioRegionsQualityValid ? "true" : "false") << ",\n"
+                                     << "    \"signal_quality_valid\": " << (result.quality.signalQualityValid ? "true" : "false") << ",\n"
                                      << "    \"master_signal_score\": " << result.quality.masterSignal.technicalScore << ",\n"
                                      << "    \"stems\": [";
                             for (std::size_t index = 0u; index < result.quality.stems.size(); ++index) {
@@ -3191,6 +3193,11 @@ void MainWindow::startCompositionRework() {
                                          << ", \"technical_score\": " << stemQuality.signal.technicalScore
                                          << ", \"event_count\": " << stemQuality.eventCount
                                          << ", \"audio_region_count\": " << stemQuality.audioRegionCount
+                                         << ", \"audio_regions_passed\": " << stemQuality.audioRegionsPassed
+                                         << ", \"audio_regions_failed\": " << stemQuality.audioRegionsFailed
+                                         << ", \"audio_regions_quality_passed\": " << (stemQuality.audioRegionsQualityPassed ? "true" : "false")
+                                         << ", \"region_mean_rms_dbfs\": " << stemQuality.meanRegionRmsDbfs
+                                         << ", \"region_max_peak_dbfs\": " << stemQuality.maxRegionPeakDbfs
                                          << ", \"midi_event_count\": " << stemQuality.midiEventCount
                                          << ", \"active_bars\": " << stemQuality.activeBars
                                          << ", \"active_bar_percent\": " << stemQuality.activeBarPercent
