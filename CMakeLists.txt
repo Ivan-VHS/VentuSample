@@ -443,6 +443,27 @@ else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+# Release-time audit of final pack assets. The module composes existing
+# VentuSample analyzers and parsers; it does not create a second DSP path.
+add_library(ventusample_delivery_assurance STATIC
+    src/sample_delivery_gate.cpp
+    src/sample_delivery_gate.hpp
+    src/wav_probe.cpp
+    src/wav_probe.hpp
+    src/pack_manifest.cpp
+    src/pack_manifest.hpp
+)
+target_include_directories(ventusample_delivery_assurance PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(ventusample_delivery_assurance PUBLIC ventusample_core)
+target_compile_features(ventusample_delivery_assurance PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_delivery_assurance PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_delivery_assurance PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
 target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
 target_compile_features(ventusample_game_audio_pack PRIVATE cxx_std_20)
@@ -871,6 +892,13 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
+
+    add_executable(ventusample_delivery_assurance_tests
+        tests/test_sample_delivery_gate.cpp)
+    target_link_libraries(ventusample_delivery_assurance_tests
+        PRIVATE ventusample_delivery_assurance)
+    add_test(NAME ventusample-industry-delivery-assurance-2026
+        COMMAND ventusample_delivery_assurance_tests)
 
     add_executable(ventusample_generation_intelligence_tests
         tests/test_generation_intelligence.cpp)
