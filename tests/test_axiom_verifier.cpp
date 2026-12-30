@@ -4,6 +4,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <limits>
+#include <string_view>
 #include <string>
 
 namespace {
@@ -117,11 +118,23 @@ void testProfileValidationAndJsonSerialization() {
             "the serialized report must preserve its verdict");
     require(json.find("\"integrated_lufs\":null") != std::string::npos,
             "unavailable optional measurements must serialize as JSON null");
+    require(json.find("\"dynamic_range\":{") != std::string::npos,
+            "the report must group crest and transient evidence under dynamic_range");
+    require(json.find("\"true_peak_ceiling_dbtp\":") != std::string::npos,
+            "the report must record the actual profile ceiling");
 }
 
 } // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    if (argc == 2 && std::string_view(argv[1]) == "--emit-report") {
+        const auto report = ventu::AxiomVerifier{}.adjudicate(
+            sine(48000, 1, 0.2, 0.02),
+            ventu::makeAxiomProfile(ventu::AxiomProfileKind::OneShot));
+        if (!report.valid || !report.compliant) return EXIT_FAILURE;
+        std::cout << ventu::serializeAxiomReport(report) << '\\n';
+        return EXIT_SUCCESS;
+    }
     testShortOneShotDoesNotRequireLufs();
     testSpotifyProfileEnforcesExplicitLoudnessTarget();
     testAntiPhaseIsMeasuredThroughMonoLoss();
