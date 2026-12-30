@@ -1639,6 +1639,7 @@
         "realization",
         "evidence",
         "status",
+        "receipt",
         "value"
       ],
       "properties": {
@@ -1685,6 +1686,10 @@
           ]
         },
         "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receipt": {
           "type": "string",
           "minLength": 1
         }
