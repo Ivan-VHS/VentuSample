@@ -405,8 +405,10 @@ add_library(ventusample_core STATIC
     src/audio_diagnostics.hpp
     src/sample_quality.hpp
     src/sample_quality.cpp
-    src/generation_intelligence.cpp
+    src/reference_analysis.hpp
+    src/reference_analysis.cpp
     src/generation_intelligence.hpp
+    src/generation_intelligence.cpp
     src/mastering.cpp
     src/mastering.hpp
     src/one_knob.cpp
@@ -866,8 +868,7 @@ if(VENTU_BUILD_TESTS)
 
     add_executable(ventusample_generation_intelligence_tests
         tests/test_generation_intelligence.cpp)
-    target_link_libraries(ventusample_generation_intelligence_tests PRIVATE
-        ventusample_core)
+    target_link_libraries(ventusample_generation_intelligence_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generation-intelligence
         COMMAND ventusample_generation_intelligence_tests)
 endif()

@@ -2,113 +2,67 @@
 
 #include <algorithm>
 #include <cmath>
+#include <exception>
 #include <limits>
 #include <utility>
 
 namespace ventu {
 namespace {
 
-struct CandidateMutation {
-    const char* id;
-    int density;
-    int saturation;
-    int grit;
-    int stereo;
-    int swing;
-};
-
-constexpr CandidateMutation kMutations[] = {
-    {"baseline", 0, 0, 0, 0, 0},
-    {"density-down", -1, 0, 0, 0, 0},
-    {"density-up", 1, 0, 0, 0, 0},
-    {"saturation-down", 0, -1, 0, 0, 0},
-    {"saturation-up", 0, 1, 0, 0, 0},
-    {"grit-down", 0, 0, -1, 0, 0},
-    {"grit-up", 0, 0, 1, 0, 0},
-    {"stereo-down", 0, 0, 0, -1, 0},
-    {"stereo-up", 0, 0, 0, 1, 0},
-    {"swing-down", 0, 0, 0, 0, -1},
-    {"swing-up", 0, 0, 0, 0, 1},
-    {"density-and-saturation-up", 1, 1, 0, 0, 0}
-};
-
-int boundedPercent(int value) noexcept {
-    return std::clamp(value, 0, 100);
-}
-
-Parameters makeCandidate(const Parameters& source,
-                         const CandidateMutation& mutation,
-                         int step) {
-    Parameters candidate = source;
-    candidate.densityPercent = boundedPercent(
-        candidate.densityPercent + mutation.density * step);
-    candidate.saturationPercent = boundedPercent(
-        candidate.saturationPercent + mutation.saturation * step);
-    candidate.gritPercent = boundedPercent(
-        candidate.gritPercent + mutation.grit * step);
-    candidate.stereoPercent = boundedPercent(
-        candidate.stereoPercent + mutation.stereo * step);
-    candidate.swingPercent = boundedPercent(
-        candidate.swingPercent + mutation.swing * std::max(1, step / 2));
-    return candidate;
-}
-
-double fitAround(double value, double target, double tolerance) noexcept {
-    if (!std::isfinite(value) || !std::isfinite(target) ||
+double targetFit(double observed, double target, double tolerance) noexcept {
+    if (!std::isfinite(observed) || !std::isfinite(target) ||
         !std::isfinite(tolerance) || tolerance <= 0.0) {
-        return 50.0;
+        return 0.0;
     }
-    return std::clamp(100.0 - std::abs(value - target) / tolerance * 100.0,
-                      0.0, 100.0);
+    const double distance = std::abs(observed - target);
+    return std::clamp(100.0 * (1.0 - distance / tolerance), 0.0, 100.0);
 }
 
-double scoreIntentFit(const SampleQualityReport& quality,
-                      GenerationIntent intent) noexcept {
-    const double crestFit = fitAround(quality.crestDb, 10.0, 10.0);
-
-    switch (intent) {
-    case GenerationIntent::Balanced: {
-        const double stereoFit = quality.stereoCorrelationValid
-            ? fitAround(quality.stereoCorrelation, 0.70, 1.40)
-            : 50.0;
-        return crestFit * 0.65 + stereoFit * 0.35;
+bool isBetterCandidate(const GenerationCandidateEvidence& candidate,
+                       const GenerationCandidateEvidence& current) noexcept {
+    if (candidate.qualityPassed != current.qualityPassed) {
+        return candidate.qualityPassed;
     }
-    case GenerationIntent::Punch: {
-        const double transientFit = fitAround(
-            quality.attackToBodyRatio, 0.65, 0.75);
-        return crestFit * 0.60 + transientFit * 0.40;
-    }
-    case GenerationIntent::Warm: {
-        const double centroidFit = quality.spectrum.valid
-            ? fitAround(quality.spectrum.centroidHz, 2600.0, 5200.0)
-            : 50.0;
-        const double lowEnergy = quality.spectrum.valid
-            ? quality.spectrum.bandEnergyRatio[0] +
-                  quality.spectrum.bandEnergyRatio[1]
-            : 0.0;
-        const double lowFit = quality.spectrum.valid
-            ? fitAround(lowEnergy, 0.50, 0.50)
-            : 50.0;
-        return centroidFit * 0.65 + lowFit * 0.35;
-    }
-    case GenerationIntent::Wide: {
-        const double correlationFit = quality.stereoCorrelationValid
-            ? fitAround(quality.stereoCorrelation, 0.72, 0.80)
-            : 50.0;
-        const double monoFit = quality.monoFoldDownAvailable
-            ? fitAround(quality.monoFoldDownRmsRatio, 0.80, 0.80)
-            : 50.0;
-        return correlationFit * 0.70 + monoFit * 0.30;
-    }
-    }
-    return 50.0;
+    return candidate.compositeScore > current.compositeScore;
 }
 
-bool validIntent(GenerationIntent intent) noexcept {
-    return intent == GenerationIntent::Balanced ||
-           intent == GenerationIntent::Punch ||
-           intent == GenerationIntent::Warm ||
-           intent == GenerationIntent::Wide;
+void scoreCandidate(GenerationCandidateEvidence& candidate,
+                    const GenerationScoreProfile& profile) noexcept {
+    const auto& quality = candidate.quality;
+    candidate.technicalScore = static_cast<double>(quality.technicalScore);
+    candidate.dynamicsScore = targetFit(
+        quality.crestDb, profile.targetCrestDb, profile.crestToleranceDb);
+    candidate.punchScore = targetFit(
+        quality.attackToBodyRatio, profile.targetAttackToBodyRatio,
+        profile.attackTolerance);
+
+    if (quality.spectrum.valid) {
+        const double lowBand = quality.spectrum.bandEnergyRatio[0] +
+                               quality.spectrum.bandEnergyRatio[1];
+        candidate.lowEndScore = targetFit(
+            lowBand, profile.targetLowBandRatio, profile.lowBandTolerance);
+    } else {
+        candidate.lowEndScore = 50.0; // Unavailable evidence remains neutral.
+    }
+
+    if (quality.channels <= 1 || !quality.stereoCorrelationValid) {
+        candidate.stereoScore = 50.0; // Mono has no stereo-width penalty/bonus.
+    } else {
+        candidate.stereoScore = targetFit(
+            quality.stereoCorrelation, profile.targetStereoCorrelation,
+            profile.stereoTolerance);
+    }
+
+    const auto& weights = profile;
+    const double weighted =
+        candidate.technicalScore * static_cast<double>(weights.technicalWeightPercent) +
+        candidate.dynamicsScore * static_cast<double>(weights.dynamicsWeightPercent) +
+        candidate.punchScore * static_cast<double>(weights.punchWeightPercent) +
+        candidate.lowEndScore * static_cast<double>(weights.lowEndWeightPercent) +
+        candidate.stereoScore * static_cast<double>(weights.stereoWeightPercent);
+    candidate.compositeScore = std::clamp(weighted / 100.0, 0.0, 100.0);
+    candidate.qualityPassed = quality.passed;
+    candidate.valid = true;
 }
 
 } // namespace
@@ -117,125 +71,211 @@ bool validateGenerationIntelligenceOptions(
     const GenerationIntelligenceOptions& options,
     std::string& error) {
     error.clear();
+
     if (options.candidateCount == 0u ||
-        options.candidateCount > kMaximumGenerationCandidates) {
-        error = "candidate count must be between 1 and 12.";
+        options.candidateCount > kMaxGenerationIntelligenceCandidates) {
+        error = "candidate count must be between 1 and 8";
         return false;
     }
-    if (options.mutationStepPercent < 1 ||
-        options.mutationStepPercent > 20) {
-        error = "mutation step must be between 1 and 20 percent.";
+    if (options.firstVariation < 0 ||
+        options.candidateCount - 1u >
+            static_cast<std::size_t>(std::numeric_limits<int>::max() -
+                                     options.firstVariation)) {
+        error = "variation range must fit non-negative signed integer IDs";
         return false;
     }
-    if (!validIntent(options.intent)) {
-        error = "generation intent is not supported.";
+
+    const auto& profile = options.scoreProfile;
+    const unsigned weightTotal = profile.technicalWeightPercent +
+                                 profile.dynamicsWeightPercent +
+                                 profile.punchWeightPercent +
+                                 profile.lowEndWeightPercent +
+                                 profile.stereoWeightPercent;
+    if (weightTotal != 100u ||
+        profile.technicalWeightPercent > 100u ||
+        profile.dynamicsWeightPercent > 100u ||
+        profile.punchWeightPercent > 100u ||
+        profile.lowEndWeightPercent > 100u ||
+        profile.stereoWeightPercent > 100u) {
+        error = "generation score weights must each be at most 100 and total exactly 100";
         return false;
     }
-    if (!validateSampleQualitySettings(
-            options.qualityProfile, options.qualityOptions, error)) {
-        error = "invalid quality profile: " + error;
+
+    if (!std::isfinite(profile.targetCrestDb) ||
+        profile.targetCrestDb < 0.0 || profile.targetCrestDb > 60.0 ||
+        !std::isfinite(profile.crestToleranceDb) ||
+        profile.crestToleranceDb <= 0.0 || profile.crestToleranceDb > 60.0 ||
+        !std::isfinite(profile.targetAttackToBodyRatio) ||
+        profile.targetAttackToBodyRatio < 0.0 ||
+        profile.targetAttackToBodyRatio > 20.0 ||
+        !std::isfinite(profile.attackTolerance) ||
+        profile.attackTolerance <= 0.0 || profile.attackTolerance > 20.0 ||
+        !std::isfinite(profile.targetLowBandRatio) ||
+        profile.targetLowBandRatio < 0.0 || profile.targetLowBandRatio > 1.0 ||
+        !std::isfinite(profile.lowBandTolerance) ||
+        profile.lowBandTolerance <= 0.0 || profile.lowBandTolerance > 1.0 ||
+        !std::isfinite(profile.targetStereoCorrelation) ||
+        profile.targetStereoCorrelation < -1.0 ||
+        profile.targetStereoCorrelation > 1.0 ||
+        !std::isfinite(profile.stereoTolerance) ||
+        profile.stereoTolerance <= 0.0 || profile.stereoTolerance > 2.0) {
+        error = "generation score targets or tolerances are outside supported ranges";
         return false;
     }
-    return true;
+
+    if (options.conditionFromReference != (options.referenceAudio != nullptr)) {
+        error = "reference audio must be supplied exactly when reference conditioning is enabled";
+        return false;
+    }
+
+    return validateSampleQualitySettings(
+        options.qualityProfile, options.qualityOptions, error);
 }
 
-GenerationIntelligenceResult optimizeGeneration(
+GenerationIntelligenceResult evaluateGenerationIntelligence(
     const Parameters& parameters,
     const GenerationIntelligenceOptions& options,
-    const AudioBuffer* sourceSample,
-    const std::atomic_bool* cancelRequested) {
+    const AudioBuffer* sourceSample) {
     GenerationIntelligenceResult result;
+    std::string error;
 
-    if (!validateGenerationIntelligenceOptions(options, result.error)) {
+    if (!validateGenerationIntelligenceOptions(options, error)) {
+        result.message = error;
         return result;
     }
 
     const std::string parameterError = validate(parameters);
     if (!parameterError.empty()) {
-        result.error = "invalid generation parameters: " + parameterError;
+        result.message = "generation parameters are invalid: " + parameterError;
         return result;
+    }
+
+    result.effectiveParameters = parameters;
+    if (options.conditionFromReference) {
+        ReferenceAnalysis reference;
+        if (!analyzeReference(*options.referenceAudio, reference, error)) {
+            result.message = "reference analysis failed: " + error;
+            return result;
+        }
+        applyReference(reference, result.effectiveParameters,
+                       options.referenceOptions);
+        const std::string conditionedError = validate(result.effectiveParameters);
+        if (!conditionedError.empty()) {
+            result.message = "reference conditioning produced invalid parameters: " +
+                             conditionedError;
+            return result;
+        }
+        result.referenceApplied = true;
     }
 
     result.candidates.reserve(options.candidateCount);
+    bool haveRecommendation = false;
+    std::size_t failedCandidates = 0u;
 
     for (std::size_t index = 0u; index < options.candidateCount; ++index) {
-        if (cancelRequested && cancelRequested->load(std::memory_order_relaxed)) {
-            result.valid = false;
+        if (options.cancelRequested != nullptr &&
+            options.cancelRequested->load(std::memory_order_relaxed)) {
             result.cancelled = true;
-            result.audio = {};
-            result.selectedScore = -1.0;
-            result.error.clear();
-            return result;
+            break;
         }
 
-        const auto& mutation = kMutations[index];
-        GenerationCandidateAssessment assessment;
-        assessment.candidateId = mutation.id;
-        // Every parameter candidate uses variation zero so the selected render
-        // is byte-for-byte reproducible as the first pack variation.
-        assessment.variation = 0;
-        assessment.parameters = makeCandidate(
-            parameters, mutation, options.mutationStepPercent);
+        GenerationCandidateEvidence evidence;
+        evidence.variation = options.firstVariation + static_cast<int>(index);
+        try {
+            AudioBuffer candidateAudio = render(
+                result.effectiveParameters, evidence.variation, {}, sourceSample);
 
-        const std::string candidateError = validate(assessment.parameters);
-        if (!candidateError.empty()) {
-            assessment.message = "candidate rejected: " + candidateError;
-            result.candidates.push_back(std::move(assessment));
-            continue;
+            if (candidateAudio.samples.empty() || candidateAudio.channels < 1 ||
+                candidateAudio.sampleRate < 1) {
+                evidence.error = "generator returned an empty or malformed candidate";
+            } else if (options.cancelRequested != nullptr &&
+                       options.cancelRequested->load(std::memory_order_relaxed)) {
+                result.cancelled = true;
+                break;
+            } else {
+                evidence.quality = analyzeSampleQuality(
+                    candidateAudio, options.qualityProfile, options.qualityOptions);
+                if (!evidence.quality.valid) {
+                    evidence.error = evidence.quality.message.empty()
+                        ? "candidate audio could not be analysed"
+                        : evidence.quality.message;
+                } else {
+                    scoreCandidate(evidence, options.scoreProfile);
+                }
+            }
+        } catch (const std::exception& exception) {
+            evidence.error = std::string("candidate render or analysis failed: ") +
+                             exception.what();
+        } catch (...) {
+            evidence.error = "candidate render or analysis failed with an unknown error";
         }
 
-        AudioBuffer audio = render(
-            assessment.parameters, assessment.variation, {}, sourceSample);
-        if (audio.samples.empty() ||
-            (audio.channels != 1 && audio.channels != 2) ||
-            audio.sampleRate < 8000 || audio.sampleRate > 192000 ||
-            audio.samples.size() % static_cast<std::size_t>(audio.channels) != 0u) {
-            assessment.message = "renderer returned an empty or malformed audio buffer.";
-            result.candidates.push_back(std::move(assessment));
-            continue;
+        if (!evidence.valid) {
+            ++failedCandidates;
+        } else if (!haveRecommendation ||
+                   isBetterCandidate(evidence,
+                       result.candidates[result.recommendedIndex])) {
+            result.recommendedIndex = result.candidates.size();
+            result.recommendedVariation = evidence.variation;
+            result.recommendedScore = evidence.compositeScore;
+            result.qualityGatePassed = evidence.qualityPassed;
+            haveRecommendation = true;
         }
 
-        assessment.quality = analyzeSampleQuality(
-            audio, options.qualityProfile, options.qualityOptions);
-        if (!assessment.quality.valid) {
-            assessment.message = assessment.quality.message.empty()
-                ? "audio quality analysis rejected the rendered candidate."
-                : assessment.quality.message;
-            result.candidates.push_back(std::move(assessment));
-            continue;
-        }
-
-        assessment.valid = true;
-        assessment.intentFitScore = scoreIntentFit(
-            assessment.quality, options.intent);
-        assessment.score =
-            static_cast<double>(assessment.quality.technicalScore) * 0.85 +
-            assessment.intentFitScore * 0.15;
-        assessment.message = assessment.quality.passed
-            ? "rendered and passed the configured quality gate."
-            : "rendered; quality evidence is valid but the configured quality gate did not pass.";
-
-        const bool isFirstValid = !result.valid;
-        const bool isBetter = assessment.score > result.selectedScore;
-        if (isFirstValid || isBetter) {
-            result.valid = true;
-            result.selectedCandidateIndex = index;
-            result.selectedScore = assessment.score;
-            result.selectedParameters = assessment.parameters;
-            result.audio = std::move(audio);
-            result.quality = assessment.quality;
-        }
-
-        result.candidates.push_back(std::move(assessment));
+        result.candidates.push_back(std::move(evidence));
     }
 
+    result.valid = haveRecommendation;
     if (!result.valid) {
-        result.error = "no candidate produced an audio buffer with valid quality evidence.";
+        result.message = result.cancelled
+            ? "generation search was cancelled before a candidate could be evaluated"
+            : "no candidate could be rendered and analysed";
         return result;
     }
 
-    result.error.clear();
+    result.message = result.qualityGatePassed
+        ? "recommended candidate passed the configured audio quality gate"
+        : "best measured candidate is advisory; none passed the configured audio quality gate";
+    if (failedCandidates > 0u) {
+        result.message += " (" + std::to_string(failedCandidates) +
+                          " candidate(s) could not be evaluated)";
+    }
+    if (result.cancelled) {
+        result.message += "; search was cancelled after retaining the best completed result";
+    }
     return result;
+}
+
+bool renderRecommendedCandidate(
+    const GenerationIntelligenceResult& result,
+    const AudioBuffer* sourceSample,
+    AudioBuffer& output,
+    std::string& error) {
+    error.clear();
+    if (!result.valid || result.recommendedVariation < 0 ||
+        result.recommendedIndex >= result.candidates.size() ||
+        !result.candidates[result.recommendedIndex].valid) {
+        error = "generation result does not contain a valid recommended candidate";
+        return false;
+    }
+
+    try {
+        AudioBuffer candidate = render(
+            result.effectiveParameters, result.recommendedVariation, {}, sourceSample);
+        if (candidate.samples.empty() || candidate.channels < 1 ||
+            candidate.sampleRate < 1) {
+            error = "recommended candidate could not be re-rendered";
+            return false;
+        }
+        output = std::move(candidate);
+        return true;
+    } catch (const std::exception& exception) {
+        error = std::string("recommended candidate render failed: ") + exception.what();
+        return false;
+    } catch (...) {
+        error = "recommended candidate render failed with an unknown error";
+        return false;
+    }
 }
 
 } // namespace ventu
