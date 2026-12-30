@@ -8,7 +8,7 @@
 
 The gate makes the declared sample-pack delivery profile executable. It checks the actual WAV bytes, not only the JSON manifest:
 
-1. The pack is a valid `ventusample.pack.v3` manifest and passes the existing `ventusample_pack_audit.py` validator.
+1. The pack is a valid manifest from the native generator's current `ventusample.pack.v2` output or the forward `ventusample.pack.v3` contract. v2 is checked against the native generator contract; v3 also passes the existing `ventusample_pack_audit.py` validator.
 2. Every declared asset exists, is a regular file inside the pack directory, and has a unique safe filename. Undeclared WAVs and missing assets block delivery.
 3. The WAV is parseable RIFF/WAVE with consistent chunk bounds, sample rate, channels, sample format, bit depth, data length and frame count.
 4. Measured sample peak and RMS agree with the manifest within the profile tolerance.
@@ -27,7 +27,7 @@ The exit codes are 0 (PASS), 1 (REVIEW), and 2 (BLOCKED). The report is written 
 
 ## Default delivery profile
 
-The current `sample-pack-2026-pcm24` profile requires stereo PCM24 WAV at 44.1, 48 or 96 kHz. 48 kHz is the preferred default; the profile does not encourage pointless upsampling. The rules are intentionally explicit and revisioned. A client-specific delivery contract should be represented by a separate profile rather than silently changing the default.
+The current native generator emits `ventusample.pack.v2`; the gate supports that real output today and also accepts the repository's v3 metadata contract. This prevents a schema-version mismatch from silently bypassing delivery checks. The `sample-pack-2026-pcm24` profile requires stereo PCM24 WAV at 44.1, 48 or 96 kHz. 48 kHz is the preferred default; the profile does not encourage pointless upsampling. The rules are intentionally explicit and revisioned. A client-specific delivery contract should be represented by a separate profile rather than silently changing the default.
 
 This profile is based on broad DAW interoperability: for example, Ableton Live documents support for mono/stereo WAV, 24-bit PCM and 32-bit float, and sample rates up to 192 kHz. VentuSample's distributable profile is narrower by choice: stereo PCM24 is the current default delivery contract, while Float32 remains an intermediate workflow format. This is a compatibility baseline, not a statement that one exact format is mandated by every publisher or DAW.
 
