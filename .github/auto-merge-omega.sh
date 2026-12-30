@@ -342,7 +342,7 @@ while IFS= read -r encoded_pr; do
     blocked_count=$((blocked_count + 1))
     echo "::endgroup::"
     continue
-  fi
+fi
 
   echo "All current-head gates passed; enabling GitHub's protected auto-merge for this exact head."
   if merge_output="$(gh pr merge "$PR_URL" --auto --squash --match-head-commit "$HEAD_SHA" 2>&1)"; then

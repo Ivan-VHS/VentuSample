@@ -1,4 +1,19 @@
 {
   "schema_version": "1.0.0",
-  "exceptions": []
+  "exceptions": [
+    {
+      "rule_id": "N14",
+      "path": ".github/workflows/merge-conveyor.yml",
+      "owner": "repository-maintainers",
+      "reason": "Mainline merge controller checks only the validated current PR head, uses trusted main checkout, requires all configured checks and review gates, and needs contents:write only to perform the explicitly approved squash merge. Re-evaluate after migration to a merge queue or native app integration.",
+      "expires_at": "2027-03-24"
+    },
+    {
+      "rule_id": "N14",
+      "path": ".github/workflows/update-behind-pr-branches.yml",
+      "owner": "repository-maintainers",
+      "reason": "Scheduled branch updater does not execute pull-request code, only updates same-repository non-draft PRs after rechecking the exact head SHA and base, and needs contents:write solely for GitHub's update-branch API. Re-evaluate after a narrower GitHub App permission path is available.",
+      "expires_at": "2027-03-24"
+    }
+  ]
 }

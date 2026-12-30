@@ -1,5 +1,19 @@
 #include "appguard.h"
 #include <string.h>
+
+/* Bound string reads before applying identifier and path limits. */
+static int vee_bounded_length(const char *value, size_t maximum, size_t *length) {
+    size_t index = 0U;
+    if (value == NULL || length == NULL) return 0;
+    for (;;) {
+        if (value[index] == '\0') {
+            *length = index;
+            return 1;
+        }
+        if (index == maximum) return 0;
+        ++index;
+    }
+}
 static int vee_valid_context(unsigned level, const char *rule, const char *object) {
     return level >= 1U && level <= 666U && rule != NULL && rule[0] != '\0' &&
            object != NULL && object[0] != '\0';
@@ -40,8 +54,8 @@ vee_decision vee_guard_check_identifier(const vee_guard *g, unsigned l, const ch
                                         const char *o, const char *value) {
     size_t i, n;
     if (g == NULL || !vee_valid_context(l,r,o) || value == NULL) return VEEELZEVUL_DENY;
-    n = strlen(value);
-    if (n == 0U || n > g->max_identifier_bytes || value[0] == '.')
+    if (!vee_bounded_length(value, g->max_identifier_bytes, &n) ||
+        n == 0U || value[0] == '.')
         return vee_emit(g,l,r,o,VEEELZEVUL_DENY,"identifier length or prefix rejected");
     for (i=0U; i<n; ++i) {
         const unsigned char c=(unsigned char)value[i];
@@ -55,10 +69,10 @@ vee_decision vee_guard_check_relative_path(const vee_guard *g, unsigned l, const
                                            const char *o, const char *path) {
     const char *segment, *cursor;
     size_t n;
-    if (g==NULL || !vee_valid_context(l,r,o) || path==NULL || path[0]=='\0') return VEEELZEVUL_DENY;
-    n=strlen(path);
-    if (n>g->max_path_bytes || path[0]=='/' || path[0]=='\\' || strchr(path,'\\')!=NULL ||
-        strchr(path,':')!=NULL || path[n-1U]=='/')
+    if (g==NULL || !vee_valid_context(l,r,o) || path==NULL) return VEEELZEVUL_DENY;
+    if (!vee_bounded_length(path, g->max_path_bytes, &n) || n==0U ||
+        path[0]=='/' || path[0]=='\\' || memchr(path,'\\',n)!=NULL ||
+        memchr(path,':',n)!=NULL || path[n-1U]=='/')
         return vee_emit(g,l,r,o,VEEELZEVUL_DENY,"path is absolute, malformed or over limit");
     segment=path;
     for (cursor=path;;++cursor) {

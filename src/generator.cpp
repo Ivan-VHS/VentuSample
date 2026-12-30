@@ -1563,10 +1563,8 @@ static BatchResult generatePackImpl(
     const std::filesystem::path& outputDirectory,
     const AudioBuffer* suppliedSource,
     const MasteringOptions* suppliedMastering,
-    const std::atomic_bool* cancelRequested,
-    ProgressCallback progress,
-    const AudioBuffer* suppliedSource,
-    const MasteringOptions* suppliedMastering
+    const std::atomic_bool* cancelRequested = nullptr,
+    ProgressCallback progress = {}
 ) {
     BatchResult result;
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
@@ -1964,8 +1962,8 @@ BatchResult generatePack(const Parameters& parameters,
                          const std::filesystem::path& outputDirectory,
                          const std::atomic_bool* cancelRequested,
                          ProgressCallback progress) {
-    return generatePackImpl(parameters, outputDirectory, cancelRequested,
-                             progress, nullptr, nullptr);
+    return generatePackImpl(parameters, outputDirectory, nullptr, nullptr,
+                            cancelRequested, progress);
 }
 
 BatchResult generatePack(const Parameters& parameters,
