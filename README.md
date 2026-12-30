@@ -2,6 +2,9 @@
 
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
+> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md) · [Control Center](control-center/index.html)
+
+
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
 <!-- README_LANGUAGE_SWITCHER -->
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
