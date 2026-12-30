@@ -591,6 +591,135 @@ void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
     }
 }
 
+bool appendProductionLane(CompositionReworkStem& destination,
+                          const CompositionReworkOptions& options,
+                          const CompositionBlock& block,
+                          Target target,
+                          int laneIndex,
+                          int sectionVariation,
+                          double laneGain,
+                          std::string& error) {
+    Parameters parameters;
+    parameters.style = options.style;
+    parameters.target = target;
+    parameters.scale = options.scale;
+    parameters.sampler = options.sampler;
+    parameters.timbre = options.timbre;
+    parameters.bpm = options.bpm;
+    parameters.rootNote = options.rootNote;
+    parameters.bars = block.barCount;
+    parameters.variations = 1;
+    parameters.seed = static_cast<int>(options.seed % 2'000'000'000u);
+    parameters.swingPercent = options.swingPercent;
+    parameters.densityPercent = std::clamp(
+        options.densityPercent * options.energyPercent * block.energyPercent / 10'000,
+        0, 100);
+    parameters.gritPercent = options.gritPercent;
+    parameters.saturationPercent = options.saturationPercent;
+    parameters.stereoPercent = options.stereoPercent;
+    parameters.highPassHz = std::clamp(options.highPassHz, 0, 20'000);
+    parameters.lowPassHz = std::clamp(options.lowPassHz, 100,
+        std::max(100, static_cast<int>(options.sampleRate * 0.49)));
+    parameters.snareOffsetMs = options.snareOffsetMs;
+    parameters.sampleRate = options.sampleRate;
+    parameters.proceduralInstrumentPath = options.proceduralInstrumentPath;
+    parameters.busCompressionRatio = options.busCompressionRatio;
+    parameters.sourceMixPercent = 0;
+    parameters.tripletRolls = options.tripletRolls;
+    parameters.microHumanize = options.microHumanize;
+    parameters.vinylDust = options.vinylDust;
+    parameters.stochasticEnabled = false;
+    parameters.masteringEnabled = false;
+    parameters.livingEnhancementEnabled = false;
+    parameters.normalizePeak = false;
+    parameters.normalizeIntegratedLoudness = false;
+
+    // Hooks share the same phrase seed in both appearances. Verses intentionally
+    // use different seeds so their rhythm and melodic details evolve.
+    const int variation = sectionVariation * 16 + laneIndex;
+    AudioBuffer phrase = render(parameters, variation, {}, nullptr);
+    if (phrase.samples.empty() || phrase.channels != 2 ||
+        phrase.sampleRate != options.sampleRate) {
+        error = "Production DSP returned an empty or invalid " + destination.name + " phrase.";
+        return false;
+    }
+
+    const double sectionEnergy = static_cast<double>(block.energyPercent) / 100.0;
+    const double globalEnergy = static_cast<double>(options.energyPercent) / 100.0;
+    const double sectionGain = 0.36 + 0.64 * sectionEnergy * globalEnergy;
+    const std::size_t firstFrame = frameAt(
+        static_cast<double>(block.firstBar * 4),
+        60.0 * static_cast<double>(options.sampleRate) /
+            static_cast<double>(options.bpm),
+        destination.audio.frames());
+    const std::size_t availableFrames = destination.audio.frames() - firstFrame;
+    const std::size_t copyFrames = std::min(phrase.frames(), availableFrames);
+    if (copyFrames == 0u) {
+        error = "Production DSP generated a zero-length " + destination.name + " section.";
+        return false;
+    }
+
+    const double gain = laneGain * sectionGain;
+    const std::size_t sampleOffset = firstFrame * 2u;
+    for (std::size_t frame = 0u; frame < copyFrames; ++frame) {
+        const std::size_t sourceIndex = frame * 2u;
+        const std::size_t destinationIndex = sampleOffset + sourceIndex;
+        double edge = 1.0;
+        const std::size_t edgeFrames = std::min<std::size_t>(
+            static_cast<std::size_t>(options.sampleRate * 0.008), copyFrames / 2u);
+        if (edgeFrames > 0u && frame < edgeFrames) {
+            edge = static_cast<double>(frame) / static_cast<double>(edgeFrames);
+        } else if (edgeFrames > 0u && frame >= copyFrames - edgeFrames) {
+            edge = static_cast<double>(copyFrames - frame - 1u) /
+                   static_cast<double>(edgeFrames);
+        }
+        destination.audio.samples[destinationIndex] += static_cast<float>(
+            static_cast<double>(phrase.samples[sourceIndex]) * gain * edge);
+        destination.audio.samples[destinationIndex + 1u] += static_cast<float>(
+            static_cast<double>(phrase.samples[sourceIndex + 1u]) * gain * edge);
+    }
+
+    for (const auto event : phrase.eventFrames) {
+        if (event < phrase.frames() && firstFrame + event < destination.audio.frames())
+            destination.audio.eventFrames.push_back(firstFrame + event);
+    }
+    for (auto note : phrase.midiNotes) {
+        if (note.frame < phrase.frames() && firstFrame + note.frame < destination.audio.frames()) {
+            note.frame += firstFrame;
+            destination.audio.midiNotes.push_back(note);
+        }
+    }
+    return true;
+}
+
+int variationForBlock(const CompositionBlock& block) {
+    switch (block.kind) {
+    case CompositionBlockKind::Intro: return 3;
+    case CompositionBlockKind::Theme: return block.firstBar < 24 ? 7 : 13;
+    case CompositionBlockKind::Build: return 9;
+    case CompositionBlockKind::Hook:
+    case CompositionBlockKind::Return: return 11;
+    case CompositionBlockKind::Break: return 17;
+    case CompositionBlockKind::Outro: return 19;
+    }
+    return 23;
+}
+
+bool renderProductionStem(CompositionReworkStem& stem,
+                          const CompositionReworkOptions& options,
+                          const std::vector<CompositionBlock>& arrangement,
+                          Target target,
+                          int laneIndex,
+                          double laneGain,
+                          std::string& error) {
+    for (const auto& block : arrangement) {
+        if (!appendProductionLane(stem, options, block, target, laneIndex,
+                                  variationForBlock(block), laneGain, error))
+            return false;
+    }
+    return true;
+}
+
 void combineStems(CompositionReworkResult& result) {
     const std::size_t frames = result.stems.empty() ? 0u : result.stems.front().audio.frames();
     result.mix = makeBuffer(result.stems.front().audio.sampleRate, frames);
