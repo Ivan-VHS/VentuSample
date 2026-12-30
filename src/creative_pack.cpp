@@ -128,6 +128,34 @@ bool makeDirectory(const std::filesystem::path& path, std::string& error) {
     return true;
 }
 
+void recordAutomaticRepair(CreativePackQualitySummary& summary,
+                           const std::filesystem::path& file,
+                           const std::vector<std::string>& actions) {
+    if (actions.empty()) return;
+    if (std::find(summary.automaticallyRepairedFiles.begin(),
+                  summary.automaticallyRepairedFiles.end(), file) ==
+        summary.automaticallyRepairedFiles.end()) {
+        summary.automaticallyRepairedFiles.push_back(file);
+    }
+    summary.automaticallyRepairedAssets = summary.automaticallyRepairedFiles.size();
+
+    auto record = std::find_if(
+        summary.automaticRepairRecords.begin(), summary.automaticRepairRecords.end(),
+        [&](const CreativePackRepairRecord& candidate) {
+            return candidate.filePath == file;
+        });
+    if (record == summary.automaticRepairRecords.end()) {
+        summary.automaticRepairRecords.push_back({file, {}});
+        record = std::prev(summary.automaticRepairRecords.end());
+    }
+    for (const auto& action : actions) {
+        if (std::find(record->actions.begin(), record->actions.end(), action) ==
+            record->actions.end()) {
+            record->actions.push_back(action);
+        }
+    }
+}
+
 bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
                 const Parameters& parameters, int variation,
                 std::size_t exportOrdinal, CreativePackQualitySummary& qualitySummary,
@@ -244,7 +272,8 @@ bool writeAudio(const std::filesystem::path& path, AudioBuffer& audio,
     }
 
     ++qualitySummary.auditedAssets;
-    if (repair.changed) ++qualitySummary.automaticallyRepairedAssets;
+    if (repair.changed)
+        recordAutomaticRepair(qualitySummary, path, repair.actions);
     qualitySummary.minimumTechnicalScore = std::min(
         qualitySummary.minimumTechnicalScore, quality.technicalScore);
     qualitySummary.maximumTruePeakDbtp = std::max(
@@ -425,9 +454,8 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
             return false;
         }
 
-        if (repair.changed) {
-            ++result.audioQuality.automaticallyRepairedAssets;
-        }
+        if (repair.changed)
+            recordAutomaticRepair(result.audioQuality, file, repair.actions);
         pack::FileDigest digest;
         std::string digestError;
         if (!pack::sha256File(file, digest, digestError) ||
@@ -461,6 +489,21 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
         evidence.rmsDbfs = quality.rmsDbfs;
         evidence.dcOffset = quality.dcOffset;
         evidence.automaticRepairs = repair.actions;
+        const auto priorRepair = std::find_if(
+            result.audioQuality.automaticRepairRecords.begin(),
+            result.audioQuality.automaticRepairRecords.end(),
+            [&](const CreativePackRepairRecord& record) {
+                return record.filePath == file;
+            });
+        if (priorRepair != result.audioQuality.automaticRepairRecords.end()) {
+            for (const auto& action : priorRepair->actions) {
+                if (std::find(evidence.automaticRepairs.begin(),
+                              evidence.automaticRepairs.end(), action) ==
+                    evidence.automaticRepairs.end()) {
+                    evidence.automaticRepairs.push_back(action);
+                }
+            }
+        }
         result.audioQuality.postExportMinimumTechnicalScore = std::min(
             result.audioQuality.postExportMinimumTechnicalScore, quality.technicalScore);
         result.audioQuality.postExportMaximumTruePeakDbtp = std::max(
