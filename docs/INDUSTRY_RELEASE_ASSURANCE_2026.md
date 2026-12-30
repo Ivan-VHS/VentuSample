@@ -113,8 +113,8 @@ Create two independent exports from the same frozen project inputs and seed. The
 
 ```sh
 # These are produced by the real VentuSample export workflow, not by copying one folder.
-ventusample-export --project /path/to/frozen-project --seed 2500 --output /path/to/release-pack
-ventusample-export --project /path/to/frozen-project --seed 2500 --output /path/to/replay-pack
+# Run the supported VentuSample export workflow twice with the same frozen project and seed.
+# Save each export to a separate output directory; do not copy the first output.
 ```
 
 Scan the first package against the actual second-render directory and write the report outside both packages:
