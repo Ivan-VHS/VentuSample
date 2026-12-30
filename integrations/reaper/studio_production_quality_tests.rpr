@@ -67,7 +67,7 @@ assert(studio.vst3_effect_disposition(untrusted_vst3) == "QUARANTINE_UNTRUSTED_P
 assert(studio.self_improvement_disposition(weak_quality, quality)[0] == "SAVE_AS_NEW_VERSIONED_PROFILE", "passing improvements are versioned automatically without human review")
 assert(studio.self_improvement_disposition(quality, weak_quality) == "REJECT_CANDIDATE_QUALITY", "failed candidates are never promoted")
 assert(studio.export_admission(export, quality) == "ADMIT_LOCAL_ATOMIC_EXPORT", "quality-approved PCM24 export admitted")
-assert(studio.export_admission(external_export, quality) == "REJECT_EXPORT_APPROVAL_OR_PROVENANCE", "network destination rejected")
+assert(studio.export_admission(external_export, quality) == "REJECT_EXPORT_REQUEST_OR_PROVENANCE", "network destination rejected")
 
 make plan := studio.production_render_plan(generation, job, audio_profile, enhancement, mastering, true, true)
 assert(plan[0] == "DISPATCH_NATIVE_OFFLINE_AUDIO", "full offline render plan admitted")
