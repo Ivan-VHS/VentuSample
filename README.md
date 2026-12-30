@@ -61,7 +61,7 @@ Application/game/OS sound-pack creation through Creative Pack Foundry is an auxi
 - [Product direction: Beat + Pack first](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md)
 - [Product system](PRODUCT_SYSTEM.md)
 - [Feature matrix and implementation boundaries](docs/FEATURES.md)
-- [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE_RU.md)
+- [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE.md)
 - [Pack schema v3](schemas/ventusample.pack.v3.schema.json)
 - [Architecture map](PROJECT_ATLAS.md)
 
