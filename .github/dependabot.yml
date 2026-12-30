@@ -11,19 +11,6 @@ updates:
     rebase-strategy: auto
     commit-message:
       prefix: "ci(deps-actions)"
-    groups:
-      non-breaking:
-        applies-to: version-updates
-        patterns:
-          - "*"
-        update-types:
-          - minor
-          - patch
-    cooldown:
-      default-days: 7
-      semver-major-days: 30
-      semver-minor-days: 7
-      semver-patch-days: 3
   - package-ecosystem: pip
     directory: /
     schedule:
