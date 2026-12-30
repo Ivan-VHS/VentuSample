@@ -50,10 +50,12 @@ The standard render exposes seven independently editable stereo stems:
 
 When a source recording is supplied, `Source Rework` is exported as an eighth stem.
 All stems share the master timeline and retain their own MIDI events. Individual stems
-bypass the master bus; sampler coloration remains part of each instrument lane. The summed
-mix passes through the shared master bus once, so bus compression, filtering and saturation
-are linked across the full arrangement. Per-stem loudness or peak normalisation is disabled
-because it would destroy the relative mix balance. The master follows the user's chosen WAV
+bypass the master bus; sampler coloration remains part of each instrument lane. Their
+pre-master mix gains are baked into the exported WAV files and recorded in the manifest,
+so the stems can reconstruct the pre-master sum. The summed mix passes through the shared
+master bus once, so bus compression, filtering and saturation are linked across the full
+arrangement. Per-stem loudness or peak normalisation is disabled because it would destroy
+the relative mix balance. The master follows the user's chosen WAV
 format, peak/loudness settings, true-peak ceiling and dither settings.
 
 Optional MIDI is written to `full_beat.mid`. The arrangement map is written to
