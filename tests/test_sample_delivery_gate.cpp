@@ -230,6 +230,23 @@ void testSilenceIsNotReleaseReady()
     std::filesystem::remove_all(root);
 }
 
+void testUnsafeCustomPolicyFailsClosedBeforeAssetInspection()
+{
+    using namespace ventu;
+    const auto root = fixtureRoot();
+    writePcm24Wav(root / "audio/main.wav", 48000u, 2u, 24000u);
+    const auto manifest = makeManifest(root, audioAsset());
+
+    auto policy = delivery::productionSamplePack2026();
+    policy.maximumDecodedBytes = 512ull * 1024ull * 1024ull;
+    const auto report = delivery::inspectPack(root, manifest, policy);
+
+    assert(!report.passed);
+    assert(report.assets.empty());
+    assert(containsFinding(report.findings, "delivery.policy.invalid"));
+    std::filesystem::remove_all(root);
+}
+
 void testPcm16DoesNotMasqueradeAsThePcm24DeliveryProfile()
 {
     using namespace ventu;
@@ -284,6 +301,7 @@ int main()
     testDigestMismatchBlocksRelease();
     testUnresolvedRightsBlockCommercialRelease();
     testSilenceIsNotReleaseReady();
+    testUnsafeCustomPolicyFailsClosedBeforeAssetInspection();
     testPcm16DoesNotMasqueradeAsThePcm24DeliveryProfile();
     std::cout << "VentuSample Industry Delivery Assurance 2026: PASS\n";
     return 0;
