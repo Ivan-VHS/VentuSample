@@ -132,7 +132,6 @@ struct WavExportOptions {
     double targetPeakDbfs{-1.0};
     bool tpdfDither{false};
     std::uint32_t ditherSeed{0u};
-    bool ditherApplied{false};
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     bool normalizeTruePeak{false};
     bool normalizeIntegratedLoudness{false};
@@ -167,6 +166,7 @@ struct WavExportMetadata {
     double truePeakGuardReductionDb{0.0};
     double truePeakCeilingDbtp{-1.0};
     std::uint32_t ditherSeed{0u};
+    bool ditherApplied{false};
     bool mastered{false};
     double inputTruePeakDbtp{-240.0};
     double outputTruePeakDbtp{-240.0};
@@ -178,7 +178,7 @@ struct WavExportMetadata {
     bool hasOutputIntegratedLufs{false};
     double outputIntegratedLufs{-120.0};
     double appliedLoudnessGainDb{0.0};
-};;;
+};
 
 struct CadenceStats {
     bool valid{false};
