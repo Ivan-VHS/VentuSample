@@ -1,6 +1,6 @@
 # VentuSample: Native Hip-Hop Sample and Music Workstation
 
-> **Product core:** [Signature feature and unified architecture contract](PRODUCT_CORE_V1.md)
+> **Signature feature:** [CrateGraph Sample-to-Arrangement Engine — source → chop → pocket → sound design → arrangement → mix → print](PRODUCT_CORE_V1.md)
 
 > **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
 
