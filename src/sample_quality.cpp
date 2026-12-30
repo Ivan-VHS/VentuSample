@@ -2,6 +2,7 @@
 
 #include "audio_diagnostics.hpp"
 #include "audio_loudness.hpp"
+#include "mastering.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -209,8 +210,16 @@ SampleQualityReport analyzeOnce(const AudioBuffer& audio,
     report.stereoCorrelation = diagnostics.stereoCorrelation;
     report.stereoCorrelationValid = diagnostics.stereoCorrelationValid;
 
-    const AudioStats signalStats = measure(audio);
-    report.truePeakDbtp = toDb(signalStats.interSamplePeakEstimate);
+    const double measuredTruePeak = estimateTruePeak(audio, 8u);
+    if (!std::isfinite(measuredTruePeak)) {
+        report.message = "Eight-times true-peak analysis rejected the audio buffer.";
+        report.issues.push_back({
+            "sample.peak.true_peak_measurement_failed", SampleQualitySeverity::Error, "peak",
+            report.message, "Regenerate the sample through the bounded offline mastering path."
+        });
+        return report;
+    }
+    report.truePeakDbtp = toDb(measuredTruePeak);
 
     if (audio.channels == 2) {
         report.monoFoldDownAvailable = true;
