@@ -108,6 +108,42 @@ void testPhaseCancellationAndInvalidInput() {
             "non-finite input must be rejected");
 }
 
+void testAutomaticRepairRemovesDcAndControlsTruePeak() {
+    auto dcOffset = tone(48000, 2, 1.5, 0.25);
+    for (float& sample : dcOffset.samples) sample += 0.08F;
+    const auto beforeDc = ventu::analyzeSampleQuality(dcOffset);
+    require(beforeDc.dcOffset > 0.05,
+            "DC repair fixture must start outside the automatic profile");
+
+    const auto dcRepair = ventu::repairSampleQualityAutomatically(dcOffset);
+    require(dcRepair.changed && dcRepair.after.passed,
+            "automatic mode should remove DC and re-run the quality gate");
+    require(dcRepair.after.dcOffset <= 0.005,
+            "automatically repaired audio should satisfy the DC offset limit");
+
+    auto hot = tone(48000, 2, 1.5, 0.99, 997.0);
+    const auto beforePeak = ventu::analyzeSampleQuality(hot);
+    require(beforePeak.truePeakDbtp > -1.0,
+            "true-peak repair fixture must start above the delivery ceiling");
+    const auto peakRepair = ventu::repairSampleQualityAutomatically(hot);
+    require(peakRepair.changed && peakRepair.after.passed,
+            "automatic mode should apply a linked true-peak correction");
+    require(peakRepair.after.truePeakDbtp <= -0.98,
+            "automatically repaired audio should respect the configured true-peak ceiling");
+    require(!peakRepair.actions.empty(),
+            "automatic corrections must leave machine-readable action evidence");
+}
+
+void testAutomaticRepairFailsClosedOnUnrepairableAudio() {
+    auto clipped = tone(48000, 2, 0.5, 1.0);
+    const auto original = clipped.samples;
+    const auto repair = ventu::repairSampleQualityAutomatically(clipped);
+    require(!repair.changed && !repair.after.passed,
+            "automatic repair must not disguise irrecoverable clipped source audio");
+    require(clipped.samples == original,
+            "failed automatic repair must leave the original working buffer unchanged");
+}
+
 void testRoundBudgetAndProfileValidation() {
     ventu::SampleQualityOptions options;
     options.maxRounds = 653u;
