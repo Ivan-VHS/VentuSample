@@ -1,6 +1,7 @@
 name: VentuSample Prompt Pack QA
 
 on:
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     paths:
