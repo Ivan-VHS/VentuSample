@@ -217,6 +217,7 @@ bool appendProductionLane(CompositionReworkStem& destination,
     parameters.bpm = options.bpm;
     parameters.rootNote = options.rootNote;
     parameters.bars = block.barCount;
+    parameters.renderTailSeconds = options.renderTailSeconds;
     parameters.variations = 1;
     parameters.seed = static_cast<int>(options.seed % 2'000'000'000u);
     parameters.swingPercent = options.swingPercent;
@@ -440,6 +441,9 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
         return "Composition length must be 4, 8, 16, 32 or 48 bars";
     if (options.sampleRate < 22050 || options.sampleRate > 48000)
         return "Sample rate must be between 22050 and 48000 Hz";
+    if (!std::isfinite(options.renderTailSeconds) ||
+        options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0)
+        return "The composition release tail must be between 1.25 and 2 seconds";
     if (options.rootNote < 0 || options.rootNote > 11)
         return "Root note must be a pitch class from 0 to 11";
     if (options.swingPercent < 50 || options.swingPercent > 68)
@@ -480,7 +484,8 @@ std::string validateCompositionRework(const CompositionReworkOptions& options,
     }
     const double seconds = static_cast<double>(options.bars * 4) * 60.0 /
                            static_cast<double>(options.bpm);
-    const double requestedFrames = seconds * static_cast<double>(options.sampleRate);
+    const double requestedFrames =
+        (seconds + options.renderTailSeconds) * static_cast<double>(options.sampleRate);
     if (!std::isfinite(requestedFrames) || requestedFrames < 1.0 ||
         requestedFrames > static_cast<double>(kMaxFrames)) {
         return "Composition exceeds the bounded offline render size";
@@ -518,15 +523,19 @@ BeatQualityReport analyzeBeatQuality(
     const bool supportedBars = options.bars == 4 || options.bars == 8 ||
         options.bars == 16 || options.bars == 32 || options.bars == 48;
     if (options.bpm < 60 || options.bpm > 190 || !supportedBars ||
-        options.sampleRate < 22050 || options.sampleRate > 48000) {
+        options.sampleRate < 22050 || options.sampleRate > 48000 ||
+        !std::isfinite(options.renderTailSeconds) ||
+        options.renderTailSeconds < 1.25 || options.renderTailSeconds > 2.0) {
         addIssue("beat.request.invalid", SampleQualitySeverity::Error, "request",
                  "beat", "Tempo, bar count or sample rate is outside the supported composition profile.");
         report.summary = "REJECTED: invalid Beat Quality Control request.";
         return report;
     }
 
-    const double requestedFrames = static_cast<double>(options.bars * 4) * 60.0 *
-        static_cast<double>(options.sampleRate) / static_cast<double>(options.bpm);
+    const double requestedFrames = (
+        static_cast<double>(options.bars * 4) * 60.0 /
+        static_cast<double>(options.bpm) + options.renderTailSeconds) *
+        static_cast<double>(options.sampleRate);
     if (!std::isfinite(requestedFrames) || requestedFrames < 1.0 ||
         requestedFrames > static_cast<double>(kMaxFrames)) {
         addIssue("beat.timeline.expected_length_invalid", SampleQualitySeverity::Error,
@@ -921,7 +930,8 @@ CompositionReworkResult renderCompositionRework(const CompositionReworkOptions& 
     const double beatsPerMinute = static_cast<double>(options.bpm);
     const double framesPerBeat = 60.0 * static_cast<double>(options.sampleRate) / beatsPerMinute;
     const double totalBeats = static_cast<double>(options.bars * 4);
-    const std::size_t totalFrames = static_cast<std::size_t>(std::llround(totalBeats * framesPerBeat));
+    const std::size_t totalFrames = static_cast<std::size_t>(std::llround(
+        totalBeats * framesPerBeat + options.renderTailSeconds * options.sampleRate));
     if (totalFrames == 0u || totalFrames > kMaxFrames) {
         result.error = "Composition frame count is outside the safe render bound";
         return result;
