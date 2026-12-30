@@ -2975,7 +2975,7 @@ void MainWindow::startCompositionRework() {
     options.bpm = p.bpm;
     options.bars = 48;
     constexpr double beatCount = 48.0 * 4.0;
-    constexpr double maximumRenderFrames = 6'200'000.0;
+    constexpr double maximumRenderFrames = 5'600'000.0;
     const int memorySafeRate = static_cast<int>(std::floor(
         maximumRenderFrames * static_cast<double>(p.bpm) / (beatCount * 60.0)));
     options.sampleRate = std::clamp(
@@ -3024,7 +3024,7 @@ void MainWindow::startCompositionRework() {
     }
     if (std::filesystem::exists(targetDirectory)) {
         QMessageBox::warning(this, "Папка занята",
-            "Не удалось подобрать свободное имя для папки Composition Rework.");
+            "Не удалось подобрать свободное имя для папки полного бита.");
         return;
     }
 
@@ -3032,6 +3032,21 @@ void MainWindow::startCompositionRework() {
     const QString keyLabel = keyBox_->currentText();
     const QString scaleLabel = q(ventu::toString(p.scale));
     const bool exportMidi = p.exportMidi;
+    ventu::WavExportOptions masterExport;
+    masterExport.sampleFormat = p.exportSampleFormat;
+    masterExport.normalizePeak = p.normalizePeak;
+    masterExport.targetPeakDbfs = p.targetPeakDbfs;
+    masterExport.tpdfDither = p.tpdfDither;
+    masterExport.ditherSeed = static_cast<std::uint32_t>(std::max(0, p.seed));
+    masterExport.normalizeIntegratedLoudness = p.normalizeIntegratedLoudness;
+    masterExport.targetIntegratedLufs = p.targetIntegratedLufs;
+    masterExport.maxLoudnessGainDb = p.maxLoudnessGainDb;
+    masterExport.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
+    ventu::WavExportOptions stemExport = masterExport;
+    // Per-stem normalization destroys the relative balance of the mix.
+    stemExport.normalizePeak = false;
+    stemExport.normalizeTruePeak = false;
+    stemExport.normalizeIntegratedLoudness = false;
 
     const auto reply = QMessageBox::question(this, "Ventu Full Beat Composer",
         QString("Создать полноценный %1-тактовый инструментальный бит · %2 BPM · %3 · %4?\n\n"
@@ -3055,7 +3070,7 @@ void MainWindow::startCompositionRework() {
     try {
         worker_ = std::thread([this, options, targetDirectory, targetPath,
                                sourceAudio = std::move(sourceAudio), exportMidi,
-                               keyLabel, scaleLabel] {
+                               masterExport, stemExport, keyLabel, scaleLabel] {
             QStringList exportedPaths;
             QString errorText;
             int stemCount = 0;
@@ -3074,7 +3089,7 @@ void MainWindow::startCompositionRework() {
                     std::string writeError;
                     if (errorText.isEmpty()) {
                         const auto mixPath = targetDirectory / "full_beat_master.wav";
-                        if (!ventu::writeWave(mixPath, result.mix, writeError)) {
+                        if (!ventu::writeWave(mixPath, result.mix, writeError, masterExport)) {
                             errorText = q(writeError);
                         } else {
                             exportedPaths.push_back(pathToQString(mixPath));
@@ -3087,7 +3102,7 @@ void MainWindow::startCompositionRework() {
                             std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
                             const auto stemPath = targetDirectory / (fileStem + ".wav");
                             writeError.clear();
-                            if (!ventu::writeWave(stemPath, stem.audio, writeError)) {
+                            if (!ventu::writeWave(stemPath, stem.audio, writeError, stemExport)) {
                                 errorText = q(writeError);
                                 break;
                             }
@@ -3110,7 +3125,7 @@ void MainWindow::startCompositionRework() {
                         const auto manifestPath = targetDirectory / "full_beat_manifest.json";
                         std::ofstream manifest(manifestPath, std::ios::binary | std::ios::trunc);
                         if (!manifest) {
-                            errorText = "Не удалось создать composition_rework_manifest.json";
+                            errorText = "Не удалось создать full_beat_manifest.json";
                         } else {
                             manifest << "{\n"
                                      << "  \"schema\": \"ventusample.full-beat.v1\",\n"
