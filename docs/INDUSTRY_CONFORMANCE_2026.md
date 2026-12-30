@@ -17,6 +17,8 @@ The gate makes the declared sample-pack delivery profile executable. It checks t
 7. Loop targets are checked against the declared BPM, bar count and rendered frame count. One-shot kits are not forced to have loop duration.
 8. Commercial-release eligibility requires a rights attestation covering every asset.
 
+The report also includes `reaper_policy_projection`, a stable six-value projection consumed by Reaper's `sample_pack_release_decision` contract: `[status, technical_status, commercial_release_eligible, blocked_count, warning_count, rights_status]`. Reaper remains the policy decision layer; VentuSample owns audio inspection and evidence generation.
+
 The report has three outcomes:
 
 - **PASS** — technical checks passed and the pack has a complete rights attestation.
