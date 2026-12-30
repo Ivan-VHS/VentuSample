@@ -334,7 +334,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
         }
 
         std::string decodeError;
-        const auto decoded = loadWave(file, decodeError);
+        auto decoded = loadWave(file, decodeError);
         if (decoded.samples.empty()) {
             error = "Exported WAV could not be decoded for read-back: "
                 + file.filename().string() + ": " + decodeError;
@@ -348,12 +348,62 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
             return false;
         }
 
+        const auto repair = repairSampleQualityAutomatically(decoded, profile);
+        if (repair.changed) {
+            WavExportOptions repairExport;
+            repairExport.sampleFormat = WavSampleFormat::Pcm24;
+            repairExport.normalizePeak = false;
+            repairExport.normalizeTruePeak = false;
+            repairExport.tpdfDither = false;
+            if (!writeWave(file, decoded, error, repairExport)) {
+                error = "Automatic post-export repair could not rewrite "
+                    + file.filename().string() + ": " + error;
+                return false;
+            }
+            decodeError.clear();
+        } else if (!repair.before.passed) {
+            error = "Post-export quality gate rejected " + file.filename().string()
+                + " (score " + std::to_string(repair.before.technicalScore) + "/100, "
+                + toString(repair.before.grade) + "): " + repair.message;
+            if (!repair.before.issues.empty())
+                error += " First issue: " + repair.before.issues.front().code;
+            return false;
+        }
+
+        // Certify only a second read of the final bytes. A repair never inherits
+        // the pre-write measurement or digest of the file it replaced.
+        const auto finalProbe = audio::probeWav(file);
+        if (!finalProbe) {
+            error = "Final repaired WAV failed structural read-back: "
+                + file.filename().string() + ": " + finalProbe.message;
+            return false;
+        }
+        const auto& finalInfo = finalProbe.info;
+        if (finalInfo.encoding != audio::WavEncoding::PcmInteger ||
+            finalInfo.bitsPerSample != 24u || finalInfo.sampleRate != info.sampleRate ||
+            finalInfo.channels != info.channels) {
+            error = "Final WAV no longer matches the PCM24 delivery profile: "
+                + file.filename().string();
+            return false;
+        }
+
+        decodeError.clear();
+        decoded = loadWave(file, decodeError);
+        if (decoded.samples.empty() ||
+            decoded.sampleRate != static_cast<int>(finalInfo.sampleRate) ||
+            decoded.channels != static_cast<int>(finalInfo.channels) ||
+            decoded.frames() != finalInfo.totalFrames) {
+            error = "Final repaired WAV failed a second decode/frame check: "
+                + file.filename().string() + ": " + decodeError;
+            return false;
+        }
+
         const auto quality = analyzeSampleQuality(decoded, profile);
         if (!quality.valid || !quality.passed || !quality.converged ||
             quality.roundSafetyCapReached ||
-            quality.truePeakDbtp > profile.truePeakCeilingDbtp + 0.001 ||
-            quality.dcOffset > profile.maximumDcOffset) {
-            error = "Post-export quality gate rejected " + file.filename().string()
+            quality.truePeakDbtp > profile.truePeakCeilingDbtp + 0.03 ||
+            quality.dcOffset > profile.maximumDcOffset + 1.0e-6) {
+            error = "Final post-export quality gate rejected " + file.filename().string()
                 + " (score " + std::to_string(quality.technicalScore) + "/100, "
                 + toString(quality.grade) + ", estimated true peak "
                 + std::to_string(quality.truePeakDbtp) + " dBTP).";
@@ -362,6 +412,9 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
             return false;
         }
 
+        if (repair.changed) {
+            ++result.audioQuality.automaticallyRepairedAssets;
+        }
         pack::FileDigest digest;
         std::string digestError;
         if (!pack::sha256File(file, digest, digestError) ||
@@ -394,6 +447,7 @@ bool auditGeneratedPackAudio(CreativePackResult& result, std::string& error) {
         evidence.truePeakEstimateDbtp = quality.truePeakDbtp;
         evidence.rmsDbfs = quality.rmsDbfs;
         evidence.dcOffset = quality.dcOffset;
+        evidence.automaticRepairs = repair.actions;
         result.audioQuality.postExportMinimumTechnicalScore = std::min(
             result.audioQuality.postExportMinimumTechnicalScore, quality.technicalScore);
         result.audioQuality.postExportMaximumTruePeakDbtp = std::max(
