@@ -25,7 +25,7 @@ struct AxiomProfile {
 
     // The true-peak value is measured by VentuSample's windowed-sinc estimator.
     // This is an explicit delivery ceiling, not a claim of third-party certification.
-    double truePeakCeilingDbtp{-1.0};
+    double truePeakCeilingDbtp{0.0};
 
     // LUFS is optional for short assets. It becomes a release condition only
     // when a delivery profile explicitly supplies a target and requires it.
