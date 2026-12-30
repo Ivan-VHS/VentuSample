@@ -61,7 +61,7 @@ Any post-export WAV that cannot be opened, decoded, measured or hashed blocks te
 
 ## Reaper policy contract
 
-`integrations/reaper/industry_assurance_v1.rpr` is the policy authority for the final disposition. It consumes a normalized 16-field report:
+`integrations/reaper/industry_assurance_v1.rpr` is the versioned policy contract for final disposition. In this increment, the native Content Factory enforces the technical gate and writes the JSON evidence; the Reaper policy is checked in CI with executable fixtures. A runtime bridge that reads each generated JSON report and invokes Reaper from the desktop release workflow is still required before claiming that the GUI itself performs the final Reaper adjudication. The policy consumes a normalized 16-field report:
 
 | Index | Meaning |
 |---:|---|
@@ -81,6 +81,8 @@ Reaper returns one of three meaningful outcomes:
 - `REJECT_TECHNICAL_NONCONFORMITY`: any required file, format, quality, digest or native check fails.
 - `TECHNICALLY_CONFORMANT_REVIEW_REQUIRED`: measurable audio checks pass, but rights, provenance or human review remains unresolved.
 - `CERTIFIED_FOR_DECLARED_PROFILE`: every declared technical and distribution requirement is evidenced.
+
+Only `sample_pack_production_2026` is currently enabled for technical certification. The schema can represent future profile IDs, but Reaper rejects them with `REJECT_PROFILE_NOT_IMPLEMENTED` until their own measurement and delivery gates are implemented.
 
 The final label means conformance to the selected VentuSample profile only. It must never be presented as an EBU, AES, SMPTE, distributor or third-party certificate.
 
