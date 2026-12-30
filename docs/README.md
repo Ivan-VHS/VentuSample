@@ -10,7 +10,9 @@ The root [README](../README.md) is the product entry point for the deterministic
 - [Hip-Hop Preset Crate](../examples/hip-hop-presets/README.md) — deterministic starting presets.
 - [Creative Session v1](VENTUSAMPLE_CREATIVE_SESSION_V1.md) — native session record and canonical serializer; automatic generator/UI persistence is not yet connected.
 
-## Audio engine and formats
+- [LCO offline environmental sonification profile](ENVIRONMENTAL_SONIFICATION_LCO_V1.md) — optional deterministic offline sonification of explicitly supplied, non-identifying environmental time-series; no live capture or real-time alarm behavior.
+- [Audio Archive Evidence v1](../schemas/ventusample.audio-archive.v1.schema.json) — sidecar to the canonical pack.v2 manifest for rights, lineage, integrity and replay verification.
+- [LCO scientific continuity NEXT-10](engineering/next10/lco-scientific-continuity-v1.md) — ten evidence-gated repository-specific stages, dependencies, risks and Known/Inferred/Unknown status.
 
 - [Offline mastering](MASTERING.md) — bounded dynamics, true-peak handling and report contract.
 - [Integrated loudness](AUDIO_LOUDNESS.md) — BS.1770-5 measurement and manifest fields.
