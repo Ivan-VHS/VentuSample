@@ -43,6 +43,7 @@ class MainWindow final : public QMainWindow {
 public:
     explicit MainWindow(QWidget* parent = nullptr);
     ~MainWindow() override;
+    bool runPersistenceSelfTest(QString& error);
 
 protected:
     void closeEvent(QCloseEvent* event) override;
@@ -75,7 +76,6 @@ private:
     void loadPreset();
     void saveCreativeSession();
     void loadCreativeSession();
-    bool runPersistenceSelfTest(QString& error);
     bool saveCreativeSessionToFile(const QString& path, QString& error);
     bool loadCreativeSessionFromFile(const QString& path, QString& error);
     void capturePresetA();
