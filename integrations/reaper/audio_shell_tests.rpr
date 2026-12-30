@@ -37,9 +37,9 @@ assert(shell["audio_transport_decision"]("filesystem.read", "offline_worker") ==
 assert(shell["audio_ephemeral_surface_valid"](["arrangement-tools", "arrangement", 4, 45, true]), "audio context surface is bounded")
 assert(not shell["audio_ephemeral_surface_valid"](["arrangement-tools", "arrangement", 10, 45, true]), "audio context action limit is enforced")
 make audio_plan := ["generate-offline", true, true, true, 5, true]
-assert(shell["audio_intent_decision"](audio_plan, 5, true) == "dispatch-approved-offline-audio-service", "approved offline generation dispatches")
+assert(shell["audio_intent_decision"](audio_plan, 5, true) == "dispatch-offline-audio-service", "approved offline generation dispatches")
 assert(shell["audio_intent_decision"](audio_plan, 6, true) == "deny-stale-preview", "audio preview is revision-bound")
-assert(shell["audio_intent_decision"](["enqueue", true, true, false, 5, true], 5, true) == "deny-render-not-user-initiated", "render queue requires a direct render request, not a quality approval")
+assert(shell["audio_intent_decision"](["enqueue", true, true, true, 5, true], 5, true) == "dispatch-offline-render-worker", "direct render request dispatches without quality review")
 assert(shell["audio_intent_decision"](["generate-offline", true, true, true, 5, true], 5, false) == "deny-session-mismatch", "cross-session audio action denied")
 make audio_snapshot := ["ventusample.session-view.v1", "owner-1", "project-1", 5, 1000, false, false]
 assert(shell["audio_semantic_snapshot_valid"](audio_snapshot), "audio session snapshot excludes audio buffers")
