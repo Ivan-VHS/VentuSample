@@ -838,10 +838,11 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)
         add_test(NAME ventusample-industry-release-scanner
-            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_industry_release_scanner.py)
+            COMMAND ${CMAKE_COMMAND} -E env
+                "VENTU_RELEASE_ANALYZER=$<TARGET_FILE:ventusample_release_analyze>"
+                ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_industry_release_scanner.py)
         set_tests_properties(ventusample-industry-release-scanner PROPERTIES
-            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-            ENVIRONMENT "VENTU_RELEASE_ANALYZER=$<TARGET_FILE:ventusample_release_analyze>")
+            WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}")
         set_tests_properties(ventusample-manifest-fixture PROPERTIES DEPENDS ventusample-generator)
         set_tests_properties(
             ventusample-pack-audit
