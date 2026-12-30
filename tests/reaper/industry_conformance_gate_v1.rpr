@@ -1,0 +1,37 @@
+# Synthetic conformance reports only. No audio is generated or modified.
+import "../../integrations/reaper/industry_conformance_gate_v1.rpr" as gate
+
+make invalid := gate["ventu_release_admission"]({
+    "schema": "unknown.schema",
+    "status": "PASS",
+    "technical_status": "PASS",
+    "commercial_release_eligible": true
+})
+assert(invalid[0] == "DENY", "unknown report schemas must be rejected")
+
+make blocked := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "BLOCKED",
+    "technical_status": "BLOCKED",
+    "commercial_release_eligible": false
+})
+assert(blocked[0] == "DENY", "technical failures must block release admission")
+
+make review := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "REVIEW",
+    "technical_status": "PASS",
+    "commercial_release_eligible": false
+})
+assert(review[0] == "REVIEW", "missing rights attestation must not pass commercial admission")
+
+make passed := gate["ventu_release_admission"]({
+    "schema": "ventusample.industry-conformance-report.v1",
+    "status": "PASS",
+    "technical_status": "PASS",
+    "commercial_release_eligible": true
+})
+assert(passed[0] == "TECHNICAL_PASS", "a verified report should pass the technical admission")
+assert(passed[2] == "ARTISTIC_REVIEW_REQUIRED", "technical pass must not replace listening review")
+
+emit "VENTUSAMPLE_INDUSTRY_CONFORMANCE_V1:PASS"
