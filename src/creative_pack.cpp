@@ -325,7 +325,7 @@ bool writeManifest(const CreativePackSettings& settings,
     manifest << "  \"sovereign_beat\": "
              << buildSovereignBeat77Manifest(
                     parameters,
-                    settings.includeMusic,
+                    (settings.includeMusic || settings.includeStems || settings.includeMidi || settings.includeOneShots),
                     settings.includeStems,
                     settings.includeMidi,
                     settings.includeOneShots,
