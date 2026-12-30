@@ -5,6 +5,7 @@ import android.media.MediaPlayer
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -34,11 +37,22 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
  val scope=rememberCoroutineScope(); val renderer=remember { NativeRenderer() }
  DisposableEffect(Unit){ onDispose { player?.release() } }
  MaterialTheme(colorScheme=darkColorScheme(primary=Accent,background=Ink,surface=Surface)) {
-  Column(Modifier.fillMaxSize().background(Ink).verticalScroll(rememberScrollState()).padding(horizontal=22.dp, vertical=20.dp)) {
+  Box(Modifier.fillMaxSize().background(Ink)) {
+   Column(Modifier.widthIn(max=760.dp).fillMaxWidth().align(Alignment.TopCenter).verticalScroll(rememberScrollState()).padding(horizontal=22.dp, vertical=20.dp)) {
    Text("VENTU / MOBILE",color=Accent,fontSize=12.sp,fontWeight=FontWeight.Bold,letterSpacing=2.sp)
    Spacer(Modifier.height(14.dp)); Text("SAMPLE\nFORGE",color=Color.White,fontSize=36.sp,lineHeight=38.sp,fontWeight=FontWeight.Black)
    Text("NATIVE OFFLINE AUDIO CORE",color=Muted,fontSize=10.sp,letterSpacing=1.4.sp)
-   Spacer(Modifier.height(20.dp)); Card(colors=CardDefaults.cardColors(containerColor=Surface),shape=RoundedCornerShape(14.dp),modifier=Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Text("ENGINE STATUS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold); Spacer(Modifier.height(6.dp)); Text(status,color=Signal,fontSize=12.sp); Text("C++20 generator · C11 DSP · local-only render",color=Muted,fontSize=10.sp) } }
+   Spacer(Modifier.height(20.dp)); Card(
+    colors=CardDefaults.cardColors(containerColor=Surface),
+    shape=RoundedCornerShape(16.dp),
+    border=BorderStroke(1.dp,Color(0xFF343434)),
+    modifier=Modifier.fillMaxWidth().shadow(6.dp,RoundedCornerShape(16.dp))
+   ) { Column(Modifier.padding(18.dp)) {
+    Text("ENGINE STATUS",color=Accent,fontSize=10.sp,fontWeight=FontWeight.Bold,letterSpacing=1.sp)
+    Spacer(Modifier.height(8.dp))
+    Text(status,color=Signal,fontSize=13.sp,fontWeight=FontWeight.SemiBold)
+    Text("C++20 generator · C11 DSP · local-only render",color=Muted,fontSize=10.sp)
+   } }
    Spacer(Modifier.height(18.dp)); Text("PROFILE",color=Muted,fontSize=10.sp,fontWeight=FontWeight.Bold)
    Row(horizontalArrangement=Arrangement.spacedBy(8.dp),modifier=Modifier.fillMaxWidth().padding(top=8.dp)) { listOf("HarlemDipTrap","EastCoast","BoomBap","GUnit","BoomTrap").forEach { key -> FilterChip(selected=style==key,onClick={style=key},label={Text(when(key){"HarlemDipTrap"->"HARLEM";"EastCoast"->"EAST COAST";else->key.uppercase(Locale.ROOT)},fontSize=9.sp)},colors=FilterChipDefaults.filterChipColors(selectedContainerColor=Accent,selectedLabelColor=Ink)) } }
    Spacer(Modifier.height(18.dp)); Setting("TEMPO","${bpm.toInt()} BPM"){ Slider(value=bpm,onValueChange={bpm=it},valueRange=60f..190f,steps=129) }
@@ -47,10 +61,17 @@ class MainActivity:ComponentActivity(){ override fun onCreate(savedInstanceState
    Spacer(Modifier.height(16.dp)); Button(enabled=!busy,onClick={
     val seed=seedText.toIntOrNull(); if(seed==null){error="Seed is outside the supported integer range";return@Button}; busy=true;error=null;status="RENDERING ON DEVICE · NO NETWORK"
     scope.launch { try { val out=withContext(Dispatchers.Default){renderer.render(style,bpm.toInt(),seed,bars.toInt(),File(filesDir,"renders/ventu-${seed}-${bpm.toInt()}-${bars.toInt()}.wav"))};result=out;status="RENDER COMPLETE · PCM WAV READY" } catch(t:Throwable){error=t.message?: "Native render error";status="RENDER FAILED · SEE ERROR"} finally {busy=false} }
-   },modifier=Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent,contentColor=Ink)){Text(if(busy)"RENDERING…" else "RENDER SAMPLE",fontWeight=FontWeight.Black,letterSpacing=1.sp)}
+   },modifier=Modifier.fillMaxWidth().height(54.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent,contentColor=Ink,disabledContainerColor=Color(0xFF554D12),disabledContentColor=Color(0xFFB8B8B8))){Text(if(busy)"RENDERING…" else "RENDER SAMPLE",fontWeight=FontWeight.Black,letterSpacing=1.sp)}
+   if(busy) { Spacer(Modifier.height(10.dp)); LinearProgressIndicator(modifier=Modifier.fillMaxWidth(),color=Accent,trackColor=Surface) }
    error?.let { Spacer(Modifier.height(10.dp)); Text(it,color=Color(0xFFFF8B82),fontSize=12.sp) }
-   result?.let { r -> Spacer(Modifier.height(16.dp)); Card(colors=CardDefaults.cardColors(containerColor=Surface),modifier=Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { Text("RENDER RECEIPT",color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp); Text("${r.bpm} BPM · ${r.bars} bars · seed ${r.seed}",color=Color.White,fontSize=13.sp); Text("${r.sampleRate} Hz · ${r.frames} frames",color=Muted,fontSize=11.sp); Text("PEAK ${String.format(Locale.US,"%.4f",r.peak)}  /  RMS ${String.format(Locale.US,"%.4f",r.rms)}",color=Signal,fontSize=12.sp); Text("${r.file.name} · ${(r.file.length()/1024).coerceAtLeast(1)} KB",color=Muted,fontSize=10.sp); Spacer(Modifier.height(12.dp)); Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick={player?.release();player=MediaPlayer().apply{setDataSource(r.file.absolutePath);prepare();start()}}){Text("PLAY")}; OutlinedButton(onClick={player?.let{if(it.isPlaying)it.pause() else it.start()}}){Text("PAUSE / RESUME")}; OutlinedButton(onClick={val uri=FileProvider.getUriForFile(context,"${context.packageName}.files",r.file);val send=Intent(Intent.ACTION_SEND).apply{type="audio/wav";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)};context.startActivity(Intent.createChooser(send,"Export Ventu sample"))}){Text("EXPORT")}} } } }
+   result?.let { r -> Spacer(Modifier.height(16.dp)); Card(
+    colors=CardDefaults.cardColors(containerColor=Surface),
+    shape=RoundedCornerShape(16.dp),
+    border=BorderStroke(1.dp,Color(0xFF343434)),
+    modifier=Modifier.fillMaxWidth().shadow(8.dp,RoundedCornerShape(16.dp))
+   ) { Column(Modifier.padding(18.dp)) { Text("RENDER RECEIPT",color=Accent,fontWeight=FontWeight.Bold,fontSize=11.sp); Text("${r.bpm} BPM · ${r.bars} bars · seed ${r.seed}",color=Color.White,fontSize=13.sp); Text("${r.sampleRate} Hz · ${r.frames} frames",color=Muted,fontSize=11.sp); Text("PEAK ${String.format(Locale.US,"%.4f",r.peak)}  /  RMS ${String.format(Locale.US,"%.4f",r.rms)}",color=Signal,fontSize=12.sp); Text("${r.file.name} · ${(r.file.length()/1024).coerceAtLeast(1)} KB",color=Muted,fontSize=10.sp); Spacer(Modifier.height(12.dp)); Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) { OutlinedButton(onClick={player?.release();player=MediaPlayer().apply{setDataSource(r.file.absolutePath);prepare();start()}}){Text("PLAY")}; OutlinedButton(onClick={player?.let{if(it.isPlaying)it.pause() else it.start()}}){Text("PAUSE / RESUME")}; OutlinedButton(onClick={val uri=FileProvider.getUriForFile(context,"${context.packageName}.files",r.file);val send=Intent(Intent.ACTION_SEND).apply{type="audio/wav";putExtra(Intent.EXTRA_STREAM,uri);addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)};context.startActivity(Intent.createChooser(send,"Export Ventu sample"))}){Text("EXPORT")}} } } }
    Spacer(Modifier.height(22.dp)); Text("OFFLINE BY DESIGN · NO MIC · NO TELEMETRY · NO CLOUD RENDER",color=Muted,fontSize=9.sp,lineHeight=14.sp)
+   }
   }
  }
 }
