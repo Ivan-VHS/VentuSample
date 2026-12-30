@@ -25,10 +25,11 @@
     "audio_format": {
       "type": "string",
       "enum": [
-        "wav_pcm16_stereo",
+        "wav_ieee_float32_stereo",
         "wav_pcm24_stereo",
-        "wav_float32_stereo"
-      ]
+        "wav_pcm16_stereo"
+      ],
+      "description": "Actual RIFF/WAVE encoding written to every pack asset."
     },
     "parameters": {
       "type": "object",
@@ -266,11 +267,11 @@
         "export_sample_format": {
           "type": "string",
           "enum": [
-            "PCM16",
-            "PCM24",
-            "Float32"
+            "float32",
+            "pcm24",
+            "pcm16"
           ],
-          "description": "Integer PCM delivery or IEEE Float32 editing/master interchange."
+          "description": "Selected output encoding. Float32 is the default for generation; PCM24 and PCM16 are explicit delivery/compatibility formats."
         }
       }
     },
@@ -307,7 +308,7 @@
           "peak": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "inter_sample_peak_estimate": {
             "type": "number",
@@ -317,7 +318,7 @@
           "rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "crest_db": {
             "type": "number",
@@ -424,12 +425,12 @@
           "left_rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "right_rms": {
             "type": "number",
             "minimum": 0,
-            "maximum": 1
+            "maximum": 64
           },
           "stereo_correlation": {
             "type": "number",
@@ -510,7 +511,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated loudness values are measured in the floating-point sample domain before integer PCM quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before output quantization. Float32 exports preserve headroom above full scale; PCM exports quantize to their selected integer depth."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",

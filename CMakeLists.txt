@@ -360,7 +360,15 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
+    src/audio_workstation.cpp
+    src/audio_workstation.hpp
+    src/live_humanizer.cpp
+    src/live_humanizer.hpp
+    src/live_humanizer_catalog.inc
+    src/daw_engine.cpp
+    src/daw_engine.hpp
     src/daw_render.cpp
+    src/daw_render.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -720,6 +728,14 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+
+    add_executable(ventusample_audio_suite_tests tests/test_audio_suite.cpp)
+    target_link_libraries(ventusample_audio_suite_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-audio-suite COMMAND ventusample_audio_suite_tests)
+
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
     add_executable(ventusample_procedural_instrument_tests tests/test_procedural_instrument.cpp)
     target_link_libraries(ventusample_procedural_instrument_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-procedural-instrument COMMAND ventusample_procedural_instrument_tests)

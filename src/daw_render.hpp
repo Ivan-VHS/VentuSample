@@ -26,15 +26,11 @@ struct OfflineRenderResult final {
 [[nodiscard]] OfflineRenderResult renderOffline(
     const Project& project, const OfflineRenderOptions& options = {});
 
-// DAW print defaults to lossless PCM24 with deterministic TPDF dither.
-// Callers may still pass an explicit PCM16 or Float32 WavExportOptions value.
-[[nodiscard]] WavExportOptions defaultDawWavExportOptions() noexcept;
-
-// Bounce and write a high-resolution PCM24 WAV by default.
+// Bounce and write a Float32 WAV by default; callers may explicitly request PCM24 or PCM16.
 [[nodiscard]] bool renderOfflineToWave(
     const Project& project, const std::filesystem::path& path,
     const OfflineRenderOptions& options, std::string& error,
-    const WavExportOptions& wavOptions = defaultDawWavExportOptions(),
+    const WavExportOptions& wavOptions = maximumFidelityWavExportOptions(),
     WavExportMetadata* wavMetadata = nullptr,
     MasteringReport* masteringReport = nullptr);
 

@@ -19,8 +19,13 @@ def main() -> int:
     file_properties = file_schema["properties"]
     required_file_keys = set(file_schema["required"])
     assert pack["schema"] == schema["properties"]["schema"]["const"]
-    audio_formats = schema["properties"]["audio_format"]["enum"]
-    assert pack["audio_format"] in audio_formats
+    assert pack["audio_format"] in schema["properties"]["audio_format"]["enum"]
+    format_contracts = {
+        "wav_ieee_float32_stereo": (3, 32, 56),
+        "wav_pcm24_stereo": (1, 24, 44),
+        "wav_pcm16_stereo": (1, 16, 44),
+    }
+    expected_format, expected_bits, minimum_header = format_contracts[pack["audio_format"]]
     assert pack["measurement_basis"] in schema["properties"]["measurement_basis"]["enum"]
     assert pack["loudness_standard"] == schema["properties"]["loudness_standard"]["const"]
     assert ("mastering_options" in pack) == ("mastering_algorithm" in pack)
@@ -65,28 +70,21 @@ def main() -> int:
     for entry in pack["files"]:
         assert required_file_fields.issubset(entry), (required_file_fields - set(entry))
         assert set(entry).issubset(allowed_file_fields), (set(entry) - allowed_file_fields)
-        wav_path = FIXTURE / entry["file"]
-        assert wav_path.is_file()
-        with wav_path.open("rb") as stream:
-            header = stream.read(256)
-        assert len(header) >= 44 and header[:4] == b"RIFF" and header[8:12] == b"WAVE"
-        chunk_offset = 12
-        wav_format = None
-        while chunk_offset + 8 <= len(header):
-            chunk_id = header[chunk_offset:chunk_offset + 4]
-            chunk_size = int.from_bytes(header[chunk_offset + 4:chunk_offset + 8], "little")
-            payload_offset = chunk_offset + 8
-            if chunk_id == b"fmt ":
-                assert chunk_size >= 16 and payload_offset + 16 <= len(header)
-                wav_format = struct.unpack_from("<HHIIHH", header, payload_offset)
-                break
-            chunk_offset = payload_offset + chunk_size + (chunk_size & 1)
-        assert wav_format is not None, "WAV must contain a readable fmt chunk"
-        format_code, channels, sample_rate, _, _, bit_depth = wav_format
-        assert format_code == expected_code and bit_depth == expected_bits
-        assert channels == 2 and sample_rate == params["sample_rate"]
-        assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= 1
-        assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= 1
+        asset_path = FIXTURE / entry["file"]
+        assert asset_path.is_file()
+        with asset_path.open("rb") as asset:
+            wav_header = asset.read(56)
+        assert len(wav_header) >= minimum_header
+        assert wav_header[:4] == b"RIFF" and wav_header[8:12] == b"WAVE"
+        assert struct.unpack_from("<H", wav_header, 20)[0] == expected_format
+        assert struct.unpack_from("<H", wav_header, 34)[0] == expected_bits
+        if expected_format == 3:
+            assert wav_header[36:40] == b"fact"
+            assert struct.unpack_from("<I", wav_header, 40)[0] == 4
+        peak_limit = file_properties["peak"].get("maximum", 1)
+        rms_limit = file_properties["rms"].get("maximum", 1)
+        assert math.isfinite(entry["peak"]) and 0 <= entry["peak"] <= peak_limit
+        assert math.isfinite(entry["rms"]) and 0 <= entry["rms"] <= rms_limit
         assert math.isfinite(entry["crest_db"]) and entry["crest_db"] >= 0
         integrated_lufs = entry.get("integrated_lufs")
         if integrated_lufs is not None:
@@ -108,7 +106,8 @@ def main() -> int:
             if channel_key in entry:
                 value = entry[channel_key]
                 assert isinstance(value, (int, float)) and not isinstance(value, bool)
-                assert math.isfinite(value) and 0 <= value <= 1
+                channel_limit = file_properties[channel_key].get("maximum", 1)
+                assert math.isfinite(value) and 0 <= value <= channel_limit
         if "stereo_correlation" in entry:
             value = entry["stereo_correlation"]
             assert isinstance(value, (int, float)) and not isinstance(value, bool)

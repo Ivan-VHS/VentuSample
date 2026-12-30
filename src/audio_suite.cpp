@@ -556,4 +556,62 @@ bool savePcm16Wav(const std::filesystem::path& path, const AudioSuiteBuffer& buf
     error.clear();
     return true;
 }
+
+bool saveFloat32Wav(const std::filesystem::path& path, const AudioSuiteBuffer& buffer,
+                    std::string& error) {
+    if (!buffer.valid()) {
+        error = "Cannot export an invalid audio buffer.";
+        return false;
+    }
+
+    const std::uint64_t dataBytes = static_cast<std::uint64_t>(buffer.frames()) * 8u;
+    constexpr std::uint64_t riffOverhead = 48u; // RIFF size excludes the first eight bytes.
+    constexpr std::uint64_t headerBytes = 56u;
+    if (dataBytes > std::numeric_limits<std::uint32_t>::max() - riffOverhead ||
+        dataBytes + headerBytes > kMaxWavBytes) {
+        error = "Float32 WAV output exceeds the configured file size limit.";
+        return false;
+    }
+
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!out) {
+        error = "Cannot create the Float32 WAV output file.";
+        return false;
+    }
+
+    const auto rate = static_cast<std::uint32_t>(buffer.sampleRate);
+    out.write("RIFF", 4);
+    write32(out, static_cast<std::uint32_t>(riffOverhead + dataBytes));
+    out.write("WAVEfmt ", 8);
+    write32(out, 16u);
+    write16(out, 3u); // IEEE Float
+    write16(out, 2u);
+    write32(out, rate);
+    write32(out, rate * 8u);
+    write16(out, 8u);
+    write16(out, 32u);
+    out.write("fact", 4);
+    write32(out, 4u);
+    write32(out, static_cast<std::uint32_t>(buffer.frames()));
+    out.write("data", 4);
+    write32(out, static_cast<std::uint32_t>(dataBytes));
+
+    for (std::size_t frame = 0u; frame < buffer.frames(); ++frame) {
+        write32(out, std::bit_cast<std::uint32_t>(buffer.left[frame]));
+        write32(out, std::bit_cast<std::uint32_t>(buffer.right[frame]));
+    }
+    out.flush();
+    if (!out.good()) {
+        error = "Failed while writing Float32 WAV data.";
+        return false;
+    }
+    out.close();
+    if (out.fail()) {
+        error = "Failed while finalizing Float32 WAV output.";
+        return false;
+    }
+
+    error.clear();
+    return true;
+}
 } // namespace ventu

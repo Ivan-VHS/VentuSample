@@ -57,8 +57,8 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{96000};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
+    int sampleRate{44100};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Float32};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
@@ -85,6 +85,7 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
 
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
@@ -131,6 +132,14 @@ struct WavExportOptions {
     WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
     bool normalizeTruePeak{false};
 };
+
+// Highest-fidelity offline export preset. Direct writeWave() calls remain PCM16
+// unless the caller explicitly requests another format.
+[[nodiscard]] inline WavExportOptions maximumFidelityWavExportOptions() noexcept {
+    WavExportOptions options;
+    options.sampleFormat = WavSampleFormat::Float32;
+    return options;
+}
 
 struct WavExportMetadata {
     bool normalized{false};
