@@ -23,6 +23,7 @@
     "tools",
     "scripts",
     "src",
+    "modules",
     "tests",
     "assets",
     "design-system",
