@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.prospec-inputs.v1.schema.json",
+  "title": "VentuSample ProSpec 2026 Input Evidence v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["profile", "expected_audio_paths", "delivered_audio_paths", "assets", "receipt"],
+  "properties": {
+    "profile": { "$ref": "#/$defs/profile" },
+    "expected_audio_paths": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/relative_path" }
+    },
+    "delivered_audio_paths": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 100000,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/relative_path" }
+    },
+    "assets": {
+      "type": "array",
+      "maxItems": 100000,
+      "items": { "$ref": "#/$defs/asset" }
+    },
+    "receipt": { "$ref": "#/$defs/receipt" }
+  },
+  "$defs": {
+    "relative_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "not": {
+        "anyOf": [
+          { "pattern": "\\.\\." },
+          { "pattern": "^/" },
+          { "pattern": "^[A-Za-z]:" },
+          { "pattern": "\\\\\\" }
+        ]
+      }
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "profile": {
+      "type": "array",
+      "minItems": 25,
+      "maxItems": 25,
+      "prefixItems": [
+        { "const": "ventusample.prospec-profile.v1" },
+        { "type": "string", "minLength": 1, "maxLength": 96 },
+        { "enum": [0, 22050, 44100, 48000, 88200, 96000, 192000] },
+        { "enum": [0, 1, 2] },
+        { "enum": ["any", "pcm16", "pcm24", "float32"] },
+        { "type": "number", "minimum": -24, "maximum": 0 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 86400 },
+        { "type": "number", "exclusiveMinimum": 0, "maximum": 86400 },
+        { "type": "integer", "minimum": 0, "maximum": 100 },
+        { "const": true },
+        { "type": "boolean" },
+        { "oneOf": [{ "const": -120 }, { "type": "number", "minimum": -70, "maximum": 0 }] },
+        { "type": "number", "minimum": 0, "maximum": 24 },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "number", "minimum": -120, "maximum": 0 },
+        { "type": "boolean" },
+        { "type": "number", "minimum": 0, "maximum": 400 },
+        { "type": "number", "minimum": 0, "maximum": 20 },
+        { "type": "boolean" }
+      ],
+      "items": false
+    },
+    "asset": {
+      "type": "array",
+      "minItems": 35,
+      "maxItems": 35,
+      "prefixItems": [
+        { "const": "ventusample.asset-quality-evidence.v1" },
+        { "$ref": "#/$defs/relative_path" },
+        { "enum": ["one_shot", "loop", "stem", "music_master", "sfx"] },
+        { "enum": [22050, 44100, 48000, 88200, 96000, 192000] },
+        { "enum": [1, 2] },
+        { "enum": ["pcm16", "pcm24", "float32"] },
+        { "type": "integer", "minimum": 1 },
+        { "type": "number", "exclusiveMinimum": 0, "maximum": 86400 },
+        { "type": "number", "minimum": -120, "maximum": 12 },
+        { "type": "number", "minimum": -120, "maximum": 12 },
+        { "type": "number", "minimum": -120, "maximum": 0 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "number", "minimum": -1, "maximum": 1 },
+        { "type": "number", "minimum": 0, "maximum": 1 },
+        { "type": "boolean" },
+        { "oneOf": [{ "const": -120 }, { "type": "number", "minimum": -70, "maximum": 0 }] },
+        { "enum": ["itu-r-bs.1770-6", "estimated", "unavailable"] },
+        { "enum": ["itu-r-bs.1770-6", "unavailable"] },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "$ref": "#/$defs/sha256" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "boolean" },
+        { "type": "number", "minimum": -120, "maximum": 0 },
+        { "type": "number", "minimum": 0, "maximum": 400 },
+        { "type": "string", "maxLength": 64 },
+        { "type": "boolean" },
+        { "type": "integer", "minimum": 0, "maximum": 100 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "maxLength": 128 },
+        { "type": "integer", "minimum": 0 },
+        { "type": "string", "minLength": 1, "maxLength": 96 },
+        { "const": true }
+      ],
+      "items": false
+    },
+    "receipt": {
+      "type": "array",
+      "minItems": 12,
+      "maxItems": 12,
+      "prefixItems": [
+        { "const": "ventusample.pack-receipt.v1" },
+        { "type": "integer", "minimum": 0, "maximum": 4294967295 },
+        { "type": "string", "minLength": 1, "maxLength": 128 },
+        { "type": "string", "minLength": 1, "maxLength": 128 },
+        { "$ref": "#/$defs/sha256" },
+        { "$ref": "#/$defs/sha256" },
+        { "type": "boolean" },
+        { "enum": ["owned", "licensed", "public_domain", "not_applicable", "unknown", "pending", "restricted"] },
+        { "enum": ["not_run", "exact_match", "within_tolerance", "mismatch", "not_reproducible"] },
+        { "enum": ["not_run", "exact_bytes", "numeric_tolerance"] },
+        { "type": "integer", "minimum": 0 },
+        { "$ref": "#/$defs/sha256" }
+      ],
+      "items": false
+    }
+  }
+}
