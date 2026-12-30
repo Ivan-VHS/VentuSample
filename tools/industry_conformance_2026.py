@@ -561,6 +561,11 @@ def audit_pack(
                 "Do not use this legacy field as evidence of BS.1770-6 or broadcast conformance. Sample-pack delivery does not require a LUFS target.",
             )
 
+        parameters = pack.get("parameters")
+        files = pack.get("files")
+        if not isinstance(parameters, dict) or not isinstance(files, list):
+            raise ConformanceError("manifest parameters and files must be an object and array")
+
         audio_format_map = {
             "wav_pcm16_stereo": ("pcm", 16, "pcm16"),
             "wav_pcm24_stereo": ("pcm", 24, "pcm24"),
@@ -574,10 +579,6 @@ def audit_pack(
             raise ConformanceError(
                 "parameters.export_sample_format does not agree with pack audio_format"
             )
-        if parameters.get("export_sample_format") != expected_label:
-            raise ConformanceError(
-                "parameters.export_sample_format does not agree with pack audio_format"
-            )
         if audio_format not in profile["allowed_audio_formats"]:
             _issue(
                 report, "FORMAT-NOT-APPROVED", "block",
@@ -585,10 +586,6 @@ def audit_pack(
                 "Export as a profile-approved WAV format (PCM24 is the default delivery target).",
             )
 
-        parameters = pack.get("parameters")
-        files = pack.get("files")
-        if not isinstance(parameters, dict) or not isinstance(files, list):
-            raise ConformanceError("manifest parameters and files must be an object and array")
         if len(files) < 1 or len(files) > profile["max_assets"]:
             raise ConformanceError("manifest asset count is outside the profile limit")
         rate = parameters.get("sample_rate")
