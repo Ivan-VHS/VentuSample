@@ -361,6 +361,8 @@ add_library(ventusample_core STATIC
     src/live_humanizer.hpp
     src/live_humanizer_catalog.inc
     src/daw_engine.hpp
+    src/daw_render.cpp
+    src/daw_render.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -601,6 +603,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_daw_project_store_tests tests/test_daw_project_store.cpp)
     target_link_libraries(ventusample_daw_project_store_tests PRIVATE ventusample_daw)
     add_test(NAME ventusample-daw-project-store COMMAND ventusample_daw_project_store_tests)
+
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
