@@ -80,9 +80,9 @@ seed + profile + bounded parameters
           PCM16 WAV + manifest
 ~~~
 
-Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics. При установленном Qt Multimedia вкладка Playback Deck воспроизводит локальные файлы: очередь, seek, громкость, выбор выхода, скорость, shuffle/repeat, M3U, drag-and-drop и waveform-превью PCM16 WAV. Созданные WAV можно прослушать прямо из списка результатов.
+Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics. Отдельный Playback Deck добавляет локальную очередь до 512 файлов, play/pause/stop, предыдущий/следующий трек, seek, громкость, mute, скорость, выбор аудиовыхода, shuffle/repeat, M3U, drag-and-drop и waveform-превью PCM16 WAV. Сгенерированные WAV можно прослушать прямо в VentuSample.
 
-Offline generation и rendering остаются детерминированными и отделены от Playback Deck. Плеер — локальный preview через Qt Multimedia и системный audio output; список кодеков зависит от platform backend, а waveform пока строится только для WAV, поддерживаемых ограниченным PCM16 loader. Это не live recording, не DSP callback, не multitrack DAW, не VST/AU host, не cloud streaming и не audio driver. Qt Multimedia нужен только для вкладки плеера; portable core работает без него.
+Offline generation и rendering остаются детерминированными и не зависят от плеера. Playback Deck воспроизводит локальные файлы через системный выход Qt Multimedia; кодеки зависят от установленного platform backend, а waveform доступен для WAV, которые принимает ограниченный PCM16 loader. Это не real-time DSP callback, не live recording, не multitrack DAW transport, не VST/AU host, не cloud streaming и не hardware audio driver.
 
 ## Требования
 
@@ -90,6 +90,7 @@ Offline generation и rendering остаются детерминированн�
 - Компиляторы C11 и C++20.
 - Git.
 - Qt 6 Widgets для optional desktop target.
+- Qt 6 Multimedia для Playback Deck; без него portable core и остальной desktop остаются доступными, но вкладка локального плеера не собирается.
 
 ## Сборка portable core
 

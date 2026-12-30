@@ -6,7 +6,6 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
-#include <string.h>
 
 static void test_stereo_envelope_preserves_extrema(void) {
     float samples[] = {
@@ -27,7 +26,7 @@ static void test_stereo_envelope_preserves_extrema(void) {
     assert(samples[0] == 0.25f && samples[7] == 0.30f);
 }
 
-static void test_single_column_and_single_frame(void) {
+static void test_single_column_and_single_channel(void) {
     float samples[] = { -0.8f, 0.2f, 0.4f, 0.9f };
     const ventu_audio_buffer audio = { samples, 4u, 44100u, 1u };
     float minimum = 0.0f;
@@ -52,21 +51,26 @@ static void test_invalid_requests_leave_outputs_untouched(void) {
 }
 
 static void test_non_finite_samples_and_aliasing_are_rejected(void) {
-    float samples[] = { -0.5f, NAN, 0.5f, 0.25f };
-    const ventu_audio_buffer invalid_audio = { samples, 4u, 48000u, 1u };
+    float invalid_samples[] = { -0.5f, NAN, 0.5f, 0.25f };
+    const ventu_audio_buffer invalid_audio = {
+        invalid_samples, 4u, 48000u, 1u
+    };
     float minimum[2] = { 1.0f, 1.0f };
     float maximum[2] = { 2.0f, 2.0f };
     float finite_samples[] = { -0.5f, 0.25f, 0.5f, 0.75f };
-    const ventu_audio_buffer valid_audio = { finite_samples, 4u, 48000u, 1u };
+    const ventu_audio_buffer valid_audio = {
+        finite_samples, 4u, 48000u, 1u
+    };
 
     assert(ventu_audio_build_waveform(&invalid_audio, 2u, minimum, maximum) != 0);
     assert(minimum[0] == 1.0f && maximum[0] == 2.0f);
-    assert(ventu_audio_build_waveform(&valid_audio, 2u, finite_samples, maximum) != 0);
+    assert(ventu_audio_build_waveform(&valid_audio, 2u,
+                                      finite_samples, maximum) != 0);
 }
 
 int main(void) {
     test_stereo_envelope_preserves_extrema();
-    test_single_column_and_single_frame();
+    test_single_column_and_single_channel();
     test_invalid_requests_leave_outputs_untouched();
     test_non_finite_samples_and_aliasing_are_rejected();
     puts("VentuSample waveform envelope tests passed.");

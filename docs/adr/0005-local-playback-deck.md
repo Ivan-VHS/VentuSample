@@ -1,40 +1,39 @@
-# ADR-0005: Local playback deck and preview boundary
+# ADR-0005: Local Playback Deck and waveform preview boundary
 
 - **Status:** Accepted
 - **Date:** 2026-12-21
-- **Scope:** Qt desktop local audio playback, generated-sample audition and playback UX
+- **Scope:** Qt desktop local audio-file playback, sample audition and bounded PCM16 waveform preview
 
 ## Context
 
-VentuSample's portable C++20/C11 engine is the authority for deterministic offline generation, DSP, analysis and print. The Qt desktop previously opened generated WAV files through the host's default file association; it did not provide an in-app transport or audition queue.
+VentuSample's C++20/C11 engine remains the authority for deterministic offline generation, DSP, analysis and print. The Qt desktop already exposed a playback dialog, but the queue and file scan were unbounded, there was no local playlist persistence or output-device selector, and generated WAV files had no in-app waveform preview.
 
-A production workflow benefits from listening to generated samples without leaving the application. This is not the same as implementing a real-time DAW or routing the offline DSP engine through an audio callback.
+Listening to generated samples should not require leaving the workstation. This is a user-facing local-file playback capability, not a new DSP engine or an expansion into a real-time DAW.
 
 ## Decision
 
-Add a desktop-only **Playback Deck** backed by Qt 6 Multimedia:
+Extend the existing single `AudioPlayerDialog` with:
 
-- QMediaPlayer owns local file playback and transport state.
-- QAudioOutput owns the system audio sink, output selection, mute and volume.
-- The queue is local and bounded to 512 tracks. Paths are canonicalized and duplicate entries are not added.
-- The player supports play, pause, stop, previous, next, seek, playback speed, shuffle, repeat-off/all/one, folder import, drag-and-drop, and bounded local M3U playlists.
-- A WAV waveform preview is computed off the UI thread with the existing bounded ventu_audio_load_wav and ventu_audio_build_waveform APIs. The preview is an envelope only; it does not mutate source samples.
-- Double-clicking a generated WAV in the results list queues and auditions it in the Playback Deck.
-- Playback is optional at configure time: if Qt Multimedia is not available, the portable core and the rest of the desktop remain buildable, and the player target is not compiled.
+- A queue capped at 512 local audio files, canonical-path deduplication, supported-extension filtering and folder scanning capped at 10,000 entries.
+- Play/pause/stop/previous/next, position seeking, elapsed/duration display, volume, mute, playback speed, shuffle and repeat off/all/one.
+- Selection from currently available Qt Multimedia output devices, with a system-default option and output refresh when devices change.
+- Local M3U/M3U8 import/export. Playlist input is capped at 1 MiB, path lines at 4 KiB and the queue at 512 entries. Remote URL entries are rejected. Playlist output uses QSaveFile and relative local paths.
+- Drag-and-drop of local audio files and folders.
+- An asynchronous min/max waveform envelope for WAV files accepted by the existing bounded PCM16 WAV reader. The UI preview is capped at 1,800 columns, uses request IDs to discard stale worker results and never mutates source samples.
+
+The C11 envelope helper is additive and does not change the C++20 renderer, WAV serialization or offline DSP behavior.
 
 ## Boundaries
 
-1. The player is a local preview and listening surface, not a DAW transport, multitrack arrangement engine, live recording system, VST/AU host or external plugin loader.
-2. It does not capture microphone or line input, scan devices in the background beyond Qt's audio-output enumeration, or start any network transfer. Remote playlist URLs are rejected; only local files are accepted.
-3. It does not move audio samples through the offline renderer or change generation parameters, seeds, render ordering, DSP output, manifests or session receipts.
-4. Qt types remain outside the portable engine and DSP libraries. Qt Multimedia is linked only to the desktop application and its UI tests.
-5. Supported playback codecs depend on the installed Qt Multimedia platform backend. The UI must surface backend errors instead of promising that every extension plays on every machine.
-6. Waveform preview is currently limited to WAV files accepted by the existing bounded PCM16 decoder. Other playback formats remain playable where the platform backend supports them, but do not receive an invented waveform.
-7. Device choice selects an existing system audio output through Qt Multimedia. No driver is installed, modified or accessed directly by VentuSample.
+1. Playback uses QMediaPlayer/QAudioOutput and the system Qt Multimedia backend for user-selected local media. Codec support depends on the installed platform backend.
+2. This does not implement microphone/line-in recording, an in-process real-time DSP callback, multitrack arrangement, DAW transport, VST/AU hosting, cloud streaming, arbitrary URL playback, audio-driver installation or low-level hardware control.
+3. The offline renderer never consumes this player's output and its seeds, sample buffers, render receipts and output formats remain unchanged.
+4. Waveform preview is limited to WAV accepted by the existing bounded PCM16 decoder. It is not a general decoder or audio-analysis replacement.
+5. The portable core remains buildable without Qt; the Playback Deck is compiled only when the Qt desktop and Qt Multimedia modules are available.
 
 ## Verification
 
-- C11 waveform tests cover mono/stereo extrema, invalid column requests, non-finite input and alias rejection.
-- Qt widget tests cover queue bounds and deduplication, extension filtering, local M3U round-trip, remote URL rejection and queue removal.
-- Qt-enabled Linux and Windows CI build and run the player target when Qt Multimedia is installed.
-- Playback on a physical sound device remains a manual platform smoke test; CI does not claim acoustic verification.
+- C11 waveform regression coverage checks mono/stereo min/max envelopes, source preservation, invalid dimensions, non-finite PCM and alias rejection.
+- Qt widget tests cover local queue insertion/deduplication, extension filtering, local M3U round-trip, remote playlist rejection, removal and clear behavior.
+- Qt-enabled Linux and Windows CI builds and executes the player test target.
+- Physical audio-device output and codec matrix remain platform smoke tests; CI does not claim acoustic verification.

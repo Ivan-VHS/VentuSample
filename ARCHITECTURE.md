@@ -34,20 +34,20 @@ The reusable offline synthesis primitives live in `src/procedural_synthesis.*` a
 
 ### Playback Deck — local preview lane
 
-The Qt desktop's Playback Deck uses QMediaPlayer and QAudioOutput to play user-selected local audio files through the system audio backend. It provides a bounded queue, transport, seeking, volume, output selection, speed, shuffle/repeat and local M3U playlists. It can show a min/max waveform envelope for PCM16 WAV files using the existing bounded C11 WAV reader.
+The Qt desktop Playback Deck uses QMediaPlayer and QAudioOutput to play user-selected local files through the system audio backend. It provides a bounded queue, play/pause/stop/previous/next, seeking, volume/mute, playback speed, output selection, shuffle/repeat, local M3U playlists and drag-and-drop. PCM16 WAV files accepted by the existing bounded C11 reader receive an asynchronous min/max waveform preview.
 
-Playback is a separate file-preview surface. It does not route audio through the offline renderer, claim a low-latency DSP callback, record microphone/line input, provide a multitrack arrangement, host VST/AU plugins, load drivers or fetch remote media. Codec availability follows the installed Qt Multimedia platform backend.
+This is a file-listening and sample-audition surface. It does not feed the offline renderer, implement a multitrack arrangement timeline, record live input, host VST/AU plugins, fetch remote media or install/control audio drivers. Codec support follows the installed Qt Multimedia platform backend.
 
 ### Future DSP callback boundary
 
-A future in-process real-time DSP callback, if implemented as a separate decision, must not allocate memory, block on locks, perform filesystem or network I/O, or wait on UI work. Control changes would cross a bounded queue and apply at safe block boundaries. The existence of the Playback Deck does not satisfy or imply this callback contract.
+An in-process real-time DSP callback is not provided by the Playback Deck. Any future callback must have a separate implementation and verification gate; it must not allocate memory, block on locks, perform filesystem/network I/O or wait for UI work.
 
-**Offline lane:** canonical reproducibility. Output is determined by project graph, source hashes, seed, plug-in versions and render settings. Golden fixtures distinguish exact integer/fixed-point paths from floating-point tolerances.
+Playback is a separate file-preview surface. It does not route audio through the offline renderer, claim a low-latency DSP callback, record microphone/line input, provide a multitrack arrangement, host VST/AU plugins, load drivers or fetch remote media. Codec availability follows the installed Qt Multimedia platform backend.
 
-- **VentuSample owns all audio/DSP modules** across the ecosystem. DSP, sample generators, music-style models, mastering, audio diagnostics and audio audition UX belong here rather than in Pytyliki, Reaper or OPlague.
+- **VentuSample owns all audio/DSP modules** across the ecosystem. DSP, sample generators, music-style models, mastering, audio diagnostics and local sample-audition UX belong here rather than in Pytyliki, Reaper or OPlague.
 - **Reaper** may provide a scripting/expression interface and compile automation; it does not own audio buffers or the audio callback.
 - **Pytyliki** may provide a validated processor profile for selecting safe render strategies. A benchmark score never changes audio output semantics automatically.
-- The host OS and Qt Multimedia provide the system audio-output adapter; VentuSample does not install, configure or implement audio drivers.
+- Qt Multimedia selects an available system audio output for local playback. VentuSample does not implement, install or configure audio drivers.
 
 Connect one chop→pocket→print path through the shared engine; emit a Session Receipt and reproduce it in CI. Verify callback allocation/lock constraints, queue overflow, graph cycles, channel layouts and latency accounting.
 

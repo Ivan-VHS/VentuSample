@@ -73,7 +73,7 @@ This decision does not authorize or imply implementation of:
 - an operating-system kernel, secure boot, interrupt controller, custom allocator or hardware-abstraction layer;
 - TCP/IP sockets, TLS service, cloud transport, network telemetry or background synchronization;
 - AES data-at-rest services or boot/module signing as product features;
-- a real-time DSP callback, DAW transport, live capture, device drivers, hardware-level physical I/O, DAW hosting or VST/AU hosting; local Qt Multimedia file playback is separately scoped in ADR-0005;
+- an in-process real-time DSP callback, device drivers, hardware-level physical I/O, DAW transport, VST/AU hosting or live capture; local file playback is separately scoped in ADR-0005;
 - a C17-only migration, a replacement Makefile, a speculative directory restructuring or an unimplemented SAMBU toolchain.
 
 Any future expansion of product scope requires its own requirements, security review, architecture decision, implementation evidence and updated project contract.

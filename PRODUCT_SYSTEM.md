@@ -14,7 +14,7 @@ VentuSample Workstation — projects, arrangement, sound design, export
   ├─ Tone Lab — sampler, synthesis and modulation
   ├─ Route Graph — buses, effects and routing
   ├─ Meter Room — analysis and diagnostics
-  ├─ Playback Deck — local file queue, transport, output, audition and WAV waveform preview
+  ├─ Playback Deck — local file queue, transport, output selection and sample audition
   └─ Print Queue — deterministic render and export
 Application services — sessions, presets, assets, undo/history and render
 Audio frameworks — Qt Multimedia local playback adapter; sample clock, event scheduler, plugin and routing APIs
@@ -26,7 +26,7 @@ Helper tools — batch renderer, pack validator, waveform inspector, converter
 
 ## Real-time and data rules
 
-The portable offline renderer remains deterministic and independent of playback. The desktop Playback Deck uses Qt Multimedia to play user-selected local files through a system audio output; it does not feed the DSP engine, change rendered samples or create an arrangement timeline. The preview player does not record input, load VST/AU plugins or fetch remote media. Any future DSP audio callback must still avoid allocation, blocking, filesystem/network I/O and UI waits; Qt file playback is not evidence that such a callback or a DAW engine exists. Receipts record offline render sources, graph state, seed, parameters, versions and output hashes.
+The Playback Deck is a desktop-only local file preview surface backed by Qt Multimedia and the user's selected system output. It does not route playback through the offline renderer or mutate generated assets. Offline rendering remains deterministic and independent. No live-input capture or in-process real-time DSP callback is claimed; any future callback must have its own non-blocking, allocation-free and bounded control contract. Receipts record offline render sources, graph state, seed, parameters, versions and output hashes.
 
 ## Visual and completion system
 

@@ -64,6 +64,13 @@ public:
     void removeSelectedTrack();
     void clearQueue();
 
+    int addFiles(const QStringList& paths);
+    QStringList queuedFiles() const;
+    bool savePlaylistToFile(const QString& path, QString* error = nullptr) const;
+    bool loadPlaylistFromFile(const QString& path, QString* error = nullptr);
+    void removeSelectedTrack();
+    void clearQueue();
+
 protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dropEvent(QDropEvent* event) override;

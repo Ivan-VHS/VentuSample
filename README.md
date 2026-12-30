@@ -157,16 +157,17 @@ WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device 
 
 ## Current application boundary
 
-The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. When Qt Multimedia is installed, the Playback Deck adds local file playback with queue, seek, volume, output selection, speed, shuffle/repeat, M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned directly from the results list.
+The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. Its local Playback Deck adds a bounded queue, play/pause/stop/previous/next, seeking, volume, mute, playback speed, output-device selection, shuffle/repeat, local M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned from the player without leaving VentuSample.
 
-Offline generation and rendering remain deterministic and separate from Playback Deck. The player is a local file-preview surface using Qt Multimedia's system output; codec support depends on the installed platform backend, and waveform previews are currently limited to WAV files accepted by the bounded PCM16 loader. It does not provide live recording, a low-latency DSP callback, multitrack DAW timeline, VST/AU hosting, cloud streaming or a hardware audio driver.
+Offline generation and rendering remain deterministic and independent from playback. The Playback Deck is a local-file listening surface backed by Qt Multimedia's system output; codec availability follows the installed platform backend, and waveform preview is limited to WAV files accepted by the bounded PCM16 reader. It is not a real-time DSP callback, live recorder, multitrack DAW transport, VST/AU host, cloud streamer or hardware audio driver.
 
 ## Requirements
 
 - CMake 3.21 or newer.
 - C11 and C++20 compilers.
 - Git.
-- Qt 6 Widgets for the optional desktop target. Qt 6 Multimedia additionally enables the Playback Deck; without it, the offline workstation remains buildable but the player tab is omitted.
+- Qt 6 Widgets for the optional desktop target.
+- Qt 6 Multimedia to enable local Playback Deck playback; the portable core and remaining desktop UI stay buildable without it.
 
 The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
 

@@ -5,12 +5,12 @@
     "name": "VentuSample",
     "version": "0.3.0",
     "repository": "Ivan-VHS/VentuSample",
-    "domain": "deterministic sample generation and multitrack desktop DAW",
+    "domain": "offline sample-pack generation and local audio-file playback",
     "default_branch": "main"
   },
   "implementation": {
     "language": "C++20",
-    "desktop": "Qt 6 Widgets; optional Qt Multimedia Playback Deck",
+    "desktop": "Qt 6 Widgets with optional Qt Multimedia Playback Deck",
     "build": "CMake",
     "renderer": "Portable scalar offline DSP plus C# deterministic arrangement and synthesis",
     "music_engine": "Local C# full-song composition and PCM16/PCM24 renderer; procedural backend, neural weights not bundled"
@@ -159,28 +159,17 @@
       ]
     },
     {
-      "id": "full_song_composition_csharp",
-      "status": "partial",
-      "summary": "Local C# full-song planning and offline synthesis for song sections, harmony, drums, bass, lead and formant vocal prototype; exports master WAV, stems, multitrack MIDI and provenance manifest. Neural weights and learned text-to-music inference are not supplied.",
-      "evidence": [
-        "engines/Ventu.MusicEngine/Engine/MusicGenerationEngine.cs",
-        "engines/Ventu.MusicEngine/Composition/SongComposer.cs",
-        "engines/Ventu.MusicEngine/Audio/TrackRenderer.cs",
-        "engines/Ventu.MusicEngine.Tests/Program.cs",
-        "docs/MUSIC_ENGINE_CSHARP.md"
-      ]
-    },
-    {
-      "id": "configurable_wav_pack_export",
+      "id": "local_audio_playback",
       "status": "implemented",
-      "summary": "Deterministic stereo WAV pack generation in PCM16, PCM24 or IEEE Float32; PCM24 default, optional TPDF for integer PCM, true-peak-aware normalization, living enhancement and linked look-ahead mastering with v3 manifest metadata.",
+      "summary": "Desktop-only local file playback through Qt Multimedia with a 512-track queue, transport, seek, volume, output selection, speed, shuffle/repeat, local M3U playlists, drag-and-drop and bounded PCM16 WAV waveform preview.",
       "evidence": [
-        "src/generator.hpp",
-        "src/generator.cpp",
-        "src/mastering.cpp",
-        "src/living_audio_enhancer.cpp",
-        "tests/test_generator.cpp",
-        "schemas/ventusample.pack.v3.schema.json"
+        "src/audio_player_dialog.cpp",
+        "src/audio_player_dialog.hpp",
+        "src/native_dsp/ventu_audio.h",
+        "src/native_dsp/wav_processor.c",
+        "tests/test_audio_player_dialog.cpp",
+        "tests/test_audio_waveform.c",
+        "docs/adr/0005-local-playback-deck.md"
       ]
     }
   ],
@@ -237,8 +226,8 @@
     "Audio-device playback and recording start only after explicit user action in the foreground DAW transport; no ambient or background capture.",
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
     "No external native library is loaded implicitly.",
-    "No driver, firmware or hardware control is performed; local file playback selects a system audio output only through Qt Multimedia after user action.",
-    "A real-time DSP callback, live recording, multitrack DAW transport, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented; local file preview playback is provided by the optional Qt desktop Playback Deck."
+    "No driver, firmware or hardware control is performed; local playback selects a system audio output only through Qt Multimedia.",
+    "An in-process real-time DSP callback, live recording, multitrack DAW transport, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented; local file preview playback is provided by the optional Qt Playback Deck."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",

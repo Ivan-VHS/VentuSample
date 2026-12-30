@@ -3,6 +3,8 @@
 
 #include "native_dsp/ventu_audio.h"
 
+#include "native_dsp/ventu_audio.h"
+
 #include <QAbstractItemView>
 #include <QAudioDevice>
 #include <QAudioOutput>
@@ -152,22 +154,24 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
     Q_UNUSED(event);
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing, true);
-    painter.fillRect(rect(), palette().base().color());
-
+    painter.fillRect(rect(), QColor("#171113"));
     const QRectF area = QRectF(rect()).adjusted(12.0, 10.0, -12.0, -10.0);
-    QColor axis = palette().mid().color();
-    axis.setAlpha(95);
-    painter.setPen(QPen(axis, 1.0));
+
+    painter.setPen(QPen(QColor("#514044"), 1.0, Qt::DotLine));
+    for (int line = 1; line < 4; ++line) {
+        const qreal y = area.top() + area.height() * line / 4.0;
+        painter.drawLine(QPointF(area.left(), y), QPointF(area.right(), y));
+    }
+    painter.setPen(QPen(QColor("#765D61"), 1.0));
     painter.drawLine(QPointF(area.left(), area.center().y()),
                      QPointF(area.right(), area.center().y()));
 
     if (minimum_.empty() || minimum_.size() != maximum_.size()) {
-        painter.setPen(palette().color(QPalette::PlaceholderText));
+        painter.setPen(QColor("#AA9DA0"));
         painter.drawText(area, Qt::AlignCenter,
                          QStringLiteral("WAVEFORM PREVIEW  /  PCM16 WAV"));
     } else {
-        painter.setPen(QPen(palette().highlight().color(), 1.2,
-                            Qt::SolidLine, Qt::RoundCap));
+        painter.setPen(QPen(QColor("#E36B6C"), 1.0, Qt::SolidLine, Qt::RoundCap));
         const qreal center = area.center().y();
         const qreal amplitude = area.height() * 0.46;
         const qreal step = area.width() /
@@ -180,8 +184,8 @@ void AudioWaveformView::paintEvent(QPaintEvent* event) {
         }
     }
 
-    painter.setPen(QPen(palette().text().color(), 1.5));
     const qreal playheadX = area.left() + area.width() * playhead_;
+    painter.setPen(QPen(QColor("#FFF4F3"), 1.5));
     painter.drawLine(QPointF(playheadX, area.top()),
                      QPointF(playheadX, area.bottom()));
 }
@@ -702,19 +706,17 @@ void AudioPlayerDialog::addAudioFolder() {
     }
 }
 
-void AudioPlayerDialog::openAndPlayFile(const QString& path) {
-    if (path.trimmed().isEmpty()) return;
-    const QFileInfo info(path);
-    if (!info.exists() || !info.isFile()) {
-        setStatus(QStringLiteral("Файл для прослушивания не найден"));
-        return;
-    }
-    const QUrl url = QUrl::fromLocalFile(info.absoluteFilePath());
-    addFiles({info.absoluteFilePath()});
-    const int index = tracks_.indexOf(url);
-    if (index >= 0) playAt(index, true);
+bool AudioPlayerDialog::isSupportedAudioFile(const QString& path) {
+    static const QStringList extensions{
+        QStringLiteral("wav"), QStringLiteral("wave"), QStringLiteral("aif"),
+        QStringLiteral("aiff"), QStringLiteral("flac"), QStringLiteral("mp3"),
+        QStringLiteral("ogg"), QStringLiteral("opus"), QStringLiteral("m4a"),
+        QStringLiteral("aac"), QStringLiteral("wma")
+    };
+    return extensions.contains(QFileInfo(path).suffix().toLower());
 }
-void AudioPlayerDialog::addFiles(const QStringList& paths) {
+
+int AudioPlayerDialog::addFiles(const QStringList& paths) {
     int added = 0;
     for (const QString& candidate : paths) {
         if (tracks_.size() >= kMaximumQueueSize) break;
@@ -814,7 +816,7 @@ bool AudioPlayerDialog::loadPlaylistFromFile(const QString& path, QString* error
 
     const QDir baseDirectory = QFileInfo(path).absoluteDir();
     QStringList files;
-    files.reserve(std::min<qsizetype>(lines.size(), kMaximumQueueSize));
+    files.reserve(std::min(lines.size(), kMaximumQueueSize));
     for (const QString& rawLine : lines) {
         const QString line = rawLine.trimmed();
         if (line.isEmpty() || line.startsWith(QLatin1Char('#'))) continue;
@@ -1041,7 +1043,7 @@ void AudioPlayerDialog::removeSelectedTrack() {
 
     if (row < currentIndex_) --currentIndex_;
     if (removedCurrent && !tracks_.isEmpty()) {
-        playlist_->setCurrentRow(std::min(row, static_cast<int>(tracks_.size() - 1)));
+        playlist_->setCurrentRow(std::min(row, tracks_.size() - 1));
     }
     updateQueueCount();
     updateTrackDisplay();

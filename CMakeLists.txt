@@ -542,11 +542,12 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_material_widget_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_material_widget_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
             if(Qt6Multimedia_FOUND)
                 add_executable(ventusample_audio_player_tests
-                    tests/test_audio_player_widget.cpp
-                    src/audio_player_widget.cpp
-                    src/audio_player_widget.hpp
+                    tests/test_audio_player_dialog.cpp
+                    src/audio_player_dialog.cpp
+                    src/audio_player_dialog.hpp
                 )
                 target_link_libraries(ventusample_audio_player_tests PRIVATE
                     ventusample_core Qt6::Widgets Qt6::Multimedia
