@@ -27,8 +27,14 @@ The desktop Full Beat Composer explicitly requests the 48-bar form.
 
 ## Export contract
 
-The master is exported as `full_beat_master.wav`. The standard render exposes seven
-independently editable stereo stems:
+The master is exported as `full_beat_master.wav`. Each section/lane phrase is rendered
+by the existing VentuSample production engine through dedicated internal targets
+(`Harmony`, `Lead`, `Bass`, `Kick`, `Snare`, `HiHat`). This reuses the production
+sampler coloration, instrument patches, drum transients, bass synthesis, swing, humanisation,
+and deterministic seed domains. The former oscillator-only Composition Rework renderer
+has been removed.
+
+The standard render exposes seven independently editable stereo stems:
 
 - Harmony
 - Main Motif
@@ -39,9 +45,12 @@ independently editable stereo stems:
 - Vinyl Texture
 
 When a source recording is supplied, `Source Rework` is exported as an eighth stem.
-All stems share the master timeline. Per-stem loudness or peak normalisation is disabled
-because it would destroy the relative mix balance. The master follows the user's chosen
-WAV format, peak/loudness settings, true-peak ceiling and dither settings.
+All stems share the master timeline and retain their own MIDI events. Individual stems
+bypass the master bus; sampler coloration remains part of each instrument lane. The summed
+mix passes through the shared master bus once, so bus compression, filtering and saturation
+are linked across the full arrangement. Per-stem loudness or peak normalisation is disabled
+because it would destroy the relative mix balance. The master follows the user's chosen WAV
+format, peak/loudness settings, true-peak ceiling and dither settings.
 
 Optional MIDI is written to `full_beat.mid`. The arrangement map is written to
 `full_beat_manifest.json`, which records the engine version, tempo, bar count, key,
@@ -58,7 +67,9 @@ The full-beat suite must prove:
 5. Kick, snare and hi-hat remain separately editable and their MIDI events survive
    into the combined master event stream.
 6. The same seed and request produce byte-stable sample output.
-7. The hook is materially stronger than the intro and the bridge has a measurable
+7. The main hook and final hook reuse the same recognisable motif, while Verse B
+   differs from Verse A.
+8. The hook is materially stronger than the intro and the bridge has a measurable
    dynamic drop relative to the hook.
 8. Empty layer selection, unsafe tempo and unsupported bar counts fail closed.
 9. The WAV export preserves stem balance; only the master receives the selected
