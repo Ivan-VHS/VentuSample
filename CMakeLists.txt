@@ -358,6 +358,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/facade.cpp
+    src/facade.hpp
     src/music_reference.cpp
     src/music_reference.hpp
     src/procedural_instrument.cpp
@@ -372,8 +374,6 @@ add_library(ventusample_core STATIC
     src/live_humanizer.cpp
     src/live_humanizer.hpp
     src/live_humanizer_catalog.inc
-    src/daw_engine.cpp
-    src/daw_engine.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -428,7 +428,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
+target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -605,6 +605,12 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    # Exercise the single command gateway across generation, analysis and DAW transport.
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    target_compile_features(ventusample_facade_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-facade-integration COMMAND ventusample_facade_tests)
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
@@ -820,6 +826,8 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-reaper-expression-bridge COMMAND ventusample_reaper_expression_tests)
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME ventusample-unifier-wiring
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/validate_ventu_unifier.py)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
