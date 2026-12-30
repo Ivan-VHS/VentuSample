@@ -89,6 +89,16 @@ int main() {
             "BQC should verify the shared timeline, required roles and event bounds");
     require(first.quality.stems.size() == first.stems.size(),
             "BQC should measure every exported stem independently");
+    for (const auto& stem : first.stems) {
+        require(!stem.audio.audioRegions.empty(),
+                "each rendered instrument stem should expose exact PCM event regions");
+        require(std::all_of(stem.audio.audioRegions.begin(), stem.audio.audioRegions.end(),
+            [&stem](const ventu::AudioRegionEvent& region) {
+                return region.durationFrames > 0u &&
+                    region.frame < stem.audio.frames() &&
+                    region.durationFrames <= stem.audio.frames() - region.frame;
+            }), "each per-sound PCM region must stay within its complete track timeline");
+    }
     require(!first.quality.productionReady,
             "22.05 kHz output must be marked preview-only, not Hi-Fi production-ready");
     require(first.mix.samples.back() == 0.0F,
@@ -124,6 +134,16 @@ int main() {
         options, first.arrangement, invalidEvents, first.mix);
     require(!badDuration.passed && !badDuration.eventDurationsValid,
             "BQC must reject a MIDI event that runs past the end of its track");
+
+    auto invalidRegions = first.stems;
+    auto regionStem = std::find_if(invalidRegions.begin(), invalidRegions.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.audioRegions.empty(); });
+    require(regionStem != invalidRegions.end(), "fixture should contain exact PCM sound regions");
+    regionStem->audio.audioRegions.front().durationFrames = regionStem->audio.frames() + 1u;
+    const auto badRegion = ventu::analyzeBeatQuality(
+        options, first.arrangement, invalidRegions, first.mix);
+    require(!badRegion.passed && !badRegion.eventDurationsValid,
+            "BQC must reject a rendered PCM sound whose region runs beyond the track");
 
     auto productionOptions = options;
     productionOptions.bars = 4;
