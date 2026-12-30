@@ -2183,7 +2183,8 @@ static BatchResult generatePackImpl(
              << ", \"mastering_oversampling\": " << mastering.oversampling
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\\",\\n";
-    manifest << "  \\"sovereign_beat\\": "
+             << "\",\n";
+    manifest << "  \"sovereign_beat\": "
              << buildSovereignBeat77Manifest(
                     p,
                     true,
@@ -2191,7 +2192,7 @@ static BatchResult generatePackImpl(
                     p.exportMidi,
                     p.target == Target::OneShotKit,
                     false)
-             << ",\\n  \\"files\\": [\\n";
+             << ",\n  \"files\": [\n";
     const auto appendSignalQuality = [](std::ostringstream& stream,
                                         const SampleQualityReport& quality) {
         stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
