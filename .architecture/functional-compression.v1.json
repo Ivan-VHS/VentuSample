@@ -2,7 +2,7 @@
   "schema": "ivhs.functional-compression.v1",
   "version": 1,
   "repository": "Ivan-VHS/VentuSample",
-  "status": "target-contract-added; source-refactor-pending-callgraph-and-parity-audit",
+  "status": "render-to-wav-vertical-slice-implemented; remaining-public-operations-and-session-graph-routing-pending",
   "goal": "Expose exactly four orchestration mechanisms while preserving specialized leaf handlers and all current behavior.",
   "api_contract": {
     "resolve": "resolve(input, context) -> ResolvedInput | Diagnostic",
@@ -104,5 +104,20 @@
     "Existing API/ABI, serialized forms, identifiers and user-visible behavior are preserved.",
     "Planning is deterministic and side-effect-free unless the domain explicitly defines a later commit stage.",
     "Tests and CI validate each stage independently."
-  ]
+  ],
+  "implementation": {
+    "implemented_paths": [
+      "src/pipeline_unifier.hpp",
+      "src/pipeline_unifier.cpp",
+      "src/facade.hpp",
+      "src/facade.cpp"
+    ],
+    "integrated_facade_operation": "FacadeOperation::RenderToWave",
+    "feedback_contract": "FeedbackBus publishes bus-wide monotonic operation identities and event sequence numbers to multiple listeners.",
+    "tests": [
+      "tests/test_pipeline_unifier.cpp",
+      "tests/test_facade.cpp"
+    ],
+    "scope_limit": "The four stages currently compose the deterministic generator-to-WAV path. They do not yet subsume every project-edit, DAW transport, MIDI, mastering or pack operation."
+  }
 }
