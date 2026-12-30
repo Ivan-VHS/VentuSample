@@ -106,7 +106,7 @@ See [Industry Conformance 2026](docs/INDUSTRY_CONFORMANCE_2026.md) and the [PCM2
 
 ## Project scope
 
-VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
+VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or machine-verified pack data without embedding a second production engine.
 
 ## Documentation
 
