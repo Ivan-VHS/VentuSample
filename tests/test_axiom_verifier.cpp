@@ -132,7 +132,7 @@ int main(int argc, char** argv) {
             sine(48000, 1, 0.2, 0.02),
             ventu::makeAxiomProfile(ventu::AxiomProfileKind::OneShot));
         if (!report.valid || !report.compliant) return EXIT_FAILURE;
-        std::cout << ventu::serializeAxiomReport(report) << '\\n';
+        std::cout << ventu::serializeAxiomReport(report) << '\n';
         return EXIT_SUCCESS;
     }
     testShortOneShotDoesNotRequireLufs();
