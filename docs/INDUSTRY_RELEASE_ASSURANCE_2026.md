@@ -1,6 +1,6 @@
 # Ventu Release Assurance 2026 (VRA-26)
 
-**Status:** policy contract and interpreter/VM conformance tests added; current branch CI is pending. Native package-scanner integration and platform evidence remain separate acceptance items.  
+**Status:** VRA-26 policy, native WAV analyzer, package scanner, release-report writer and Reaper handoff are implemented in this branch; branch CI is pending. Real cross-DAW/platform evidence and export-UI integration remain separate acceptance items.  
 **Owner:** VentuSample owns audio analysis, offline rendering and package evidence; Reaper owns the release policy decision.  
 **Contract:** `reaper-ports/v1/sample_pipeline.rpr`  
 **Tests:** `reaper-ports/v1/tests/sample_pipeline_test.rpr`
@@ -83,20 +83,72 @@ Do not normalize every one-shot or loop to a fixed LUFS number. A short sample m
 
 For programme masters or broadcast delivery, bind the selected client/platform target and true-peak ceiling to a separate delivery profile. As of 15 December 2026, ITU-R BS.1770-6 is the current in-force algorithm recommendation; the current Ventu loudness implementation documents BS.1770-5 and must not claim BS.1770-6 conformance until its coefficients/algorithm and test vectors have been reviewed and verified. EBU R 128 is a broadcast programme-normalisation recommendation (−23 LUFS), not a sample-pack loudness target.
 
+## Native scanner and Release Report
+
+The first end-to-end implementation is available in the repository:
+
+- `tools/ventusample_release_analyze.cpp` — native CLI built against the existing VentuSample core. It uses `probeWav()`, `loadWave()` and the existing `analyzeSampleQuality()`; no duplicate signal analyzer is introduced.
+- `tools/ventusample_release_scanner.py` — local, offline package scanner. It hashes actual file bytes, inventories the package, invokes the native analyzer on every declared WAV, checks the profile, musical grid, per-asset attestations, documents, replay hashes and compatibility evidence, then writes the Release Report.
+- `tools/emit_vra26_policy_input.py` — verifies the canonical `report_sha256` and generates a Reaper policy invocation from the report. Reaper independently decides whether the exact collected evidence is admissible.
+- `schemas/ventusample.industry-release-manifest.v1.schema.json` — versioned input contract.
+- `schemas/ventusample.industry-release-report.vra26.schema.json` — versioned output contract.
+- `tests/test_industry_release_scanner.py` — end-to-end tests using real PCM24 WAV fixtures and the native analyzer.
+
+### Package manifest
+
+A release directory contains one `ventusample-release.json` manifest, declared WAV assets, and the referenced license, README and preview. Every asset records its normalized relative path, expected byte size and SHA-256, asset class, musical metadata where applicable, provenance reference, rights record, human audition record and edit-integrity review.
+
+For loops and stems, the scanner calculates the expected frame count from the measured sample rate, BPM, meter and bar count. The actual WAV must match within one frame. One-shots and FX do not receive invented BPM/key requirements.
+
+### Execution
+
+Build the native analyzer:
+
+```sh
+cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
+cmake --build build --target ventusample_release_analyze --parallel 2
+```
+
+Scan a release directory and write the report outside the package directory:
+
+```sh
+python tools/ventusample_release_scanner.py /path/to/release-pack \
+  --analyzer build/ventusample_release_analyze \
+  --report /path/to/release-pack.vra26-report.json
+```
+
+Generate the Reaper admission source from the report:
+
+```sh
+python tools/emit_vra26_policy_input.py /path/to/release-pack.vra26-report.json \
+  --output vra26-release-policy.generated.rpr
+```
+
+Run the generated policy with the Reaper reference interpreter and bytecode VM from the pinned Reaper checkout. The adapter emits a READY result only when the scanner report was READY and Reaper independently admits every asset and the package tuple.
+
+Exit codes: `0` means READY, `3` means BLOCKED (a report is still written, including malformed-input cases), and `2` means the report could not be written or the invocation itself was invalid.
+
+### Safety and evidence boundaries
+
+The scanner is local and read-only. It rejects symbolic links, non-regular entries, path traversal, missing/unlisted files, duplicate asset names, oversized assets, malformed WAVs, hash mismatches and files that change while being analyzed. It re-hashes the package inventory after native analysis and checks that the manifest itself did not change during the scan. The report is atomically written outside the source package.
+
+The native analysis is the existing deterministic Sample Quality Gate; the peak between samples remains an estimate and is identified as such. The scanner does not claim subjective musical quality. Rights, audition, edit-review and DAW compatibility entries are traceable attestations, not cryptographic proof that a reviewer listened or that a license is legally valid. The replay check verifies that the two recorded asset-set hashes match the scanned deliverables; it does not itself perform a second regeneration. These claims must remain explicit in the report.
+
+The CI workflow creates a disposable PCM24 WAV fixture, runs the exact native scanner, generates a Reaper policy source from its Release Report, and executes that generated source through both Reaper engines. A CI fixture demonstrates the integration path; it is not a substitute for testing a real commercial pack or the supported DAW matrix.
+
 ## Limits and acceptance boundary
 
 VRA-26 can guarantee that a released pack met the declared, machine-checkable profile and recorded its human-review/evidence requirements. It cannot mathematically guarantee musical taste, originality, emotional impact or legal clearance from a boolean alone. Rights claims must point to real source/license records, and a reviewer must actually audition the files.
 
-The Reaper policy contract is executable, and repository workflow coverage is configured for both the reference interpreter and bytecode VM. The exact branch revision must pass those runs before the policy itself can be marked verified. The following product integration remains required before a UI can display a verified release badge:
+The scanner and report path are now implemented, but the current branch CI must still pass on the exact final revision before the code is marked verified. The remaining product work before a verified release badge can appear in the desktop UI is:
 
-- a native pack scanner that reads every WAV header and hashes the actual file bytes;
-- serialization of per-asset evidence from the native Sample Quality Gate, including an explicit analyzer/version field;
-- a loop-grid/edit-boundary verifier that produces expected frames and boundary-integrity evidence;
-- a manifest writer/validator that binds every asset to provenance and license records;
-- a local release report that stores the profile id, exact tool versions, inputs/seeds, per-asset results, failures and checksums;
-- real Linux/Windows build evidence and a DAW/sampler import smoke-test matrix for the supported release targets.
+- invoke the scanner automatically from the actual VentuSample export/release workflow and persist the report beside the pack;
+- replace reviewer-entered compatibility attestations with captured import-test artifacts from the supported Linux/Windows DAW and sampler matrix;
+- automate a true second render from frozen inputs and seed, then compare the resulting asset-set hash instead of relying on a supplied replay attestation;
+- connect license/provenance references to the authoritative source and rights records, retaining human legal review where needed;
+- verify native analyzer packaging and end-to-end behavior on the supported Linux and Windows builds.
 
-Until those integrations pass, VRA-26 is a verified policy contract, not a claim that all current VentuSample exports are already certified. A missing evidence producer must keep a release in **BLOCKED**, never **READY**.
+Until the final branch CI and the real platform matrix pass, VRA-26 is an implemented release-assurance pipeline under verification, not a claim that all current VentuSample exports are already certified. Missing evidence must keep a release in **BLOCKED**, never **READY**.
 
 ## References
 
