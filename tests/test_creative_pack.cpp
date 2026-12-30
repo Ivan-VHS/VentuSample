@@ -319,7 +319,7 @@ void testSeededRandomMode() {
     settings.mode = ventu::CreativePackMode::Random;
     settings.seed = 8675309u;
     settings.musicVariations = 1;
-    settings.music.sampleRate = 22050;
+    settings.music.sampleRate = 22050; // best mode promotes legacy rate to 48 kHz.
     settings.music.lowPassHz = 10000;
     settings.includeStems = false;
     settings.includeMidi = false;
