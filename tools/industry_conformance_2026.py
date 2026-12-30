@@ -355,7 +355,7 @@ def _check_rights(
     source_sample: str,
 ) -> bool:
     # Native procedural generation has a deterministic source provenance. No
-    # manual attestation or review is required for this first-party path.
+    # Native procedural provenance is deterministic; no manual approval stage exists.
     if not source_sample and rights_path is None:
         report["rights_attestation"] = {
             "status": "native_generated",
@@ -579,7 +579,7 @@ def audit_pack(
                     "audit": "metadata_audit_module_unavailable",
                 }
                 _issue(
-                    report, "MANIFEST-AUDITOR-UNAVAILABLE", "review",
+                    report, "MANIFEST-AUDITOR-UNAVAILABLE", "warning",
                     "The existing VentuSample pack auditor could not be imported.",
                     "Run this tool from the repository checkout with tools/ on the Python path.",
                 )
@@ -761,7 +761,7 @@ def audit_pack(
                     _issue(
                         report, "AUDIO-DC-OFFSET-WARNING", "warning",
                         f"Maximum channel DC offset {dc:.6f} exceeds the warning threshold.",
-                        "Review the waveform and low-frequency tail; do not blindly high-pass every sound.",
+                        "Run deterministic waveform and low-frequency-tail diagnostics; do not blindly high-pass every sound.",
                         filename,
                     )
                 stereo = media["stereo"]
@@ -773,7 +773,7 @@ def audit_pack(
                         _issue(
                             report, "AUDIO-MONO-COMPATIBILITY", "warning",
                             "The stereo signal loses substantial energy on mono fold-down.",
-                            "Review polarity, side level and phase on a mono reference; retain intentional wide effects when appropriate.",
+                            "Measure polarity, side level and phase against a mono reference; retain intentional wide effects when the fold-down remains within profile.",
                             filename,
                         )
                 if (
@@ -840,7 +840,7 @@ def audit_pack(
         )
         report["summary"]["blocked"] = file_failures
         report["summary"]["warnings"] = sum(
-            1 for issue in report["issues"] if issue["severity"] in {"warning", "review"}
+            1 for issue in report["issues"] if issue["severity"] == "warning"
         )
         has_block = file_failures > 0 or any(
             issue["severity"] in {"block", "warning"} for issue in report["issues"]
@@ -854,7 +854,7 @@ def audit_pack(
             "true_peak": "Manifest value is an internal generator estimate; this gate does not certify ITU-R BS.1770-6 true peak.",
             "loudness": "No LUFS target is imposed on sample assets or one-shots.",
             "artistic_quality": "Not machine-certifiable by this technical gate.",
-            "rights": "Commercial readiness relies on a user attestation; this is not a legal opinion.",
+            "rights": "Commercial readiness relies on machine-readable provenance metadata; this is not a legal opinion or independent ownership adjudication.",
         }
     except (OSError, ConformanceError, ValueError, TypeError, KeyError) as exc:
         _issue(
