@@ -47,7 +47,7 @@
         "null"
       ],
       "minimum": -240,
-      "maximum": 24
+      "maximum": 1000
     },
     "true_peak_ceiling_dbtp": {
       "type": "number",
@@ -60,7 +60,7 @@
         "null"
       ],
       "minimum": -120,
-      "maximum": 24
+      "maximum": 1000
     },
     "target_integrated_lufs": {
       "type": [
@@ -90,7 +90,7 @@
             "null"
           ],
           "minimum": 0,
-          "maximum": 120
+          "maximum": 1000
         },
         "attack_to_body_ratio": {
           "type": [
