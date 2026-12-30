@@ -84,8 +84,10 @@ void testReferenceKeyEstimation() {
 }
 
 void testCompleteApplicationPack() {
-    const auto root = std::filesystem::temp_directory_path() /
-        "ventusample-creative-pack-tests";
+    const char* fixtureRoot = std::getenv("VENTU_TEST_PACK_ROOT");
+    const auto root = fixtureRoot != nullptr && *fixtureRoot != '\\0'
+        ? std::filesystem::path(fixtureRoot)
+        : std::filesystem::temp_directory_path() / "ventusample-creative-pack-tests";
     std::error_code cleanupError;
     std::filesystem::remove_all(root, cleanupError);
     std::filesystem::create_directories(root, cleanupError);
@@ -202,7 +204,8 @@ void testCompleteApplicationPack() {
     ventu::CreativePackResult collision;
     require(!ventu::generateCreativePack(settings, collision),
             "existing pack folders must never be overwritten");
-    std::filesystem::remove_all(root, cleanupError);
+    if (std::getenv("VENTU_KEEP_GENERATED_PACK") == nullptr)
+        std::filesystem::remove_all(root, cleanupError);
 }
 
 void testAutomaticSourcePolicyIsFailClosed() {
