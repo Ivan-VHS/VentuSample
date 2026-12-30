@@ -332,9 +332,11 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         report.inputIntegratedLufs = loudness.integratedLufs;
         if (loudness.integratedLufs.has_value() &&
             std::isfinite(*loudness.integratedLufs)) {
+            const double maximumGainDb =
+                std::min(options.maxLoudnessGainDb, options.maxIntegratedGainDb);
             loudnessGainDb = std::clamp(
                 options.targetIntegratedLufs - *loudness.integratedLufs,
-                -24.0, options.maxLoudnessGainDb);
+                -options.maxIntegratedCutDb, maximumGainDb);
         } else {
             // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
@@ -421,6 +423,10 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
+    if (options.normalizeIntegratedLoudness) {
+        const auto outputLoudness = analyzeIntegratedLoudness(audio);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
     report.saturationApplied = options.saturationMix > 0.0;
     report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
     report.saturationMix = report.saturationApplied ? options.saturationMix : 0.0;
