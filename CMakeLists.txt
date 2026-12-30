@@ -580,16 +580,6 @@ if(VENTU_BUILD_DESKTOP)
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.ivan-vhs.ventusample"
             OUTPUT_NAME "VentuSample"
         )
-        if(VENTU_BUILD_TESTS)
-            add_test(NAME ventusample-qt-desktop-user-flow
-                COMMAND $<TARGET_FILE:VentuSample> --self-test
-            )
-            set_tests_properties(ventusample-qt-desktop-user-flow PROPERTIES
-                ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
-                TIMEOUT 90
-                LABELS "qt;integration"
-            )
-        endif()
         message(STATUS "VentuSample desktop target enabled (Qt ${Qt6_VERSION})")
     else()
         message(WARNING "Qt 6 Widgets not found: the DSP core and tests will build; install Qt 6 Widgets to build the desktop application.")
@@ -669,6 +659,14 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
         set_tests_properties(ventusample-ui-ux-40026 PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        add_test(NAME ventusample-qt-desktop-user-flow
+            COMMAND $<TARGET_FILE:VentuSample> --self-test
+        )
+        set_tests_properties(ventusample-qt-desktop-user-flow PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+            TIMEOUT 90
+            LABELS "qt;integration"
+        )
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
@@ -694,11 +692,7 @@ if(VENTU_BUILD_TESTS)
     set_tests_properties(
         ventusample-native-dsp-engine
         ventusample-pytyliki-dsp-engine
-        ventusample-sample-workbench
         PROPERTIES LABELS "dsp;native"
-    )
-    set_tests_properties(ventusample-creative-session PROPERTIES
-        LABELS "session;integration"
     )
     add_executable(ventusample_pytyliki_audio_analysis_tests tests/compat/test_audio_dsp.c)
     target_link_libraries(ventusample_pytyliki_audio_analysis_tests PRIVATE ventusample_pytyliki_dsp)
@@ -741,6 +735,7 @@ if(VENTU_BUILD_TESTS)
     )
     target_link_libraries(ventusample_sample_workbench_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-workbench COMMAND ventusample_sample_workbench_tests)
+    set_tests_properties(ventusample-sample-workbench PROPERTIES LABELS "dsp;native")
 
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
@@ -753,6 +748,7 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+    set_tests_properties(ventusample-creative-session PROPERTIES LABELS "session;integration")
 
     add_executable(ventusample_game_audio_pack_tests tests/test_game_audio_pack.cpp)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
