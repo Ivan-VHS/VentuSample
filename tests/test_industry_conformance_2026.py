@@ -32,7 +32,7 @@ def write_pcm24_stereo(path: Path, frames: int = 96_000) -> None:
 
 def pack_manifest(filename: str) -> dict:
     return {
-        "schema": "ventusample.pack.v3",
+        "schema": "ventusample.pack.v2",
         "generator": "VentuSample-test",
         "audio_format": "wav_pcm24_stereo",
         "parameters": {
