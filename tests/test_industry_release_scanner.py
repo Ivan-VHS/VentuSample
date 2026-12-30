@@ -79,6 +79,21 @@ class VentuSampleIndustryReleaseScannerTests(unittest.TestCase):
         self.assertIn("pack.replay_directory_missing",
                       {item["code"] for item in report["findings"]})
 
+    def test_copied_render_instance_id_is_not_independent(self) -> None:
+        primary_manifest = self.read_manifest()
+        replay_manifest_path = self.replay / "ventusample-release.json"
+        replay_manifest = json.loads(replay_manifest_path.read_text(encoding="utf-8"))
+        replay_manifest["render_instance_id"] = primary_manifest["render_instance_id"]
+        replay_manifest_path.write_text(
+            json.dumps(replay_manifest, sort_keys=True, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        report = self.scan()
+        self.assertEqual(report["verdict"], "BLOCKED")
+        self.assertIn("pack.replay_instance_not_independent",
+                      {item["code"] for item in report["findings"]})
+        self.assertFalse(report["release"]["replay_verified"])
+
     def test_different_second_render_bytes_block_release(self) -> None:
         replay_asset = self.replay / "Audio" / "Loop_Fminor_120BPM_1bar.wav"
         changed = bytearray(replay_asset.read_bytes())
