@@ -1,0 +1,22 @@
+# Ventu Audio Script v1 — bounded offline DSP example.
+# All controls use the normalized v1 range [0, 1].
+audio "East Coast sample bus / 93 BPM" {
+    chain {
+        plugin "strange-quark" {
+            amount = 0.56;
+            tone = 0.74;
+            rate = 0.28;
+            mix = 0.68;
+        }
+
+        plugin "pion-punch" {
+            amount = 0.81;
+            tone = 0.42;
+            rate = 0.18;
+            mix = 0.76;
+        }
+
+        plugin "coherence-meter" {
+        }
+    }
+}
