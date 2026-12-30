@@ -84,6 +84,15 @@ class VentuNativeUiContractTests(unittest.TestCase):
         self.assertIn("src/daw_project_store.cpp", source)
         self.assertIn("target_link_libraries(ventusample_core PUBLIC ventusample_daw", source)
 
+    def test_qt_desktop_ci_covers_linux_and_windows(self):
+        workflow = self.read(".github/workflows/ventusample-native-desktop.yml")
+        self.assertIn("ubuntu-24.04", workflow)
+        self.assertIn("windows-2022", workflow)
+        self.assertIn('version: "6.12.0"', workflow)
+        self.assertIn("modules: qtmultimedia", workflow)
+        self.assertIn("cmake --build build", workflow)
+        self.assertIn("ctest --test-dir build", workflow)
+
     def test_qt_smoke_entrypoint_is_available(self):
         source = self.read("src/main.cpp")
         self.assertIn('--self-test', source)
