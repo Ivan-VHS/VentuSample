@@ -9,7 +9,7 @@
 
 The supplied manifesto establishes a six-circle dependency model and five useful engineering disciplines: visible side effects, removal of confirmed dead code, deterministic behavior, validation at trust boundaries and concise rationale.
 
-Its literal implementation blueprint does not match VentuSample. The repository is an offline audio-generation and DSP workstation with a C++20 core, bounded C11 compatibility DSP, an optional Qt 6 desktop, CMake/CTest and versioned WAV/pack contracts. The current product contract explicitly excludes hardware drivers/control, interrupt handling, a general-purpose kernel, real-time playback, live capture, implicit network telemetry and automatic native-library loading.
+Its literal implementation blueprint does not match VentuSample. The repository has a deterministic offline audio-generation and DSP core, bounded C11 compatibility DSP, an optional Qt 6 desktop, CMake/CTest and versioned WAV/pack contracts. At the time this ADR was accepted, the product contract excluded hardware drivers/control, interrupt handling, a general-purpose kernel, live capture, implicit network telemetry and automatic native-library loading. The local-file Playback Deck was added later and is explicitly scoped by ADR-0005; it does not provide a real-time DSP callback, DAW transport or recording path.
 
 The repository also already has binding architecture decisions:
 - [ADR-0001](0001-offline-core-and-qt-boundary.md) keeps Qt presentation separate from the portable offline core and bounds the C11 DSP interfaces.
@@ -73,7 +73,7 @@ This decision does not authorize or imply implementation of:
 - an operating-system kernel, secure boot, interrupt controller, custom allocator or hardware-abstraction layer;
 - TCP/IP sockets, TLS service, cloud transport, network telemetry or background synchronization;
 - AES data-at-rest services or boot/module signing as product features;
-- an in-process real-time DSP callback, device drivers, hardware-level physical I/O, DAW transport, VST/AU hosting or live capture; local file playback is separately scoped in ADR-0005;
+- a real-time DSP callback, DAW transport, live capture, device drivers, hardware-level physical I/O, DAW hosting or VST/AU hosting; local Qt Multimedia file playback is separately scoped in ADR-0005;
 - a C17-only migration, a replacement Makefile, a speculative directory restructuring or an unimplemented SAMBU toolchain.
 
 Any future expansion of product scope requires its own requirements, security review, architecture decision, implementation evidence and updated project contract.

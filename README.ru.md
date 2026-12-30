@@ -29,9 +29,83 @@
 
 ## Сборка и тесты
 
-~~~bash
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
-cmake --build build --parallel
+Ventu теперь содержит переносимый модуль музыкальных координат на C++20: 960 тиков на четверть, ограниченную карту переменного темпа, смены размера, именованные маркеры секций и двустороннее преобразование музыкальных тиков в аудиокадры. Это позволяет планировать длинные формы без принудительной привязки к одному BPM или размеру.
+
+Это контракт времени, а не заявление о готовом редакторе аранжировки, автоматической транскрипции или детекции темпа. Существующий offline-renderer и адресация аудио по кадрам не меняются, пока интеграция отдельно не подключит эту шкалу.
+
+## Audio и file contracts
+
+| Область | Текущий контракт |
+|---|---|
+| Входной WAV | PCM16, mono/stereo, 8–192 kHz, до 128 MiB и 20 млн кадров |
+| Chopping | Четыре среза; semitone resampling от -12 до +12 |
+| Variation | Явные или производные seed; phrase turns каждые четыре такта |
+| Timing | Общий swing, snare offset и ограниченная micro-humanization |
+| Processing | Offline-фильтры, saturation и linked-stereo bus compression |
+| Export | PCM16 WAV и pack manifest v2 |
+| Analysis | Peak, RMS, crest и gated integrated LUFS |
+| Presets | Версионированный JSON-контракт ventusample.preset.v1 |
+
+Integrated LUFS рассчитывается для файлов длительностью не менее 400 мс. Mastering pass не задаёт обязательную громкость и не заявляет соответствие EBU R128. Процедурные профили — оригинальные наборы параметров, а не эмуляция конкретных артистов или записей.
+
+## Стартовые presets
+
+| Файл | Параметры |
+|---|---|
+| east-coast-pocket-93.json | 93 BPM, 58% swing |
+| boom-bap-crate-88.json | 88 BPM, 62% swing |
+| g-unit-knock-93.json | 93 BPM, 56% swing |
+| golden-era-chop-90.json | 90 BPM, 60% swing |
+
+Presets содержат рецепты параметров, а не аудиофайлы или сторонние сэмплы.
+
+## Архитектура и текущие границы
+
+~~~text
+seed + profile + bounded parameters
+                 |
+                 v
+        generator and session model
+                 |
+                 v
+       C11 DSP primitives + C++20 core
+                 |
+           offline rendering
+                 |
+          +------+------+
+          v             v
+       analysis    effects routing
+          +------+------+
+                 v
+          PCM16 WAV + manifest
+~~~
+
+Qt 6 workstation предоставляет offline generation, управление исходными сэмплами, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files и generation diagnostics. При установленном Qt Multimedia вкладка Playback Deck воспроизводит локальные файлы: очередь, seek, громкость, выбор выхода, скорость, shuffle/repeat, M3U, drag-and-drop и waveform-превью PCM16 WAV. Созданные WAV можно прослушать прямо из списка результатов.
+
+Offline generation и rendering остаются детерминированными и отделены от Playback Deck. Плеер — локальный preview через Qt Multimedia и системный audio output; список кодеков зависит от platform backend, а waveform пока строится только для WAV, поддерживаемых ограниченным PCM16 loader. Это не live recording, не DSP callback, не multitrack DAW, не VST/AU host, не cloud streaming и не audio driver. Qt Multimedia нужен только для вкладки плеера; portable core работает без него.
+
+## Требования
+
+- CMake 3.21+.
+- Компиляторы C11 и C++20.
+- Git.
+- Qt 6 Widgets для optional desktop target.
+
+## Сборка portable core
+
+Qt не требуется:
+
+~~~sh
+cmake -S . -B build-core -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build-core --parallel
+ctest --test-dir build-core --output-on-failure
+~~~
+
+## Сборка Qt workstation
+
+~~~sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+cmake --build build --parallel 2
 ctest --test-dir build --output-on-failure
 ~~~
 

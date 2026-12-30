@@ -494,6 +494,14 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+#ifdef VENTU_HAS_MULTIMEDIA
+    fileMenu->addAction("Открыть аудиоплеер…", this, [this] {
+        if (tabs_ && audioPlayer_) {
+            tabs_->setCurrentWidget(audioPlayer_);
+            audioPlayer_->openFiles();
+        }
+    });
+#endif
 
     undoStack_ = new QUndoStack(this);
     auto* editMenu = menuBar()->addMenu("Изменить");
@@ -568,8 +576,11 @@ void MainWindow::buildUi() {
 
     auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
-    processMenu->addAction("Создать полноценную композицию (C# Music Engine)…",
-                           this, &MainWindow::startFullSongGeneration);
+#ifdef VENTU_HAS_MULTIMEDIA
+    processMenu->addAction("Открыть Playback Deck", this, [this] {
+        if (tabs_ && audioPlayer_) tabs_->setCurrentWidget(audioPlayer_);
+    });
+#endif
 
     auto* analysisMenu = menuBar()->addMenu("Диагностика и анализ");
     analysisMenu->addAction("Перейти к единой стойке плагинов…", this, [this] {
@@ -1148,7 +1159,20 @@ void MainWindow::buildUi() {
     generatorPages->tabBar()->hide();
     studioLayout->addWidget(generatorPages, 1);
 
-    summaryLabel_ = new QLabel("Generated WAV files will appear here after the first render.");
+    auto* studioScroll = new QScrollArea();
+    studioScroll->setWidgetResizable(true);
+    studioScroll->setFrameShape(QFrame::NoFrame);
+    studioScroll->setWidget(studio);
+    tabs->addTab(studioScroll, "Генератор");
+
+#ifdef VENTU_HAS_MULTIMEDIA
+    audioPlayer_ = new ventu::AudioPlayerWidget();
+    tabs->addTab(audioPlayer_, "Плеер");
+#endif
+
+    auto* outputTab = new QWidget();
+    auto* outputLayout = new QVBoxLayout(outputTab);
+    summaryLabel_ = new QLabel("Здесь появятся созданные WAV-файлы и параметры последней сессии.");
     summaryLabel_->setObjectName("mutedText");
     filesList_ = new QListWidget();
     filesList_->setAccessibleName("Созданные аудиофайлы");
@@ -1156,210 +1180,25 @@ void MainWindow::buildUi() {
     log_->setAccessibleName("Журнал генерации и диагностики");
     log_->setReadOnly(true);
     log_->setMaximumBlockCount(1000);
-    log_->setPlaceholderText("Generation activity and diagnostics…");
-
-    auto* studioShell = new QWidget();
-    studioShell->setObjectName(QStringLiteral("ventuStudioShell"));
-    auto* shellLayout = new QVBoxLayout(studioShell);
-    shellLayout->setContentsMargins(6, 6, 6, 6);
-    shellLayout->setSpacing(8);
-
-    auto* workspaceNav = new QTabBar(studioShell);
-    workspaceNav->setObjectName(QStringLiteral("studioWorkspaceNav"));
-    workspaceNav->setDrawBase(false);
-    workspaceNav->setExpanding(true);
-    workspaceNav->setUsesScrollButtons(true);
-    workspaceNav->addTab(QStringLiteral("PROFILE  /  SOUND"));
-    workspaceNav->addTab(QStringLiteral("RHYTHM  /  GROOVE"));
-    workspaceNav->addTab(QStringLiteral("PROCESS  /  FX"));
-    workspaceNav->addTab(QStringLiteral("CHOP  /  SOURCE"));
-    workspaceNav->addTab(QStringLiteral("RENDER  /  PRINT"));
-    workspaceNav->setCurrentIndex(0);
-    connect(workspaceNav, &QTabBar::currentChanged, generatorPages,
-            &QTabWidget::setCurrentIndex);
-    shellLayout->addWidget(workspaceNav);
-
-    auto* workColumns = new QHBoxLayout();
-    workColumns->setSpacing(9);
-
-    auto* leftPanel = new QFrame(studioShell);
-    leftPanel->setObjectName(QStringLiteral("studioSidePanel"));
-    leftPanel->setMinimumWidth(286);
-    leftPanel->setMaximumWidth(350);
-    auto* leftLayout = new QVBoxLayout(leftPanel);
-    leftLayout->setContentsMargins(10, 10, 10, 10);
-    leftLayout->setSpacing(8);
-
-    auto* promptTitle = new QLabel(QStringLiteral("NEURAL PROMPT & TIMBRE LAB"), leftPanel);
-    promptTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    auto* prompt = new QPlainTextEdit(leftPanel);
-    prompt->setObjectName(QStringLiteral("studioPrompt"));
-    prompt->setAccessibleName(QStringLiteral("Creative sound brief"));
-    prompt->setPlaceholderText(QStringLiteral(
-        "Describe the sound direction, texture, atmosphere and rhythmic character…"));
-    prompt->setPlainText(QStringLiteral(
-        "Deep East Coast boom trap with soulful chops, warm tape texture, gritty drums and cinematic strings."));
-    prompt->setMaximumHeight(94);
-    prompt->setToolTip(QStringLiteral(
-        "Creative brief for the session. The deterministic render is controlled by the explicit parameters in the workspaces."));
-    auto* promptNote = new QLabel(QStringLiteral(
-        "CREATIVE BRIEF  ·  RENDER PARAMETERS REMAIN EXPLICIT"), leftPanel);
-    promptNote->setObjectName(QStringLiteral("studioEyebrow"));
-    promptNote->setWordWrap(true);
-    leftLayout->addWidget(promptTitle);
-    leftLayout->addWidget(prompt);
-    leftLayout->addWidget(promptNote);
-
-    auto* settingsScroll = new QScrollArea(leftPanel);
-    settingsScroll->setObjectName(QStringLiteral("studioSettingsScroll"));
-    settingsScroll->setWidgetResizable(true);
-    settingsScroll->setFrameShape(QFrame::NoFrame);
-    settingsScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    settingsScroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-    settingsScroll->setWidget(studio);
-    leftLayout->addWidget(settingsScroll, 1);
-    generateButton_->setMinimumHeight(52);
-    leftLayout->addWidget(generateButton_);
-    workColumns->addWidget(leftPanel, 3);
-
-    auto* centerPanel = new QFrame(studioShell);
-    centerPanel->setObjectName(QStringLiteral("studioCenterPanel"));
-    auto* centerLayout = new QVBoxLayout(centerPanel);
-    centerLayout->setContentsMargins(10, 10, 10, 10);
-    centerLayout->setSpacing(8);
-
-    auto* arrangementHeader = new QHBoxLayout();
-    auto* arrangementTitle = new QLabel(QStringLiteral("ARRANGEMENT / MULTI-TRACK"), centerPanel);
-    arrangementTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    auto* arrangementMeta = new QLabel(QStringLiteral("ARRANGEMENT PREVIEW  ·  4 BAR GRID"), centerPanel);
-    arrangementMeta->setObjectName(QStringLiteral("studioEyebrow"));
-    arrangementHeader->addWidget(arrangementTitle);
-    arrangementHeader->addStretch(1);
-    arrangementHeader->addWidget(arrangementMeta);
-    centerLayout->addLayout(arrangementHeader);
-    auto* timeline = new StudioTimelinePreview(centerPanel);
-    centerLayout->addWidget(timeline, 5);
-
-    auto* spectrumHeader = new QHBoxLayout();
-    auto* spectrumTitle = new QLabel(QStringLiteral("SPECTRAL WAVEFORM & GRAIN MORPHER"), centerPanel);
-    spectrumTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    auto* spectrumMeta = new QLabel(QStringLiteral("VISUAL FIELD  ·  PROFILE PREVIEW"), centerPanel);
-    spectrumMeta->setObjectName(QStringLiteral("studioEyebrow"));
-    spectrumHeader->addWidget(spectrumTitle);
-    spectrumHeader->addStretch(1);
-    spectrumHeader->addWidget(spectrumMeta);
-    centerLayout->addLayout(spectrumHeader);
-    auto* spectrum = new StudioSpectrumPreview(centerPanel);
-    centerLayout->addWidget(spectrum, 4);
-
-    auto* centerActions = new QHBoxLayout();
-    auto* openDawButton = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("OPEN LIVE DAW"), centerPanel);
-    auto* previewLatestButton = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("OPEN SELECTED SAMPLE"), centerPanel);
-    auto* centerStatus = new QLabel(QStringLiteral(
-        "VISUAL PROFILE PREVIEW  ·  OPEN LIVE DAW FOR EDITABLE AUDIO"), centerPanel);
-    centerStatus->setObjectName(QStringLiteral("studioEyebrow"));
-    centerActions->addWidget(openDawButton);
-    centerActions->addWidget(previewLatestButton);
-    centerActions->addStretch(1);
-    centerActions->addWidget(centerStatus);
-    centerLayout->addLayout(centerActions);
-    connect(openDawButton, &QPushButton::clicked, this, [this] {
-        if (tabs_ && dawTabIndex_ >= 0) tabs_->setCurrentIndex(dawTabIndex_);
-    });
-    connect(previewLatestButton, &QPushButton::clicked, this, [this] {
-        const auto* item = filesList_ ? filesList_->currentItem() : nullptr;
-        if (!item) return;
+    log_->setPlaceholderText("Журнал генерации и диагностики…");
+    outputLayout->addWidget(log_, 1);
+    tabs->addTab(outputTab, "Результаты и журнал");
+    connect(filesList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         const QString path = item->data(Qt::UserRole).toString();
-        if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    });
-    previewLatestButton->setEnabled(false);
-    connect(filesList_, &QListWidget::currentRowChanged, previewLatestButton,
-            [previewLatestButton, this](int row) {
-                previewLatestButton->setEnabled(row >= 0 && filesList_ && filesList_->count() > 0);
-            });
-    workColumns->addWidget(centerPanel, 6);
-
-    auto* rightPanel = new QFrame(studioShell);
-    rightPanel->setObjectName(QStringLiteral("studioSidePanel"));
-    rightPanel->setMinimumWidth(260);
-    rightPanel->setMaximumWidth(330);
-    auto* rightLayout = new QVBoxLayout(rightPanel);
-    rightLayout->setContentsMargins(10, 10, 10, 10);
-    rightLayout->setSpacing(7);
-    auto* libraryTitle = new QLabel(QStringLiteral("SAMPLE LIBRARY & GENERATION HISTORY"), rightPanel);
-    libraryTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    auto* librarySearch = new QLineEdit(rightPanel);
-    librarySearch->setObjectName(QStringLiteral("studioLibrarySearch"));
-    librarySearch->setPlaceholderText(QStringLiteral("Search samples, tags, categories…"));
-    librarySearch->setClearButtonEnabled(true);
-    auto* categoryTags = new QLabel(QStringLiteral("#drums   #bass   #chop   #vocal   #texture   #fx"), rightPanel);
-    categoryTags->setObjectName(QStringLiteral("studioTagStrip"));
-    categoryTags->setWordWrap(true);
-    summaryLabel_->setWordWrap(true);
-    summaryLabel_->setMaximumHeight(62);
-    filesList_->setObjectName(QStringLiteral("studioSampleLibrary"));
-    filesList_->setAlternatingRowColors(true);
-    filesList_->setUniformItemSizes(true);
-    filesList_->setMinimumHeight(140);
-    auto* historyTitle = new QLabel(QStringLiteral("GENERATION HISTORY"), rightPanel);
-    historyTitle->setObjectName(QStringLiteral("studioPanelTitle"));
-    log_->setObjectName(QStringLiteral("studioHistoryLog"));
-    log_->setMaximumHeight(180);
-    log_->setMinimumHeight(105);
-    rightLayout->addWidget(libraryTitle);
-    rightLayout->addWidget(librarySearch);
-    rightLayout->addWidget(categoryTags);
-    rightLayout->addWidget(summaryLabel_);
-    rightLayout->addWidget(filesList_, 1);
-    rightLayout->addWidget(historyTitle);
-    rightLayout->addWidget(log_);
-    connect(librarySearch, &QLineEdit::textChanged, this, [this](const QString& text) {
-        if (!filesList_) return;
-        const QString query = text.trimmed();
-        for (int index = 0; index < filesList_->count(); ++index) {
-            auto* item = filesList_->item(index);
-            item->setHidden(!query.isEmpty()
-                && !item->text().contains(query, Qt::CaseInsensitive));
+        if (path.isEmpty()) return;
+#ifdef VENTU_HAS_MULTIMEDIA
+        if (audioPlayer_) {
+            audioPlayer_->enqueueFiles({path}, true);
+            const QString canonical = QFileInfo(path).canonicalFilePath();
+            const QString absolute = canonical.isEmpty()
+                ? QFileInfo(path).absoluteFilePath() : canonical;
+            if (audioPlayer_->queuedFiles().contains(absolute)) {
+                if (tabs_) tabs_->setCurrentWidget(audioPlayer_);
+                return;
+            }
         }
-    });
-    workColumns->addWidget(rightPanel, 3);
-    shellLayout->addLayout(workColumns, 1);
-    tabs->addTab(studioShell, QStringLiteral("VENTU STUDIO"));
-
-    header->addWidget(bpmSpin_, 0, Qt::AlignVCenter);
-    auto* timeSignature = new QLabel(QStringLiteral("4 / 4"), central);
-    timeSignature->setObjectName(QStringLiteral("studioTransportChip"));
-    timeSignature->setAlignment(Qt::AlignCenter);
-    header->addWidget(timeSignature, 0, Qt::AlignVCenter);
-    auto* previewTransport = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("OPEN SAMPLE"), central);
-    previewTransport->setToolTip(QStringLiteral("Open the selected generated WAV in the system audio player."));
-    previewTransport->setEnabled(false);
-    header->addWidget(previewTransport, 0, Qt::AlignVCenter);
-    connect(previewTransport, &QPushButton::clicked, this, [this] {
-        const auto* item = filesList_ ? filesList_->currentItem() : nullptr;
-        if (!item) return;
-        const QString path = item->data(Qt::UserRole).toString();
-        if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
-    });
-    connect(filesList_, &QListWidget::currentRowChanged, previewTransport,
-            [previewTransport, this](int row) {
-                previewTransport->setEnabled(row >= 0 && filesList_ && filesList_->count() > 0);
-            });
-    tabs_ = tabs;
-#ifdef VENTU_HAS_DAW_STUDIO
-    dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Ventu DAW");
 #endif
-    workstationTabIndex_ = tabs->addTab(
-        new AudioWorkstationDialog(tabs), "Плагины · 332");
-    tabs->setTabToolTip(workstationTabIndex_,
-        "Quantum Audio 133 · Audio Suite 66 · Live Humanizer 133");
-
-    connect(filesList_, &QListWidget::itemDoubleClicked, this, [](QListWidgetItem* item) {
-        const QString path = item->data(Qt::UserRole).toString();
-        if (!path.isEmpty()) QDesktopServices::openUrl(QUrl::fromLocalFile(path));
+        QDesktopServices::openUrl(QUrl::fromLocalFile(path));
     });
 
     auto* about = new QWidget();
@@ -1372,7 +1211,7 @@ void MainWindow::buildUi() {
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
         "<h3>Инженерные ограничения</h3><p>Офлайн-рендеринг; фиксированные диапазоны параметров; ограничение длительности и числа вариантов;"
-        " отсутствие скрытой загрузки библиотек, сетевого телеметрирования и обращения к устройствам записи.</p>"
+        " Playback Deck воспроизводит выбранные локальные файлы через Qt Multimedia; offline renderer остаётся отдельным и детерминированным. Отсутствуют запись с устройств и скрытый сетевой обмен.</p>"
         "<p>0.1.0 · Windows / Linux / macOS (Qt 6 desktop target)</p>"
         "<p><b>Разработчик:</b> Ivan-VHS</p>");
     aboutText->setWordWrap(true);
@@ -1386,52 +1225,7 @@ void MainWindow::buildUi() {
     tabs->tabBar()->hide();
 
     tabs_ = tabs;
-
-    auto* inspector = new QFrame(central);
-    inspectorPanel_ = inspector;
-    inspector->setObjectName("shellInspector");
-    inspector->setMinimumWidth(190);
-    inspector->setMaximumWidth(250);
-    auto* inspectorLayout = new QVBoxLayout(inspector);
-    inspectorLayout->setContentsMargins(10, 8, 10, 8);
-    inspectorLayout->setSpacing(5);
-    auto* inspectorTitle = new QLabel("ИНСПЕКТОР");
-    inspectorTitle->setObjectName("fieldLabel");
-    inspectorLayout->addWidget(inspectorTitle);
-    const auto addInspectorField = [inspectorLayout](const QString& label, QLabel** value) {
-        auto* caption = new QLabel(label);
-        caption->setObjectName("mutedText");
-        *value = new QLabel("—");
-        (*value)->setObjectName("inspectorValue");
-        (*value)->setWordWrap(true);
-        (*value)->setTextInteractionFlags(Qt::TextSelectableByMouse);
-        inspectorLayout->addSpacing(6);
-        inspectorLayout->addWidget(caption);
-        inspectorLayout->addWidget(*value);
-    };
-    addInspectorField("ЖАНРОВЫЙ ПРОФИЛЬ", &inspectorStyle_);
-    addInspectorField("ТИП РЕЗУЛЬТАТА", &inspectorTarget_);
-    addInspectorField("ТЕМП И ДЛИНА", &inspectorTempo_);
-    addInspectorField("ФОРМАТ РЕНДЕРА", &inspectorFormat_);
-    addInspectorField("ПАПКА ЭКСПОРТА", &inspectorOutput_);
-    inspectorLayout->addStretch();
-    auto* safetyHint = new QLabel("РЕНДЕРИНГ\nЛОКАЛЬНО\nБЕЗ СЕТИ И AUDIO DEVICE I/O");
-    safetyHint->setObjectName("mutedText");
-    safetyHint->setWordWrap(true);
-    inspectorLayout->addWidget(safetyHint);
-
-    auto* shellSplitter = new QSplitter(Qt::Horizontal, central);
-    workspaceSplitter_ = shellSplitter;
-    shellSplitter->setObjectName("moraWorkspaceSplitter");
-    shellSplitter->setHandleWidth(3);
-    shellSplitter->addWidget(tabs_);
-    shellSplitter->addWidget(inspector);
-    shellSplitter->setStretchFactor(0, 1);
-    shellSplitter->setStretchFactor(1, 0);
-    shellSplitter->setCollapsible(0, false);
-    shellSplitter->setCollapsible(1, true);
-    shellSplitter->setSizes({1300, 230});
-    root->addWidget(shellSplitter, 1);
+    root->addWidget(tabs, 1);
     setCentralWidget(central);
     auto* footer = statusBar();
     footer->setObjectName(QStringLiteral("studioFooter"));
@@ -2715,6 +2509,11 @@ void MainWindow::applyTheme() {
 
     applyMaterialPalette(this,
         materialPaletteForTheme(selectedTheme));
+#ifdef VENTU_HAS_MULTIMEDIA
+    if (audioPlayer_) {
+        audioPlayer_->setVisualTheme(QColor(surface), QColor(accent), QColor(muted));
+    }
+#endif
 }
 
 void MainWindow::adjustInterfaceFont(int delta) {

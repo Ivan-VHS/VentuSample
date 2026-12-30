@@ -7,6 +7,10 @@
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
 
+#ifdef VENTU_HAS_MULTIMEDIA
+#include "audio_player_widget.hpp"
+#endif
+
 #include <QMainWindow>
 
 #include <array>
@@ -177,25 +181,7 @@ private:
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
-    QUndoStack* undoStack_{};
-
-    QBoxLayout* responsiveRootLayout_{};
-    QBoxLayout* responsiveUpperLayout_{};
-    QBoxLayout* responsiveDetailLayout_{};
-    QBoxLayout* responsiveQuickActionsLayout_{};
-    QBoxLayout* responsiveExportPathLayout_{};
-    QBoxLayout* responsiveExportActionsLayout_{};
-    QBoxLayout* responsiveBottomLayout_{};
-    QGridLayout* sourceGrid_{};
-    QLabel* sourceMixLabel_{};
-    QLabel* sourcePitchLabel_{};
-    QLabel* sourceChopLabel_{};
-    QLabel* referenceInfluenceLabel_{};
-    QPushButton* sourceBrowseButton_{};
-    QFrame* inspectorPanel_{};
-    QSplitter* workspaceSplitter_{};
-    QWidget* signalGraphic_{};
-    QLabel* brandSubtitle_{};
-    QLabel* heroBadge_{};
-    bool screenChangeConnected_{false};
+#ifdef VENTU_HAS_MULTIMEDIA
+    ventu::AudioPlayerWidget* audioPlayer_{};
+#endif
 };

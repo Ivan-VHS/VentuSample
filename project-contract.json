@@ -9,8 +9,8 @@
     "default_branch": "main"
   },
   "implementation": {
-    "language": "C++20 + C11 + C# 14 (.NET 10)",
-    "desktop": "Qt 6 Widgets",
+    "language": "C++20",
+    "desktop": "Qt 6 Widgets; optional Qt Multimedia Playback Deck",
     "build": "CMake",
     "renderer": "Portable scalar offline DSP plus C# deterministic arrangement and synthesis",
     "music_engine": "Local C# full-song composition and PCM16/PCM24 renderer; procedural backend, neural weights not bundled"
@@ -53,6 +53,20 @@
         "src/mainwindow.cpp",
         "CMakeLists.txt",
         ".github/workflows/ci.yml"
+      ]
+    },
+    {
+      "id": "local_audio_playback",
+      "status": "implemented",
+      "summary": "Desktop-only local file playback through Qt Multimedia with a 512-track queue, transport, seeking, output/volume/speed controls, shuffle/repeat, local M3U, drag-and-drop and bounded PCM16 WAV waveform preview.",
+      "evidence": [
+        "src/audio_player_widget.hpp",
+        "src/audio_player_widget.cpp",
+        "src/native_dsp/ventu_audio.h",
+        "src/native_dsp/wav_processor.c",
+        "tests/test_audio_player_widget.cpp",
+        "tests/test_audio_waveform.c",
+        "docs/adr/0005-local-playback-deck.md"
       ]
     },
     {
@@ -223,10 +237,8 @@
     "Audio-device playback and recording start only after explicit user action in the foreground DAW transport; no ambient or background capture.",
     "Imported WAV files are untrusted input and are size, chunk, format and frame bounded.",
     "No external native library is loaded implicitly.",
-    "No driver, firmware, system-audio or hardware control is performed.",
-    "Real-time playback, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented.",
-    "The C# full-song engine is local and procedural by default; it does not upload prompts, lyrics or audio. A neural model may not be enabled without a validated model manifest, weights checksum, licence, dataset provenance and explicit resource budgets.",
-    "The formant vocal renderer is a synthetic prototype and must not be represented as a naturalistic or identity-cloned singer."
+    "No driver, firmware or hardware control is performed; local file playback selects a system audio output only through Qt Multimedia after user action.",
+    "A real-time DSP callback, live recording, multitrack DAW transport, DAW plugin hosting, tempo-preserving time-stretch and GPU dispatch are not implemented; local file preview playback is provided by the optional Qt desktop Playback Deck."
   ],
   "extension_points": [
     "Versioned sample pack import/export adapters.",

@@ -155,14 +155,18 @@ WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device 
                                                        -> offline bounce -> mastering -> PCM16 WAV
 ~~~
 
-The portable C++20 DAW graph stays independent of Qt. The desktop application owns the Qt Multimedia device adapter and the user interface. The VST3 host remains an explicit optional target; it is not a hidden dependency and the Steinberg SDK is not downloaded automatically.
+## Current application boundary
+
+The Qt 6 workstation exposes offline generation, source-sample controls, MIDI export, preset slots, audio-suite dialogs, stochastic routing, plug-in management, output files and generation diagnostics. When Qt Multimedia is installed, the Playback Deck adds local file playback with queue, seek, volume, output selection, speed, shuffle/repeat, M3U playlists, drag-and-drop and a PCM16 WAV waveform preview. Generated WAVs can be auditioned directly from the results list.
+
+Offline generation and rendering remain deterministic and separate from Playback Deck. The player is a local file-preview surface using Qt Multimedia's system output; codec support depends on the installed platform backend, and waveform previews are currently limited to WAV files accepted by the bounded PCM16 loader. It does not provide live recording, a low-latency DSP callback, multitrack DAW timeline, VST/AU hosting, cloud streaming or a hardware audio driver.
 
 ## Requirements
 
 - CMake 3.21 or newer.
-- C++20 and C11 toolchains.
-- Qt 6 Widgets for the native desktop interface.
-- .NET 10 SDK for the optional C# composition and rendering engine.
+- C11 and C++20 compilers.
+- Git.
+- Qt 6 Widgets for the optional desktop target. Qt 6 Multimedia additionally enables the Playback Deck; without it, the offline workstation remains buildable but the player tab is omitted.
 
 The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
 

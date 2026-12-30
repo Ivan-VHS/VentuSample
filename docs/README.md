@@ -57,7 +57,7 @@
 - [Quality and engineering evidence](clusters/quality-engineering.md)
 - [Integration, governance and planning](clusters/integration-governance.md)
 
-## Documentation rule
+**Remember:** Offline rendering means the engine makes a deterministic file. The Qt desktop now also has a separate local Playback Deck for listening to files; it does not imply a DAW transport, real-time DSP callback or live recording.
 
 **Little dictionary:** index = a table of contents; render = make an audio file; DSP = digital sound processing.
 

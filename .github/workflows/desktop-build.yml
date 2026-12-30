@@ -50,7 +50,7 @@ jobs:
           host: windows
           target: desktop
           arch: win64_msvc2022_64
-          modules: 'qtmultimedia'
+          modules: qtmultimedia
           cache: true
       - name: Configure native release and tests
         shell: pwsh

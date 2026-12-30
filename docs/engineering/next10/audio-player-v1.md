@@ -1,33 +1,45 @@
-# NEXT-10: VentuSample local Playback Deck v1
+# NEXT-10: VentuSample Playback Deck v1
 
 **Repository:** Ivan-VHS/VentuSample  
-**Branch:** feat/ventusample-playback-deck-v1  
+**Branch:** feat/ventusample-audio-player-v1  
 **Primary workstream:** Domain & Integration Engineering  
-**Status:** implementation staged; GitHub CI validation pending
+**Status:** implementation branch prepared; GitHub CI verification pending
 
 ## Known / Inferred / Unknown
 
-- **Known:** VentuSample owns audio workflow and offline DSP. The C++20 desktop already contained a Qt Multimedia AudioPlayerDialog, so the correct implementation is to extend that single dialog rather than add another player or playback widget.
-- **Known:** the bounded C11 WAV loader accepts PCM16 mono/stereo files with explicit file/frame/sample-rate limits and publishes audio buffers through ventu_audio_buffer.
-- **Known:** the current CMake desktop target finds Qt 6 Multimedia optionally, and Qt-enabled CI installs the Multimedia development module.
-- **Inferred:** an independent QMediaPlayer/QAudioOutput path is the smallest local audition layer that does not disturb deterministic offline rendering.
-- **Unknown:** supported codecs and selected audio-device behavior depend on the host Qt Multimedia platform backend. CI can validate compilation, queue logic and M3U policy, but not audible output or every codec.
+- **Known:** VentuSample owns audio UX and processing. The portable C++20/C11 offline engine is Qt-free; the optional Qt 6 desktop is the presentation client.
+- **Known:** the existing C11 WAV reader accepts bounded PCM16 mono/stereo WAV and protects file, frame and sample-rate limits.
+- **Known:** Qt Multimedia provides QMediaPlayer, QAudioOutput, media metadata and output-device enumeration. The build has Windows and Linux Qt desktop jobs.
+- **Inferred:** a local Playback Deck with an independent player object is the smallest appropriate in-app audition facility; it should not share the offline renderer's worker or session state.
+- **Unknown:** actual codec availability and sound-device behavior depend on each machine's Qt Multimedia backend. CI can compile and test widget/queue behavior but cannot prove acoustic output or every codec.
 
 ## Rolling stages
 
-| # | Outcome / acceptance gate | Reason, dependency and risk | Confidence | Status |
+| # | Outcome / acceptance gate | Dependency and risk | Confidence | Status |
 |---|---|---|---|---|
-| 1 | Inspect current player, application entry point, C++20/C11 owners, file contracts and CI | Find the existing AudioPlayerDialog in main and avoid a competing player implementation | High | Verified |
-| 2 | Define local-only playback boundary separate from offline renderer | Preserve render identity, DSP buffers, seed, manifests and pack compatibility | High | Verified |
-| 3 | Add C11 min/max waveform envelope over existing bounded PCM16 WAV buffers | No new parser or decoder; reject invalid dimensions, non-finite samples and aliased outputs | High | Implemented; CI pending |
-| 4 | Extend existing AudioPlayerDialog with bounded file queue and transport corrections | Queue ≤512, path dedupe, local-only paths, capped folder scan and safe shuffle/removal | High | Implemented; CI pending |
-| 5 | Add output-device selection and device-change refresh through Qt Multimedia | Select only enumerated system outputs; no driver or hardware manipulation | High | Implemented; Qt test pending |
-| 6 | Add M3U playlist import/export with path, size and remote-URL bounds | Atomic save, relative local paths, 1 MiB input, bounded line count and maximum queue | High | Implemented; Qt test pending |
-| 7 | Add asynchronous WAV waveform preview with stale-result rejection | Worker must not block UI; discard results from earlier selected tracks | High | Implemented; Qt test pending |
-| 8 | Add C11/Qt regression tests and CMake/Windows CI build wiring | Build Qt test only when desktop and Multimedia are present | Medium | Implemented; CI pending |
-| 9 | Update ADR, project contract, feature matrix and EN/RU/UK/ZH-CN docs | Avoid claiming a DAW, live recording or realtime callback | High | Implemented; source review pending |
-| 10 | Run Qt-enabled Linux and Windows builds, CTest, inspect PR checks and fix failures | Host codecs and actual audio-device output still require manual smoke tests | Medium | Pending |
+| 1 | Inspect audio ownership, desktop UI, WAV contracts, Qt build and product boundaries | Read AGENTS, ADRs, CMake, UI sources, WAV decoder and CI before changing anything | High | Verified |
+| 2 | Define local-only playback boundary and keep offline renderer authoritative | Explicitly exclude recording, DAW timeline, VST/AU, remote streaming and hardware-driver work | High | Verified |
+| 3 | Add bounded min/max waveform-envelope API to existing C11 WAV layer | Reuse the validated PCM16 decoder; do not introduce a second WAV parser or mutate source samples | High | Implemented; compile pending |
+| 4 | Add local Playback Deck transport and Qt Multimedia output integration | Codec support and output device behavior remain host-backend dependent | High | Implemented; Qt build pending |
+| 5 | Add queue, dedupe, folder/drop import, local M3U, seek, volume, device, speed, shuffle and repeat | Queue capped at 512; playlist capped at 1 MiB; remote playlist URLs denied | High | Implemented; Qt tests pending |
+| 6 | Add asynchronous PCM16 WAV waveform preview | Worker cancellation/stale-result guard and 1,800-column preview limit | High | Implemented; Qt tests pending |
+| 7 | Integrate generated-WAV audition and theme with MainWindow | Keep optional feature compile-time gated when Qt Multimedia is unavailable | High | Implemented; desktop build pending |
+| 8 | Add C11/Qt regression tests and Linux/Windows Qt Multimedia build dependencies | Existing CI runners must install the multimedia development module and platform package | Medium | Implemented; CI pending |
+| 9 | Update ADR, product/architecture docs and English/Russian/Ukrainian/Chinese README | Avoid implying a DAW or real-time DSP callback | High | Verified by source review |
+| 10 | Run full CMake build/CTest on Linux and Windows, inspect PR checks and reconcile failures | Sound output and codec matrix need manual smoke testing on physical hosts | Medium | Pending |
 
 ## Evidence boundary
 
-The proposal branch contains source, tests and build configuration. Full CMake configure/build, CTest and GitHub Actions have not been run yet in this execution environment. A passing CI result will prove only the tested runners and queue/UI behavior; physical audio output requires a manual workstation smoke test.
+Implemented in the proposal branch:
+- Local playback uses Qt Multimedia and the system output selection; no network or input capture path is added.
+- The WAV envelope uses the existing bounded PCM16 reader and a separate non-mutating min/max API.
+- The portable engine remains buildable without Qt Multimedia; only the desktop Playback Deck target is optional.
+
+Not yet verified:
+- No Qt build, CTest run or physical audio-device smoke test has been performed in this execution environment.
+- GitHub Actions must be used for the actual Windows/Linux build evidence after PR creation.
+- Codec availability is a platform dependency, not guaranteed by file-extension filtering.
+
+## Rollback
+
+Close the PR or revert the focused playback changes. The offline renderer and its public render/pack contracts remain unchanged.
