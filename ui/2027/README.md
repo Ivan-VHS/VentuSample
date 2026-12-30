@@ -1,39 +1,42 @@
-# VentuSample Studio — UI 2027 Preview
+# VentuSample Native Workstation UI
 
-**Path:** `ui/2027/index.html`  
-**Branch:** `ui/2027-visual-shell`  
-**Status:** Standalone visual shell / interactive preview — not a native-backend integration.
+The former standalone visual shell was only a browser preview. It did not
+connect to the production audio engine and has been retired.
 
-## Scope
+## Supported application surface
 
-A crate/chop/print workstation shell with sample browser, arrangement lanes, chop inspector, mixer buses and preview transport control.
+VentuSample Studio is a native Qt 6 Widgets application. Its main window owns
+the project workspace, generator controls, sample workflow, mixer surfaces and
+navigation. The relevant implementation sources include:
 
-## Design direction
+- `src/mainwindow.cpp` / `src/mainwindow.hpp`: primary Studio surface.
+- `src/daw_studio_widget.cpp`: native multitrack workstation.
+- `src/cineforge_window.cpp`: cohesive sample-pack generation.
+- `src/audio_suite.cpp`: effect catalog and native audio tools.
+- `src/plugin_manager.cpp`: plug-in discovery and lifecycle.
+- `src/ui_ux.cpp`, `src/mora_theme.cpp` and
+  `src/ventu_concept_theme.cpp`: native appearance and interaction.
 
-Product identity preserved: Press Burgundy, Tape Amber, Cut Pink, Meter Teal and Sleeve Cream.
+## Native UI rules
 
-The shell uses a responsive 16:9 desktop composition, with a compact stacked layout when the available viewport is too narrow or short. It is self-contained HTML/CSS/JavaScript and does not add third-party runtime dependencies.
+- Build every production screen into the Qt application and its internal
+  module tree; do not add HTML, CSS, JavaScript, WebView or browser runtimes.
+- Keep DSP, generation and session behavior in the C/C++ domain layer.
+- Keep all audio processing off the UI thread; use bounded queues and explicit
+  cancellation for long-running work.
+- Preserve accessible names, keyboard focus, resizable layouts and clear
+  busy/error states.
+- A visual concept is not production UI until the native data model, service,
+  error paths and tests are connected.
 
-## Run locally
-
-Open `index.html` in a current desktop browser, or serve this directory:
+## Build and verify
 
 ```sh
-python -m http.server 8080 --directory ui/2027
+cmake --preset portable-release
+cmake --build --preset portable-release --parallel 2
+ctest --preset portable-release
 ```
 
-Then open `http://127.0.0.1:8080`.
-
-## Interaction and integration boundary
-
-Navigation, search/filter controls and labelled preview actions demonstrate the proposed interaction model. Product operations requiring a native service, database, device API, game engine, audio engine or GitHub adapter are intentionally not faked or invoked.
-
-This increment does not replace existing native application windows, change backend permissions, or claim native feature parity. Integrate the view into the owning product host only after the corresponding application contracts, accessibility, error states and native interaction tests are connected.
-
-## Visual contract
-
-- No neon lighting or decorative glow effects.
-- Strong contrast, restrained accent colour and compact information hierarchy.
-- Keyboard-visible controls and clear active states.
-- No important content cropped to preserve an aspect ratio.
-- Long work areas remain scrollable; narrow work areas reflow.
+The optional Qt desktop profile is enabled with
+`-DVENTU_BUILD_DESKTOP=ON` when Qt 6 Widgets and the required platform
+dependencies are available.
