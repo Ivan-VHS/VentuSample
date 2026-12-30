@@ -3118,8 +3118,16 @@ void MainWindow::startCompositionRework() {
                             std::string fileStem = stem.name;
                             std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
                             const auto stemPath = targetDirectory / (fileStem + ".wav");
+                            // The stem WAVs must reconstruct the pre-master sum.
+                            // Bake the mix gain into each exported stem, without
+                            // applying individual normalisation or master processing.
+                            ventu::AudioBuffer balancedStem = stem.audio;
+                            for (float& sample : balancedStem.samples) {
+                                sample = static_cast<float>(
+                                    static_cast<double>(sample) * stem.mixGain);
+                            }
                             writeError.clear();
-                            if (!ventu::writeWave(stemPath, stem.audio, writeError, stemExport)) {
+                            if (!ventu::writeWave(stemPath, balancedStem, writeError, stemExport)) {
                                 errorText = q(writeError);
                                 break;
                             }
