@@ -215,6 +215,39 @@ void testIntegratedLoudnessNormalization() {
             "loudness compensation must remain under the true-peak ceiling");
 }
 
+void testIntegratedLoudnessReportedWithoutNormalization() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    constexpr std::size_t frames = 48000u * 2u;
+    audio.samples.resize(frames * 2u);
+    for (std::size_t frame = 0u; frame < frames; ++frame) {
+        const float value = static_cast<float>(0.20 * std::sin(
+            2.0 * 3.14159265358979323846 * 997.0 *
+            static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    ventu::MasteringOptions options;
+    options.enabled = true;
+    options.removeDc = false;
+    options.highPassHz = 0;
+    options.ceilingDbtp = -0.1;
+    options.normalizeIntegratedLoudness = false;
+    const auto report = ventu::masterAudio(audio, options);
+
+    require(report.valid && report.processed,
+            "read-only loudness reporting should not prevent mastering");
+    require(report.inputIntegratedLufs.has_value() &&
+            report.outputIntegratedLufs.has_value(),
+            "input and output LUFS should be reported when normalization is disabled");
+    require(std::abs(report.appliedLoudnessGainDb) < 1.0e-12,
+            "disabled loudness normalization must not apply a loudness gain");
+    require(std::abs(*report.inputIntegratedLufs - *report.outputIntegratedLufs) < 0.2,
+            "a non-limited signal should retain its integrated loudness");
+}
+
 void testShortOneShotSkipsIntegratedLoudness() {
     ventu::AudioBuffer audio;
     audio.sampleRate = 48000;
@@ -325,6 +358,7 @@ int main() {
     testDcAndHighPass();
     testInvalidInputDoesNotMutate();
     testIntegratedLoudnessNormalization();
+    testIntegratedLoudnessReportedWithoutNormalization();
     testShortOneShotSkipsIntegratedLoudness();
     testPackExportRecordsMastering();
     std::cout << "VentuSample mastering tests passed.\n";
