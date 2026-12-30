@@ -26,10 +26,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git init --quiet --object-format=sha256
+          git init --quiet
+          test "$(git rev-parse --show-object-format)" = "sha1"
           git remote add origin "https://github.com/${SOURCE_REPOSITORY}.git"
           git fetch --quiet --no-tags --depth=1 origin "${EXPECTED_SHA}"
           git checkout --quiet --detach FETCH_HEAD
+          git cat-file -e "${EXPECTED_SHA}^{commit}"
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA" || {
             echo "::error::Checked out $actual, expected $EXPECTED_SHA"
