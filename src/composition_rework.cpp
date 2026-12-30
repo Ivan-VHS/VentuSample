@@ -169,7 +169,7 @@ void renderSource(CompositionReworkStem& stem, const AudioBuffer& source,
         const std::size_t outputStart = static_cast<std::size_t>(bar) * barFrames;
         if (outputStart < stem.audio.frames()) {
             const std::size_t regionFrames = std::min(barFrames, stem.audio.frames() - outputStart);
-            stem.audio.audioRegions.push_back({outputStart, regionFrames});
+            stem.audio.audioRegions.push_back({outputStart, regionFrames, regionFrames});
         }
         for (std::size_t frame = 0u; frame < barFrames && outputStart + frame < stem.audio.frames(); ++frame) {
             const double rawPosition = static_cast<double>(frame) *
@@ -314,7 +314,9 @@ bool appendProductionLane(CompositionReworkStem& destination,
             destination.audio.frames() - destinationFrame
         });
         if (duration > 0u)
-            destination.audio.audioRegions.push_back({destinationFrame, duration});
+            destination.audio.audioRegions.push_back({
+                destinationFrame, duration, sourceRegion.requestedDurationFrames
+            });
     }
     for (auto note : phrase.midiNotes) {
         if (note.frame < phrase.frames() && firstFrame + note.frame < destination.audio.frames()) {
@@ -669,7 +671,9 @@ BeatQualityReport analyzeBeatQuality(
             for (const auto& region : stem.audio.audioRegions) {
                 const bool regionValid = region.frame < frames &&
                     region.durationFrames > 0u &&
-                    region.durationFrames <= frames - std::min(region.frame, frames);
+                    region.durationFrames <= frames - std::min(region.frame, frames) &&
+                    region.requestedDurationFrames > 0u &&
+                    region.requestedDurationFrames == region.durationFrames;
                 if (!regionValid) {
                     stemReport.eventMetadataValid = false;
                     ++stemReport.audioRegionsFailed;
@@ -793,7 +797,7 @@ BeatQualityReport analyzeBeatQuality(
             allAudioRegionsQualityPassed = false;
             addIssue("beat.audio_region.quality_failed", SampleQualitySeverity::Error,
                      "hi_fi", stem.name,
-                     "At least one rendered sound region is silent, non-finite, clipped, excessively DC-offset or outside the track.");
+                     "At least one rendered sound region is silent, non-finite, clipped, excessively DC-offset, truncated or outside the track.");
         }
         if (eventfulRole && stemReport.eventCount == 0u &&
             stemReport.midiEventCount == 0u) {
@@ -806,7 +810,7 @@ BeatQualityReport analyzeBeatQuality(
             allEventMetadataValid = false;
             addIssue("beat.events.out_of_bounds", SampleQualitySeverity::Error,
                      "timing", stem.name,
-                     "An onset, MIDI note or exact PCM event region has an invalid frame, zero duration or extends beyond the track.");
+                     "An onset, MIDI note or exact PCM region is invalid, has zero duration, was truncated or extends beyond the track.");
         } else if (eventfulRole && stemReport.activeBars == 0u) {
             addIssue("beat.stem.silent", SampleQualitySeverity::Error,
                      "content", stem.name, "The stem has no measurable audible bar activity.");
