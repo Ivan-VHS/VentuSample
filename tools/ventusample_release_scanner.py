@@ -1110,6 +1110,16 @@ def main(argv: list[str] | None = None) -> int:
             print("ventusample-release-scan: release report must be written outside the input package",
                   file=sys.stderr)
             return 2
+        if args.replay_directory is not None:
+            try:
+                replay_root = args.replay_directory.resolve(strict=True)
+                report_path.resolve().relative_to(replay_root)
+            except (OSError, ValueError):
+                pass
+            else:
+                print("ventusample-release-scan: release report must be written outside the replay package",
+                      file=sys.stderr)
+                return 2
         try:
             blocked = _blocked_input_report(str(error))
             write_report(blocked, report_path)
