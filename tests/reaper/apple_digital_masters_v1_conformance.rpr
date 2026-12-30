@@ -11,6 +11,7 @@ make valid_report := {
     "schema": "ventusample.apple-digital-masters-readiness.v1",
     "file_stem": "Artist_Title_Master",
     "container": "wav",
+    "delivery_codec": "pcm",
     "source_bit_depth": 24,
     "delivery_bit_depth": 24,
     "source_sample_rate": 96000,
@@ -75,6 +76,10 @@ make aac_source := map_alter(valid_report, "source_codec", "aac")
 assert(not adm["apple_adm_delivery_gate"](aac_source),
        "lossy AAC source is rejected")
 
+make compressed_delivery := map_alter(valid_report, "delivery_codec", "aac")
+assert(not adm["apple_adm_delivery_gate"](compressed_delivery),
+       "WAV/AIFF container names cannot hide a lossy delivery codec")
+
 make unsupported_rate := map_alter(valid_report, "sample_rate", 88201)
 assert(not adm["apple_adm_delivery_gate"](unsupported_rate),
        "unsupported delivery rate is rejected")
@@ -108,8 +113,8 @@ make downsample_without_sinc := map_alter(valid_report, "sample_rate", 44100)
 assert(not adm["apple_adm_delivery_gate"](downsample_without_sinc),
        "downsampling without the production sinc path is rejected")
 
-make downsample_with_sinc := map_alter(valid_report, "sample_rate", 44100)
-change downsample_with_sinc.resampling_mode := "production_sinc"
+make downsample_with_sinc_rate := map_alter(valid_report, "sample_rate", 44100)
+make downsample_with_sinc := map_alter(downsample_with_sinc_rate, "resampling_mode", "production_sinc")
 assert(adm["apple_adm_delivery_gate"](downsample_with_sinc),
        "qualified production sinc downsampling is accepted")
 
