@@ -22,6 +22,7 @@ bool validIdentifier(std::string_view value) noexcept {
     return true;
 }
 bool finiteSamples(const AudioAsset& source) noexcept {
+    if (!validIdentifier(source.id)) return false;
     if (source.channels != 1u && source.channels != 2u) return false;
     if (source.sampleRate < 8000u || source.sampleRate > 192000u ||
         source.samples.empty() || source.samples.size() % source.channels != 0u) return false;
