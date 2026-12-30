@@ -85,13 +85,6 @@ def pack_manifest(filename: str) -> dict:
             "mode_family": "minor",
             "seed_streams": {
                 "algorithm": "vhs-domain-mix32-mt19937-v1",
-                "pattern": 1, "pitch": 2, "envelope": 3,
-                "noise": 4, "modulation": 5, "jitter": 6
-            },
-            "scale": "Natural Minor",
-            "mode_family": "minor",
-            "seed_streams": {
-                "algorithm": "vhs-domain-mix32-mt19937-v1",
                 "pattern": 1,
                 "pitch": 2,
                 "envelope": 3,
