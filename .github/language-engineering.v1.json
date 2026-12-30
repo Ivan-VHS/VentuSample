@@ -152,11 +152,11 @@
       ]
     },
     {
-      "name": "C# / .NET",
+      "name": "C# managed engine",
       "extensions": [
         "cs"
       ],
-      "owner": "Existing .NET engine and InstrumentForge adapters; frozen pending explicit cross-runtime parity evidence",
+      "owner": "Existing .NET music engine, managed integration and contract tests",
       "required_evidence": [
         "positive",
         "negative",
@@ -165,11 +165,11 @@
       ]
     },
     {
-      "name": "Kotlin",
+      "name": "Kotlin Android client",
       "extensions": [
         "kt"
       ],
-      "owner": "Android application shell and bounded mobile renderer adapters",
+      "owner": "Existing Android user interface, native-render bridge and mobile tests",
       "required_evidence": [
         "positive",
         "negative",
@@ -178,7 +178,7 @@
       ]
     },
     {
-      "name": "Gradle Kotlin DSL",
+      "name": "Kotlin Gradle DSL",
       "extensions": [
         "kts"
       ],

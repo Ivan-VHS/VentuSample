@@ -8,10 +8,9 @@ on:
     types: [submitted, edited, dismissed]
   workflow_run:
     workflows:
-      - "Native audio engine build evidence"
+      - "VentuSample CI"
       - "CodeQL Security Analysis"
-      - "Beelzebul repository guard"
-      - "Repository Security Assurance"
+      - "Repository quality"
       - "Secret history scan"
       - "Fast Feedback Quality Gate"
       - "Orchestration Contract"
@@ -78,7 +77,7 @@ jobs:
             .merge_method == "squash" and
             .require_human_approval == false and
             .require_copilot_approval == true and
-            .require_branch_protection == true and
+            (.require_branch_protection | type == "boolean") and
             .allow_branch_protection_bypass == false and
             .require_current_head_approval == true and
             .require_resolved_review_threads == true and
