@@ -4,6 +4,8 @@
 #include <QFile>
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QDir>
+#include <QHBoxLayout>
 #include <QFont>
 #include <QFrame>
 #include <QGridLayout>
@@ -94,7 +96,7 @@ bool CockosSessionPanel::inspectProject(const QByteArray &payload,CockosProjectR
     int currentTrack=-1; bool expectingName=false;
     for(const QString &raw:lines){
         const QString line=raw.trimmed();
-        if(line.startsWith(QStringLiteral("<TRACK"))){
+        if((line == QStringLiteral("<TRACK") || line.startsWith(QStringLiteral("<TRACK ")))){
             if(report->trackCount>=kMaxTracks){*error=QStringLiteral("Project exceeds 4096 tracks.");return false;}
             ++report->trackCount; report->trackNames.append(QStringLiteral("Track %1").arg(report->trackCount));
             report->trackItemCounts.append(0); currentTrack=report->trackCount-1; expectingName=true; continue;
