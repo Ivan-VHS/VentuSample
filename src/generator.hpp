@@ -214,11 +214,5 @@ BatchResult generatePack(
     const std::atomic_bool* cancelRequested = nullptr,
     ProgressCallback progress = {}
 );
-BatchResult generatePack(
-    const Parameters& parameters,
-    const std::filesystem::path& outputDirectory,
-    const AudioBuffer* sourceSample,
-    const MasteringOptions& masteringOptions
-);
 
 } // namespace ventu

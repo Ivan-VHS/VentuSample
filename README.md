@@ -102,9 +102,18 @@ A generation session combines a seed, a style profile and bounded parameters. Th
 - Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
 - Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
 - Apply offline filters, saturation, compression and seeded effects routing.
-- Analyze output levels and export PCM24 WAV pack assets by default (PCM16/Float32 are selectable) with a manifest.
-- Save generator presets and creative-session data for repeatable production passes.
-- Use a 48 kHz default render rate (96 kHz remains available), selectable export precision and true-peak normalization. See [Offline render and export quality v2](docs/AUDIO_RENDER_QUALITY_V2.md).
+- Analyze peak, RMS, crest and gated integrated loudness.
+- Export PCM16 WAV assets and a pack manifest.
+- Monitor real file-level render progress and cancel a batch safely between WAV exports; cancelled batches remove only their own partial outputs.
+- Persist versioned creative-session and preset data.
+
+The CRATE production workflow organizes work into Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print.
+
+## Musical timebase and composition structure
+
+Ventu now includes a portable C++20 musical-coordinate module with 960 ticks per quarter note, bounded variable-tempo maps, time-signature changes, named section markers and bidirectional tick/frame conversion. It supports long-form arrangement planning without forcing a composition into one BPM or one meter. Empty maps retain the existing fixed-tempo/fixed-meter fallback.
+
+This is a reusable timing contract, not a claim that the current desktop exposes a full arrangement editor, automatic transcription or tempo detection. The existing offline renderer and frame-based audio paths retain their current behavior until a separately tested integration connects them to this timebase.
 
 ## Audio and file contracts
 
@@ -186,7 +195,19 @@ A generated map of the product surfaces, module roots, architecture registries, 
 
 Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
-The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
+- [VentuSample Lobster Noir visual theme v1](docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md)
+- [Cinematic arrangement and musical timebase v1](docs/CINEMATIC_ARRANGEMENT_V1.md)
+- [Cancellable Render Sessions v1](docs/CANCELLABLE_RENDER_SESSIONS_V1.md) — truthful progress, cooperative cancellation and partial-pack cleanup.
+- [Architecture and audio contract](docs/ARCHITECTURE.md)
+- [Feature matrix](docs/FEATURES.md)
+- [CRATE production suite](docs/CRATE_PRODUCTION_SUITE.md)
+- [Creative Session v1](docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md)
+- [DSP, MIDI and resampling](docs/MIDI_AND_RESAMPLING.md)
+- [Preset collection](examples/hip-hop-presets/README.md)
+- [Documentation index](docs/README.md)
+- [Unified documentation standard](docs/UNIFIED_DOCUMENTATION_STANDARD.md)
+- [Documentation control](docs/DOCUMENTATION_CONTROL.md)
+- [Contributing](CONTRIBUTING.md)
 
 ## Visual help and quick reference
 

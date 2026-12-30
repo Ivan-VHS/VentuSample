@@ -1117,8 +1117,12 @@ void MainWindow::buildUi() {
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
-    openFolderButton_ = new ventu::ui_materials::MaterialButton("Открыть папку");
+    cancelButton_ = new QPushButton("Отменить");
+    cancelButton_->setEnabled(false);
+    cancelButton_->setAccessibleName("Отменить текущую генерацию");
+    openFolderButton_ = new QPushButton("Открыть папку");
     openFolderButton_->setEnabled(false);
+    actionRow->addWidget(generateButton_, 1);
     actionRow->addWidget(cancelButton_);
     actionRow->addWidget(openFolderButton_);
     exportCardLayout->addLayout(actionRow);
