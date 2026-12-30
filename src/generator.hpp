@@ -154,19 +154,13 @@ struct WavExportMetadata {
     bool loudnessNormalizationRequested{false};
     bool loudnessNormalizationApplied{false};
     bool loudnessNormalizationSkipped{false};
-    bool loudnessCeilingLimited{false};
-    bool loudnessMeasurementAvailable{false};
     bool loudnessMaximumGainLimited{false};
     bool loudnessTruePeakLimited{false};
-    bool inputIntegratedLufsValid{false};
-    bool outputIntegratedLufsValid{false};
-    double requestedIntegratedLufs{-14.0};
-    double inputIntegratedLufs{-120.0};
-    double outputIntegratedLufs{-120.0};
+    bool exportInputIntegratedLufsValid{false};
+    bool exportOutputIntegratedLufsValid{false};
+    double exportInputIntegratedLufs{-120.0};
+    double exportOutputIntegratedLufs{-120.0};
     double targetIntegratedLufs{-14.0};
-    double loudnessGainDb{0.0};
-    double loudnessInputTruePeakDbtp{-240.0};
-    double loudnessOutputTruePeakDbtp{-240.0};
     double requestedLoudnessGainDb{0.0};
     double appliedGainDb{0.0};
     double truePeakGuardReductionDb{0.0};
@@ -179,9 +173,11 @@ struct WavExportMetadata {
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
     bool hasInputIntegratedLufs{false};
+    double inputIntegratedLufs{-120.0};
     bool hasOutputIntegratedLufs{false};
+    double outputIntegratedLufs{-120.0};
     double appliedLoudnessGainDb{0.0};
-};;
+};;;
 
 struct CadenceStats {
     bool valid{false};
