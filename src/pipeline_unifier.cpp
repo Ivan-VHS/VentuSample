@@ -5,11 +5,24 @@
 #include <exception>
 #include <limits>
 #include <utility>
+#include <vector>
 
 namespace ventu::pipeline {
 namespace {
 
 constexpr std::size_t kMaximumRenderFrames = 20'000'000u;
+
+std::uint64_t takeIdentifier(std::atomic<std::uint64_t>& next) noexcept {
+    auto current = next.load(std::memory_order_relaxed);
+    while (current != 0u && current != std::numeric_limits<std::uint64_t>::max()) {
+        if (next.compare_exchange_weak(current, current + 1u,
+                                        std::memory_order_relaxed,
+                                        std::memory_order_relaxed)) {
+            return current;
+        }
+    }
+    return 0u;
+}
 
 bool validSource(const AudioBuffer& audio, std::string& error) {
     if ((audio.channels != 1 && audio.channels != 2)
@@ -47,6 +60,10 @@ bool validRenderedAudio(const AudioBuffer& audio, std::string& error) {
 
 } // namespace
 
+std::uint64_t FeedbackBus::beginOperation() noexcept {
+    return takeIdentifier(nextOperationId_);
+}
+
 std::uint64_t FeedbackBus::subscribe(Listener listener) {
     if (!listener) return 0u;
     std::lock_guard lock(mutex_);
@@ -65,7 +82,9 @@ bool FeedbackBus::unsubscribe(std::uint64_t subscriptionId) {
     return listeners_.erase(subscriptionId) != 0u;
 }
 
-DeliveryReport FeedbackBus::publish(const Event& event) const noexcept {
+DeliveryReport FeedbackBus::publish(Event event) const noexcept {
+    event.sequence = takeIdentifier(nextEventSequence_);
+    if (event.sequence == 0u) return {0u, 1u};
     std::vector<Listener> listeners;
     try {
         {
@@ -99,8 +118,7 @@ Unifier::Unifier(FeedbackBus& feedback,
 
 void Unifier::publish(std::uint64_t operationId, Stage stage,
                       bool succeeded, const std::string& message) const noexcept {
-    const auto sequence = nextEventSequence_.fetch_add(1u, std::memory_order_relaxed);
-    (void)feedback_.publish(Event{operationId, sequence, stage, succeeded, message});
+    (void)feedback_.publish(Event{operationId, 0u, stage, succeeded, message});
 }
 
 void Unifier::failTelemetry() noexcept {
@@ -111,10 +129,14 @@ bool Unifier::resolve(const RenderRequest& request, ResolvedInput& resolved,
                       Diagnostic& diagnostic) {
     resolved = {};
     diagnostic = {};
-    const auto operationId = nextOperationId_.fetch_add(1u, std::memory_order_relaxed);
+    const auto operationId = feedback_.beginOperation();
     resolved.operationId = operationId;
+    if (operationId == 0u) {
+        diagnostic = {Stage::Resolve, "pipeline operation id space is exhausted"};
+    }
 
-    const auto parameterError = validate(request.parameters);
+    const auto parameterError = diagnostic.message.empty()
+        ? validate(request.parameters) : diagnostic.message;
     if (!parameterError.empty()) {
         diagnostic = {Stage::Resolve, parameterError};
     } else if (request.variation < 0 ||
@@ -131,6 +153,7 @@ bool Unifier::resolve(const RenderRequest& request, ResolvedInput& resolved,
 
     if (!diagnostic.message.empty()) {
         publish(operationId, Stage::Resolve, false, diagnostic.message);
+        failTelemetry();
         return false;
     }
 
