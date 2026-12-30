@@ -262,6 +262,44 @@ void testOperatingSystemSoundBank() {
     std::filesystem::remove_all(root, cleanupError);
 }
 
+void testOneShotOnlyMusicPack() {
+    const auto root = std::filesystem::temp_directory_path() /
+        "ventusample-sovereign-oneshot-pack-tests";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    std::filesystem::create_directories(root, cleanupError);
+    require(!cleanupError, "one-shot-only pack root should be created");
+
+    ventu::CreativePackSettings settings;
+    settings.packName = "Sovereign One-Shot Kit";
+    settings.mode = ventu::CreativePackMode::Parameters;
+    settings.musicVariations = 1;
+    settings.music.sampleRate = 48000;
+    settings.music.seed = 99177;
+    settings.seed = 99177u;
+    settings.outputDirectory = root;
+    settings.includeMusic = false;
+    settings.includeStems = false;
+    settings.includeMidi = false;
+    settings.includeOneShots = true;
+    settings.includeCineForge = false;
+
+    ventu::CreativePackResult result;
+    require(ventu::generateCreativePack(settings, result),
+            "one-shot-only musical pack should generate without a full loop");
+    require(result.files.size() == 16u,
+            "one-shot-only pack should export all sixteen sound roles");
+    const auto manifest = readFile(result.manifestPath);
+    require(manifest.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
+            manifest.find("\"complete\": true") != std::string::npos &&
+            countOccurrences(manifest, "\"id\":") == 77u,
+            "one-shot-only musical packs must still satisfy the full Sovereign 77 gate");
+    require(std::filesystem::exists(result.packDirectory / "OneShots" / "open_hat_01.wav"),
+            "one-shot-only packs should include the dedicated open-hat voice");
+
+    std::filesystem::remove_all(root, cleanupError);
+}
+
 void testSeededRandomMode() {
     const auto root = std::filesystem::temp_directory_path() /
         "ventusample-random-pack-tests";
@@ -305,6 +343,7 @@ int main() {
     testReferenceKeyEstimation();
     testCompleteApplicationPack();
     testOperatingSystemSoundBank();
+    testOneShotOnlyMusicPack();
     testSeededRandomMode();
     std::cout << "VentuSample creative reference pack tests passed.\n";
     return 0;
