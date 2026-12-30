@@ -2,19 +2,17 @@
 
 ![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
-> **Project Atlas:** [Interactive module explorer](PROJECT_ATLAS.html) · [Architecture map](PROJECT_ATLAS.md) · [Control Center](control-center/index.html)
+> **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md)
 
 
-<p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
-<!-- README_LANGUAGE_SWITCHER -->
-<p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
-<!-- /README_LANGUAGE_SWITCHER -->
+**Deterministic sample creation and multitrack audio production.**
+[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
 
 - **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
 - **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
 - **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
 - **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
-- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
+- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/README.md](site/README.md)
 - **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
 ## Ventu DAW v1
 
@@ -159,7 +157,7 @@ The desktop target is enabled when a compatible Qt 6 installation is available. 
 
 A generated map of the product surfaces, module roots, architecture registries, entry points, tests and CI delivery paths.
 
-Run `python tools/repository_atlas.py` to create `ATLAS.html` (interactive dashboard) and `ATLAS.md` (GitHub-renderable map). Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
+Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
 The **Repository Atlas** GitHub Actions workflow publishes both reports as a downloadable artifact on pushes to `main`; it can also be started manually from Actions.
 
