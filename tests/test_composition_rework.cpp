@@ -97,7 +97,8 @@ int main() {
             [&stem](const ventu::AudioRegionEvent& region) {
                 return region.durationFrames > 0u &&
                     region.frame < stem.audio.frames() &&
-                    region.durationFrames <= stem.audio.frames() - region.frame;
+                    region.durationFrames <= stem.audio.frames() - region.frame &&
+                    region.requestedDurationFrames == region.durationFrames;
             }), "each per-sound PCM region must stay within its complete track timeline");
         const auto quality = std::find_if(first.quality.stems.begin(), first.quality.stems.end(),
             [&stem](const ventu::BeatStemQualityReport& report) { return report.name == stem.name; });
@@ -152,6 +153,16 @@ int main() {
         options, first.arrangement, invalidRegions, first.mix);
     require(!badRegion.passed && !badRegion.eventDurationsValid,
             "BQC must reject a rendered PCM sound whose region runs beyond the track");
+
+    auto truncatedSound = first.stems;
+    auto truncatedStem = std::find_if(truncatedSound.begin(), truncatedSound.end(),
+        [](const ventu::CompositionReworkStem& stem) { return !stem.audio.audioRegions.empty(); });
+    require(truncatedStem != truncatedSound.end(), "fixture should contain renderable PCM sounds");
+    ++truncatedStem->audio.audioRegions.front().requestedDurationFrames;
+    const auto truncatedReport = ventu::analyzeBeatQuality(
+        options, first.arrangement, truncatedSound, first.mix);
+    require(!truncatedReport.passed && !truncatedReport.eventDurationsValid,
+            "BQC must reject a sound whose intended release was cut by a section or track boundary");
 
     auto clippedSound = first.stems;
     auto clippedStem = std::find_if(clippedSound.begin(), clippedSound.end(),
