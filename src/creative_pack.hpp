@@ -34,8 +34,16 @@ struct CreativePackSettings {
     ReferenceApplyOptions referenceOptions{};
 };
 
+struct CreativePackQualitySummary {
+    std::size_t auditedAssets{0u};
+    unsigned minimumTechnicalScore{100u};
+    double maximumTruePeakDbtp{-120.0};
+    double maximumDcOffset{0.0};
+};
+
 struct CreativePackResult {
     bool success{false};
+    CreativePackQualitySummary audioQuality;
     std::filesystem::path packDirectory;
     std::filesystem::path manifestPath;
     std::filesystem::path previewPath;

@@ -82,7 +82,10 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{true};
+    bool masteringEnabled{false};
+    bool masteringNormalizeIntegratedLoudness{false};
+    double masteringTargetIntegratedLufs{-14.0};
+    double masteringMaxLoudnessGainDb{9.0};
     bool livingEnhancementEnabled{false};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
@@ -167,20 +170,12 @@ struct WavExportMetadata {
     double maxGainReductionDb{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
-    bool loudnessNormalizationRequested{false};
-    bool loudnessNormalizationApplied{false};
     bool loudnessNormalizationSkipped{false};
-    bool loudnessMaximumGainLimited{false};
-    bool loudnessTruePeakLimited{false};
-    bool inputIntegratedLufsValid{false};
-    bool outputIntegratedLufsValid{false};
+    bool hasInputIntegratedLufs{false};
     double inputIntegratedLufs{-120.0};
+    bool hasOutputIntegratedLufs{false};
     double outputIntegratedLufs{-120.0};
-    double requestedLoudnessGainDb{0.0};
-    double appliedGainDb{0.0};
-    double truePeakGuardReductionDb{0.0};
-    double targetIntegratedLufs{-14.0};
-    double truePeakCeilingDbtp{-1.0};
+    double appliedLoudnessGainDb{0.0};
 };
 
 struct CadenceStats {

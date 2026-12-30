@@ -763,6 +763,11 @@ std::string validate(const Parameters& p) {
     if (p.densityPercent < 0 || p.densityPercent > 100 || p.gritPercent < 0 || p.gritPercent > 100 ||
         p.saturationPercent < 0 || p.saturationPercent > 100 || p.stereoPercent < 0 || p.stereoPercent > 100)
         return "Проценты плотности, зерна, сатурации и ширины должны находиться в диапазоне 0–100.";
+    if (!std::isfinite(p.masteringTargetIntegratedLufs) ||
+        p.masteringTargetIntegratedLufs < -36.0 || p.masteringTargetIntegratedLufs > -8.0 ||
+        !std::isfinite(p.masteringMaxLoudnessGainDb) ||
+        p.masteringMaxLoudnessGainDb < 0.0 || p.masteringMaxLoudnessGainDb > 24.0)
+        return "Целевая интегральная громкость должна быть от -36 до -8 LUFS, а максимальное усиление — от 0 до 24 дБ.";
     if (p.livingWarmthPercent < 0 || p.livingWarmthPercent > 100 ||
         p.livingTransientPunchPercent < 0 || p.livingTransientPunchPercent > 100 ||
         p.livingStereoWidthPercent < 0 || p.livingStereoWidthPercent > 100 ||
@@ -1934,7 +1939,13 @@ static BatchResult generatePackImpl(
     }
     MasteringOptions mastering = suppliedMastering != nullptr
         ? *suppliedMastering : MasteringOptions{};
-    if (suppliedMastering == nullptr) mastering.enabled = p.masteringEnabled;
+    if (suppliedMastering == nullptr) {
+        mastering.enabled = p.masteringEnabled;
+        mastering.normalizeIntegratedLoudness =
+            p.masteringNormalizeIntegratedLoudness && p.target == Target::FullLoop;
+        mastering.targetIntegratedLufs = p.masteringTargetIntegratedLufs;
+        mastering.maxLoudnessGainDb = p.masteringMaxLoudnessGainDb;
+    }
     std::size_t exportOrdinal = 0u;
     const auto prepareAudioForExport = [&](AudioBuffer& audio, int variation,
                                            StochasticResult& stochasticReport,
@@ -1997,6 +2008,7 @@ static BatchResult generatePackImpl(
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.normalizeTruePeak = p.normalizePeak;
+        exportOptions.sampleFormat = WavSampleFormat::Pcm24;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
         exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.sampleFormat = p.exportSampleFormat;
@@ -2015,27 +2027,13 @@ static BatchResult generatePackImpl(
         exportMetadata.inputDcOffset = masteringReport.inputDcOffset;
         exportMetadata.outputDcOffset = masteringReport.outputDcOffset;
         exportMetadata.loudnessNormalizationSkipped = masteringReport.loudnessNormalizationSkipped;
-        exportMetadata.loudnessNormalizationGainDb = masteringReport.loudnessNormalizationGainDb;
-        if (masteringReport.inputIntegratedLufs.has_value()) {
-            exportMetadata.inputIntegratedLufsAvailable = true;
+        exportMetadata.hasInputIntegratedLufs = masteringReport.inputIntegratedLufs.has_value();
+        if (masteringReport.inputIntegratedLufs)
             exportMetadata.inputIntegratedLufs = *masteringReport.inputIntegratedLufs;
-        }
-        if (masteringReport.outputIntegratedLufs.has_value()) {
-            exportMetadata.outputIntegratedLufsAvailable = true;
+        exportMetadata.hasOutputIntegratedLufs = masteringReport.outputIntegratedLufs.has_value();
+        if (masteringReport.outputIntegratedLufs)
             exportMetadata.outputIntegratedLufs = *masteringReport.outputIntegratedLufs;
-        }
-        if (p.studioMaximumQualityEnabled) {
-            SampleQualityProfile qualityProfile;
-            qualityProfile.truePeakCeilingDbtp = -0.8;
-            qualityProfile.maximumDcOffset = 0.001;
-            qualityProfile.minimumRmsDbfs = -66.0;
-            const auto quality = analyzeSampleQuality(audio, qualityProfile);
-            exportMetadata.qualityAudited = quality.valid;
-            exportMetadata.qualityPassed = quality.valid && quality.passed;
-            exportMetadata.qualityScore = quality.technicalScore;
-            exportMetadata.qualityGrade = toString(quality.grade);
-            exportMetadata.qualityIssueCount = quality.issues.size();
-        }
+        exportMetadata.appliedLoudnessGainDb = masteringReport.appliedLoudnessGainDb;
         return true;
     };
 
@@ -2058,14 +2056,7 @@ static BatchResult generatePackImpl(
     if (p.exportSampleFormat == WavSampleFormat::Float32) audioFormat = "wav_float32_stereo";
 
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormat << "\",\n";
-    manifest << "  \"export_settings\": {\"sample_format\": \"" << toString(p.exportSampleFormat)
-             << "\", \"peak_normalization_enabled\": " << (p.normalizePeak ? "true" : "false")
-             << ", \"integrated_loudness_normalization_enabled\": " << (p.normalizeIntegratedLoudness ? "true" : "false")
-             << ", \"target_integrated_lufs\": " << p.targetIntegratedLufs
-             << ", \"maximum_loudness_gain_db\": " << p.maxLoudnessGainDb
-             << ", \"true_peak_ceiling_dbtp\": " << p.truePeakCeilingDbtp
-             << "},\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_pcm24_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -2118,10 +2109,9 @@ static BatchResult generatePackImpl(
                  << ", \"lookahead_ms\": " << mastering.lookaheadMs
                  << ", \"release_ms\": " << mastering.releaseMs
                  << ", \"oversampling\": " << mastering.oversampling
-                 << ", \"normalize_integrated_lufs\": " << (mastering.normalizeIntegratedLufs ? "true" : "false")
+                 << ", \"normalize_integrated_loudness\": " << (mastering.normalizeIntegratedLoudness ? "true" : "false")
                  << ", \"target_integrated_lufs\": " << mastering.targetIntegratedLufs
-                 << ", \"maximum_loudness_gain_db\": " << mastering.maxIntegratedGainDb
-                 << ", \"maximum_loudness_cut_db\": " << mastering.maxIntegratedCutDb << "},\n";
+                 << ", \"max_loudness_gain_db\": " << mastering.maxLoudnessGainDb << "},\n";
     }
     if (p.livingEnhancementEnabled || p.studioMaximumQualityEnabled) {
         manifest << "  \"living_enhancement\": {\"algorithm\": \"living-audio-enhancer-4x-v1\", \"enabled\": true"
@@ -2281,22 +2271,13 @@ static BatchResult generatePackImpl(
                              << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                              << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
                              << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
-                             << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
-                             << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
-                    manifest << ", \"integrated_lufs_before_gain\": ";
-                    if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
-                    else manifest << "null";
-                    manifest << ", \"integrated_lufs_after_mastering\": ";
-                    if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
-                    else manifest << "null";
-                    manifest << "}";
-                }
-                if (exportMetadata.qualityAudited) {
-                    manifest << ", \"quality_gate\": {\"passed\": "
-                             << (exportMetadata.qualityPassed ? "true" : "false")
-                             << ", \"technical_score\": " << exportMetadata.qualityScore
-                             << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
-                             << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
+                             << ", \"input_integrated_lufs\": "
+                             << (exportMetadata.hasInputIntegratedLufs ? std::to_string(exportMetadata.inputIntegratedLufs) : "null")
+                             << ", \"output_integrated_lufs\": "
+                             << (exportMetadata.hasOutputIntegratedLufs ? std::to_string(exportMetadata.outputIntegratedLufs) : "null")
+                             << ", \"applied_loudness_gain_db\": " << exportMetadata.appliedLoudnessGainDb
+                             << ", \"loudness_normalization_skipped\": "
+                             << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false") << "}";
                 }
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";

@@ -16,7 +16,10 @@ struct MasteringOptions {
     double ceilingDbtp{-1.0};
     double lookaheadMs{5.0};
     double releaseMs{80.0};
-    unsigned oversampling{8u};
+    unsigned oversampling{4u};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{9.0};
 };
 
 struct MasteringReport {
@@ -35,7 +38,7 @@ struct MasteringReport {
     double maxGainReductionDb{0.0};
     std::optional<double> inputIntegratedLufs;
     std::optional<double> outputIntegratedLufs;
-    double loudnessNormalizationGainDb{0.0};
+    double appliedLoudnessGainDb{0.0};
     bool loudnessNormalizationSkipped{false};
 };
 

@@ -106,6 +106,16 @@ void testCompleteApplicationPack() {
     settings.musicVariations = 1;
     settings.music.bars = 1;
     settings.seed = 774411u;
+    settings.music.masteringEnabled = true;
+    settings.music.masteringNormalizeIntegratedLoudness = true;
+    settings.music.masteringTargetIntegratedLufs = -14.0;
+    settings.music.masteringMaxLoudnessGainDb = 9.0;
+    settings.music.livingEnhancementEnabled = true;
+    settings.music.livingWarmthPercent = 36;
+    settings.music.livingTransientPunchPercent = 30;
+    settings.music.livingStereoWidthPercent = 38;
+    settings.music.livingDeHarshPercent = 28;
+    settings.music.tpdfDither = true;
     settings.referencePath = referencePath;
     settings.outputDirectory = root;
     settings.includeMusic = true;
@@ -128,20 +138,45 @@ void testCompleteApplicationPack() {
     bool foundDrums = false;
     bool foundMidi = false;
     bool foundAppSound = false;
+    std::filesystem::path musicPath;
     for (const auto& path : result.files) {
         const auto name = path.filename().string();
-        foundMusic = foundMusic || name.find("Music_01.wav") != std::string::npos;
+        if (name.find("Music_01.wav") != std::string::npos) {
+            foundMusic = true;
+            musicPath = path;
+        }
         foundDrums = foundDrums || name.find("Drums_01.wav") != std::string::npos;
         foundMidi = foundMidi || path.extension() == ".mid";
         foundAppSound = foundAppSound || name.find("ButtonClick") != std::string::npos;
     }
     require(foundMusic && foundDrums && foundMidi && foundAppSound,
             "application pack should include music, stems, MIDI and application UI SFX");
+    require(!musicPath.empty(), "full-mix WAV path should be present");
+    {
+        std::ifstream wave(musicPath, std::ios::binary);
+        require(static_cast<bool>(wave), "full-mix WAV should be readable");
+        wave.seekg(34, std::ios::beg);
+        unsigned char low = 0u;
+        unsigned char high = 0u;
+        wave.read(reinterpret_cast<char*>(&low), 1);
+        wave.read(reinterpret_cast<char*>(&high), 1);
+        const unsigned bitsPerSample = static_cast<unsigned>(low) |
+            (static_cast<unsigned>(high) << 8u);
+        require(bitsPerSample == 24u, "Creative Pack music should be exported as PCM24");
+    }
     const auto manifest = readFile(result.manifestPath);
     require(manifest.find("ventu.creative-pack.v1") != std::string::npos &&
             manifest.find("application") != std::string::npos &&
             manifest.find("reference_analysis") != std::string::npos,
             "manifest should record domain and reference provenance");
+    require(manifest.find("wav_pcm24_stereo") != std::string::npos,
+            "Creative Pack manifest should declare PCM24 stereo");
+    require(manifest.find("\"living_enhancement\": true") != std::string::npos,
+            "Creative Pack manifest should record Living Audio Enhancement");
+    require(manifest.find("\"true_peak_mastering\": true") != std::string::npos,
+            "Creative Pack manifest should record true-peak mastering");
+    require(manifest.find("\"integrated_loudness_normalization\": true") != std::string::npos,
+            "Creative Pack manifest should record full-mix LUFS normalization");
 
     ventu::CreativePackResult collision;
     require(!ventu::generateCreativePack(settings, collision),

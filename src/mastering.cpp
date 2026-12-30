@@ -144,6 +144,16 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "input gain must be finite and between -24 and +24 dB";
         return false;
     }
+    if (!std::isfinite(options.targetIntegratedLufs) ||
+        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0) {
+        error = "target integrated loudness must be between -36 and -8 LUFS";
+        return false;
+    }
+    if (!std::isfinite(options.maxLoudnessGainDb) ||
+        options.maxLoudnessGainDb < 0.0 || options.maxLoudnessGainDb > 24.0) {
+        error = "maximum loudness gain must be between 0 and 24 dB";
+        return false;
+    }
     if (!std::isfinite(options.ceilingDbtp) || options.ceilingDbtp < -12.0 || options.ceilingDbtp > -0.1) {
         error = "true-peak ceiling must be between -12 and -0.1 dBTP";
         return false;
@@ -300,26 +310,28 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     if (options.removeDc) removeDc(processed, frames, channels);
     applyHighPass(processed, frames, channels, audio.sampleRate, options.highPassHz);
 
-    double totalInputGainDb = options.inputGainDb;
-    if (options.normalizeIntegratedLufs) {
-        AudioBuffer loudnessProbe;
-        loudnessProbe.sampleRate = audio.sampleRate;
-        loudnessProbe.channels = audio.channels;
-        loudnessProbe.samples = std::move(processed);
-        const auto loudness = analyzeIntegratedLoudness(loudnessProbe);
-        if (loudness.valid && loudness.integratedLufs.has_value()) {
-            report.inputIntegratedLufs = loudness.integratedLufs;
-            const double requestedGain = options.targetIntegratedLufs - *loudness.integratedLufs;
-            const double boundedGain = std::clamp(requestedGain,
-                -options.maxIntegratedCutDb, options.maxIntegratedGainDb);
-            totalInputGainDb = std::clamp(options.inputGainDb + boundedGain, -24.0, 24.0);
-            report.loudnessNormalizationGainDb = totalInputGainDb - options.inputGainDb;
+    double loudnessGainDb = 0.0;
+    if (options.normalizeIntegratedLoudness) {
+        AudioBuffer loudnessStage;
+        loudnessStage.sampleRate = audio.sampleRate;
+        loudnessStage.channels = audio.channels;
+        loudnessStage.samples = std::move(processed);
+        const auto loudness = analyzeIntegratedLoudness(loudnessStage);
+        report.inputIntegratedLufs = loudness.integratedLufs;
+        if (loudness.integratedLufs.has_value() &&
+            std::isfinite(*loudness.integratedLufs)) {
+            loudnessGainDb = std::clamp(
+                options.targetIntegratedLufs - *loudness.integratedLufs,
+                -24.0, options.maxLoudnessGainDb);
         } else {
+            // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
         }
-        processed = std::move(loudnessProbe.samples);
+        processed = std::move(loudnessStage.samples);
     }
-    const double inputGain = std::pow(10.0, totalInputGainDb / 20.0);
+    report.appliedLoudnessGainDb = loudnessGainDb;
+    const double inputGain = std::pow(
+        10.0, (options.inputGainDb + loudnessGainDb) / 20.0);
     if (std::abs(inputGain - 1.0) > 1.0e-12) {
         for (float& sample : processed)
             sample = static_cast<float>(static_cast<double>(sample) * inputGain);
@@ -389,10 +401,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     audio.samples = std::move(processed);
-    if (options.normalizeIntegratedLufs) {
+    if (options.normalizeIntegratedLoudness) {
         const auto outputLoudness = analyzeIntegratedLoudness(audio);
-        if (outputLoudness.valid && outputLoudness.integratedLufs.has_value())
-            report.outputIntegratedLufs = outputLoudness.integratedLufs;
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
     }
     report.valid = true;
     report.processed = true;
