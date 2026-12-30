@@ -54,17 +54,25 @@ inline constexpr int spacingAt(std::size_t index) noexcept {
 }
 
 inline constexpr Palette palette(Theme theme) noexcept {
-    if (theme == Theme::Mosscore) {
-        // Quiet organic variant: muted olive, chalk and mineral sage.
+    if (theme == Theme::LobsterNoir) {
+        // Kept as a compatibility theme ID; the product uses Mora surfaces.
         return {
-            "#FFFFFF", "#F5F5F5", "#080808", "#303030", "#666666",
-            "#D0D0D0", "#FFD700", "#B18F00", "#080808",
-            "#AA4541", "#FFFFFF", "#FFF1A3", "#8C7200",
-            "#E5E5E5", "#080808"
+            "#050505", "#141414", "#F7F7F5", "#E0E0E0", "#A8A8A8",
+            "#363636", "#FFE600", "#FFF29A", "#090909",
+            "#FFE600", "#090909", "#49420F", "#FFE600",
+            "#D8D8D8", "#090909"
         };
     }
-    // Mora Dark, Amber, Imperial and Veles share one neutral workspace palette.
-    // The signal channel remains red for clipping and critical audio states.
+    if (theme == Theme::Light) {
+        return {
+            "#F4F4F1", "#FFFFFF", "#111111", "#353535", "#666666",
+            "#D8D8D2", "#B18F00", "#8C7200", "#090909",
+            "#B43D37", "#FFFFFF", "#FFF3A6", "#6A6A6A",
+            "#303030", "#FFFFFF"
+        };
+    }
+    // MORA Dark and the source-compatible Amber mode share the unified
+    // graphite surface with white typography and signal-yellow actions.
     return {
         "#080808", "#141414", "#FFFFFF", "#E5E5E5", "#A6A6A6",
         "#3A3A3A", "#FFD700", "#FFE45C", "#080808",

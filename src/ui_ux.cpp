@@ -1,5 +1,6 @@
 #include "ui_ux.hpp"
 
+#include <QApplication>
 #include <QAbstractButton>
 #include <QAbstractSlider>
 #include <QAbstractSpinBox>
@@ -51,7 +52,76 @@ bool meetsTextContrast(const QColor& foreground, const QColor& background,
 }
 
 int clampFontSize(int value) {
-    return std::clamp(value, 12, 22);
+    return std::cvoid applyApplicationTheme(QApplication& application) {
+    application.setStyleSheet(QStringLiteral(R"QSS(
+        QWidget {
+            background-color: #080808;
+            color: #F7F7F3;
+            selection-background-color: #3A3100;
+            selection-color: #FFFFFF;
+            font-family: "Segoe UI";
+        }
+        QMainWindow, QDialog, QWizard { background-color: #080808; }
+        QLabel { background: transparent; color: #F7F7F3; }
+        QFrame, QGroupBox {
+            background-color: #111111;
+            color: #F7F7F3;
+            border: 1px solid #303030;
+            border-radius: 10px;
+        }
+        QGroupBox { margin-top: 14px; padding: 14px 10px 10px; }
+        QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: #FFE600; }
+        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QDateEdit, QTimeEdit,
+        QDateTimeEdit, QPlainTextEdit, QTextEdit, QListView, QTreeView, QTableView {
+            min-height: 34px;
+            padding: 6px 9px;
+            color: #F7F7F3;
+            background-color: #0B0B0B;
+            border: 1px solid #4A4A45;
+            border-radius: 7px;
+        }
+        QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QDoubleSpinBox:focus,
+        QDateEdit:focus, QTimeEdit:focus, QDateTimeEdit:focus,
+        QPlainTextEdit:focus, QTextEdit:focus { border: 2px solid #FFF26B; }
+        QPushButton, QToolButton {
+            min-height: 36px;
+            padding: 7px 13px;
+            color: #F7F7F3;
+            background-color: #1B1B1B;
+            border: 1px solid #4A4A45;
+            border-radius: 7px;
+            font-weight: 600;
+        }
+        QPushButton:hover, QToolButton:hover {
+            color: #FFE600;
+            background-color: #25220C;
+            border-color: #FFE600;
+        }
+        QPushButton:pressed, QToolButton:pressed, QPushButton:default {
+            color: #080808;
+            background-color: #FFE600;
+            border-color: #FFE600;
+        }
+        QPushButton:disabled, QToolButton:disabled {
+            color: #777772;
+            background-color: #141414;
+            border-color: #303030;
+        }
+        QTabWidget::pane { border: 1px solid #303030; border-radius: 8px; background: #111111; }
+        QTabBar::tab { min-height: 34px; padding: 7px 13px; color: #A5A5A0; background: #101010; border: 1px solid #303030; }
+        QTabBar::tab:selected { color: #FFE600; background: #1B1B1B; border-bottom-color: #FFE600; }
+        QHeaderView::section { padding: 8px; color: #FFE600; background: #171717; border: 0; border-bottom: 1px solid #4A4A45; }
+        QTableView::item:selected, QTreeView::item:selected, QListView::item:selected { color: #FFE600; background: #302900; }
+        QProgressBar { min-height: 12px; color: #F7F7F3; background: #191919; border: 1px solid #303030; border-radius: 5px; text-align: center; }
+        QProgressBar::chunk { background: #FFE600; border-radius: 4px; }
+        QMenu { padding: 5px; color: #F7F7F3; background: #141414; border: 1px solid #4A4A45; }
+        QMenu::item { padding: 8px 22px 8px 12px; }
+        QMenu::item:selected { color: #FFE600; background: #25220C; }
+        QToolTip { padding: 5px 8px; color: #F7F7F3; background: #1B1B1B; border: 1px solid #4A4A45; }
+    )QSS"));
+}
+
+lamp(value, 12, 22);
 }
 
 void applyAccessibleDefaults(QWidget* root) {
