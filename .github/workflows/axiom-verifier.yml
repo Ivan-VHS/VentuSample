@@ -14,6 +14,7 @@ on:
       - "src/generator.*"
       - "tests/test_axiom_verifier.cpp"
       - "tests/test_audio_loudness.cpp"
+      - "tests/validate_axiom_report.py"
       - "schemas/ventusample.axiom-verifier.v1.schema.json"
   pull_request:
     branches: ["main"]
