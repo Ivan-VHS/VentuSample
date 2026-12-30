@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "beat_prompt.hpp"
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
@@ -561,8 +562,8 @@ void MainWindow::buildUi() {
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
     auto* root = new QVBoxLayout(central);
-    root->setContentsMargins(12, 10, 12, 10);
-    root->setSpacing(12);
+    root->setContentsMargins(8, 6, 8, 6);
+    root->setSpacing(6);
 
     auto* brandStripe = new QWidget(central);
     brandStripe->setObjectName("brandStripe");
@@ -607,7 +608,7 @@ void MainWindow::buildUi() {
         button->setMinimumHeight(36);
         button->setMaximumHeight(40);
     }
-    header->addWidget(homeButton);
+    homeButton->setVisible(false);
     header->addWidget(liveDawButton);
     header->addWidget(dspRackButton);
     connect(homeButton, &QPushButton::clicked, this, [this] {
@@ -634,34 +635,15 @@ void MainWindow::buildUi() {
     beatIndicator_->setVisible(false);
     header->addWidget(beatIndicator_, 0, Qt::AlignVCenter);
     root->addLayout(header);
-    root->addWidget(new VentuSignalGraphic(central));
 
     draperyBanner_ = new ventu::ui_motion::DraperyBanner(central);
-    root->addWidget(draperyBanner_);
-
-    auto* hero = new QHBoxLayout();
-    auto* heroText = new QVBoxLayout();
-    auto* heroTitle = new QLabel("Собери собственный звук.");
-    heroTitle->setFont(QFont(sectionFont, 18, QFont::DemiBold));
-    heroTitle->setObjectName("heroTitle");
-    auto* heroSub = new QLabel("Создавайте лупы, мелодии, ударные паттерны, басовые партии и наборы одиночных сэмплов по точным параметрам.");
-    heroSub->setObjectName("heroSubtitle");
-    heroSub->setWordWrap(true);
-    heroText->addWidget(heroTitle);
-    heroText->addWidget(heroSub);
-    hero->addLayout(heroText, 1);
-    auto* badge = new QLabel("ЛОКАЛЬНО  •  WAV PCM24  •  48 kHz  •  ПОВТОРЯЕМОЕ ЗЕРНО");
-    badge->setObjectName("statusPill");
-    badge->setAlignment(Qt::AlignCenter);
-    hero->addWidget(badge, 0, Qt::AlignVCenter);
-    root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
-    studioLayout->setContentsMargins(4, 6, 4, 4);
-    studioLayout->setSpacing(8);
+    studioLayout->setContentsMargins(2, 2, 2, 2);
+    studioLayout->setSpacing(6);
     auto* generatorPages = new QTabWidget(studio);
     generatorPages->setObjectName(QStringLiteral("generatorPages"));
     auto* setupPage = new QWidget(generatorPages);
@@ -676,6 +658,42 @@ void MainWindow::buildUi() {
     auto* renderLayout = new QVBoxLayout(renderPage);
     renderLayout->setContentsMargins(8, 8, 8, 8);
     renderLayout->setSpacing(10);
+
+    beatPromptExampleBox_ = new QComboBox();
+    beatPromptExampleBox_->addItem("Свободный промпт", QString());
+    beatPromptExampleBox_->addItem("Crate Dust · Boom Bap",
+        "Dusty boom bap, 88 BPM, loose MPC 2500 swing, chopped soul keys, dry punchy drums, vinyl dust, 4 bars.");
+    beatPromptExampleBox_->addItem("Harlem Silk · Dipset",
+        "Harlem Dipset soul-trap, 93 BPM, bright pitched-up soul chop, MPC 3000 pocket, thick kick, crisp snare, warm brass, 8 bars.");
+    beatPromptExampleBox_->addItem("Queens Knock · G-Unit",
+        "G-Unit East Coast knock, 96 BPM, tight straight drums, heavy low-end, clipped synth stabs, aggressive punch, 8 bars.");
+    beatPromptExampleBox_->addItem("Night Grid · UK Drill",
+        "Dark UK drill, 142 BPM, sparse sliding bass pocket, sharp hats, cold keys, wide upper textures, mono-focused low end, 8 bars.");
+    beatPromptExampleBox_->addItem("Southside Glass · Atlanta Trap",
+        "Atlanta trap, 145 BPM, rolling triplet hats, deep 808, airy bell melody, wide pads, hard clean transients, 8 bars.");
+    beatPromptExampleBox_->addItem("Memphis Rust · Lo-fi",
+        "Memphis lo-fi, 140 BPM, dark minor loop, gritty sampler, dusty tape texture, chopped organ, narrow drums, 4 bars.");
+    beatPromptExampleBox_->addItem("Blue Room · Jazz Rap",
+        "Laid-back jazz rap, 88 BPM, swung brushed pocket, warm Rhodes chords, upright bass tone, soft vinyl texture, spacious keys, 8 bars.");
+    beatPromptExampleBox_->addItem("West Coast Chrome · G-Funk",
+        "G-Funk, 96 BPM, rubbery bass, silky synth lead, crisp live-feel drums, wide stereo keys, warm analog saturation, 8 bars.");
+    beatPromptExampleBox_->setAccessibleName("Галерея примеров битов разных стилей");
+    beatPrompt_ = new QPlainTextEdit();
+    beatPrompt_->setPlaceholderText("Опиши бит: жанр, BPM, грув, фактура, бас, мелодия, динамика…");
+    beatPrompt_->setAccessibleName("Промпт для генерации бита");
+    beatPrompt_->setMaximumHeight(82);
+    beatPrompt_->setTabChangesFocus(true);
+    auto* promptLayout = new QVBoxLayout();
+    promptLayout->setContentsMargins(0, 0, 0, 0);
+    promptLayout->setSpacing(6);
+    promptLayout->addWidget(beatPromptExampleBox_);
+    promptLayout->addWidget(beatPrompt_);
+    setupLayout->addWidget(makeCard("00 / PROMPT TO BEAT · ЛОКАЛЬНОЕ УПРАВЛЕНИЕ ГЕНЕРАТОРОМ", promptLayout));
+    connect(beatPromptExampleBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
+            this, [this](int index) {
+        const QString example = beatPromptExampleBox_->itemData(index).toString();
+        if (!example.isEmpty()) beatPrompt_->setPlainText(example);
+    });
 
     auto* musicalGrid = new QGridLayout();
     musicalGrid->setHorizontalSpacing(14);
@@ -820,6 +838,26 @@ void MainWindow::buildUi() {
     livingTransientPunchSlider_ = addSliderRow(filterGrid, 16, "Атака / punch", 0, 100, 25, &livingTransientPunchValue_);
     livingStereoWidthSlider_ = addSliderRow(filterGrid, 17, "Живая стереоширина", 0, 100, 45, &livingStereoWidthValue_);
     livingDeHarshSlider_ = addSliderRow(filterGrid, 18, "Смягчение резкости", 0, 100, 30, &livingDeHarshValue_);
+    ventuCoreInputStageCheck_ = new ventu::ui_materials::MaterialToggle(
+        "VentuCore · Analog Input Stage");
+    ventuCoreInputStageCheck_->setChecked(false);
+    ventuCoreInputStageCheck_->setToolTip(
+        "Stateful C17 input stage with fixed memory, per-channel filter history and ADAA saturation. "
+        "Runs in the offline render path; the existing linked true-peak limiter remains last.");
+    ventuCoreInputHighPassSlider_ = addSliderRow(
+        filterGrid, 20, "Input coupling HP", 0, 200, 0, &ventuCoreInputHighPassValue_);
+    ventuCoreInputDriveSlider_ = addSliderRow(
+        filterGrid, 21, "Input drive", 0, 100, 40, &ventuCoreInputDriveValue_);
+    ventuCoreInputMixSlider_ = addSliderRow(
+        filterGrid, 22, "Input saturation mix", 0, 100, 0, &ventuCoreInputMixValue_);
+    ventuCoreInputHighPassSlider_->setEnabled(false);
+    ventuCoreInputDriveSlider_->setEnabled(false);
+    ventuCoreInputMixSlider_->setEnabled(false);
+    connect(ventuCoreInputStageCheck_, &QCheckBox::toggled, this, [this](bool enabled) {
+        ventuCoreInputHighPassSlider_->setEnabled(enabled);
+        ventuCoreInputDriveSlider_->setEnabled(enabled);
+        ventuCoreInputMixSlider_->setEnabled(enabled);
+    });
     const auto setLivingControlsEnabled = [this](bool enabled) {
         livingWarmthSlider_->setEnabled(enabled);
         livingTransientPunchSlider_->setEnabled(enabled);
@@ -869,22 +907,8 @@ void MainWindow::buildUi() {
     exportFormatBox_->setCurrentIndex(0);
     exportFormatBox_->setToolTip("PCM24 сохраняет больше тихих деталей. Float32 сохраняет внутренний запас уровня без integer-клиппинга.");
     filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
-    detailRow->addWidget(makeCard("04  /  ОБРАБОТКА И ДВИЖЕНИЕ", filterGrid), 1);
-    studioLayout->addLayout(detailRow);
-
-    auto* quickActions = new QHBoxLayout();
-    auto* saveProfileButton = new ventu::ui_materials::MaterialButton("Сохранить профиль");
-    auto* loadProfileButton = new ventu::ui_materials::MaterialButton("Загрузить профиль");
-    auto* pluginsButton = new ventu::ui_materials::MaterialButton("Плагины · 332");
-    auto* motionButton = new ventu::ui_materials::MaterialButton("Настройки движения");
-    for (auto* button : {saveProfileButton, loadProfileButton, pluginsButton, motionButton}) {
-        button->setMinimumHeight(44);
-    }
-    quickActions->addWidget(saveProfileButton, 1);
-    quickActions->addWidget(loadProfileButton, 1);
-    quickActions->addWidget(pluginsButton, 1);
-    quickActions->addWidget(motionButton, 1);
-    renderLayout->addLayout(quickActions);
+    processingLayout->addWidget(makeCard("04 / DSP FUNCTIONS · VENTUCORE", filterGrid));
+    processingLayout->addStretch(1);
 
     auto* sourceGrid = new QGridLayout();
     sourceGrid_ = sourceGrid;
@@ -944,7 +968,7 @@ void MainWindow::buildUi() {
     sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
     sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
-    studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
+    sourceLayout->addWidget(makeCard("05 / SOURCE CHOP & MUSIC DNA", sourceGrid));
 
     auto* instrumentGrid = new QGridLayout();
     proceduralInstrumentPath_ = new QLineEdit();
@@ -953,7 +977,8 @@ void MainWindow::buildUi() {
     auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
     instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
     instrumentGrid->addWidget(proceduralBrowse, 0, 3);
-    studioLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
+    sourceLayout->addWidget(makeCard("06 / PROCEDURAL INSTRUMENT", instrumentGrid));
+    sourceLayout->addStretch(1);
 
     auto* intelligenceGrid = new QGridLayout();
     generationIntelligenceCheck_ = new ventu::ui_materials::MaterialToggle(
@@ -990,7 +1015,7 @@ void MainWindow::buildUi() {
     intelligenceGrid->addWidget(candidatesLabel, 2, 0);
     intelligenceGrid->addWidget(generationCandidateCountSpin_, 2, 1, 1, 2);
     intelligenceGrid->addWidget(intelligenceHint, 3, 0, 1, 3);
-    studioLayout->addWidget(makeCard("07  /  SMART GENERATION · QUALITY AUTOPILOT", intelligenceGrid));
+    renderLayout->addWidget(makeCard("07 / QUALITY AUTOPILOT", intelligenceGrid));
 
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();
@@ -1059,7 +1084,16 @@ void MainWindow::buildUi() {
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
-    studioLayout->addWidget(makeCard("08  /  ЭКСПОРТ И РЕЗУЛЬТАТ", exportCardLayout));
+    renderLayout->addWidget(makeCard("08 / EXPORT & PRINT", exportCardLayout));
+    renderLayout->addStretch(1);
+
+    generatorPages->addTab(setupPage, "PROMPT");
+    generatorPages->addTab(rhythmPage, "GROOVE");
+    generatorPages->addTab(processingPage, "SOUND");
+    generatorPages->addTab(sourcePage, "SOURCE");
+    generatorPages->addTab(renderPage, "PRINT");
+    generatorPages->setDocumentMode(true);
+    studioLayout->addWidget(generatorPages, 1);
 
     auto* studioScroll = new QScrollArea();
     studioScroll->setWidgetResizable(true);
@@ -1180,32 +1214,7 @@ void MainWindow::buildUi() {
         "●  VENTUSAMPLE STUDIO 4.0     LOCAL RENDER     PCM16 WAV     DETERMINISTIC SESSION"));
 
     const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
-        const bool focused = index == 0
-            || index == workstationTabIndex_
-#ifdef VENTU_HAS_DAW_STUDIO
-            || index == dawTabIndex_
-#endif
-            ;
-        inspector->setVisible(!focused);
-        shellSplitter->setSizes(focused ? QList<int>{1, 0}
-                                        : QList<int>{1300, 230});
-    };
-    connect(tabs_, &QTabWidget::currentChanged, this, [this, updateWorkspaceDensity](int index) {
-        updateWorkspaceDensity(index);
-        refreshWorkspaceInspector();
-    });
-    updateResponsiveLayout();
-    const auto refreshInspector = [this] { refreshWorkspaceInspector(); };
-    connect(styleBox_, &QComboBox::currentTextChanged, this, refreshInspector);
-    connect(targetBox_, &QComboBox::currentTextChanged, this, refreshInspector);
-    connect(rateBox_, &QComboBox::currentTextChanged, this, refreshInspector);
-    connect(bpmSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
-    connect(barsSpin_, qOverload<int>(&QSpinBox::valueChanged), this, refreshInspector);
-    connect(outputPath_, &QLineEdit::textChanged, this, refreshInspector);
-    refreshWorkspaceInspector();
-
-    const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
-        const bool focused = index == workstationTabIndex_
+        const bool focused = index == 0 || index == workstationTabIndex_
 #ifdef VENTU_HAS_DAW_STUDIO
             || index == dawTabIndex_
 #endif
@@ -1228,13 +1237,6 @@ void MainWindow::buildUi() {
     connect(outputPath_, &QLineEdit::textChanged, this, refreshInspector);
     refreshWorkspaceInspector();
 
-    connect(saveProfileButton, &QPushButton::clicked, this, &MainWindow::savePreset);
-    connect(loadProfileButton, &QPushButton::clicked, this, &MainWindow::loadPreset);
-    connect(pluginsButton, &QPushButton::clicked, this, [this] {
-        if (tabs_ && workstationTabIndex_ >= 0)
-            tabs_->setCurrentIndex(workstationTabIndex_);
-    });
-    connect(motionButton, &QPushButton::clicked, this, &MainWindow::showMotionSettings);
     connect(browseButton, &QPushButton::clicked, this, [this] {
         const QString initial = outputPath_->text().isEmpty()
             ? QStandardPaths::writableLocation(QStandardPaths::MusicLocation) : outputPath_->text();
@@ -1793,6 +1795,10 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     masteringCheck_->setChecked(settings.value("mastering_enabled", false).toBool());
+    ventuCoreInputStageCheck_->setChecked(settings.value("ventucore_input_enabled", false).toBool());
+    ventuCoreInputHighPassSlider_->setValue(settings.value("ventucore_input_hp", 0).toInt());
+    ventuCoreInputDriveSlider_->setValue(settings.value("ventucore_input_drive", 40).toInt());
+    ventuCoreInputMixSlider_->setValue(settings.value("ventucore_input_mix", 0).toInt());
     livingEnhancementCheck_->setChecked(settings.value("living_enabled", false).toBool());
     livingWarmthSlider_->setValue(settings.value("living_warmth", 35).toInt());
     livingTransientPunchSlider_->setValue(settings.value("living_transient_punch", 25).toInt());
@@ -1844,6 +1850,7 @@ void MainWindow::loadSettings() {
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
+    if (beatPrompt_) beatPrompt_->setPlainText(settings.value("beat_prompt", QString()).toString());
     sourceSamplePath_->setText(settings.value("source_sample", "").toString());
     proceduralInstrumentPath_->setText(settings.value("procedural_instrument", "").toString());
     sourceMixSlider_->setValue(settings.value("source_mix", 65).toInt());
@@ -1907,6 +1914,11 @@ void MainWindow::saveSettings() {
     settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("ventucore_input_enabled", ventuCoreInputStageCheck_->isChecked());
+    settings.setValue("ventucore_input_hp", ventuCoreInputHighPassSlider_->value());
+    settings.setValue("ventucore_input_drive", ventuCoreInputDriveSlider_->value());
+    settings.setValue("ventucore_input_mix", ventuCoreInputMixSlider_->value());
+    settings.setValue("beat_prompt", beatPrompt_->toPlainText());
     settings.setValue("living_enabled", livingEnhancementCheck_->isChecked());
     settings.setValue("living_warmth", livingWarmthSlider_->value());
     settings.setValue("living_transient_punch", livingTransientPunchSlider_->value());
@@ -2414,6 +2426,11 @@ ventu::Parameters MainWindow::parameters() const {
     p.snareOffsetMs = snareOffsetSpin_->value();
     p.sampleRate = rateBox_->currentText().toInt();
     p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
+    p.promptText = beatPrompt_->toPlainText().trimmed().toUtf8().toStdString();
+    p.ventuCoreAnalogInputStageEnabled = ventuCoreInputStageCheck_->isChecked();
+    p.ventuCoreAnalogInputHighPassHz = ventuCoreInputHighPassSlider_->value();
+    p.ventuCoreAnalogInputDrivePercent = ventuCoreInputDriveSlider_->value();
+    p.ventuCoreAnalogInputMixPercent = ventuCoreInputMixSlider_->value();
     p.sourceSamplePath = sourceSamplePath_->text().trimmed().toUtf8().toStdString();
     p.proceduralInstrumentPath = proceduralInstrumentPath_->text().trimmed().toUtf8().toStdString();
     p.sourceMixPercent = sourceMixSlider_->value();
@@ -2458,6 +2475,11 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     samplerBox_->setCurrentIndex(static_cast<int>(p.sampler));
     timbreBox_->setCurrentIndex(static_cast<int>(p.timbre));
     proceduralInstrumentPath_->setText(QString::fromUtf8(p.proceduralInstrumentPath.c_str()));
+    if (beatPrompt_) beatPrompt_->setPlainText(QString::fromUtf8(p.promptText.c_str()));
+    ventuCoreInputStageCheck_->setChecked(p.ventuCoreAnalogInputStageEnabled);
+    ventuCoreInputHighPassSlider_->setValue(p.ventuCoreAnalogInputHighPassHz);
+    ventuCoreInputDriveSlider_->setValue(p.ventuCoreAnalogInputDrivePercent);
+    ventuCoreInputMixSlider_->setValue(p.ventuCoreAnalogInputMixPercent);
     rateBox_->setCurrentText(QString::number(p.sampleRate));
     exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportSampleFormat));
     bpmSpin_->setValue(p.bpm);
@@ -2772,7 +2794,22 @@ void MainWindow::startFullSongGeneration() {
 
 void MainWindow::startGeneration() {
     if (worker_.joinable()) worker_.join();
-    const auto p = parameters();
+    auto p = parameters();
+    const QString prompt = beatPrompt_ ? beatPrompt_->toPlainText().trimmed() : QString();
+    if (!prompt.isEmpty()) {
+        const auto conditioning = ventu::conditionBeatPrompt(prompt.toUtf8().toStdString(), p);
+        if (!conditioning.valid) {
+            QMessageBox::warning(this, "Beat prompt", q(conditioning.message));
+            return;
+        }
+        p = conditioning.parameters;
+        applyParameters(p);
+        appendLog("BEAT PROMPT  " + prompt);
+        appendLog("PROMPT CONDITIONING  " + q(conditioning.message));
+        statusLabel_->setText(q(conditioning.message));
+    } else {
+        p.promptText.clear();
+    }
     const auto issue = ventu::validate(p);
     if (!issue.empty()) {
         QMessageBox::warning(this, "Проверь параметры", q(issue));
