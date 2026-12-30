@@ -77,7 +77,7 @@ class VentuNativeUiContractTests(unittest.TestCase):
 
     def test_cmake_targets_and_daw_sources_have_single_owners(self):
         source = self.read("CMakeLists.txt")
-        declarations = re.findall(r"(?:add_library|add_executable)\\s*\\(\\s*([A-Za-z0-9_]+)", source)
+        declarations = re.findall(r"(?:add_library|add_executable)\s*\(\s*([A-Za-z0-9_]+)", source)
         self.assertEqual(len(declarations), len(set(declarations)), "CMake targets must be declared only once")
         self.assertEqual(source.count("src/daw_engine.cpp"), 1)
         self.assertIn("src/daw_render.cpp", source)
