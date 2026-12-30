@@ -68,7 +68,8 @@ def pack_manifest(filename: str) -> dict:
             "export_sample_format": "pcm24",
             "tpdf_dither": True,
             "mastering_enabled": True,
-            "mastering_oversampling": 4
+            "mastering_oversampling": 4,
+            "studio_maximum_quality_enabled": True
         },
         "source_sample": "",
         "files": [{
@@ -78,6 +79,13 @@ def pack_manifest(filename: str) -> dict:
             "crest_db": 3.0,
             "variation": 1,
             "musical_key": "C Natural Minor",
+            "scale": "Natural Minor",
+            "mode_family": "minor",
+            "seed_streams": {
+                "algorithm": "vhs-domain-mix32-mt19937-v1",
+                "pattern": 1, "pitch": 2, "envelope": 3,
+                "noise": 4, "modulation": 5, "jitter": 6
+            },
             "scale": "Natural Minor",
             "mode_family": "minor",
             "seed_streams": {
@@ -93,7 +101,38 @@ def pack_manifest(filename: str) -> dict:
             "sample_format": "pcm24",
             "bit_depth": 24,
             "true_peak_dbtp": -13.98,
-            "dither": "tpdf"
+            "dither": "tpdf",
+            "signal_quality": {
+                "stage": "post-dsp-pre-quantization",
+                "valid": True,
+                "passed": True,
+                "converged": True,
+                "rounds_executed": 3,
+                "technical_score": 100,
+                "grade": "Excellent",
+                "sample_peak_dbfs": -13.98,
+                "true_peak_dbtp": -13.98,
+                "rms_dbfs": -16.99,
+                "crest_db": 3.0,
+                "dc_offset": 0.0,
+                "clipping_ratio": 0.0,
+                "attack_to_body_ratio": 0.5,
+                "stereo_correlation": 1.0,
+                "stereo_correlation_valid": True,
+                "mono_fold_down_rms_ratio": 1.0,
+                "mono_fold_down_available": True,
+                "integrated_lufs": -17.0,
+                "spectrum": {
+                    "valid": True, "centroid_hz": 440.0, "flatness": 0.0,
+                    "band_energy_ratio": [0.0, 0.0, 1.0, 0.0, 0.0]
+                },
+                "issues": []
+            },
+            "automatic_remediation": {
+                "status": "converged",
+                "passes": 0,
+                "actions": []
+            }
         }]
     }
 
@@ -122,6 +161,18 @@ def rights_attestation(filename: str, source_sample: str = "") -> dict:
 
 
 class IndustryConformanceTests(unittest.TestCase):
+    def test_v3_manifest_rejects_unconverged_or_manually_reviewed_quality(self) -> None:
+        pack = pack_manifest("loop.wav")
+        metrics = __import__("ventusample_pack_audit").ventusample_metrics
+        self.assertTrue(metrics(pack))
+        pack["files"][0]["signal_quality"]["passed"] = False
+        with self.assertRaises(ValueError):
+            metrics(pack)
+        pack = pack_manifest("loop.wav")
+        pack["files"][0]["automatic_remediation"]["status"] = "review"
+        with self.assertRaises(ValueError):
+            metrics(pack)
+
     def test_streaming_inspection_reports_format_hash_and_signal_metrics(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / "loop.wav"
