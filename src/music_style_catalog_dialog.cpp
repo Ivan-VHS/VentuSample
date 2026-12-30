@@ -1,5 +1,6 @@
 #include "music_style_catalog_dialog.hpp"
 
+#include <QAbstractItemView>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -14,11 +15,13 @@
 #include <QLineEdit>
 #include <QMap>
 #include <QSignalBlocker>
+#include <QPushButton>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
@@ -348,7 +351,8 @@ void MusicStyleCatalogDialog::applyFilters() {
         const bool adjacent = entry.entryKind == QStringLiteral("non_musical_adjacent");
         const bool familyMatches = familyId.isEmpty() || entry.familyId == familyId;
         const bool genreMatches = genreId.isEmpty() || entry.genreId == genreId;
-        const bool kindMatches = includeAdjacent_->isChecked() || !adjacent;
+        const bool kindMatches = includeAdjacent_->isChecked() ||
+            (!adjacent && entry.entryKind == QStringLiteral("musical_style"));
         bool queryMatches = query.isEmpty();
         if (!queryMatches) {
             queryMatches = entry.familyLabel.contains(query, Qt::CaseInsensitive) ||
