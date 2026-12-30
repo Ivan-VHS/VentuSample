@@ -711,7 +711,8 @@ void testWaveAndPackExport() {
             [&](const std::filesystem::path& path) {
                 return path.filename().string().find(suffix) != std::string::npos;
             });
-        require(exists, "native one-shot kit should export " + std::string(hit));
+        const std::string message = "native one-shot kit should export " + std::string(hit);
+        require(exists, message.c_str());
     }
     bool hasUnpitchedKick = false;
     bool hasKeyedBass = false;
