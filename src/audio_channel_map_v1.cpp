@@ -106,7 +106,6 @@ ChannelMap analyzeChannelMapV1(
         double crossLeftRight = 0.0;
         double squareMid = 0.0;
         double squareSide = 0.0;
-        double peak = 0.0;
 
         for (std::uint64_t offset = 0u; offset < currentFrames; ++offset) {
             const std::uint64_t frame = startFrame + offset;
@@ -120,12 +119,10 @@ ChannelMap analyzeChannelMapV1(
 
             sumLeft += left;
             squareLeft += left * left;
-            peak = std::max(peak, std::abs(left));
             if (channels == 2u) {
                 sumRight += right;
                 squareRight += right * right;
                 crossLeftRight += left * right;
-                peak = std::max(peak, std::abs(right));
             }
             const double mid = channels == 2u ? (left + right) * 0.5 : left;
             const double side = channels == 2u ? (left - right) * 0.5 : 0.0;
@@ -173,7 +170,7 @@ ChannelMap analyzeChannelMapV1(
         window.stereoCorrelationValid = correlationValid;
         window.levelRms = levelRms;
 
-        if (peak <= silenceFloor) {
+        if (levelRms <= silenceFloor) {
             window.topology = ChannelTopology::Silent;
         } else if (channels == 1u) {
             window.topology = ChannelTopology::MonoSource;
