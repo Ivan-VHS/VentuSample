@@ -102,6 +102,13 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 ## Documentation
 
+### Historical continuity and second-wave roadmap
+
+- [Historical work archive and product canon](docs/VENTUSAMPLE_HISTORY_AND_PRODUCT_CANON_V1.md)
+- [V7–V14 second-wave closure roadmap](docs/VENTUSAMPLE_V7_V14_ROADMAP_V1.md)
+- [Machine-readable history catalog](docs/VENTUSAMPLE_HISTORY_CATALOG_V1.json)
+
+
 Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
 ## Contributing and license
