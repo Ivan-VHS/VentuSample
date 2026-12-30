@@ -112,4 +112,6 @@ Offline DSP, asset ownership, format limits and implemented behavior must be che
 - [Documentation compression and integrity standard](DOCUMENTATION_COMPRESSION_STANDARD.md) — Preserves commands, contracts, limits, warnings, diagnostics, rollback steps and evidence while removing repetition; required for documentation edits.
 - [Documentation control](DOCUMENTATION_CONTROL.md) — repository-specific publication and evidence gates.
 
-- [Ported signal-analysis contracts v1](PORTED_SIGNAL_ANALYSIS_V1.md) — read-only C11 signal analysis and numeric genre-profile comparison moved to the exclusive audio owner.
+## Language identity additions
+
+- [Ventu Score Notation v1](VENTU_SCORE_NOTATION_V1.md) — proposed bar-grid composition notation, distinct from VAS offline DSP-chain scripts.
