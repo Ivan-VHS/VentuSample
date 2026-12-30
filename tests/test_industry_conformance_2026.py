@@ -114,6 +114,7 @@ class IndustryConformanceTests(unittest.TestCase):
             self.assertEqual(report["channels"], 2)
             self.assertEqual(report["frames"], 96_000)
             self.assertEqual(len(report["sha256"]), 64)
+            self.assertEqual(report["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
             self.assertGreater(report["sample_peak_linear"], 0.19)
             self.assertEqual(report["true_peak_measurement"], "not_measured_by_this_gate")
 
