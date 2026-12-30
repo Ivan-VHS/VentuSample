@@ -37,7 +37,7 @@ The portable C++20 project graph also supports pre/post-fader sends, gain/pan au
 
 ### V1 boundaries
 
-V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
+V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The desktop UI supports explicit versioned `.ventu` project save/load with embedded source audio, track and bus routing, takes, comp regions, automation and master gain. Crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts and high-quality sample-rate conversion remain future work. To prevent silent loss, V1 refuses to save a project while native audio processors are inserted; their versioned state contract is not yet implemented.
 
 DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
 
@@ -106,4 +106,4 @@ Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
+Project persistence: [Ventu DAW Project Format v1](docs/DAW_PROJECT_FORMAT_V1.md). See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).
