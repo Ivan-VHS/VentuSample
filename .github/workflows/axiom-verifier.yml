@@ -69,3 +69,8 @@ jobs:
           --output-on-failure
           -R "ventusample-(axiom-verifier-v1|audio-integrated-loudness|mastering)"
 
+      - name: Validate the emitted Axiom report against JSON Schema
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema
+          python tests/validate_axiom_report.py build/ventusample_axiom_verifier_tests
+
