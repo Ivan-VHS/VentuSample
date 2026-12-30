@@ -17,7 +17,12 @@ enum class Style {
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
     BillionaireGoldenEra
 };
-enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
+// Internal lane targets let the full-beat arranger reuse the same production DSP
+// as the regular generator while keeping stems independently editable.
+enum class Target {
+    FullLoop, Melody, Drums, Bass, OneShotKit,
+    Kick, Snare, HiHat, Harmony, Lead
+};
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
