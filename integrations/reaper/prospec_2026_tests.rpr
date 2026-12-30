@@ -5,11 +5,11 @@ craft make_asset(path, asset_kind, clipped, true_peak, boundary_measured,
                  boundary_dbfs, lufs_available, integrated_lufs, true_peak_method,
                  loudness_method, has_bwf, has_bwf_loudness, score, signal_errors,
                  stem_group, start_frame, bpm) {
-    make duration := 10.322583
+    vary duration := 10.322583
     when asset_kind == "one_shot" { change duration := 0.08 }
     when asset_kind == "music_master" { change duration := 180.0 }
     when asset_kind == "sfx" { change duration := 1.25 }
-    make frames := 495484
+    vary frames := 495484
     when asset_kind == "one_shot" { change frames := 3840 }
     when asset_kind == "music_master" { change frames := 8640000 }
     when asset_kind == "sfx" { change frames := 60000 }
@@ -94,17 +94,22 @@ assert(prospec.asset_disposition(discontinuous_loop, loop_profile)[0] == "FAIL",
 make wrong_bpm_loop := make_asset("Music/WrongBpm.wav", "loop", 0, -1.2,
     true, -82.0, true, -13.5, "itu-r-bs.1770-6", "itu-r-bs.1770-6",
     false, false, 96, 0, "", 0, 110)
-make expected_93_profile := loop_profile
-change expected_93_profile[22] := 93
+make expected_93_profile := [prospec.PROSPEC_PROFILE_SCHEMA, "loop_pro_bpm93",
+    48000, 2, "pcm24", -1.0, 0.005, 0.05, 120.0, 75, true, false,
+    -120, 0.0, false, false, true, true, true, true, -48.0,
+    true, 93, 1.0, false]
 assert(prospec.asset_disposition(wrong_bpm_loop, expected_93_profile)[0] == "FAIL",
     "profile-specific tempo mismatch is rejected")
 
-make phase_asset := make_asset("Music/Phase.wav", "loop", 0, -1.2,
-    true, -82.0, true, -13.5, "itu-r-bs.1770-6", "itu-r-bs.1770-6",
-    false, false, 96, 0, "", 0, 93)
-# Intentional fixture override: mono fold-down evidence exposes severe cancellation.
-change phase_asset[13] := -0.95
-change phase_asset[14] := 0.03
+make phase_asset := [
+    "ventusample.asset-quality-evidence.v1", "Music/Phase.wav", "loop",
+    48000, 2, "pcm24", 495484, 10.322583, -1.3, -1.2, -18.0,
+    0.0002, 0, -0.95, 0.03, true, -13.5,
+    "itu-r-bs.1770-6", "itu-r-bs.1770-6", true, true,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    false, false, true, -82.0, 93, "F minor", true, 96, 0, "", 0,
+    "ventusample-meter-bs1770-6-v1", true
+]
 assert(prospec.asset_disposition(phase_asset, loop_profile)[0] == "FAIL",
     "severe mono cancellation is rejected")
 
