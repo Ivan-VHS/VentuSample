@@ -580,6 +580,7 @@ void testWaveAndPackExport() {
             json.find("\"coverage_count\": 77") != std::string::npos,
             "every native generated pack must carry a complete Sovereign Beat 77 coverage block");
     require(countOccurrences(json, "\"realization\":") == 77u &&
+            countOccurrences(json, "\"receipt\":") == 77u &&
             json.find("\"key\": \"vibe_mood\"") != std::string::npos,
             "native pack manifest must account for all 77 canonical elements exactly once");
 
@@ -699,7 +700,8 @@ void testWaveAndPackExport() {
         const std::string kitJson((std::istreambuf_iterator<char>(kitManifest)),
                                   std::istreambuf_iterator<char>());
         require(kitJson.find("\"scope\": \"music_bearing_pack\"") != std::string::npos &&
-                countOccurrences(kitJson, "\"realization\":") == 77u,
+                countOccurrences(kitJson, "\"realization\":") == 77u &&
+                countOccurrences(kitJson, "\"receipt\":") == 77u,
                 "native one-shot-only packs must retain the full 77-item coverage contract");
     }
     const std::array<const char*, 8> addedHitRoles{
