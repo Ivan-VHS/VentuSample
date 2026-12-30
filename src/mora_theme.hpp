@@ -76,19 +76,19 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     if (theme == Theme::Light) {
         return {
-            "#EDE7DC", "#F8F4EC", "#272018", "#51463B", "#706255",
-            "#D5C7B4", "#775DAA", "#60488F", "#FFFFFF",
-            "#AA4541", "#FFFFFF", "#EBDCC5", "#3E756B",
-            "#3E756B", "#FFFFFF"
+            "#F7F0E5", "#FFFBF4", "#20170F", "#574333", "#806C58",
+            "#DCCCB8", "#BC6E31", "#D98A45", "#20170F",
+            "#B7A06F", "#20170F", "#F1DFC2", "#603716",
+            "#DCC7A9", "#20170F"
         };
     }
     // MORA Dark and the source-compatible Amber mode share the same
     // neutral material foundation. VentuSample retains its violet identity.
     return {
-        "#0B0C0E", "#181B20", "#F5F1E8", "#D7D0C5", "#B4AA9B",
-        "#45454A", "#B59AE8", "#C9B6F0", "#21182D",
-        "#E17470", "#270D0A", "#342A41", "#86B7AA",
-        "#86B7AA", "#0D1B16"
+        "#100C08", "#21180F", "#FFF0D6", "#D7C2A0", "#A48C6E",
+        "#59422B", "#F2A848", "#FFCA75", "#1B120A",
+        "#8FC7B2", "#102019", "#3B2816", "#FFD38A",
+        "#4D2A18", "#FFF0D6"
     };
 }
 
