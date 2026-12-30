@@ -245,6 +245,11 @@ std::string buildSovereignBeat77Manifest(
 
     for (std::size_t index = 0u; index < kSovereignBeatFeatures.size(); ++index) {
         const auto& feature = kSovereignBeatFeatures[index];
+        const std::string value = featureValue(
+            feature.id, parameters, includeStems, includeMidi,
+            includeOneShots, includeSoundDesign);
+        const std::string receipt = std::to_string(feature.id) + ":" +
+            feature.key + "=" + value;
         output << "      {\n"
                << "        \"id\": " << feature.id << ",\n"
                << "        \"key\": \"" << jsonEscape(feature.key) << "\",\n"
@@ -252,7 +257,8 @@ std::string buildSovereignBeat77Manifest(
                << "        \"realization\": \"" << jsonEscape(feature.realization) << "\",\n"
                << "        \"evidence\": \"" << jsonEscape(feature.evidence) << "\",\n"
                << "        \"status\": \"" << (musicEnabled ? "resolved" : "not_in_scope") << "\",\n"
-               << "        \"value\": \"" << jsonEscape(featureValue(feature.id, parameters, includeStems, includeMidi, includeOneShots, includeSoundDesign)) << "\"\n"
+               << "        \"receipt\": \"" << jsonEscape(receipt) << "\",\n"
+               << "        \"value\": \"" << jsonEscape(value) << "\"\n"
                << "      }" << (index + 1u == kSovereignBeatFeatures.size() ? "\n" : ",\n");
     }
     output << "    ]\n"
