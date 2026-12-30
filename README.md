@@ -102,7 +102,7 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 ## Documentation
 
-- [VSAS 2026 — Industry Assurance System](docs/INDUSTRY_ASSURANCE_VSAS_2026.md): profile-based technical admission, post-export read-back, SHA-256 evidence and rights-aware release disposition.
+- [VSAS 2026 — Industry Assurance System](docs/INDUSTRY_ASSURANCE_VSAS_2026.md): automatic best-mode repairs, full WAV read-back, SHA-256 evidence, atomic pack publication and fail-closed external-source policy.
 - [Sample Quality Gate](docs/SAMPLE_QUALITY_GATE.md): native signal analysis and quality metrics.
 - [Audio Render Quality v2](docs/AUDIO_RENDER_QUALITY_V2.md): export format and rendering policy.
 
