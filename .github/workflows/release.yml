@@ -107,6 +107,11 @@ jobs:
           Copy-Item schemas/ventusample.pack.v2.schema.json package/schemas/
           Copy-Item schemas/ventusample.pack.v3.schema.json package/schemas/
           Copy-Item schemas/ventusample.preset.v1.schema.json package/schemas/
+          Copy-Item schemas/music-style-catalog.v1.schema.json package/schemas/
+          New-Item -ItemType Directory -Force -Path package/catalog | Out-Null
+          Copy-Item catalog/music-style-catalog.v1.json package/catalog/
+          New-Item -ItemType Directory -Force -Path package/docs | Out-Null
+          Copy-Item docs/MUSIC_STYLE_CATALOG.md package/docs/
 
       - name: Generate release provenance manifest
         shell: pwsh
