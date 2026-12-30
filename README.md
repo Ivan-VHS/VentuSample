@@ -5,7 +5,43 @@
 <p align="center"><strong>Deterministic sample creation and multitrack audio production.</strong></p>
 <p align="center">[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)</p>
 
-> **Design system:** [Shared IVHS design system](design-system/README.md) · [Color](design-system/IVHS_COLOR_SYSTEM_V1.md) · [Typography](design-system/TYPOGRAPHY_SYSTEM_V1.md)
+- **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
+- **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
+- **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
+- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/](site/)
+- **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
+## Ventu DAW v1
+
+The VentuSample Studio home screen follows a three-column 16:9 workstation composition: Neural Prompt & Timbre Lab on the left, Arrangement / Multi-Track plus Spectral Waveform in the centre, and the generated Sample Library / Generation History on the right. The top transport row provides Studio Home / Live DAW / DSP Rack navigation; a five-item workspace bar switches the Profile, Rhythm, Process, Chop / Source and Render / Print parameter pages. The creative brief is informational; explicit parameters continue to control deterministic rendering.
+
+The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
+
+- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
+- Keep alternate takes on a clip and choose which take is active.
+- Play the arrangement through the selected output device. Select input/output devices explicitly.
+- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
+- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
+- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
+- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
+
+The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
+
+### V1 boundaries
+
+V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
+
+DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
+
+## What the generator produces
+
+The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
+
+![VENTUSAMPLE — visual concept board](docs/uiux/concept-board.svg)
+
+> **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) · [16:9 native workstation specification](docs/uiux/NEURAL_WORKSTATION_16X9.md). The SVG is a concept reference; consult the new specification for the current native implementation status.
+
+**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
 
 
 > **Experience system:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/chore/ivhs-experience-system-2026-12/docs/IVHS_DESIGN_SYSTEM_2027.md) · [Local product profile](docs/IVHS_EXPERIENCE_PROFILE.md)

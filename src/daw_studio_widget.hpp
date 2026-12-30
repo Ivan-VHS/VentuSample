@@ -58,6 +58,7 @@ private:
     QComboBox* outputDeviceBox_{nullptr};
     QComboBox* inputDeviceBox_{nullptr};
     QTreeWidget* arrangement_{nullptr};
+    QWidget* timelineOverview_{nullptr};
     QSpinBox* compInBox_{nullptr};
     QSpinBox* compOutBox_{nullptr};
     QPushButton* compApplyButton_{nullptr};

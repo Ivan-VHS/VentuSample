@@ -158,7 +158,7 @@ target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/sr
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
 
 # Canonical musical-time and spatial-audio domain libraries used by both
-# workstation adapters and offline tests.
+# workstation adapters and offline tests. Keep each target declared exactly once.
 add_library(ventusample_musical_time STATIC
     src/musical_time.cpp
     src/musical_time.hpp
@@ -227,6 +227,8 @@ if(VENTU_BUILD_VST3_HOST)
         target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
 endif()
+
+# Independent domain and runtime modules are defined above and reused by dependent targets.
 
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp

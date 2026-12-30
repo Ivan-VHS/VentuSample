@@ -16,6 +16,21 @@ This folder contains editable vector concept graphics and the semantic presentat
 - Pocket Editor
 - Tone Lab
 - Export
+- Generator Profile
+- Rhythm & Texture
+- Processing Rack
+- Arrangement / Waveform
+- Track / Take
+- Comp Editor
+- Mixer / Master
+
+## 16:9 desktop contract
+
+The desktop target is **1600 × 900**, with supported scaled canvases at **1280 × 720** and **1920 × 1080**. The generator is divided into five compact workspaces—Profile, Rhythm, Process, Chop / Source, and Render / Print—instead of one tall form. The DAW keeps transport, device selection, arrangement, take selection, comp controls, mixer and master status inside the same 16:9 working area.
+
+The arrangement overview draws waveform peaks from the active take's PCM samples. It is a read-only overview; clip and take selection remains in the Track / Take surface. The overview does not substitute simulated waveforms or fictional device telemetry.
+
+All panels use compact 8 px spacing, consistent control heights, and opaque content surfaces. Any overflow stays inside the relevant workspace rather than expanding the whole screen vertically.
 
 ## Native integration direction
 
