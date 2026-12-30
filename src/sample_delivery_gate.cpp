@@ -398,13 +398,20 @@ DeliveryGateReport inspectPack(const std::filesystem::path& packRoot,
                    "Delivery policy has no stable profile identifier.",
                    "Assign a versioned policy identifier.", true);
     }
+    std::string qualitySettingsError;
     if (policy.allowedSampleRates.empty() || policy.allowedChannels.empty() ||
         (policy.allowedPcmBitDepths.empty() && !policy.allowFloat32) ||
         policy.maximumFileBytes == 0u || policy.maximumFrames == 0u ||
-        policy.maximumDecodedBytes < sizeof(float)) {
+        policy.maximumDecodedBytes < sizeof(float) ||
+        !std::isfinite(policy.maximumTruePeakDbtp) ||
+        policy.maximumTruePeakDbtp < -24.0 || policy.maximumTruePeakDbtp > 0.0 ||
+        !validateSampleQualitySettings(policy.quality, policy.qualityOptions,
+                                       qualitySettingsError)) {
         addFinding(result.findings, "delivery.policy.invalid", "policy",
-                   "Delivery policy has empty format allowances or invalid safety limits.",
-                   "Define explicit sample-rate, channel, bit-depth and memory limits.", true);
+                   qualitySettingsError.empty()
+                       ? "Delivery policy has empty format allowances or invalid safety limits."
+                       : "Sample quality settings are invalid: " + qualitySettingsError,
+                   "Define explicit, bounded format and quality thresholds before auditing.", true);
     }
 
     std::error_code rootError;
@@ -622,6 +629,23 @@ std::string receiptJson(const DeliveryGateReport& report)
         << report.policy.quality.truePeakCeilingDbtp
         << ", \"maximum_dc_offset\": " << report.policy.quality.maximumDcOffset
         << ", \"clipping_threshold\": " << report.policy.quality.clippingThreshold
+        << ", \"minimum_rms_dbfs\": " << report.policy.quality.minimumRmsDbfs
+        << ", \"minimum_duration_seconds\": "
+        << report.policy.quality.minimumDurationSeconds
+        << ", \"maximum_duration_seconds\": "
+        << report.policy.quality.maximumDurationSeconds
+        << ", \"mono_correlation_floor\": "
+        << report.policy.quality.monoCorrelationFloor
+        << ", \"loudness_tolerance_db\": "
+        << report.policy.quality.loudnessToleranceDb
+        << ", \"target_integrated_lufs\": ";
+    if (report.policy.quality.targetIntegratedLufs.has_value()) {
+        out << *report.policy.quality.targetIntegratedLufs;
+    } else {
+        out << "null";
+    }
+    out << ", \"maximum_quality_rounds\": " << report.policy.qualityOptions.maxRounds
+        << ", \"stable_quality_rounds\": " << report.policy.qualityOptions.stableRounds
         << "},\n"
         << "  \"passed\": " << (report.passed ? "true" : "false") << ",\n"
         << "  \"asset_count\": " << report.assets.size() << ",\n"
