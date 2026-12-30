@@ -17,9 +17,9 @@
       "title": "Системные приложения",
       "items": [
         {
-          "name": "Ventu Crate Kit",
-          "path": "mini-apps/index.html",
-          "detail": "Отдельное приложение-контейнер с 6 мини-приложениями VentuSample.",
+          "name": "Studio Module Library",
+          "path": "src/mainwindow.cpp",
+          "detail": "Native Qt Widgets workspace and integrated module navigation; feature ownership is documented in CONTROL_CENTER.md.",
           "status": "host"
         },
         {
@@ -210,8 +210,8 @@
       "items": [
         {
           "name": "IVHS Color System",
-          "path": "design-system/ivhs-color-system-v1.css",
-          "detail": "Общие цветовые токены.",
+          "path": "design-system/sovereign/sovereign.qss",
+          "detail": "Native Qt Widgets palette adapter; canonical semantic values are stored in versioned JSON tokens.",
           "status": "primary"
         },
         {
