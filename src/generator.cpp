@@ -1928,6 +1928,11 @@ static BatchResult generatePackImpl(
         : (p.target == Target::FullLoop
             ? AxiomProfileKind::BeatMaster : AxiomProfileKind::Loop);
     AxiomProfile axiomProfile = makeAxiomProfile(axiomKind);
+    if (mastering.enabled) {
+        axiomProfile.truePeakCeilingDbtp = mastering.ceilingDbtp;
+    } else if (p.normalizePeak) {
+        axiomProfile.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
+    }
     if (p.target != Target::OneShotKit &&
         (p.normalizeIntegratedLoudness || mastering.normalizeIntegratedLoudness)) {
         const double targetLufs = p.normalizeIntegratedLoudness
