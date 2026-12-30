@@ -502,6 +502,15 @@ void MainWindow::buildUi() {
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
+    fileMenu->addAction("Анализировать WAV-источник…", this, &MainWindow::analyzeWavSource);
+
+    auto* presetMenu = menuBar()->addMenu("Пресеты");
+    presetMenu->addAction("Загрузить пресет…", this, &MainWindow::loadPreset);
+    presetMenu->addAction("Сохранить пресет…", this, &MainWindow::savePreset);
+    presetMenu->addSeparator();
+    presetMenu->addAction("Сохранить текущие параметры в слот A", this, &MainWindow::capturePresetA);
+    presetMenu->addAction("Сохранить текущие параметры в слот B", this, &MainWindow::capturePresetB);
+    presetMenu->addAction("Переключить слоты A / B", this, &MainWindow::switchPresetSlots);
 
     undoStack_ = new QUndoStack(this);
     auto* editMenu = menuBar()->addMenu("Изменить");
@@ -542,6 +551,7 @@ void MainWindow::buildUi() {
     editMenu->addAction(redoAction);
 
     auto* viewMenu = menuBar()->addMenu("Вид и навигация");
+    viewMenu->addAction("Открыть командную палитру…", this, &MainWindow::showCommandPalette);
     viewMenu->addAction("Открыть нативный Control Center…", this, &MainWindow::showControlCenter);
     viewMenu->addSeparator();
     viewMenu->addAction("Увеличить интерфейс", this, [this] { adjustInterfaceFont(1); });
