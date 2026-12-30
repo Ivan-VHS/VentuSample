@@ -293,6 +293,12 @@ void testPackExportRecordsMastering() {
             "each mastered output should include its estimated true peak");
     require(manifest.find("\"max_gain_reduction_db\"") != std::string::npos,
             "each mastered output should include limiter gain reduction");
+    require(manifest.find("\"signal_quality\"") != std::string::npos,
+            "every generated file must carry a machine-readable final quality report");
+    require(manifest.find("\"automatic_remediation\"") != std::string::npos,
+            "every generated file must record bounded automatic remediation");
+    require(manifest.find("\"status\": \"converged\"") != std::string::npos,
+            "the generator must converge quality before writing a passing pack");
     require(manifest.find("\"loudness_standard\": \"ITU-R BS.1770-5\"") != std::string::npos,
             "mastered exports should declare the integrated loudness standard");
     require(manifest.find("\"integrated_lufs\": null") == std::string::npos,
