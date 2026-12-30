@@ -102,6 +102,8 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 ## Documentation
 
+The shared modular-monolith control plane and component feedback contract are documented in [VentuSample integration unifier](docs/VENTUSAMPLE_UNIFIER.md).
+
 Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
 ## Contributing and license
