@@ -1211,10 +1211,17 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
     }
 
     applySamplerColor(audio, p.sampler, p.gritPercent);
-    applyMaster(audio, p);
+    if (!p.bypassMasterBus) applyMaster(audio, p);
     return audio;
 }
 
+
+void processMasterBus(AudioBuffer& audio, const Parameters& parameters) {
+    if (audio.samples.empty() || audio.channels != 2 ||
+        audio.sampleRate < 8000 || audio.sampleRate > 192000)
+        return;
+    applyMaster(audio, parameters);
+}
 
 CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent, double toleranceMs) {
     CadenceStats result;
