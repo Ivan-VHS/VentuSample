@@ -11,13 +11,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: native-validation-\${{ github.workflow }}-\${{ github.ref }}
+  group: native-validation-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   native-validation:
-    name: Native validation (\${{ matrix.label }})
-    runs-on: \${{ matrix.os }}
+    name: Native validation (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
