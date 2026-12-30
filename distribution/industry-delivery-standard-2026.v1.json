@@ -1,0 +1,226 @@
+{
+  "schema": "ventusample.industry-delivery-standard.v1",
+  "version": 1,
+  "standard_year": 2026,
+  "effective_date": "2026-12-30",
+  "status": "project-house-standard",
+  "scope": [
+    "generated one-shot samples",
+    "musical loops",
+    "stem bundles",
+    "commercial sample-pack delivery"
+  ],
+  "positioning": {
+    "claim": "A versioned, evidence-backed delivery profile, not a claim of universal industry certification.",
+    "rule": "Requirements marked as project policy are not represented as mandatory rules of every distributor, DAW, label, or standards body."
+  },
+  "global_delivery": {
+    "container": "WAV",
+    "encoding": "integer_pcm",
+    "bit_depth": 24,
+    "preferred_sample_rate_hz": 48000,
+    "accepted_sample_rates_hz": [44100, 48000, 88200, 96000],
+    "accepted_channels": [1, 2],
+    "internal_render_format": "float32",
+    "true_peak": {
+      "maximum_dbtp": -1.0,
+      "measurement": "ITU-R BS.1770-compatible true-peak meter",
+      "minimum_oversampling_factor": 4,
+      "evidence_required": true
+    },
+    "signal_integrity": {
+      "clipped_sample_count": 0,
+      "maximum_absolute_dc_offset": 0.001,
+      "digital_silence_allowed": false,
+      "mono_fold_down_check": true,
+      "phase_correlation_is_advisory": true
+    },
+    "loudness": {
+      "mode": "preserve_source_dynamics",
+      "target_lufs": null,
+      "integrated_lufs": "measure_when_meaningful; never fail a short one-shot solely because LUFS is unavailable",
+      "normalization": "no universal LUFS normalization for sample assets"
+    },
+    "export": {
+      "default_format": "WAV PCM 24-bit",
+      "float32": "internal/intermediate only unless the selected delivery destination explicitly requests it",
+      "pcm16": "legacy compatibility profile only",
+      "dither": "deterministic TPDF when reducing to integer PCM; no dither for float32",
+      "resampling": "never upsample merely to advertise a higher sample rate; record source and resampler provenance"
+    }
+  },
+  "profiles": {
+    "one_shot": {
+      "asset_kind": "one_shot",
+      "inherits": "global_delivery",
+      "duration_policy": {
+        "minimum_seconds": 0.001,
+        "maximum_seconds": 120.0,
+        "classification": "project safety bounds, not a distributor-wide specification"
+      },
+      "loudness": "preserve_source_dynamics",
+      "transient_policy": "preserve attack and natural decay; no automatic trimming or loudness maximization",
+      "stereo_policy": "preserve authored mono/stereo; report fold-down risk"
+    },
+    "loop": {
+      "asset_kind": "loop",
+      "inherits": "global_delivery",
+      "required_metadata": ["tempo_bpm", "time_signature", "bar_count", "loop_grid_verified"],
+      "tempo_bpm": {
+        "minimum": 20,
+        "maximum": 300
+      },
+      "grid_alignment": {
+        "formula": "round(sample_rate_hz * 60 * time_signature_numerator / (tempo_bpm * time_signature_denominator) * bar_count)",
+        "tolerance_frames": 1,
+        "automated_seam_check": "advisory",
+        "manual_loop_audition": true
+      },
+      "loudness": "preserve_source_dynamics"
+    },
+    "stem_bundle": {
+      "asset_kind": "stem",
+      "inherits": "global_delivery",
+      "bundle_invariants": [
+        "all stems share sample rate",
+        "all stems share bit depth and PCM encoding",
+        "all stems share channel layout policy",
+        "all stems have identical frame count and start origin",
+        "all stems carry the same render_id and project seed",
+        "no independent loudness normalization that changes the summed mix"
+      ],
+      "alignment_tolerance_frames": 0,
+      "loudness": "preserve_relative_stem_balance"
+    },
+    "broadcast_programme": {
+      "asset_kind": "broadcast_programme",
+      "container": "WAV/BWF PCM",
+      "loudness": {
+        "standard": "EBU R 128",
+        "integrated_target_lufs": -23.0,
+        "maximum_true_peak_dbtp": -1.0,
+        "scope_note": "This is a separate full-programme broadcast profile. It must not be applied to one-shots, loops, or individual stems."
+      }
+    },
+    "splice_sounds_2026": {
+      "destination": "Splice Sounds",
+      "inherits": "global_delivery",
+      "content_origin": {
+        "generative_ai_audio_allowed": false,
+        "human_made_content_required": true,
+        "unlicensed_derivatives_allowed": false,
+        "policy_source": "Splice Content Guidelines and Quality Principles, policy page updated 2026-09-24"
+      },
+      "release_gate": ["rights_cleared", "human_review_approved", "technical_conformance_passed"]
+    }
+  },
+  "manifest": {
+    "filename": "ventusample_manifest.json",
+    "schema": "ventusample.pack-manifest.v1",
+    "required_pack_fields": [
+      "pack_id",
+      "title",
+      "creator",
+      "version",
+      "seed",
+      "render_id"
+    ],
+    "required_asset_fields": [
+      "asset_id",
+      "relative_path",
+      "kind",
+      "sha256",
+      "byte_size",
+      "frames",
+      "sample_rate",
+      "channels",
+      "bit_depth",
+      "encoding",
+      "source_provenance",
+      "rights_status",
+      "redistribution_allowed",
+      "derivative_allowed"
+    ],
+    "optional_music_fields": ["tempo_bpm", "key", "time_signature", "bar_count"],
+    "rights_release_statuses": ["original", "licensed", "public_domain"],
+    "rights_must_allow_redistribution": true,
+    "rights_must_allow_derivatives": true,
+    "unknown_or_restricted_rights": "hard_fail",
+    "sha256_must_match_file_bytes": true,
+    "paths_must_be_relative_and_contained": true,
+    "duplicate_asset_ids_or_paths": "hard_fail"
+  },
+  "quality_decision": {
+    "technical_score": "diagnostic_only",
+    "release_statuses": ["PASS", "HOLD", "FAIL"],
+    "pass_requires": [
+      "supported_file_format_and_profile",
+      "verified_true_peak_measurement",
+      "zero_clipped_samples",
+      "dc_offset_within_profile",
+      "non_silent_audio",
+      "valid_manifest_and_matching_sha256",
+      "cleared_redistribution_and_derivative_rights",
+      "required_loop_grid_or_stem_alignment_checks",
+      "human_listening_review_approved"
+    ],
+    "hold_conditions": [
+      "true_peak_method_is_only_an_estimate",
+      "stereo_mono_compatibility_needs_review",
+      "required_human_review_is_pending"
+    ],
+    "fail_conditions": [
+      "corrupt_or_unsupported_audio",
+      "format_or_metadata_mismatch",
+      "clipping_or_signal_integrity_failure",
+      "rights_unknown_or_restricted",
+      "hash_mismatch",
+      "invalid_loop_grid",
+      "misaligned_stems",
+      "destination_policy_violation"
+    ],
+    "receipt": {
+      "filename": "ventusample_quality_receipt.json",
+      "include_profile_id_and_version": true,
+      "include_toolchain_versions": true,
+      "include_asset_sha256": true,
+      "include_measurement_method_and_values": true,
+      "include_issue_codes_and_remediation": true,
+      "include_human_review_identity_and_timestamp": true,
+      "signed_release_receipt": "future capability; do not claim until signing keys and verifier are implemented"
+    }
+  },
+  "limits": [
+    "No automated meter can guarantee musical taste, originality, emotional impact, or the absence of every audible artifact.",
+    "A passing technical gate is not a legal opinion and does not prove ownership; rights records still require truthful source declarations and review.",
+    "Distributor requirements are destination-specific and can change; select and version a destination profile before export.",
+    "A project quality score is not a substitute for per-requirement pass/fail evidence or a listening review."
+  ],
+  "references": [
+    {
+      "name": "EBU R 128",
+      "url": "https://tech.ebu.ch/publications/r128",
+      "use": "Broadcast programme loudness and maximum true-peak context; deliberately isolated from sample-asset loudness."
+    },
+    {
+      "name": "EBU Tech 3343",
+      "url": "https://tech.ebu.ch/publications/tech3343",
+      "use": "Production guidance and true-peak measurement context."
+    },
+    {
+      "name": "Loopmasters sample ZIP contents",
+      "url": "https://help.loopmasters.com/hc/en-us/articles/27012731098908-What-Does-the-ZIP-main-File-Contain",
+      "use": "Current distributor example confirming WAV delivery for samples in the main pack."
+    },
+    {
+      "name": "Native Instruments Expansions",
+      "url": "https://support.native-instruments.com/support/solutions/articles/69000880013-native-instruments-what-are-expansions-",
+      "use": "Current DAW/sampler interoperability context for one-shots and loops."
+    },
+    {
+      "name": "Splice AI-generated content policy",
+      "url": "https://support.splice.com/en/articles/17142969-does-the-splice-sounds-catalog-have-ai-generated-samples",
+      "use": "Destination-specific restriction; do not generalize to all sample libraries."
+    }
+  ]
+}
