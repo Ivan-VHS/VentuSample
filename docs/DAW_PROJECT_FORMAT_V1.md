@@ -1,0 +1,25 @@
+# Ventu DAW Project Format v1
+
+## Purpose
+
+The `.ventu` file is the portable, offline session format for the VentuSample multitrack DAW. It stores the edit graph and embeds its referenced audio so that reopening a project does not depend on the original import path.
+
+## Persisted state
+
+Format v1 stores the project name, sample rate, tempo, time signature and master gain; audio assets and interleaved PCM float samples; track identity, type, gain, pan, mute/solo/record-arm state and output routing; pre/post-fader sends; clip positions and lengths; all takes and the active take; comp regions; and ordered gain/pan automation points.
+
+Shared source assets are written once and referenced by index from takes. A load validates the complete candidate project before replacing the caller's current project. Invalid, truncated, oversized, unsupported-version or checksum-mismatched files are rejected without partially mutating the active session.
+
+## Integrity and bounds
+
+The format uses an eight-byte magic, a versioned little-endian header, a declared payload length and an FNV-1a checksum for accidental-corruption detection. The checksum is not a cryptographic signature. Files are limited to 512 MiB; the loader enforces track, clip, take, asset, send, automation and audio-frame bounds and then applies the DAW domain validator.
+
+Saving writes a temporary sibling file and atomically replaces the destination (`rename` on POSIX and `MoveFileExW` on Windows). A failed write or replacement leaves the previous destination untouched.
+
+## Processor-state boundary
+
+V1 does not serialize in-process native audio processor state. The save operation refuses projects containing track or master inserts rather than silently dropping effect settings. A later format revision may add stable processor identifiers, versioned state payloads, migrations and trusted plug-in restoration.
+
+## Tests
+
+`ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption and the unsupported-processor guard.
