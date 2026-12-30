@@ -1,0 +1,22 @@
+# Ventu Audio Script v1 — controlled East Coast punch and harmonic density.
+# This is a deterministic offline rack example, not an automatic loudness boost.
+audio "Ventu Studio / Heavyweight East Coast" {
+    chain {
+        plugin "strange-quark" {
+            amount = 0.56;
+            tone = 0.70;
+            rate = 0.22;
+            mix = 0.62;
+        }
+
+        plugin "pion-punch" {
+            amount = 0.72;
+            tone = 0.36;
+            rate = 0.18;
+            mix = 0.80;
+        }
+
+        plugin "coherence-meter" {
+        }
+    }
+}
