@@ -1,47 +1,35 @@
-# VentuSample — Deterministic Sample-to-Arrangement Workstation
+# VentuSample — CrateGraph Sample-to-Arrangement Workstation
 
-**Document type:** Product Core contract v1  
-**Status:** Architecture target and consolidation guide; the existing DAW foundation and the explicitly documented V1 limitations remain authoritative.
+**Signature feature:** a single production graph that turns source material into a reproducible sample, musical arrangement, mix and final print.
 
-## Signature feature
+## The recognizable creative flow
 
-VentuSample turns a creative brief and explicit musical parameters into usable sample material and a multitrack production. Its defining feature is the **sample-to-arrangement workflow**: generation, source/chop handling, processing, recording, mixing and print share one audio-project model.
+**Source → Chop → Pocket → Sound Design → Arrangement → Mix → Print.**
 
-## Canonical product flow
+A session is one versioned **CrateGraph**. Its source identity, seed, graph, processing settings and export receipt stay connected from the first chop to the final render.
 
-1. Capture a creative brief, then resolve it into explicit reproducible generation parameters.
-2. Generate or import bounded audio material and preserve its source, settings and provenance.
-3. Organize samples, chops, takes and presets in the canonical project/library model.
-4. Arrange material on tracks and clips, route it through buses and process it with ordered native effects.
-5. Play or record only through explicitly selected audio devices and user-armed transport actions.
-6. Render or print the project through the shared mastering/output path and verify the resulting file.
+## The product's defining modules
 
-## One audio core
+- **Crate:** source material, metadata, presets, seed, graph and history.
+- **Chop Desk:** non-destructive slicing, transient marks and pitch/playback mapping.
+- **Pocket Engine:** musical time, groove, swing and rhythmic variation.
+- **Tone Lab:** sampler voices, synthesis, filters, saturation and modulation.
+- **Route Graph:** explicit buses/effects with cycle and latency checks.
+- **Print Engine:** deterministic offline rendering and export.
+- **Meter Room / Session Receipt:** analysis, provenance, settings and output hashes.
 
-- **Generation core:** owns deterministic parameter interpretation, sample creation and generation history.
-- **Project/arrangement core:** owns tracks, clips, takes, routing, gain/pan, processor order and project-level state.
-- **DSP and render core:** owns audio processing, meters, offline print and output validation.
-- **Studio UI and automation:** are adapters over these shared services; generation and DAW screens must not maintain separate project truths.
-- **Device and plug-in adapters:** isolate host APIs and optional VST3 support behind explicit capability checks.
+These are cohesive modules inside VentuSample's audio engine—not separate audio products.
 
-## Integration rules
+## Canonical implementation authority
 
-- VentuSample is the canonical owner of audio-production and sample-generation engines in the Ivan-VHS project family. Peer repositories should consume versioned media/project contracts rather than cloning these engines.
-- The creative brief may guide a workflow, but explicit parameters remain authoritative for deterministic rendering.
-- Keep import, generation, playback, recording, processing and print as distinct operations over one project model.
-- Preserve sample rate, channel layout, bit depth, timing and processing metadata at every boundary.
-- Optional hardware or plug-in support must be reported as unavailable unless a compatible backend is present.
-- Reuse the existing sample, project, DSP and mastering modules before creating a parallel audio subsystem.
+- [System architecture](ARCHITECTURE.md) — CrateGraph, realtime/offline lanes and audio ownership.
+- [Repository overview](README.md) — DAW foundation and current V1 boundaries.
+- [Release trust guidance](docs/RELEASE_TRUST.md) — signing and provenance constraints.
 
-## Acceptance gates
+## Portfolio ownership
 
-- A saved generation request can be reproduced from its explicit parameter set within the defined deterministic scope.
-- Imported and generated clips use the same project/arrangement representation.
-- Track, bus, take and processor state is validated before playback or print.
-- Device selection and record-arm state are explicit; opening a project cannot silently start recording.
-- Offline print reports format, peak and failure information and is checked against reference fixtures.
-- GUI, CLI, tests and any automation use the same project contracts.
+VentuSample is the **only audio production and DSP owner** in the Ivan-VHS portfolio. Noi may play ordinary video audio and DIND may reference delivered WAV/stem artifacts, but they must not implement duplicate synthesis, mastering, sample-generation or general audio-routing engines.
 
-## Product boundary
+## Verification and truthful maturity
 
-VentuSample is the family's dedicated audio production workstation. It must not claim full parity with mature DAWs where documented V1 gaps remain—for example project recovery, undo/redo, waveform editing, MIDI, automation editors, plug-in state persistence or automatic delay compensation until those features are implemented and verified.
+Use the repository CMake/CTest workflow and DSP golden fixtures. Offline deterministic print and realtime playback have different acceptance rules: the realtime callback must not allocate, block on locks or perform file/network I/O. Existing DAW V1 gaps remain explicit; this product core does not claim mature-DAW feature parity.
