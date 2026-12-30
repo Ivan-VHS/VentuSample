@@ -96,3 +96,7 @@ jobs:
         run: cmake --build build --target ventusample_audio_script_tests --parallel 2
       - name: Run the Ventu Audio Script parser and engine regression suite
         run: ctest --test-dir build -R ventusample-audio-script-v1 --output-on-failure
+      - name: Build the native Sample Quality Gate tests
+        run: cmake --build build --target ventusample_sample_quality_tests --parallel 2
+      - name: Run the native Sample Quality Gate regression suite
+        run: ctest --test-dir build -R ventusample-sample-quality-gate --output-on-failure
