@@ -93,7 +93,7 @@ export craft plugin_admission(plugin) {
     when plugin[2] != true { yield "deny-nonlocal-plugin" }
     when plugin[3] != true { yield "deny-missing-realtime-contract" }
     when plugin[4] != false { yield "deny-external-data-transfer" }
-    yield "admit-reviewed-local-plugin"
+    yield "admit-verified-local-plugin"
 }
 
 export craft routing_graph_valid(graph) {
