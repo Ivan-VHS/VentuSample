@@ -26,7 +26,7 @@ The table is navigable from the broad family to a grouped genre and then to the 
 
 - **2,493 distinct rows in the combined browser** after normalized-name deduplication across both sources.
 - **768 canonical Discogs/Ventu style rows**, including all **757 exact Discogs-derived labels**. The case-only duplicate is retained as an alias with its original source row index.
-- **2,233 MusicBrainz genre records** with source UUID, exact display name and disambiguation preserved.
+- **2,233 MusicBrainz genre records** with source UUID, exact display name and disambiguation preserved. Their current rule-assisted classification is 1,503 high-confidence, 21 medium-confidence and 709 low-confidence entries; the latter remain visible in the Unclassified group for review.
 - **16 families** and **67 genre groupings**. The single browser table merges both vocabularies into Family → Genre → Style.
 - **14 native VentuSample renderer profiles** mapped one-to-one to the existing `Style` enum values; the other rows are clearly catalog-only.
 - Adjacent terms remain present and marked `musical_descriptor` or `non_musical_adjacent`, so the style-only view can hide them without losing provenance.
@@ -39,7 +39,7 @@ The second source is the live [MusicBrainz Genre API](https://musicbrainz.org/ws
 
 Discogs' own database guide describes its model as hierarchical genres and styles, with styles functioning as sub-genres. The local catalogue adds a practical family layer and explicit cross-family links for navigation. See [Discogs Database Guidelines: Genres / Styles](https://support.discogs.com/hc/en-us/articles/360005055213-Database-Guidelines-9-Genres-Styles).
 
-The catalogue preserves the exact upstream source labels and source IDs. Classification is rule-assisted, carries a per-entry confidence level and can be corrected without changing the source spelling. Low-confidence entries remain visible in the Cross-Genre / Unclassified grouping instead of being silently dropped.
+The catalogue preserves the exact upstream source labels and source IDs. Classification is rule-assisted, carries a per-entry confidence level and can be corrected without changing the source spelling. Of the 2,233 MusicBrainz records, 709 currently remain low-confidence and are visibly retained in the Cross-Genre / Unclassified grouping instead of being silently dropped. This is a deliberate review queue, not a claim that those traditions are genuinely cross-genre.
 
 ## Catalogue membership is not renderer support
 
