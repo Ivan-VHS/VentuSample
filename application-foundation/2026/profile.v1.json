@@ -1,0 +1,46 @@
+{
+  "schema": "vhs.application-foundation-profile.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "product_role": "Deterministic offline audio generation, DSP, creative sessions and sample-pack production.",
+  "execution_model": "Local-first offline rendering with seeded, bounded parameters and versioned session/preset data.",
+  "implemented": [
+    "data.local_creative_sessions",
+    "data.versioned_presets",
+    "compute.deterministic_offline_rendering",
+    "compute.bounded_wav_import_export"
+  ],
+  "partial": [
+    "compute.audio_resource_accounting",
+    "data.pack_manifest_integrity"
+  ],
+  "pending_ci": [],
+  "host_required": [
+    "client.native_accessibility_adapter",
+    "operations.local_secret_storage"
+  ],
+  "planned": [
+    "data.idempotent_export_jobs",
+    "data.conflict_resolution_for_shared_sessions",
+    "operations.local_performance_slo"
+  ],
+  "not_applicable": [
+    "identity.passkeys_service",
+    "ai.mcp_agent_server",
+    "network.edge_delivery",
+    "network.public_webhooks",
+    "device.live_audio_driver",
+    "device.realtime_daw_host",
+    "data.remote_crdt_sync"
+  ],
+  "boundaries": [
+    "Offline deterministic rendering remains the product boundary.",
+    "Keep the existing C++20/C11 DSP implementation until a replacement passes numerical, audio and output parity.",
+    "Do not infer live device audio, driver, VST/AU hosting or cloud sync from offline DSP capabilities.",
+    "Session and export budgets must not alter render determinism."
+  ],
+  "evidence": [
+    "README.md",
+    "AGENTS.md"
+  ]
+}
