@@ -1,111 +1,53 @@
 # VentuSample Product System
 
-## Product identity
+**VentuSample exists to generate hip-hop beats and sample packs.** These are the product's two primary creative workflows and the only destinations that should dominate the desktop shell.
 
-**VentuSample is a beat and sample-pack generator.** Its primary promise is to help a producer move from a musical direction to a finished beat or a cohesive sample pack through one local, repeatable workflow.
+## Primary workflows
 
-The product has exactly two primary creative workflows:
+| Workflow | Primary result | Current native generator target |
+|---|---|---|
+| **Beat Generator** | A complete, repeatable beat that can be auditioned, refined and printed | Full Loop |
+| **Sample Pack Builder** | An organized, cohesive collection of one-shots with a versioned manifest | One-Shot Kit |
 
-1. **Beat Generator** — create, vary, audition and print complete hip-hop beats and their musical layers.
-2. **Sample Pack Builder** — create cohesive collections of one-shots and reusable samples with organized files and verifiable metadata.
+Melody, drums and bass are layer-focused Beat Generator targets. Source import, chopping, sound design, DSP, quality analysis, playback, MIDI and export are shared supporting stages. They should strengthen the beat or pack rather than create new competing product centres.
 
-The primary product is not a general-purpose DAW, plug-in host, audio laboratory or collection of unrelated utilities.
+## Shared production system
 
-## Primary user outcomes
-
-### Beat Generator
-
-- A full loop is the default beat outcome.
-- Melody, drums and bass remain available as layer-focused targets.
-- Style profile, tempo, key/scale, phrase length, pocket, swing, humanization and sound character are controlled from one coherent generation setup.
-- Every variation has an explicit, reproducible seed.
-- A user can compare, audition, refine and export the selected result.
-- Processing and quality controls improve the beat; they do not become a separate destination users must visit to finish it.
-
-### Sample Pack Builder
-
-- One-Shot Kit is the current native pack-generation target.
-- A pack is an organized collection, not merely a folder containing unrelated WAV files.
-- Its contents use consistent export settings, meaningful names and a versioned manifest.
-- Seed and parameter provenance are preserved so a pack can be regenerated.
-- Source import, chop, pitch, resampling and quality checks are subordinate steps in pack creation.
-- Existing output folders are never silently overwritten.
-
-## One shared creative pipeline
+Both workflows use the same existing C++20/C11 generator, seed derivation, audio rendering, quality analysis and export contracts. The primary route is:
 
 ```text
-Creative intent
-  → profile + tempo + key + groove
-  → source / synthesis / rhythm configuration
-  → deterministic generation and variation
-  → local audition + quality inspection
-  → refinement
-  → WAV / MIDI sidecar + versioned pack manifest
+Creative intent → profile and groove → deterministic render
+  → audition and compare → refine → WAV / manifest / optional MIDI
 ```
 
-The Beat Generator and Sample Pack Builder share the existing C++20/C11 generation, DSP, seed, sample-quality, render and export components. Their user-facing workflows should stay distinct where their outputs differ, but there must not be a second competing generation engine.
+Keep the workflows distinct at the user-facing outcome level, but reuse the same implementation wherever their processing stages overlap. Do not introduce a second audio-generation engine.
 
-## Navigation and product hierarchy
+## Product surface hierarchy
 
-The desktop shell must communicate the hierarchy immediately:
+1. **Primary workspace:** Паки и биты — opens by default.
+2. **Primary actions:** BEAT GENERATOR and SAMPLE PACK BUILDER.
+3. **Adjacent result surface:** generated files, manifest and audition.
+4. **Supporting workspaces:** Аранжировка and DSP и эффекты.
+5. **Auxiliary extensions:** application/game/system sound packs and advanced experiments.
 
-- The first workspace is **Паки и биты** and opens by default.
-- Two clear primary actions are **BEAT GENERATOR** and **SAMPLE PACK BUILDER**.
-- The main generation action reflects the selected target: full beat, layer or sample pack.
-- Generated outputs and pack manifests are one step away from the creator.
-- DAW/arrangement and DSP/effects are secondary workspaces.
-- Creative Pack Foundry for application/game/system audio is an extension, not the default pack workflow.
-- About text, app title, help, documentation and release descriptions all describe the same two primary outcomes.
+DAW, arrangement, plug-in hosting, audio-device tools and analysis remain reachable. They must not outrank beat or pack creation in the title, header, default workspace, primary navigation or release description.
 
-No secondary module may occupy the primary action hierarchy ahead of beat or pack creation.
+## Canonical policy and evidence
 
-## Supporting capabilities
+- [Product direction and acceptance contract](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md) — normative product hierarchy and release acceptance.
+- [Machine-readable product policy](product-core/product-direction.v1.json) — stable IDs, primary targets, shared pipeline and navigation constraints.
+- [Feature matrix](docs/FEATURES.md) — implementation status and boundaries.
+- [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE.md) — producer-facing beatmaking workflow.
+- [Ventu DAW Studio v1](docs/VENTU_DAW_STUDIO_V1.md) — secondary arrangement capability and its explicit limits.
 
-These features remain valuable only in service of the primary promise:
+The CTest gate `ventusample-product-direction` checks that the primary workflow names, targets, UI entry points and localized README positioning remain aligned.
 
-| Supporting capability | Its product job |
-|---|---|
-| CRATE workflow | Shared beatmaking vocabulary and end-to-end producer route |
-| Source browser and Sample Workbench | Inspect, chop, map, pitch and prepare user-selected source material |
-| Rhythm and musical-time tools | Build a stronger pocket, swing and phrase variation |
-| DSP / texture / mastering | Shape and protect generated material |
-| Quality analysis | Catch technical faults and help compare candidate renders |
-| Playback | Audition generated files and compare takes |
-| MIDI export | Provide a useful hand-off for beat arrangements |
-| Multitrack arrangement / DAW | Optional continuation after the beat or pack exists |
-| Creative Pack Foundry | Specialized application, game and system sound-pack use cases |
+## Output and engineering rules
 
-A supporting capability must not introduce a duplicate set of project types, navigation roots or media-generation engines.
-
-## Output and trust contract
-
-- Generation is local and offline in the primary workflow.
-- Explicit inputs and seed are recorded in output metadata.
-- WAV format, sample rate, parameters and pack-schema version must match the actual renderer and tests.
-- Pack manifests describe what was actually rendered; metadata must not claim features that were not produced.
-- Source files remain user-controlled. The app must not silently upload, rewrite or replace them.
-- Existing output folders must not be overwritten.
-- Playback remains separate from deterministic offline rendering.
-- DAW, device and plug-in claims must follow their own documented implementation boundaries.
-
-## Priority rule for future work
-
-Every proposed feature is evaluated against one question:
-
-**Does it materially improve beat generation, sample-pack cohesion, creative iteration or reliable export?**
-
-If yes, integrate it into an existing stage of the shared pipeline. If it is useful only after a beat or pack has been produced, keep it secondary. If it does neither, it does not belong in the primary product roadmap.
-
-Prefer composing existing generator, chop, sample-quality, DSP, render and manifest components over creating duplicate subsystems.
-
-## Completion evidence
-
-A release is product-aligned only when:
-
-- The desktop application opens on the beat/pack workspace.
-- Beat and pack creation are the two most visible actions.
-- Both paths use the shared generator and export contracts.
-- A completed beat or pack can be auditioned and found from the result/library surface.
-- Seed, parameters, filenames and manifest agree with the files on disk.
-- The product-direction contract test passes.
-- Documentation and UI no longer present DAW or miscellaneous utilities as the product's primary purpose.
+- Primary rendering is local and offline.
+- Seed and generation parameters are explicit and reproducible.
+- The pack manifest describes the actual files and format written by the renderer.
+- Source audio remains user-controlled and is never silently overwritten or uploaded.
+- Existing output folders are not silently replaced.
+- Offline rendering remains separate from preview playback.
+- A feature claim requires implementation evidence from source, schema, fixtures or tests; a concept screen or document is not proof of shipped behaviour.
