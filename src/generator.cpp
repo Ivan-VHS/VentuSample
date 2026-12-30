@@ -1911,7 +1911,7 @@ static BatchResult generatePackImpl(
         mastering.normalizeIntegratedLoudness = p.masteringNormalizeIntegratedLoudness ||
             p.studioMaximumQualityEnabled;
         mastering.targetIntegratedLufs = p.studioMaximumQualityEnabled
-            ? -11.0 : p.masteringTargetIntegratedLufs;
+            ? -14.0 : p.masteringTargetIntegratedLufs;
         mastering.maxLoudnessGainDb = p.studioMaximumQualityEnabled
             ? 9.0 : p.masteringMaxLoudnessGainDb;
         mastering.ceilingDbtp = p.studioMaximumQualityEnabled
@@ -2121,7 +2121,7 @@ static BatchResult generatePackImpl(
     manifest << "  \"axiom_verifier\": {\"schema\": \"ventusample.axiom-verifier.v1\", \"release_gate\": \"post-export-reopen\", \"true_peak_method\": \"VentuSample 8x windowed-sinc estimate\"},\n";
     if (p.studioMaximumQualityEnabled) {
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
-                 << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
+                 << ", \"target_integrated_lufs\": -14.0, \"maximum_loudness_gain_db\": 9.0"
                  << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
                  << ", \"sample_format\": \"PCM24\", \"tpdf_dither\": true"
                  << ", \"quality_audit\": \"read-only technical gate\", \"deterministic\": true},\n";
