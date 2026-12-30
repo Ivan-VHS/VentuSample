@@ -1,0 +1,46 @@
+{
+  "schema": "ventusample.beat-prompt-crate.v1",
+  "description": "A small, deterministic prompt gallery for trying contrasting beat directions inside VentuSample.",
+  "prompts": [
+    {
+      "name": "Crate Dust · Boom Bap",
+      "style": "Boom Bap",
+      "prompt": "Dusty boom bap, 88 BPM, loose MPC 2500 swing, chopped soul keys, dry punchy drums, vinyl dust, 4 bars."
+    },
+    {
+      "name": "Harlem Silk · Dipset",
+      "style": "Harlem Dip-Trap",
+      "prompt": "Harlem Dipset soul-trap, 93 BPM, bright pitched-up soul chop, MPC 3000 pocket, thick kick, crisp snare, warm brass, 8 bars."
+    },
+    {
+      "name": "Queens Knock · G-Unit",
+      "style": "G-Unit",
+      "prompt": "G-Unit East Coast knock, 96 BPM, tight straight drums, heavy low-end, clipped synth stabs, aggressive punch, 8 bars."
+    },
+    {
+      "name": "Night Grid · UK Drill",
+      "style": "UK Drill",
+      "prompt": "Dark UK drill, 142 BPM, sparse sliding bass pocket, sharp hats, cold keys, wide upper textures, mono-focused low end, 8 bars."
+    },
+    {
+      "name": "Southside Glass · Atlanta Trap",
+      "style": "Atlanta Trap",
+      "prompt": "Atlanta trap, 145 BPM, rolling triplet hats, deep 808, airy bell melody, wide pads, hard clean transients, 8 bars."
+    },
+    {
+      "name": "Memphis Rust · Lo-fi",
+      "style": "Memphis",
+      "prompt": "Memphis lo-fi, 140 BPM, dark minor loop, gritty sampler, dusty tape texture, chopped organ, narrow drums, 4 bars."
+    },
+    {
+      "name": "Blue Room · Jazz Rap",
+      "style": "Jazz Rap",
+      "prompt": "Laid-back jazz rap, 88 BPM, swung brushed pocket, warm Rhodes chords, upright bass tone, soft vinyl texture, spacious keys, 8 bars."
+    },
+    {
+      "name": "West Coast Chrome · G-Funk",
+      "style": "G-Funk",
+      "prompt": "G-Funk, 96 BPM, rubbery bass, silky synth lead, crisp live-feel drums, wide stereo keys, warm analog saturation, 8 bars."
+    }
+  ]
+}
