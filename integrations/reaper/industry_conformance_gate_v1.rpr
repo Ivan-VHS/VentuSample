@@ -1,0 +1,25 @@
+# Reaper policy adapter for VentuSample Industry Conformance Gate 2026.
+# Reaper evaluates the report and authorizes workflow states only.
+# Audio bytes remain owned by VentuSample; this contract never processes PCM.
+
+make CONFORMANCE_REPORT_SCHEMA := "ventusample.industry-conformance-report.v1"
+
+export craft ventu_release_admission(report) {
+    when report.schema != CONFORMANCE_REPORT_SCHEMA {
+        yield ["DENY", "VIC-E001: unsupported conformance report schema"]
+    }
+    when report.status == "BLOCKED" or report.technical_status == "BLOCKED" {
+        yield ["DENY", "VIC-E002: technical conformance gate blocked the pack"]
+    }
+    when report.status == "REVIEW" or report.commercial_release_eligible != true {
+        yield ["REVIEW", "VIC-W001: rights attestation or human review is still required"]
+    }
+    when report.status != "PASS" or report.technical_status != "PASS" {
+        yield ["DENY", "VIC-E003: unknown conformance state"]
+    }
+    yield [
+        "TECHNICAL_PASS",
+        "VIC-I001: technical delivery profile and rights attestation passed",
+        "ARTISTIC_REVIEW_REQUIRED"
+    ]
+}
