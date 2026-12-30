@@ -28,6 +28,7 @@ struct DeliveryPolicy {
     std::uint64_t maximumFileBytes{512ull * 1024ull * 1024ull};
     std::uint64_t maximumFrames{20000000ull};
     std::uint64_t maximumDecodedBytes{256ull * 1024ull * 1024ull};
+    double maximumTruePeakDbtp{0.0};
     SampleQualityProfile quality{};
     SampleQualityOptions qualityOptions{};
 };
@@ -43,6 +44,10 @@ struct Finding {
 struct AssetReport {
     std::string assetId;
     std::string path;
+    std::string rightsStatus;
+    std::string licenseId;
+    std::string provenanceRef;
+    bool redistributionAllowed{false};
     bool audioAsset{false};
     bool passed{false};
     std::uint64_t actualBytes{0u};
@@ -55,6 +60,11 @@ struct AssetReport {
 struct DeliveryGateReport {
     std::string schema{ReceiptSchema};
     std::string profileId;
+    DeliveryPolicy policy{};
+    std::string packId;
+    std::string packVersion;
+    std::uint32_t packSampleRate{0u};
+    std::uint64_t packSeed{0u};
     bool passed{false};
     std::vector<Finding> findings;
     std::vector<AssetReport> assets;
