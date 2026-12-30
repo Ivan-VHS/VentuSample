@@ -77,6 +77,10 @@
 #include <QUndoCommand>
 #include <QUndoStack>
 #include <algorithm>
+#include <charconv>
+#include <cmath>
+#include <limits>
+#include <map>
 #include <fstream>
 #include <sstream>
 #include <system_error>
@@ -103,6 +107,53 @@ private:
 };
 
 QString q(const std::string& value) { return QString::fromUtf8(value.c_str()); }
+
+template <typename Integer>
+bool parseSessionInteger(const std::string& text, Integer& value) {
+    Integer parsed{};
+    const auto result = std::from_chars(text.data(), text.data() + text.size(), parsed);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size()) return false;
+    value = parsed;
+    return true;
+}
+
+bool parseSessionDouble(const std::string& text, double& value) {
+    double parsed = 0.0;
+    const auto result = std::from_chars(text.data(), text.data() + text.size(),
+                                        parsed, std::chars_format::general);
+    if (result.ec != std::errc{} || result.ptr != text.data() + text.size() ||
+        !std::isfinite(parsed)) return false;
+    value = parsed;
+    return true;
+}
+
+bool parseSessionBoolean(const std::string& text, bool& value) {
+    if (text == "true") {
+        value = true;
+        return true;
+    }
+    if (text == "false") {
+        value = false;
+        return true;
+    }
+    return false;
+}
+
+QString sessionPresetSlug(const QString& label) {
+    QString slug;
+    bool previousSeparator = false;
+    for (const QChar character : label.toLower()) {
+        if (character.isLetterOrNumber() && character.unicode() < 128u) {
+            slug += character;
+            previousSeparator = false;
+        } else if (!slug.isEmpty() && !previousSeparator) {
+            slug += QLatin1Char('-');
+            previousSeparator = true;
+        }
+    }
+    while (slug.endsWith(QLatin1Char('-'))) slug.chop(1);
+    return slug.isEmpty() ? QStringLiteral("default") : slug;
+}
 
 std::filesystem::path pathFromQString(const QString& value) {
     const QByteArray bytes = value.toUtf8();
@@ -297,6 +348,9 @@ void MainWindow::buildUi() {
             this, "Папка экспорта", outputPath_ ? outputPath_->text() : QString());
         if (!directory.isEmpty() && outputPath_) outputPath_->setText(directory);
     });
+    fileMenu->addAction("Сохранить Creative Session…", this, &MainWindow::saveCreativeSession);
+    fileMenu->addAction("Восстановить Creative Session…", this, &MainWindow::loadCreativeSession);
+    fileMenu->addSeparator();
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
     fileMenu->addAction("Анализировать WAV-источник…", this, &MainWindow::analyzeWavSource);
 
@@ -2579,6 +2633,344 @@ void MainWindow::loadPreset() {
     applyParametersUndoable(restored, QString("Загрузить пресет «%1»").arg(name));
     appendLog(QString("PRESET LOADED  %1").arg(name));
     statusLabel_->setText(QString("Загружен пресет «%1».").arg(name));
+}
+
+
+bool MainWindow::saveCreativeSessionToFile(const QString& path, QString& error) {
+    error.clear();
+    const ventu::Parameters current = parameters();
+    const std::string issue = ventu::validate(current);
+    if (!issue.empty()) {
+        error = QString::fromUtf8(issue.c_str());
+        return false;
+    }
+
+    ventu::session::CreativeSession session;
+    session.sessionId = "session-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    session.seed = static_cast<std::uint64_t>(current.seed);
+    session.presetId = sessionPresetSlug(styleNames().value(static_cast<int>(current.style))).toStdString();
+    session.presetVersion = "1.0.0";
+    session.sampleRate = static_cast<std::uint32_t>(current.sampleRate);
+    session.bpm = static_cast<std::uint16_t>(current.bpm);
+    session.bars = static_cast<std::uint8_t>(current.bars);
+    session.variations = static_cast<std::uint8_t>(current.variations);
+    session.swingPercent = static_cast<std::uint8_t>(current.swingPercent);
+
+    const auto addSnapshot = [&session, &error](const char* target, const std::string& value) {
+        std::string detail;
+        if (!ventu::session::appendEvent(session, "parameter.snapshot", target, value, detail)) {
+            error = QString::fromUtf8(detail.c_str());
+            return false;
+        }
+        return true;
+    };
+    const auto addInt = [&addSnapshot](const char* key, int value) {
+        return addSnapshot(key, std::to_string(value));
+    };
+    const auto addDouble = [&addSnapshot](const char* key, double value) {
+        return addSnapshot(key, std::to_string(value));
+    };
+    const auto addBool = [&addSnapshot](const char* key, bool value) {
+        return addSnapshot(key, value ? "true" : "false");
+    };
+    const auto addEnum = [&addSnapshot](const char* key, const QStringList& values, int index) {
+        if (index < 0 || index >= values.size()) return false;
+        return addSnapshot(key, values.at(index).toStdString());
+    };
+
+    if (!addEnum("style", styleNames(), static_cast<int>(current.style)) ||
+        !addEnum("target", targetNames(), static_cast<int>(current.target)) ||
+        !addEnum("scale", scaleNames(), static_cast<int>(current.scale)) ||
+        !addEnum("sampler", samplerNames(), static_cast<int>(current.sampler)) ||
+        !addEnum("timbre", timbreNames(), static_cast<int>(current.timbre)) ||
+        !addInt("root_note", current.rootNote) ||
+        !addInt("density_percent", current.densityPercent) ||
+        !addInt("grit_percent", current.gritPercent) ||
+        !addInt("saturation_percent", current.saturationPercent) ||
+        !addInt("stereo_percent", current.stereoPercent) ||
+        !addInt("high_pass_hz", current.highPassHz) ||
+        !addInt("low_pass_hz", current.lowPassHz) ||
+        !addInt("snare_offset_ms", current.snareOffsetMs) ||
+        !addInt("source_mix_percent", current.sourceMixPercent) ||
+        !addInt("source_pitch_semitones", current.sourcePitchSemitones) ||
+        !addInt("source_chop_steps", current.sourceChopSteps) ||
+        !addDouble("bus_compression_ratio", current.busCompressionRatio) ||
+        !addBool("tpdf_dither", current.tpdfDither) ||
+        !addInt("export_sample_format", static_cast<int>(current.exportSampleFormat)) ||
+        !addBool("export_midi", current.exportMidi) ||
+        !addBool("normalize_peak", current.normalizePeak) ||
+        !addDouble("target_peak_dbfs", current.targetPeakDbfs) ||
+        !addBool("normalize_integrated_loudness", current.normalizeIntegratedLoudness) ||
+        !addDouble("target_integrated_lufs", current.targetIntegratedLufs) ||
+        !addDouble("max_loudness_gain_db", current.maxLoudnessGainDb) ||
+        !addDouble("true_peak_ceiling_dbtp", current.truePeakCeilingDbtp) ||
+        !addBool("triplet_rolls", current.tripletRolls) ||
+        !addBool("micro_humanize", current.microHumanize) ||
+        !addBool("vinyl_dust", current.vinylDust) ||
+        !addBool("stochastic_enabled", current.stochasticEnabled) ||
+        !addInt("stochastic_intensity_percent", current.stochasticIntensityPercent) ||
+        !addInt("stochastic_trigger_mode", current.stochasticTriggerMode) ||
+        !addInt("stochastic_topology", current.stochasticTopology) ||
+        !addSnapshot("stochastic_plugin_mask", std::to_string(current.stochasticPluginMask)) ||
+        !addBool("strict_genre_contract", current.strictGenreContract) ||
+        !addBool("mastering_enabled", current.masteringEnabled) ||
+        !addBool("mastering_normalize_integrated_loudness", current.masteringNormalizeIntegratedLoudness) ||
+        !addDouble("mastering_target_integrated_lufs", current.masteringTargetIntegratedLufs) ||
+        !addDouble("mastering_max_loudness_gain_db", current.masteringMaxLoudnessGainDb) ||
+        !addBool("living_enhancement_enabled", current.livingEnhancementEnabled) ||
+        !addInt("living_warmth_percent", current.livingWarmthPercent) ||
+        !addInt("living_transient_punch_percent", current.livingTransientPunchPercent) ||
+        !addInt("living_stereo_width_percent", current.livingStereoWidthPercent) ||
+        !addInt("living_de_harsh_percent", current.livingDeHarshPercent)) {
+        return false;
+    }
+
+    std::string detail;
+    if (!ventu::session::saveToFile(pathFromQString(path), session, detail)) {
+        error = QString::fromUtf8(detail.c_str());
+        return false;
+    }
+    return true;
+}
+
+bool MainWindow::loadCreativeSessionFromFile(const QString& path, QString& error) {
+    error.clear();
+    ventu::session::CreativeSession session;
+    std::string detail;
+    if (!ventu::session::loadFromFile(pathFromQString(path), session, detail)) {
+        error = QString::fromUtf8(detail.c_str());
+        return false;
+    }
+    if (session.seed > static_cast<std::uint64_t>(std::numeric_limits<int>::max())) {
+        error = QStringLiteral("Creative Session seed exceeds the supported generator range.");
+        return false;
+    }
+
+    ventu::Parameters restored = parameters();
+    restored.seed = static_cast<int>(session.seed);
+    restored.sampleRate = static_cast<int>(session.sampleRate);
+    restored.bpm = static_cast<int>(session.bpm);
+    restored.bars = static_cast<int>(session.bars);
+    restored.variations = static_cast<int>(session.variations);
+    restored.swingPercent = static_cast<int>(session.swingPercent);
+
+    std::map<std::string, std::string> snapshot;
+    for (const auto& event : session.events) {
+        if (event.kind == "parameter.snapshot") snapshot[event.target] = event.value;
+    }
+    const auto findValue = [&snapshot](const char* key) -> const std::string* {
+        const auto found = snapshot.find(key);
+        return found == snapshot.end() ? nullptr : &found->second;
+    };
+    const auto readInt = [&findValue, &error](const char* key, int& target) {
+        const auto* value = findValue(key);
+        if (value == nullptr) return true;
+        if (!parseSessionInteger(*value, target)) {
+            error = QStringLiteral("Creative Session contains an invalid integer for '%1'.")
+                .arg(QString::fromLatin1(key));
+            return false;
+        }
+        return true;
+    };
+    const auto readUnsigned = [&findValue, &error](const char* key, std::uint32_t& target) {
+        const auto* value = findValue(key);
+        if (value == nullptr) return true;
+        if (!parseSessionInteger(*value, target)) {
+            error = QStringLiteral("Creative Session contains an invalid unsigned integer for '%1'.")
+                .arg(QString::fromLatin1(key));
+            return false;
+        }
+        return true;
+    };
+    const auto readDouble = [&findValue, &error](const char* key, double& target) {
+        const auto* value = findValue(key);
+        if (value == nullptr) return true;
+        if (!parseSessionDouble(*value, target)) {
+            error = QStringLiteral("Creative Session contains an invalid number for '%1'.")
+                .arg(QString::fromLatin1(key));
+            return false;
+        }
+        return true;
+    };
+    const auto readBool = [&findValue, &error](const char* key, bool& target) {
+        const auto* value = findValue(key);
+        if (value == nullptr) return true;
+        if (!parseSessionBoolean(*value, target)) {
+            error = QStringLiteral("Creative Session contains an invalid boolean for '%1'.")
+                .arg(QString::fromLatin1(key));
+            return false;
+        }
+        return true;
+    };
+    const auto readEnum = [&findValue, &error](const char* key,
+                                                const QStringList& choices,
+                                                int& target) {
+        const auto* value = findValue(key);
+        if (value == nullptr) return true;
+        const int index = choices.indexOf(QString::fromLatin1(value->c_str()));
+        if (index < 0) {
+            error = QStringLiteral("Creative Session contains an unknown value for '%1'.")
+                .arg(QString::fromLatin1(key));
+            return false;
+        }
+        target = index;
+        return true;
+    };
+
+    int enumValue = 0;
+    if (!readEnum("style", styleNames(), enumValue)) return false;
+    if (findValue("style") != nullptr) restored.style = static_cast<ventu::Style>(enumValue);
+    if (!readEnum("target", targetNames(), enumValue)) return false;
+    if (findValue("target") != nullptr) restored.target = static_cast<ventu::Target>(enumValue);
+    if (!readEnum("scale", scaleNames(), enumValue)) return false;
+    if (findValue("scale") != nullptr) restored.scale = static_cast<ventu::Scale>(enumValue);
+    if (!readEnum("sampler", samplerNames(), enumValue)) return false;
+    if (findValue("sampler") != nullptr) restored.sampler = static_cast<ventu::Sampler>(enumValue);
+    if (!readEnum("timbre", timbreNames(), enumValue)) return false;
+    if (findValue("timbre") != nullptr) restored.timbre = static_cast<ventu::Timbre>(enumValue);
+
+    int sampleFormat = static_cast<int>(restored.exportSampleFormat);
+    if (!readInt("bpm", restored.bpm) ||
+        !readInt("bars", restored.bars) ||
+        !readInt("variations", restored.variations) ||
+        !readInt("swing_percent", restored.swingPercent) ||
+        !readInt("root_note", restored.rootNote) ||
+        !readInt("density_percent", restored.densityPercent) ||
+        !readInt("grit_percent", restored.gritPercent) ||
+        !readInt("saturation_percent", restored.saturationPercent) ||
+        !readInt("stereo_percent", restored.stereoPercent) ||
+        !readInt("high_pass_hz", restored.highPassHz) ||
+        !readInt("low_pass_hz", restored.lowPassHz) ||
+        !readInt("snare_offset_ms", restored.snareOffsetMs) ||
+        !readInt("sample_rate", restored.sampleRate) ||
+        !readInt("source_mix_percent", restored.sourceMixPercent) ||
+        !readInt("source_pitch_semitones", restored.sourcePitchSemitones) ||
+        !readInt("source_chop_steps", restored.sourceChopSteps) ||
+        !readDouble("bus_compression_ratio", restored.busCompressionRatio) ||
+        !readBool("tpdf_dither", restored.tpdfDither) ||
+        !readInt("export_sample_format", sampleFormat) ||
+        !readBool("export_midi", restored.exportMidi) ||
+        !readBool("normalize_peak", restored.normalizePeak) ||
+        !readDouble("target_peak_dbfs", restored.targetPeakDbfs) ||
+        !readBool("normalize_integrated_loudness", restored.normalizeIntegratedLoudness) ||
+        !readDouble("target_integrated_lufs", restored.targetIntegratedLufs) ||
+        !readDouble("max_loudness_gain_db", restored.maxLoudnessGainDb) ||
+        !readDouble("true_peak_ceiling_dbtp", restored.truePeakCeilingDbtp) ||
+        !readBool("triplet_rolls", restored.tripletRolls) ||
+        !readBool("micro_humanize", restored.microHumanize) ||
+        !readBool("vinyl_dust", restored.vinylDust) ||
+        !readBool("stochastic_enabled", restored.stochasticEnabled) ||
+        !readInt("stochastic_intensity_percent", restored.stochasticIntensityPercent) ||
+        !readInt("stochastic_trigger_mode", restored.stochasticTriggerMode) ||
+        !readInt("stochastic_topology", restored.stochasticTopology) ||
+        !readUnsigned("stochastic_plugin_mask", restored.stochasticPluginMask) ||
+        !readBool("strict_genre_contract", restored.strictGenreContract) ||
+        !readBool("mastering_enabled", restored.masteringEnabled) ||
+        !readBool("mastering_normalize_integrated_loudness", restored.masteringNormalizeIntegratedLoudness) ||
+        !readDouble("mastering_target_integrated_lufs", restored.masteringTargetIntegratedLufs) ||
+        !readDouble("mastering_max_loudness_gain_db", restored.masteringMaxLoudnessGainDb) ||
+        !readBool("living_enhancement_enabled", restored.livingEnhancementEnabled) ||
+        !readInt("living_warmth_percent", restored.livingWarmthPercent) ||
+        !readInt("living_transient_punch_percent", restored.livingTransientPunchPercent) ||
+        !readInt("living_stereo_width_percent", restored.livingStereoWidthPercent) ||
+        !readInt("living_de_harsh_percent", restored.livingDeHarshPercent)) return false;
+
+    if (sampleFormat < 0 || sampleFormat > 2) {
+        error = QStringLiteral("Creative Session export sample format is outside its supported range.");
+        return false;
+    }
+    restored.exportSampleFormat = static_cast<ventu::WavSampleFormat>(sampleFormat);
+    const std::string issue = ventu::validate(restored);
+    if (!issue.empty()) {
+        error = QString::fromUtf8(issue.c_str());
+        return false;
+    }
+
+    const QString restoredLabel = QString::fromLatin1(session.presetId.c_str());
+    applyParametersUndoable(restored,
+        QStringLiteral("Восстановить Creative Session · %1").arg(restoredLabel));
+    appendLog(QStringLiteral("CREATIVE SESSION RESTORED  %1").arg(QFileInfo(path).fileName()));
+    statusLabel_->setText(QStringLiteral("Creative Session восстановлена: %1").arg(restoredLabel));
+    return true;
+}
+
+void MainWindow::saveCreativeSession() {
+    const QString defaultName = QStringLiteral("creative-session-%1.json")
+        .arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    const QString path = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Сохранить Creative Session"),
+        QDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation))
+            .filePath(defaultName),
+        QStringLiteral("VentuSample Creative Session (*.json)"));
+    if (path.isEmpty()) return;
+
+    QString error;
+    if (!saveCreativeSessionToFile(path, error)) {
+        QMessageBox::warning(this, QStringLiteral("Creative Session не сохранена"), error);
+        return;
+    }
+    appendLog(QStringLiteral("CREATIVE SESSION SAVED  %1").arg(QFileInfo(path).fileName()));
+    statusLabel_->setText(QStringLiteral("Creative Session сохранена: %1").arg(QFileInfo(path).fileName()));
+}
+
+void MainWindow::loadCreativeSession() {
+    const QString path = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Восстановить Creative Session"),
+        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation),
+        QStringLiteral("VentuSample Creative Session (*.json)"));
+    if (path.isEmpty()) return;
+
+    QString error;
+    if (!loadCreativeSessionFromFile(path, error)) {
+        QMessageBox::warning(this, QStringLiteral("Creative Session не восстановлена"), error);
+        return;
+    }
+}
+
+bool MainWindow::runPersistenceSelfTest(QString& error) {
+    error.clear();
+    const ventu::Parameters original = parameters();
+    const QString path = QDir(QDir::tempPath()).filePath(
+        QStringLiteral("ventusample-session-selftest-%1.json")
+            .arg(QUuid::createUuid().toString(QUuid::WithoutBraces)));
+
+    if (!saveCreativeSessionToFile(path, error)) return false;
+
+    ventu::Parameters changed = original;
+    changed.bpm = original.bpm == 190 ? 189 : original.bpm + 1;
+    changed.seed = original.seed == 0 ? 1 : 0;
+    changed.densityPercent = original.densityPercent == 100
+        ? 99 : original.densityPercent + 1;
+    applyParameters(changed);
+
+    const bool loaded = loadCreativeSessionFromFile(path, error);
+    const ventu::Parameters restored = parameters();
+    applyParameters(original);
+    QFile::remove(path);
+    if (!loaded) return false;
+
+    const bool matches = restored.bpm == original.bpm &&
+        restored.seed == original.seed &&
+        restored.bars == original.bars &&
+        restored.variations == original.variations &&
+        restored.swingPercent == original.swingPercent &&
+        restored.sampleRate == original.sampleRate &&
+        restored.style == original.style &&
+        restored.target == original.target &&
+        restored.scale == original.scale &&
+        restored.sampler == original.sampler &&
+        restored.timbre == original.timbre &&
+        restored.densityPercent == original.densityPercent &&
+        restored.gritPercent == original.gritPercent &&
+        restored.saturationPercent == original.saturationPercent &&
+        restored.stereoPercent == original.stereoPercent &&
+        restored.highPassHz == original.highPassHz &&
+        restored.lowPassHz == original.lowPassHz;
+    if (!matches) {
+        error = QStringLiteral("Desktop Creative Session save/restore did not reproduce the original generator state.");
+        return false;
+    }
+    return true;
 }
 
 void MainWindow::capturePresetA() {
