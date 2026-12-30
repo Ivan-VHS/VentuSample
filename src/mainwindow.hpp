@@ -22,7 +22,6 @@
 #include <vector>
 
 class QAction;
-class QBoxLayout;
 class QCloseEvent;
 class QTimer;
 class QComboBox;
@@ -64,7 +63,9 @@ private:
     void saveSettings();
     void applyTheme();
     void showMotionSettings();
-    void showPlugins(const QString& selected = {});
+    void saveViewSnapshot();
+    void restoreViewSnapshot();
+    void applyMotionPreferences();
     void adjustInterfaceFont(int delta);
     void resetInterfaceFont();
     void updateXRayHud();
@@ -160,13 +161,8 @@ private:
     QLabel* summaryLabel_{};
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
-    int dawTabIndex_{-1};
-    int workstationTabIndex_{-1};
-    QLabel* inspectorStyle_{};
-    QLabel* inspectorTarget_{};
-    QLabel* inspectorTempo_{};
-    QLabel* inspectorFormat_{};
-    QLabel* inspectorOutput_{};
+    QAction* restoreViewAction_{};
+    std::optional<ViewSnapshot> viewSnapshot_;
     ventu::ui_motion::DraperyBanner* draperyBanner_{};
     QTimer* beatTimer_{};
     ventu::ui_motion::Preferences motionPreferences_{};

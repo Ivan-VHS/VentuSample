@@ -836,8 +836,6 @@ void MainWindow::buildUi() {
     root->addLayout(hero);
 
     auto* tabs = new QTabWidget();
-    tabs->setDocumentMode(true);
-    tabs->tabBar()->setMovable(false);
     tabs_ = tabs;
     auto* studio = new QWidget();
     auto* studioLayout = new QVBoxLayout(studio);
