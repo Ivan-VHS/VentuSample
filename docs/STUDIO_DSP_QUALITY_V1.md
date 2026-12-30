@@ -2,7 +2,7 @@
 
 **Status:** implemented in the native C++20 offline render path  
 **Scope:** band-limited tone shaping, note-edge behavior and primary WAV import/export  
-**Compatibility:** PCM16 remains the default export format
+**Compatibility:** `writeWave()` keeps its PCM16 default; generated packs default to 96 kHz / PCM24
 
 ## What changed
 
@@ -58,6 +58,14 @@ Integer PCM conversion clamps to the legal integer range. Float32 output intenti
 ## Existing mastering remains authoritative
 
 The project already has an opt-in offline mastering pass with DC removal, high-pass filtering, a stereo-linked lookahead limiter and interpolated peak recheck. This work does not duplicate that chain or add the approximate C# high-pass / limiter implementation from the imported note. See [Offline mastering](MASTERING.md) for controls, bounds and measurement limits.
+
+## High-resolution generated-pack defaults
+
+New `Parameters` instances render at **96 kHz** and generated packs are written as **stereo PCM24** with deterministic TPDF dither by default. The desktop exposes 22.05, 44.1, 48, 96 and 192 kHz plus PCM16, PCM24 and Float32. PCM24 is the delivery default; Float32 is available for downstream editing and preserves internal headroom. TPDF is automatically disabled for Float32.
+
+The low-level `writeWave()` API deliberately retains its existing PCM16 default so older integrations do not change format silently. The pack generator always passes its selected format explicitly, and the v2 manifest/schema records the actual container tag and sample format. The 192 kHz option is bounded by the existing 512 MiB pack estimate; it costs more processing and storage and does not recreate detail absent from the source.
+
+Imported source chops now use a rate-aware 64-tap Blackman-windowed sinc resampler instead of linear interpolation. Its anti-alias cutoff follows the source-to-output playback ratio, reducing spectral fold-back during downsampling and upward pitch shifts. Rendering remains offline and deterministic.
 
 ## Verification
 

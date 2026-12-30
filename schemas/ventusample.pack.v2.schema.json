@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.pack.v2.schema.json",
-  "title": "VentuSample Pack v2 — tonal export metadata",
+  "title": "VentuSample Pack v2 — multi-format high-resolution export metadata",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -55,6 +55,7 @@
         "vinyl_dust",
         "seed",
         "sample_rate",
+        "export_sample_format",
         "sampler",
         "timbre",
         "source_mix_percent",
@@ -201,7 +202,8 @@
             22050,
             44100,
             48000,
-            96000
+            96000,
+            192000
           ]
         },
         "sample_format": {
@@ -260,6 +262,15 @@
             "minor",
             "modal"
           ]
+        },
+        "export_sample_format": {
+          "type": "string",
+          "enum": [
+            "PCM16",
+            "PCM24",
+            "Float32"
+          ],
+          "description": "Integer PCM delivery or IEEE Float32 editing/master interchange."
         }
       }
     },
@@ -489,22 +500,6 @@
                 "maximum": 100
               }
             }
-          },
-          "sample_format": {
-            "type": "string",
-            "enum": [
-              "PCM16",
-              "PCM24",
-              "Float32"
-            ]
-          },
-          "bit_depth": {
-            "type": "integer",
-            "enum": [
-              16,
-              24,
-              32
-            ]
           }
         }
       }

@@ -57,7 +57,7 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{44100};
+    int sampleRate{96000};
     WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
@@ -66,7 +66,6 @@ struct Parameters {
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
     bool tpdfDither{true};
-    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
     bool normalizePeak{true};
     double targetPeakDbfs{-1.0};
@@ -86,6 +85,7 @@ struct Parameters {
     int livingStereoWidthPercent{45};
     int livingDeHarshPercent{30};
 };
+
 
 enum class MidiPart : std::uint8_t { Drums, Bass, Melody };
 
