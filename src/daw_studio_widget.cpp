@@ -350,7 +350,7 @@ void DawStudioWidget::importAudio() {
     if (!track) return;
 
     auto asset = std::make_shared<AudioAsset>();
-    asset->id = file.toStdString();
+    asset->id = nextId("asset");
     asset->sampleRate = rate;
     asset->channels = static_cast<unsigned>(audio.channels);
     asset->samples = std::move(audio.samples);
