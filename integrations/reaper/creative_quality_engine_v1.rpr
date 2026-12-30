@@ -48,12 +48,12 @@ export craft quality_profile_valid(profile) {
 # The native Beat Quality Control report is supplied after offline rendering.
 # Preview permission cannot bypass structural, timing or signal-quality failures.
 export craft beat_quality_report_valid(report) {
-    when kind(report) != "list" or size(report) != 8 { yield false }
+    when kind(report) != "list" or size(report) != 9 { yield false }
     when report[0] != "ventusample.beat-quality.v1" { yield false }
     when kind(report[1]) != "boolean" or kind(report[2]) != "boolean" or
          kind(report[3]) != "boolean" or kind(report[4]) != "boolean" or
          kind(report[5]) != "boolean" or kind(report[6]) != "boolean" or
-         kind(report[7]) != "boolean" { yield false }
+         kind(report[7]) != "boolean" or kind(report[8]) != "boolean" { yield false }
     yield true
 }
 
@@ -65,9 +65,10 @@ export craft beat_quality_admission(report, allow_preview) {
     when report[3] != true { yield "reject-required-musical-content" }
     when report[4] != true { yield "reject-stem-timeline-alignment" }
     when report[5] != true { yield "reject-event-duration-bounds" }
-    when report[6] != true { yield "reject-stem-or-master-signal-quality" }
-    when report[7] != true and allow_preview != true { yield "review-hi-fi-export-required" }
-    when report[7] != true { yield "admit-preview-with-warning" }
+    when report[6] != true { yield "reject-per-sound-pcm-region-quality" }
+    when report[7] != true { yield "reject-stem-or-master-signal-quality" }
+    when report[8] != true and allow_preview != true { yield "review-hi-fi-export-required" }
+    when report[8] != true { yield "admit-preview-with-warning" }
     yield "admit-hi-fi-production-release"
 }
 
@@ -136,6 +137,7 @@ export craft render_pipeline_plan(brief, quality, ai_profile, plugins, user_appr
         "generate-native-arrangement-and-stems",
         "validate-arrangement-sections-and-required-content",
         "validate-stem-timeline-and-event-duration-bounds",
+        "inspect-every-rendered-sound-region-for-hi-fi-integrity",
         "analyze-every-stem-and-master-signal-quality",
         "process-approved-plugin-rack",
         "optional-stochastic-router",
