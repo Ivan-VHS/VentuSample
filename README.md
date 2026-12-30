@@ -69,7 +69,66 @@ VentuSample is a desktop audio workstation for arranging, recording, mixing and 
 - Pack manifests, bounded asset inspection and deterministic metadata comparison.
 - Optional local C# music engine for arrangement and full-song rendering when the .NET 10 SDK is available.
 
-## Technology and requirements
+**Requirements:** CMake 3.21+, a C++20 compiler and a C compiler for the C11 DSP layer. Qt 6 Widgets is optional. Ninja is recommended on Linux.
+
+## Production workflow
+
+A generation session combines a seed, a style profile and bounded parameters. The engine renders local audio buffers and exports audio files with versioned metadata.
+
+- Generate melody, drum, bass and phrase-level variations.
+- Render Composition Rework passages in 4, 8 or 16 bars with evolving sections, coordinated harmony, lead motif, bass, drums, texture, optional source rearrangement and separate WAV stems.
+- Import PCM16/PCM24/Float32 WAV material and split a source into four slices.
+- Resample and pitch slices with a 32-tap Blackman-windowed-sinc filter and anti-alias cutoff.
+- Analyze a selected WAV as a Music DNA reference (candidate tempo/confidence, transient density, low/mid/high balance and stereo width), then blend timing and density guidance into the current generation profile.
+- Rebuild imported sources on deterministic 4/8/16/32-cut-per-bar MPC grids; the legacy four-cut mode remains the default.
+- Apply offline filters, saturation, compression and seeded effects routing.
+- Analyze output levels and export 24-bit PCM WAV assets with deterministic TPDF dither by default; choose Float32 for headroom-preserving processing or PCM16 for compatibility.
+- Save generator presets and creative-session data for repeatable production passes.
+- Use a 48 kHz default render rate (96 kHz remains available), selectable export precision and true-peak normalization. See [Offline render and export quality v2](docs/AUDIO_RENDER_QUALITY_V2.md).
+
+## Audio and file contracts
+
+| Area | Current contract |
+|---|---|
+| Generator source WAV | PCM16/PCM24/IEEE Float32, mono or stereo, 8–192 kHz, up to 128 MiB and 20 million frames |
+| DAW source clips | Bounded PCM16 WAV through the existing loader; session clips currently share the project sample rate |
+| Chopping | 4/8/16/32 slices per bar; 32-tap Blackman-windowed-sinc resampling with anti-alias filtering for downsampling and pitch-up |
+| Variation | Explicit or derived seeds; phrase turns every four bars |
+| Timing | Shared drum/melody swing, snare offset and bounded micro-humanization |
+| Processing | Offline generator DSP; DAW track/bus insert graph, gain/pan/mute/solo and automation model |
+| Export | Generator packs: PCM24 + deterministic TPDF by default, optional Float32/PCM16 + manifest v2; DAW master print remains PCM16 |
+| Analysis | Peak, RMS, crest and gated integrated LUFS; offline mastering report records interpolated true peak and limiter reduction |
+| Presets | Versioned ventusample.preset.v1 JSON contract |
+
+Integrated LUFS is reported for generator outputs at least 400 ms long. The offline DAW master-print path uses linked true-peak limiting; it does not yet expose a configurable programme-loudness target workflow or claim EBU R128 programme compliance. Procedural profiles are original patterns; a preset is not an artist or recording emulation.
+
+## Included starter profiles
+
+The CRATE workflow separates sample creation into focused rooms: Crate, Chop, Pocket, Drum, Loop, Arrangement, Texture, Beat Routing, Mix and Print. Four starter presets are included:
+
+| Preset file | Starting profile |
+|---|---|
+| east-coast-pocket-93.json | 93 BPM, 58% swing |
+| boom-bap-crate-88.json | 88 BPM, 62% swing |
+| g-unit-knock-93.json | 93 BPM, 56% swing |
+| golden-era-chop-90.json | 90 BPM, 60% swing |
+
+Presets contain parameter recipes, not audio files or third-party samples.
+
+## Architecture
+
+~~~text
+Generator:
+seed + bounded parameters -> deterministic renderer -> offline DSP -> WAV + manifest
+
+DAW:
+WAV clips + takes -> track graph -> buses / sends / inserts -> master -> device output
+                                                       -> offline bounce -> mastering -> PCM16 WAV
+~~~
+
+The portable C++20 DAW graph stays independent of Qt. The desktop application owns the Qt Multimedia device adapter and the user interface. The VST3 host remains an explicit optional target; it is not a hidden dependency and the Steinberg SDK is not downloaded automatically.
+
+## Requirements
 
 - CMake 3.21 or newer.
 - C++20 and C11 toolchains.

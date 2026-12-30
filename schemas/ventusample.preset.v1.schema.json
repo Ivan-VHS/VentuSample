@@ -204,7 +204,12 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [4, 8, 16, 32],
+          "enum": [
+            4,
+            8,
+            16,
+            32
+          ],
           "description": "Optional MPC chop grid; absent fields migrate to the legacy four-cut mode."
         },
         "bus_compression_ratio": {
@@ -281,6 +286,19 @@
         "procedural_instrument_path": {
           "type": "string",
           "maxLength": 4096
+        },
+        "export_sample_format": {
+          "type": "string",
+          "enum": [
+            "PCM16",
+            "PCM24",
+            "Float32"
+          ],
+          "description": "WAV integer or floating-point sample encoding."
+        },
+        "mastering_enabled": {
+          "type": "boolean",
+          "description": "Enable the linked offline true-peak mastering stage."
         }
       },
       "allOf": [

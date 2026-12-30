@@ -35,6 +35,8 @@ enum class SeedDomain : std::uint32_t {
     Instrument = 0x94D049BBu,
 };
 
+enum class WavSampleFormat : std::uint8_t { Pcm16, Pcm24, Float32 };
+
 struct Parameters {
     Style style{Style::EastCoast};
     Target target{Target::FullLoop};
@@ -54,17 +56,17 @@ struct Parameters {
     int highPassHz{32};
     int lowPassHz{18000};
     int snareOffsetMs{15};
-    int sampleRate{96000};
-    WavSampleFormat sampleFormat{WavSampleFormat::Pcm24};
+    int sampleRate{48000};
     std::string sourceSamplePath;
     std::string proceduralInstrumentPath;
     int sourceMixPercent{65};
     int sourcePitchSemitones{0};
     int sourceChopSteps{4}; // chops per bar: 4, 8, 16 or 32
     double busCompressionRatio{4.0};
-    bool tpdfDither{false};
+    bool tpdfDither{true};
+    WavSampleFormat exportSampleFormat{WavSampleFormat::Pcm24};
     bool exportMidi{false};
-    bool normalizePeak{false};
+    bool normalizePeak{true};
     double targetPeakDbfs{-1.0};
     bool tripletRolls{true};
     bool microHumanize{true};
@@ -75,8 +77,8 @@ struct Parameters {
     int stochasticTopology{2}; // 0=serial, 1=parallel, 2=hybrid
     std::uint32_t stochasticPluginMask{0xFFu}; // bit per registered stochastic effect
     bool strictGenreContract{false};
-    bool masteringEnabled{false};
-    bool livingEnhancementEnabled{false};
+    bool masteringEnabled{true};
+    bool livingEnhancementEnabled{true};
     int livingWarmthPercent{35};
     int livingTransientPunchPercent{25};
     int livingStereoWidthPercent{45};

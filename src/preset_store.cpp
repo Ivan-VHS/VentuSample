@@ -49,6 +49,20 @@ const QStringList& timbres() {
     return values;
 }
 
+const QStringList& wavSampleFormats() {
+    static const QStringList values{"PCM16", "PCM24", "Float32"};
+    return values;
+}
+
+QString wavSampleFormatName(WavSampleFormat format) {
+    switch (format) {
+    case WavSampleFormat::Pcm16: return QStringLiteral("PCM16");
+    case WavSampleFormat::Pcm24: return QStringLiteral("PCM24");
+    case WavSampleFormat::Float32: return QStringLiteral("Float32");
+    }
+    return QStringLiteral("PCM24");
+}
+
 bool readEnum(const QJsonObject& object, const char* key, const QStringList& choices,
               int& result, QString& error) {
     const auto value = object.value(QLatin1String(key));
@@ -159,6 +173,8 @@ QJsonObject toJson(const Parameters& p, const QString& name, bool includeSeed) {
         {"source_pitch_semitones", p.sourcePitchSemitones},
         {"source_chop_steps", p.sourceChopSteps},
         {"bus_compression_ratio", p.busCompressionRatio},
+        {"export_sample_format", wavSampleFormatName(p.exportSampleFormat)},
+        {"mastering_enabled", p.masteringEnabled},
         {"tpdf_dither", p.tpdfDither},
         {"normalize_peak", p.normalizePeak},
         {"target_peak_dbfs", p.targetPeakDbfs},
@@ -209,8 +225,9 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     const QStringList allowed{
         "style","target","scale","sampler","timbre","procedural_instrument_path","bpm","root_note","bars","variations",
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
-        "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","sample_format","source_mix_percent",
-        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
+        "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
+        "source_pitch_semitones","source_chop_steps","bus_compression_ratio","export_sample_format",
+        "mastering_enabled","tpdf_dither","normalize_peak",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
@@ -238,23 +255,9 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
     candidate.sampler = static_cast<Sampler>(value);
     if (!readEnum(values, "timbre", timbres(), value, error)) return false;
     candidate.timbre = static_cast<Timbre>(value);
-    const auto sampleFormatValue = values.value("sample_format");
-    if (!sampleFormatValue.isUndefined()) {
-        if (!sampleFormatValue.isString()) {
-            error = QStringLiteral("Preset field sample_format must be a string.");
-            return false;
-        }
-        const QString sampleFormat = sampleFormatValue.toString();
-        if (sampleFormat == QStringLiteral("PCM16"))
-            candidate.sampleFormat = WavSampleFormat::Pcm16;
-        else if (sampleFormat == QStringLiteral("PCM24"))
-            candidate.sampleFormat = WavSampleFormat::Pcm24;
-        else if (sampleFormat == QStringLiteral("Float32"))
-            candidate.sampleFormat = WavSampleFormat::Float32;
-        else {
-            error = QStringLiteral("Preset sample_format must be PCM16, PCM24 or Float32.");
-            return false;
-        }
+    if (values.contains("export_sample_format")) {
+        if (!readEnum(values, "export_sample_format", wavSampleFormats(), value, error)) return false;
+        candidate.exportSampleFormat = static_cast<WavSampleFormat>(value);
     }
     candidate.proceduralInstrumentPath.clear();
     const auto instrumentPath = values.value("procedural_instrument_path");
@@ -307,6 +310,7 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readBoolean(values, "micro_humanize", candidate.microHumanize, error)
         || !readBoolean(values, "vinyl_dust", candidate.vinylDust, error)
         || !readBoolean(values, "stochastic_enabled", candidate.stochasticEnabled, error)
+        || !readBoolean(values, "mastering_enabled", candidate.masteringEnabled, error, true)
         || !readBoolean(values, "living_enhancement_enabled", candidate.livingEnhancementEnabled, error, true)) return false;
 
     const std::string issue = ventu::validate(candidate);

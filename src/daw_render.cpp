@@ -7,6 +7,13 @@
 
 namespace ventu::daw {
 
+WavExportOptions defaultDawWavExportOptions() noexcept {
+    WavExportOptions options;
+    options.sampleFormat = WavSampleFormat::Pcm24;
+    options.tpdfDither = true;
+    return options;
+}
+
 OfflineRenderResult renderOffline(const Project& project, const OfflineRenderOptions& options) {
     OfflineRenderResult result;
     const auto validation = validateProject(project);
