@@ -77,19 +77,18 @@ inline constexpr Palette palette(Theme theme) noexcept {
     }
     if (theme == Theme::Light) {
         return {
-            "#F5F3ED", "#FFFFFF", "#080808", "#292929", "#505050",
-            "#B9B6AC", "#D1A900", "#E7C34F", "#080808",
-            "#D6B85D", "#080808", "#F4E28A", "#080808",
-            "#E4E3DE", "#080808"
+            "#F7F5FC", "#FFFFFF", "#211C2F", "#4C435F", "#6C647C",
+            "#D8D1E8", "#7058BB", "#5A45A2", "#FFFFFF",
+            "#80570E", "#FFFFFF", "#E9E3FA", "#7058BB",
+            "#258E88", "#FFFFFF"
         };
     }
-    // MORA Dark and the source-compatible Amber mode share the unified
-    // graphite surface with white typography and signal-yellow actions.
+    // Dark, Amber, Imperial and Veles share the Sonic Violet product identity.
     return {
-        "#080808", "#171717", "#FFFFFF", "#EEEEEE", "#C7C7C7",
-        "#505050", "#FFD600", "#FFE66E", "#080808",
-        "#F0CB65", "#080808", "#574800", "#FFD600",
-        "#2E2E2E", "#FFFFFF"
+        "#100E19", "#1A1727", "#F4F1FF", "#D4CDED", "#A69DBF",
+        "#49415F", "#A994FF", "#C2B5FF", "#100E19",
+        "#E7B56A", "#20182E", "#352C53", "#C2B5FF",
+        "#58D9CE", "#10231F"
     };
 }
 
