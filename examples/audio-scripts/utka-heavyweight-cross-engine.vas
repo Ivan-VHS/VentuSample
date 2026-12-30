@@ -1,0 +1,49 @@
+# Ventu Audio Script v1 — cross-engine heavyweight hip-hop chain.
+# Offline only. The source buffer stays transactional in the unified workstation API.
+# Follow with measured analysis and a reviewed mastering profile.
+
+audio "UTKA Heavyweight / Controlled density" {
+    chain {
+        # Keep sub/low-frequency side energy behind the center.
+        plugin "quantum:quark-confiner" {
+            amount = 0.48;
+            tone = 0.56;
+            rate = 0.22;
+            mix = 0.52;
+        }
+
+        # Add restrained harmonic body without treating loudness as quality.
+        plugin "quantum:strange-quark" {
+            amount = 0.42;
+            tone = 0.64;
+            rate = 0.18;
+            mix = 0.34;
+        }
+
+        # Give the transient a controlled front edge.
+        plugin "quantum:pion-punch" {
+            amount = 0.58;
+            tone = 0.40;
+            rate = 0.16;
+            mix = 0.48;
+        }
+
+        # Tape color at a conservative wet level; adjust by listening.
+        plugin "suite:tape-saturator-pro" {
+            amount = 0.46;
+            wet = 0.28;
+            rate = 0.22;
+            tone = 0.58;
+            width = 0.50;
+        }
+
+        # Groove variation is handled offline, never in the device callback.
+        plugin "humanizer:microswing" {
+            p1 = 15;
+            p2 = 20;
+            p3 = 10;
+            p4 = 5;
+            p5 = -0.5;
+        }
+    }
+}
