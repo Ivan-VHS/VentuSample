@@ -1876,7 +1876,7 @@ void MainWindow::applyTheme() {
         QPushButton#primaryButton,
         QPushButton#dangerButton {
             background: transparent; border: 0; padding: 10px 16px;
-            min-height: 32px; border-radius: 9px;
+            min-height: 44px; border-radius: 8px;
         }
         QPushButton#materialButton:hover,
         QPushButton#materialButton:pressed,
@@ -2065,25 +2065,22 @@ void MainWindow::applyTheme() {
         QScrollBar::handle:vertical { background: %4; min-height: 28px; border-radius: 3px; }
         QScrollBar::handle:vertical:hover { background: %10; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-
-        /* IVHS workstation polish: editorial hierarchy, clear controls, tactile panels. */
-        QWidget { font-family: "Inter", "Segoe UI Variable", "Segoe UI", "Arial", sans-serif; }
-        QLabel#brandTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 22pt; font-weight: 800; }
-        QLabel#brandSubtitle, QLabel#fieldLabel { font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
-        QLabel#heroTitle { font-family: "Inter", "Segoe UI Variable", "Segoe UI", sans-serif; font-size: 20pt; font-weight: 750; }
-        QGroupBox { border-radius: 12px; padding: 18px 14px 14px; }
-        QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox, QListWidget, QPlainTextEdit { min-height: 42px; border-radius: 9px; padding: 8px 11px; }
-        QPushButton { min-height: 42px; border-radius: 9px; padding: 9px 16px; font-weight: 650; }
-        QPushButton#primaryButton, QPushButton#dangerButton { min-height: 42px; border-radius: 9px; padding: 9px 17px; }
-        QTabWidget::pane { border-radius: 11px; padding: 5px; }
-        QTabBar::tab { padding: 10px 16px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
-        QHeaderView::section { padding: 10px 12px; font-family: "IBM Plex Mono", "Cascadia Mono", "Consolas", monospace; font-size: 9pt; font-weight: 700; }
-        QTableView, QTableWidget { alternate-background-color: %1; border-radius: 10px; }
-        QScrollBar:vertical { width: 11px; margin: 3px; }
-        QScrollBar::handle:vertical { min-height: 30px; border-radius: 5px; }
-        QScrollBar:horizontal { height: 11px; margin: 3px; }
-        QScrollBar::handle:horizontal { min-width: 30px; border-radius: 5px; }
-        QToolTip { padding: 8px 10px; border-radius: 7px; }
+        QTabWidget::pane {
+            background: %1; border: 1px solid %4; border-radius: 10px; top: -1px;
+        }
+        QTabBar::tab {
+            min-height: 44px; padding: 8px 16px; margin-right: 4px;
+            background: %3; color: %5; border: 1px solid %4;
+            border-top-left-radius: 8px; border-top-right-radius: 8px;
+        }
+        QTabBar::tab:selected {
+            color: %2; background: %8; border-bottom: 2px solid %6;
+        }
+        QPushButton#materialButton:focus,
+        QPushButton#primaryButton:focus,
+        QPushButton#dangerButton:focus {
+            border: 2px solid %9; border-radius: 8px;
+        }
     )QSS").arg(page, ink, surface, border, secondary, accent, signal, selection, focus, accentHover)
         .arg(onAccent).arg(onSignal).arg(muted);
     QString scalableStyle = style;
