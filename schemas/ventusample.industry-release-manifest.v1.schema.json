@@ -26,8 +26,8 @@
         "bit_depth": { "const": 24 },
         "encoding": { "const": "pcm" },
         "container": { "const": "wav" },
-        "max_true_peak_estimate_dbtp": { "type": "number", "minimum": -12, "maximum": 0 },
-        "max_dc_offset": { "type": "number", "minimum": 0, "maximum": 0.01 },
+        "max_true_peak_estimate_dbtp": { "type": "number", "minimum": -12, "maximum": -1 },
+        "max_dc_offset": { "type": "number", "minimum": 0, "maximum": 0.005 },
         "minimum_bpm": { "type": "integer", "minimum": 20, "maximum": 400 },
         "maximum_bpm": { "type": "integer", "minimum": 20, "maximum": 400 }
       }
