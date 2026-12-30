@@ -927,15 +927,22 @@ void MainWindow::buildUi() {
     stochasticCheck_ = new ventu::ui_materials::MaterialToggle("Включить стохастическую цепь эффектов");
     stochasticCheck_->setToolTip("Меняет DSP-цепочку при офлайн-экспорте WAV. Realtime-аудиопоток не используется.");
     stochasticIntensitySlider_ = addSliderRow(filterGrid, 6, "Интенсивность стохастики", 0, 100, 45, &stochasticIntensityValue_);
-    masteringEnabledCheck_ = new ventu::ui_materials::MaterialToggle("True-Peak Mastering · 4× oversampling");
-    masteringEnabledCheck_->setChecked(true);
-    masteringEnabledCheck_->setToolTip("Связанный lookahead limiter с оценкой межсэмпловых пиков и потолком −1 dBTP.");
-    livingEnhancementCheck_ = new ventu::ui_materials::MaterialToggle("Living Audio · warmth, punch и de-harsh");
+    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг при PCM16/PCM24-экспорте");
+    tpdfDitherCheck_->setToolTip("Детерминированный TPDF для целочисленного PCM. Seed записывается в manifest; для Float32 отключается.");
+    exportFormatBox_ = new QComboBox();
+    addChoice(exportFormatBox_, {"PCM16 · совместимость", "PCM24 · мастер-качество", "Float32 · без потерь квантования"}, 1, "Формат WAV-экспорта");
+    masteringCheck_ = new ventu::ui_materials::MaterialToggle("True-peak mastering · лимитер с look-ahead");
+    masteringCheck_->setChecked(true);
+    masteringCheck_->setToolTip("Связанный стерео-лимитер, контроль межсэмпловых пиков, DC и субсоники. Работает только при офлайн-экспорте.");
+    livingEnhancementCheck_ = new ventu::ui_materials::MaterialToggle("Living Audio · тепло, атака и стереожизнь");
     livingEnhancementCheck_->setChecked(true);
-    livingEnhancementCheck_->setToolTip("Контролируемая сатурация 4×, транзиенты, верхняя середина и стереоширина с mono low-end.");
-    tpdfDitherCheck_ = new ventu::ui_materials::MaterialToggle("TPDF-дизеринг (PCM16 / PCM24)");
-    tpdfDitherCheck_->setChecked(true);
-    tpdfDitherCheck_->setToolTip("Детерминированный TPDF перед целочисленным PCM-квантованием. Float32 сохраняет значения без дизеринга.");
+    livingEnhancementCheck_->setToolTip("Детерминированная oversampled-обработка: мягкая теплота, панч транзиентов, контролируемая ширина и de-harsh.");
+    QObject::connect(exportFormatBox_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+                     [this](int index) {
+        const bool integerPcm = index != 2;
+        tpdfDitherCheck_->setEnabled(integerPcm);
+        if (!integerPcm) tpdfDitherCheck_->setChecked(false);
+    });
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
     exportFormatBox_ = new QComboBox();
@@ -952,6 +959,11 @@ void MainWindow::buildUi() {
     targetPeakSpin_->setEnabled(false);
     QObject::connect(normalizePeakCheck_, &QCheckBox::toggled,
                      targetPeakSpin_, &QDoubleSpinBox::setEnabled);
+    filterGrid->addWidget(tpdfDitherCheck_, 7, 0, 1, 3);
+    filterGrid->addWidget(new QLabel("ФОРМАТ ВЫХОДНОГО WAV"), 13, 0);
+    filterGrid->addWidget(exportFormatBox_, 13, 1, 1, 2);
+    filterGrid->addWidget(livingEnhancementCheck_, 14, 0, 1, 3);
+    filterGrid->addWidget(masteringCheck_, 15, 0, 1, 3);
     stochasticTriggerBox_ = new QComboBox();
     addChoice(stochasticTriggerBox_, {"Весь файл", "Каждый такт", "Музыкальные транзиенты"}, 0, "Триггер стохастического эффекта");
     stochasticTopologyBox_ = new QComboBox();
@@ -2008,9 +2020,10 @@ void MainWindow::loadSettings() {
     humanizeCheck_->setChecked(settings.value("humanize", true).toBool());
     dustCheck_->setChecked(settings.value("dust", false).toBool());
     stochasticCheck_->setChecked(settings.value("stochastic_enabled", false).toBool());
-    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
-    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_format", 0).toInt(), 0, 2));
-    tpdfDitherCheck_->setEnabled(exportFormatBox_->currentIndex() != 1);
+    exportFormatBox_->setCurrentIndex(std::clamp(settings.value("export_sample_format", 1).toInt(), 0, 2));
+    tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", false).toBool());
+    masteringCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
+    livingEnhancementCheck_->setChecked(settings.value("living_enhancement_enabled", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     normalizePeakCheck_->setChecked(settings.value("normalize_peak", true).toBool());
     masteringEnabledCheck_->setChecked(settings.value("mastering_enabled", true).toBool());
@@ -2098,7 +2111,9 @@ void MainWindow::saveSettings() {
     settings.setValue("dust", dustCheck_->isChecked());
     settings.setValue("stochastic_enabled", stochasticCheck_->isChecked());
     settings.setValue("tpdf_dither", tpdfDitherCheck_->isChecked());
-    settings.setValue("export_format", exportFormatBox_->currentIndex());
+    settings.setValue("export_sample_format", exportFormatBox_->currentIndex());
+    settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("living_enhancement_enabled", livingEnhancementCheck_->isChecked());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("normalize_peak", normalizePeakCheck_->isChecked());
     settings.setValue("mastering_enabled", masteringEnabledCheck_->isChecked());
@@ -2693,14 +2708,11 @@ ventu::Parameters MainWindow::parameters() const {
     p.microHumanize = humanizeCheck_->isChecked();
     p.vinylDust = dustCheck_->isChecked();
     p.stochasticEnabled = stochasticCheck_->isChecked();
-    p.exportSampleFormat = exportFormatBox_->currentIndex() == 1
-        ? ventu::WavSampleFormat::Float32
-        : exportFormatBox_->currentIndex() == 2
-            ? ventu::WavSampleFormat::Pcm16 : ventu::WavSampleFormat::Pcm24;
-    p.tpdfDither = exportFormatBox_->currentIndex() != 1 && tpdfDitherCheck_->isChecked();
+    p.tpdfDither = tpdfDitherCheck_->isChecked();
+    p.exportSampleFormat = static_cast<ventu::WavSampleFormat>(exportFormatBox_->currentIndex());
     p.exportMidi = midiExportCheck_->isChecked();
     p.normalizePeak = normalizePeakCheck_->isChecked();
-    p.masteringEnabled = masteringEnabledCheck_->isChecked();
+    p.masteringEnabled = masteringCheck_->isChecked();
     p.livingEnhancementEnabled = livingEnhancementCheck_->isChecked();
     p.targetPeakDbfs = targetPeakSpin_->value();
     p.stochasticIntensityPercent = stochasticIntensitySlider_->value();
@@ -2739,10 +2751,10 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     humanizeCheck_->setChecked(p.microHumanize);
     dustCheck_->setChecked(p.vinylDust);
     stochasticCheck_->setChecked(p.stochasticEnabled);
+    exportFormatBox_->setCurrentIndex(static_cast<int>(p.exportSampleFormat));
     tpdfDitherCheck_->setChecked(p.tpdfDither);
-    exportFormatBox_->setCurrentIndex(p.exportSampleFormat == ventu::WavSampleFormat::Float32 ? 1
-        : p.exportSampleFormat == ventu::WavSampleFormat::Pcm16 ? 2 : 0);
-    tpdfDitherCheck_->setEnabled(p.exportSampleFormat != ventu::WavSampleFormat::Float32);
+    masteringCheck_->setChecked(p.masteringEnabled);
+    livingEnhancementCheck_->setChecked(p.livingEnhancementEnabled);
     midiExportCheck_->setChecked(p.exportMidi);
     normalizePeakCheck_->setChecked(p.normalizePeak);
     masteringEnabledCheck_->setChecked(p.masteringEnabled);

@@ -2,6 +2,7 @@
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
+#include "sample_quality.hpp"
 #include "living_audio_enhancer.hpp"
 #include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
@@ -662,27 +663,13 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
-static const char* wavAudioFormatName(WavSampleFormat value) noexcept {
+std::string toString(WavSampleFormat value) {
     switch (value) {
-    case WavSampleFormat::Pcm16: return "wav_pcm16_stereo";
-    case WavSampleFormat::Pcm24: return "wav_pcm24_stereo";
-    case WavSampleFormat::Float32: return "wav_float32_stereo";
+    case WavSampleFormat::Pcm16: return "pcm16";
+    case WavSampleFormat::Pcm24: return "pcm24";
+    case WavSampleFormat::Float32: return "float32";
     }
-    return "unknown";
-}
-
-static const char* wavSampleFormatName(WavSampleFormat value) noexcept {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "PCM16";
-    case WavSampleFormat::Pcm24: return "PCM24";
-    case WavSampleFormat::Float32: return "Float32";
-    }
-    return "unknown";
-}
-
-static unsigned wavSampleBitDepth(WavSampleFormat value) noexcept {
-    return value == WavSampleFormat::Pcm16 ? 16u
-         : value == WavSampleFormat::Pcm24 ? 24u : 32u;
+    return "pcm24";
 }
 
 std::string toString(Timbre value) {
@@ -710,6 +697,12 @@ std::string toString(WavSampleFormat value) {
 std::string validate(const Parameters& p) {
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
+    if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
+        p.exportSampleFormat != WavSampleFormat::Pcm24 &&
+        p.exportSampleFormat != WavSampleFormat::Float32)
+        return "Unsupported WAV export format.";
+    if (p.exportSampleFormat == WavSampleFormat::Float32 && p.tpdfDither)
+        return "TPDF dithering is only available for PCM16/PCM24 export.";
     if (p.bpm < 60 || p.bpm > 190) return "BPM должен находиться в диапазоне 60–190.";
     if (p.rootNote < 0 || p.rootNote > 11) return "Тональность должна быть в диапазоне 0–11.";
     if (p.bars < 1 || p.bars > 16) return "Длина должна составлять 1–16 тактов.";
@@ -1772,10 +1765,9 @@ static BatchResult generatePackImpl(
 
         exportOptions.normalizePeak = p.normalizePeak;
         exportOptions.normalizeTruePeak = p.normalizePeak;
-        exportOptions.sampleFormat = p.exportSampleFormat;
-        exportOptions.tpdfDither = p.tpdfDither &&
-            p.exportSampleFormat != WavSampleFormat::Float32;
         exportOptions.targetPeakDbfs = p.targetPeakDbfs;
+        exportOptions.sampleFormat = p.exportSampleFormat;
+        exportOptions.tpdfDither = p.tpdfDither;
         exportOptions.ditherSeed = deriveSeed(
             static_cast<std::uint32_t>(p.seed),
             static_cast<int>(exportOrdinal++), SeedDomain::Noise);
@@ -1807,7 +1799,8 @@ static BatchResult generatePackImpl(
         : p.sampleFormat == WavSampleFormat::Pcm24
             ? "wav_pcm24_stereo" : "wav_float32_stereo";
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << wavAudioFormatName(p.exportSampleFormat) << "\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v3\",\n  \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"wav_"
+             << toString(p.exportSampleFormat) << "_stereo\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -1884,10 +1877,55 @@ static BatchResult generatePackImpl(
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
              << ", \"seed\": " << p.seed << ", \"sample_rate\": " << p.sampleRate
-             << ", \"sample_format\": \"" << toString(p.sampleFormat) << "\", \"sampler\": \"" << toString(p.sampler)
+             << ", \"export_sample_format\": \"" << toString(p.exportSampleFormat) << "\", \"sampler\": \"" << toString(p.sampler)
              << "\", \"timbre\": \"" << toString(p.timbre) << "\", \"source_mix_percent\": " << p.sourceMixPercent << ", \"source_pitch_semitones\": " << p.sourcePitchSemitones << ", \"source_chop_steps\": " << p.sourceChopSteps
              << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
              << "\",\n  \"files\": [\n";
+    const auto appendSignalQuality = [](std::ostringstream& stream,
+                                        const SampleQualityReport& quality) {
+        stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
+               << ", \"valid\": " << (quality.valid ? "true" : "false")
+               << ", \"passed\": " << (quality.passed ? "true" : "false")
+               << ", \"converged\": " << (quality.converged ? "true" : "false")
+               << ", \"rounds_executed\": " << quality.roundsExecuted
+               << ", \"technical_score\": " << quality.technicalScore
+               << ", \"grade\": \"" << toString(quality.grade) << "\""
+               << ", \"sample_peak_dbfs\": " << quality.samplePeakDbfs
+               << ", \"true_peak_dbtp\": " << quality.truePeakDbtp
+               << ", \"rms_dbfs\": " << quality.rmsDbfs
+               << ", \"crest_db\": " << quality.crestDb
+               << ", \"dc_offset\": " << quality.dcOffset
+               << ", \"clipping_ratio\": " << quality.clippingRatio
+               << ", \"attack_to_body_ratio\": " << quality.attackToBodyRatio
+               << ", \"stereo_correlation\": " << quality.stereoCorrelation
+               << ", \"stereo_correlation_valid\": " << (quality.stereoCorrelationValid ? "true" : "false")
+               << ", \"mono_fold_down_rms_ratio\": " << quality.monoFoldDownRmsRatio
+               << ", \"mono_fold_down_available\": " << (quality.monoFoldDownAvailable ? "true" : "false")
+               << ", \"integrated_lufs\": ";
+        if (quality.integratedLufs.has_value()) stream << *quality.integratedLufs;
+        else stream << "null";
+        stream << ", \"spectrum\": {\"valid\": "
+               << (quality.spectrum.valid ? "true" : "false")
+               << ", \"centroid_hz\": " << quality.spectrum.centroidHz
+               << ", \"flatness\": " << quality.spectrum.flatness
+               << ", \"band_energy_ratio\": [";
+        for (std::size_t band = 0u; band < quality.spectrum.bandEnergyRatio.size(); ++band) {
+            if (band != 0u) stream << ", ";
+            stream << quality.spectrum.bandEnergyRatio[band];
+        }
+        stream << "]}, \"issues\": [";
+        for (std::size_t index = 0u; index < quality.issues.size(); ++index) {
+            if (index != 0u) stream << ", ";
+            const auto& issue = quality.issues[index];
+            stream << "{\"code\": \"" << jsonEscape(issue.code)
+                   << "\", \"severity\": \"" << toString(issue.severity)
+                   << "\", \"dimension\": \"" << jsonEscape(issue.dimension)
+                   << "\", \"message\": \"" << jsonEscape(issue.message)
+                   << "\", \"recommendation\": \"" << jsonEscape(issue.recommendation)
+                   << "\"}";
+        }
+        stream << "]}";
+    };
     bool first = true;
     for (int variation = 0; variation < p.variations; ++variation) {
         if (cancellationRequested()) {
@@ -1917,6 +1955,7 @@ static BatchResult generatePackImpl(
                 }
                 const auto stats = measure(audio);
                 const auto loudness = analyzeIntegratedLoudness(audio);
+                const auto quality = analyzeSampleQuality(audio);
                 result.cadence.push_back(analyzeCadence(audio, p.bpm, p.swingPercent));
                 result.files.push_back(path);
                 if (!first) manifest << ",\n";
@@ -1938,6 +1977,7 @@ static BatchResult generatePackImpl(
                          << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
                          << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                          << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+                appendSignalQuality(manifest, quality);
                 if (exportMetadata.mastered) {
                     manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                              << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp
@@ -2001,6 +2041,7 @@ static BatchResult generatePackImpl(
                      << "\", \"bit_depth\": " << wavSampleBitDepth(p.exportSampleFormat)
                      << ", \"normalized\": " << (exportMetadata.normalized ? "true" : "false")
                      << ", \"normalization_skipped_silence\": " << (exportMetadata.normalizationSkipped ? "true" : "false");
+            appendSignalQuality(manifest, quality);
             if (exportMetadata.mastered) {
                                 manifest << ", \"mastering\": {\"input_true_peak_dbtp\": " << exportMetadata.inputTruePeakDbtp
                          << ", \"true_peak_dbtp\": " << exportMetadata.outputTruePeakDbtp

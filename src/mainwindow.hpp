@@ -127,6 +127,9 @@ private:
     QCheckBox* masteringEnabledCheck_{};
     QCheckBox* livingEnhancementCheck_{};
     QCheckBox* tpdfDitherCheck_{};
+    QComboBox* exportFormatBox_{};
+    QCheckBox* masteringCheck_{};
+    QCheckBox* livingEnhancementCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
     QDoubleSpinBox* targetPeakSpin_{};

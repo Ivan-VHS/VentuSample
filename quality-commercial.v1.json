@@ -3,7 +3,7 @@
   "project": {
     "id": "ventusample",
     "name": "VentuSample",
-    "scope": "Offline C++20/Qt workstation for deterministic hip-hop sample generation and PCM16 WAV sample-pack export."
+    "scope": "Offline C++20/Qt workstation for deterministic hip-hop sample generation and PCM16/PCM24/IEEE Float32 WAV sample-pack export with true-peak mastering and measurable output quality."
   },
   "scoring": {
     "implemented": 1,
