@@ -96,6 +96,14 @@ ctest --test-dir build --output-on-failure
 
 The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET music engine is skipped.
 
+## 2026 automated quality and delivery gate
+
+Every native render now enters an automatic correction and verification loop before export: per-channel DC removal, linked 8× true-peak limiting, stereo mono-compatibility correction when measured phase risk requires it, then a fresh quality analysis. The final pack gate reconciles the actual WAV bytes with the native v2/v3 manifest and SHA-256 evidence.
+
+Release outcomes are **PASS** or **BLOCKED** only. Ventu has no human-review, manual-audition or approval queue. Safe defects are corrected automatically; irrecoverable defects block the render. Native procedural packs receive first-party provenance automatically. Imported source audio requires machine-readable license and derivative-permission metadata or commercial release is blocked.
+
+See [Industry Conformance 2026](docs/INDUSTRY_CONFORMANCE_2026.md) and the [PCM24 delivery profile](profiles/industry-2026.sample-pack.v1.json).
+
 ## Project scope
 
 VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
