@@ -390,7 +390,10 @@ add_library(ventusample_core STATIC
     src/audio_script.hpp
     src/audio_diagnostics.cpp
     src/audio_loudness.cpp
-    src/sample_quality.cpp
+    src/production_concept_catalog.cpp
+    src/production_concept_catalog.hpp
+    src/native_dsp/production_catalog_guard.c
+    src/native_dsp/production_catalog_guard.h
     src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/stereo_phase.cpp
