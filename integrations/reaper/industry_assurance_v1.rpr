@@ -43,22 +43,24 @@ export craft assurance_technical_disposition(report) {
     yield "TECHNICALLY_CONFORMANT"
 }
 
+# The release gate is autonomous: there is no manual-review state or approval queue.
+# Unknown provenance and unsupported external inputs are blocked by policy.
 export craft assurance_distribution_disposition(report) {
     when assurance_technical_disposition(report) != "TECHNICALLY_CONFORMANT" {
         yield "NOT_READY"
     }
     when report[6] > 0 or report[7] > 0 or report[13] > 0 or
          report[14] != true or report[15] != true {
-        yield "REVIEW_REQUIRED"
+        yield "BLOCKED_AUTOMATIC_POLICY"
     }
-    yield "READY_FOR_DECLARED_PROFILE"
+    yield "READY_FOR_AUTOMATIC_DISTRIBUTION"
 }
 
 export craft assurance_final_disposition(report) {
     make technical := assurance_technical_disposition(report)
     when technical != "TECHNICALLY_CONFORMANT" { yield technical }
-    when assurance_distribution_disposition(report) != "READY_FOR_DECLARED_PROFILE" {
-        yield "TECHNICALLY_CONFORMANT_REVIEW_REQUIRED"
+    when assurance_distribution_disposition(report) != "READY_FOR_AUTOMATIC_DISTRIBUTION" {
+        yield "BLOCKED_AUTOMATIC_POLICY"
     }
-    yield "CERTIFIED_FOR_DECLARED_PROFILE"
+    yield "READY_FOR_AUTOMATIC_DISTRIBUTION"
 }
