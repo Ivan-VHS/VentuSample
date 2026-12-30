@@ -412,8 +412,7 @@ void readBandLimitedSample(const AudioBuffer& source, std::size_t sourceStart,
 void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parameters& p,
                     int variation) {
     if (source.samples.empty() || source.frames() < 4u
-        || (source.channels != 1 && source.channels != 2)
-        || source.sampleRate < 8000 || source.sampleRate > 192000) return;
+        || (source.channels != 1 && source.channels != 2)) return;
     const std::size_t sliceCount = static_cast<std::size_t>(p.sourceChopSteps);
     if (sliceCount < 4u || source.frames() < sliceCount) return;
     const std::size_t sliceFrames = source.frames() / sliceCount;
@@ -453,11 +452,18 @@ void mixSourceChops(AudioBuffer& output, const AudioBuffer& source, const Parame
             for (std::size_t frame = 0u;
                  frame < frames && outputStart + frame < output.frames(); ++frame) {
                 const double sourcePosition = static_cast<double>(frame) * rateRatio;
-                if (sourcePosition >= static_cast<double>(sourceLength)) break;
-                double left = 0.0;
-                double right = 0.0;
-                readBandLimitedSample(source, sourceStart, sourceLength,
-                                      sourcePosition, rateRatio, left, right);
+                const auto sourceIndex = static_cast<std::size_t>(sourcePosition);
+                if (sourceIndex >= sourceLength) break;
+                const auto nextIndex = std::min(sourceIndex + 1u, sourceLength - 1u);
+                const double fraction = sourcePosition - static_cast<double>(sourceIndex);
+                const auto baseA = (sourceStart + sourceIndex) * static_cast<std::size_t>(source.channels);
+                const auto baseB = (sourceStart + nextIndex) * static_cast<std::size_t>(source.channels);
+                const double leftA = source.samples[baseA];
+                const double leftB = source.samples[baseB];
+                const double rightA = source.channels == 2 ? source.samples[baseA + 1u] : leftA;
+                const double rightB = source.channels == 2 ? source.samples[baseB + 1u] : leftB;
+                double left = leftA + (leftB - leftA) * fraction;
+                double right = rightA + (rightB - rightA) * fraction;
                 const double attack = std::min(1.0,
                     static_cast<double>(frame) / (output.sampleRate * 0.004));
                 const double remaining = static_cast<double>(frames - frame)

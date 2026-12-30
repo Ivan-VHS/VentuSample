@@ -1,7 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
-#include "arrangement_store.hpp"
+#include "music_reference.hpp"
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"

@@ -8,7 +8,7 @@
 #include "creative_pack_dialog.hpp"
 #include "stochastic_dialog.hpp"
 #include "audio_suite_dialog.hpp"
-#include "sample_workbench_dialog.hpp"
+#include "music_reference.hpp"
 
 #include <QApplication>
 #include <QCoreApplication>
@@ -860,10 +860,10 @@ void MainWindow::buildUi() {
     sourceGrid->setHorizontalSpacing(12);
     sourceGrid->setVerticalSpacing(8);
     sourceSamplePath_ = new QLineEdit();
-    sourceSamplePath_->setPlaceholderText("Необязательно: исходный PCM16 WAV для chop-нарезки");
-    sourceSamplePath_->setAccessibleName("Исходный PCM16 WAV");
-    auto* sourceBrowse = new ventu::ui_materials::MaterialButton("Загрузить WAV…");
-    sourceMixSlider_ = new ventu::ui_materials::MaterialSlider(Qt::Horizontal);
+    sourceSamplePath_->setPlaceholderText("Необязательно: исходный WAV для нарезки и анализа Music DNA");
+    sourceSamplePath_->setAccessibleName("Исходный WAV");
+    auto* sourceBrowse = new QPushButton("Загрузить WAV…");
+    sourceMixSlider_ = new QSlider(Qt::Horizontal);
     sourceMixSlider_->setRange(0, 100);
     sourceMixSlider_->setValue(65);
     sourceMixValue_ = new QLabel("65");
@@ -901,29 +901,19 @@ void MainWindow::buildUi() {
     sourcePitchSpin_->setAccessibleName("Сдвиг высоты в полутонах");
     sourceGrid->addWidget(sourcePitchLabel_, 1, 3);
     sourceGrid->addWidget(sourcePitchSpin_, 1, 4);
-    sourceChopLabel_ = new QLabel("MPC CHOP GRID");
-    sourceChopLabel_->setBuddy(sourceChopGridBox_);
-    sourceGrid->addWidget(sourceChopLabel_, 2, 0);
+    auto* chopLabel = new QLabel("MPC CHOP GRID");
+    chopLabel->setBuddy(sourceChopGridBox_);
+    sourceGrid->addWidget(chopLabel, 2, 0);
     sourceGrid->addWidget(sourceChopGridBox_, 2, 1, 1, 2);
     sourceGrid->addWidget(analyzeReferenceButton_, 2, 3);
     sourceGrid->addWidget(applyReferenceButton_, 2, 4);
-    referenceInfluenceLabel_ = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
-    referenceInfluenceLabel_->setBuddy(referenceInfluenceSlider_);
-    sourceGrid->addWidget(referenceInfluenceLabel_, 3, 0);
+    auto* influenceLabel = new QLabel("ВЛИЯНИЕ РЕФЕРЕНСА");
+    influenceLabel->setBuddy(referenceInfluenceSlider_);
+    sourceGrid->addWidget(influenceLabel, 3, 0);
     sourceGrid->addWidget(referenceInfluenceSlider_, 3, 1);
     sourceGrid->addWidget(referenceInfluenceValue_, 3, 2);
     sourceGrid->addWidget(referenceAnalysisLabel_, 3, 3, 1, 2);
-    sourceLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
-
-    auto* instrumentGrid = new QGridLayout();
-    proceduralInstrumentPath_ = new QLineEdit();
-    proceduralInstrumentPath_->setPlaceholderText("Необязательно: .vti-рецепт процедурного инструмента");
-    proceduralInstrumentPath_->setAccessibleName("Рецепт процедурного инструмента VTI");
-    auto* proceduralBrowse = new ventu::ui_materials::MaterialButton("Выбрать .VTI…");
-    instrumentGrid->addWidget(proceduralInstrumentPath_, 0, 0, 1, 3);
-    instrumentGrid->addWidget(proceduralBrowse, 0, 3);
-    sourceLayout->addWidget(makeCard("06  /  ПРОЦЕДУРНЫЙ ИНСТРУМЕНТ", instrumentGrid));
-    sourceLayout->addStretch(1);
+    studioLayout->addWidget(makeCard("05  /  ИСХОДНЫЙ СЭМПЛ ДЛЯ НАРЕЗКИ", sourceGrid));
 
     auto* exportCardLayout = new QVBoxLayout();
     auto* pathRow = new QHBoxLayout();

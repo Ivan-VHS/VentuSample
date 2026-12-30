@@ -219,7 +219,6 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         "seed","swing_percent","density_percent","grit_percent","saturation_percent","stereo_percent",
         "high_pass_hz","low_pass_hz","snare_offset_ms","sample_rate","source_mix_percent",
         "source_pitch_semitones","source_chop_steps","bus_compression_ratio","tpdf_dither","normalize_peak",
-        "export_sample_format",
         "target_peak_dbfs","triplet_rolls","micro_humanize","vinyl_dust","stochastic_enabled",
         "stochastic_intensity_percent","stochastic_trigger_mode","stochastic_plugin_mask","stochastic_topology",
         "living_enhancement_enabled","living_warmth_percent","living_transient_punch_percent",
@@ -286,11 +285,6 @@ bool fromJson(const QJsonObject& document, const Parameters& current,
         || !readInteger(values, "living_stereo_width_percent", candidate.livingStereoWidthPercent, 0, 100, error, true)
         || !readInteger(values, "living_de_harsh_percent", candidate.livingDeHarshPercent, 0, 100, error, true)) return false;
     candidate.stochasticPluginMask = static_cast<std::uint32_t>(value);
-    if (values.contains("export_sample_format")) {
-        int formatValue = 0;
-        if (!readEnum(values, "export_sample_format", sampleFormats(), formatValue, error)) return false;
-        candidate.exportSampleFormat = static_cast<WavSampleFormat>(formatValue);
-    }
     if (candidate.sourceChopSteps != 4 && candidate.sourceChopSteps != 8
         && candidate.sourceChopSteps != 16 && candidate.sourceChopSteps != 32) {
         error = QStringLiteral("Preset source_chop_steps must be 4, 8, 16 or 32.");

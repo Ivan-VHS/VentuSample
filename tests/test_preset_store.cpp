@@ -80,8 +80,6 @@ int main(int argc, char** argv) {
             "loading a portable preset must preserve the application-wide MIDI preference");
     require(restored.sourceChopSteps == source.sourceChopSteps,
             "source chop grid should round trip in a preset");
-    require(restored.exportSampleFormat == source.exportSampleFormat,
-            "WAV sample format should round trip in a preset");
     require(restored.stochasticPluginMask == source.stochasticPluginMask
             && restored.stochasticTopology == source.stochasticTopology,
             "stochastic routing settings should round trip");

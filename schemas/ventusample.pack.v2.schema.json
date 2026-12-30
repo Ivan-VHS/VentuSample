@@ -241,12 +241,7 @@
         },
         "source_chop_steps": {
           "type": "integer",
-          "enum": [
-            4,
-            8,
-            16,
-            32
-          ],
+          "enum": [4, 8, 16, 32],
           "description": "Number of source slices and aligned chop events per rendered bar."
         },
         "musical_key": {
