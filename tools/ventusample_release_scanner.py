@@ -255,8 +255,8 @@ def _parse_profile(value: Any) -> dict[str, Any]:
     if profile["bit_depth"] != 24 or profile["encoding"] != "pcm" or profile["container"] != "wav":
         raise ReleaseScanError("VRA-26 commercial profile requires 24-bit PCM WAV")
     _number(profile["max_true_peak_estimate_dbtp"],
-            "profile.max_true_peak_estimate_dbtp", -12.0, 0.0)
-    _number(profile["max_dc_offset"], "profile.max_dc_offset", 0.0, 0.01)
+            "profile.max_true_peak_estimate_dbtp", -12.0, -1.0)
+    _number(profile["max_dc_offset"], "profile.max_dc_offset", 0.0, 0.005)
     minimum_bpm = _integer(profile["minimum_bpm"], "profile.minimum_bpm", 20, 400)
     maximum_bpm = _integer(profile["maximum_bpm"], "profile.maximum_bpm", 20, 400)
     if minimum_bpm > maximum_bpm:
