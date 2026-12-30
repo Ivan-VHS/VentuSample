@@ -85,7 +85,9 @@ jobs:
       - name: Configure Windows
         if: runner.os == 'Windows'
         shell: pwsh
-        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
 
       - name: Build Linux native core and Qt workstation
         if: runner.os == 'Linux'
