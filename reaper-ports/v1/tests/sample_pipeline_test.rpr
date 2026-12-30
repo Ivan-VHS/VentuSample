@@ -76,5 +76,24 @@ make clipped_asset := [
 ]
 assert(audio["industry_asset_admission"](clipped_asset, sample_profile) == "deny-peak-headroom", "clipped output passed peak gate")
 
+
+make malformed_pack := [
+    "ventusample.industry-release-evidence.v1", "sample-pack-2026", "1", 1,
+    0, 0, 0, 0, 0, 0, true, true, true, true, true, true
+]
+assert(not audio["industry_pack_evidence_valid"](malformed_pack), "non-integer pack count accepted")
+assert(audio["industry_pack_release_admission"](sample_profile, [sample_asset], malformed_pack) == "deny-invalid-pack-evidence", "malformed pack tuple was not denied")
+
+make malformed_profile := ["sample-pack-2026", "48000", 24, "pcm", "wav", -1.0, 0.005, 20, 400, true]
+assert(not audio["industry_sample_profile_valid"](malformed_profile), "string sample rate accepted as numeric profile data")
+
+make malformed_asset := [
+    "Kick_01.wav", "one-shot", 48000, 1, "24", "pcm", "wav", 48000,
+    -1.5, -1.4, 0, 0.0001, 0, "", 0, 0, 0,
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    true, true, true, true, 1.0, true, "source:drum-kick-001"
+]
+assert(not audio["industry_asset_evidence_valid"](malformed_asset), "string bit depth accepted as numeric asset data")
+
 emit "SAMPLE_PIPELINE_V1:PASS"
 emit "VENTUSAMPLE_INDUSTRY_RELEASE_ASSURANCE_V1:PASS"
