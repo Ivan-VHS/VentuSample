@@ -7,6 +7,7 @@ on:
       - "CMakeLists.txt"
       - "src/composition_rework.*"
       - "src/generator.*"
+      - "src/procedural_instrument.*"
       - "src/sample_quality.*"
       - "src/mainwindow.*"
       - "tests/test_composition_rework.cpp"
