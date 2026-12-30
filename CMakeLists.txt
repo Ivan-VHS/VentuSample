@@ -383,6 +383,12 @@ add_library(ventusample_core STATIC
     src/genre_contract.hpp
     src/creative_identity_catalog.hpp
     src/generator.hpp
+    src/wav_probe.cpp
+    src/wav_probe.hpp
+    src/pack_manifest.cpp
+    src/pack_manifest.hpp
+    src/sample_delivery_gate.cpp
+    src/sample_delivery_gate.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
     src/builtin_plugins.cpp
@@ -445,24 +451,13 @@ endif()
 
 # Release-time audit of final pack assets. The module composes existing
 # VentuSample analyzers and parsers; it does not create a second DSP path.
-add_library(ventusample_delivery_assurance STATIC
-    src/sample_delivery_gate.cpp
-    src/sample_delivery_gate.hpp
-    src/wav_probe.cpp
-    src/wav_probe.hpp
-    src/pack_manifest.cpp
-    src/pack_manifest.hpp
-)
-target_include_directories(ventusample_delivery_assurance PUBLIC
+# Delivery assurance is a first-class part of the native core. This interface
+# target is a compatibility entry point for the conformance test target.
+add_library(ventusample_delivery_assurance INTERFACE)
+target_include_directories(ventusample_delivery_assurance INTERFACE
     ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(ventusample_delivery_assurance PUBLIC ventusample_core)
-target_compile_features(ventusample_delivery_assurance PUBLIC cxx_std_20)
-if(MSVC)
-    target_compile_options(ventusample_delivery_assurance PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_delivery_assurance PRIVATE
-        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
+target_link_libraries(ventusample_delivery_assurance INTERFACE ventusample_core)
+target_compile_features(ventusample_delivery_assurance INTERFACE cxx_std_20)
 
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
 target_link_libraries(ventusample_game_audio_pack PRIVATE ventusample_game_audio)
