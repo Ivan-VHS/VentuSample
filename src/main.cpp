@@ -20,6 +20,12 @@ int main(int argc, char* argv[]) {
         // show it or start the event loop. CI uses this to catch packaging
         // and Qt runtime failures without requiring an audio device.
         MainWindow window;
+        QString error;
+        if (!window.runPersistenceSelfTest(error)) {
+            std::fprintf(stderr, "VentuSample persistence self-test failed: %s\\n",
+                         error.toUtf8().constData());
+            return 1;
+        }
         return 0;
     }
     if (app.arguments().contains(QStringLiteral("--version"))) {
