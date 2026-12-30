@@ -34,6 +34,10 @@ sampler coloration, instrument patches, drum transients, bass synthesis, swing, 
 and deterministic seed domains. The former oscillator-only Composition Rework renderer
 has been removed.
 
+A 48-bar request is rejected unless the arrangement contains drums, an independent
+bassline and at least one harmonic/melodic lane (or a supplied musical source). A texture
+or FX layer alone can never satisfy the full-beat contract.
+
 The standard render exposes seven independently editable stereo stems:
 
 - Harmony
