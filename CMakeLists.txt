@@ -377,10 +377,7 @@ add_library(ventusample_core STATIC
     src/audio_loudness.cpp
     src/audio_loudness.hpp
     src/audio_suite.cpp
-    src/music_reference.cpp
-    src/music_reference.hpp
-    src/daw_engine.cpp
-    src/daw_engine.hpp
+    src/daw_render.cpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -403,12 +400,10 @@ add_library(ventusample_core STATIC
     src/gaming_audio_profile.cpp
     src/quantum_audio.hpp
     src/audio_diagnostics.cpp
-    src/audio_loudness.cpp
     src/production_concept_catalog.cpp
     src/production_concept_catalog.hpp
     src/native_dsp/production_catalog_guard.c
     src/native_dsp/production_catalog_guard.h
-    src/audio_loudness.hpp
     # Keep the compiler and executor in core so desktop and API tests link the real implementation.
     src/stereo_phase.cpp
     src/audio_diagnostics.hpp
@@ -425,7 +420,6 @@ add_library(ventusample_core STATIC
     src/living_instrument_forge.cpp
     src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
-    src/clife.cpp
     src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -436,7 +430,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
+target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_daw ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -587,7 +581,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
+    foreach(target ventusample_core ventusample_daw ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -596,31 +590,13 @@ endif()
 if(VENTU_BUILD_TESTS)
     enable_testing()
 
-    if(TARGET ventusample_potreby_audio_engine)
-        add_test(NAME ventusample-potreby-audio-self-test
-            COMMAND "${VENTU_POTREBY_DOTNET_EXECUTABLE}" run --no-build
-                --project "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj"
-                --configuration Release -- --self-test
-        )
-        add_test(NAME ventusample-potreby-audio-render
-            COMMAND "${VENTU_POTREBY_DOTNET_EXECUTABLE}" run --no-build
-                --project "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj"
-                --configuration Release --
-                --request "${CMAKE_CURRENT_SOURCE_DIR}/engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json"
-                --output "${CMAKE_BINARY_DIR}/potreby-combat-audio.wav"
-        )
-    endif()
+    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_daw)
+    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_engine_tests)
 
-    add_executable(ventusample_utka_master_suite_tests
-        tests/test_utka_master_suite.cpp
-    )
-    target_link_libraries(ventusample_utka_master_suite_tests PRIVATE
-        ventusample_utka_master_suite
-    )
-    target_compile_features(ventusample_utka_master_suite_tests PRIVATE cxx_std_20)
-    add_test(NAME ventusample-utka-master-suite
-        COMMAND ventusample_utka_master_suite_tests
-    )
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
 
     add_executable(ventusample_generation_provider_policy_tests
         tests/test_generation_provider_policy.cpp
