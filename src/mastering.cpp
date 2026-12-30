@@ -174,6 +174,8 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
     }
     if (!std::isfinite(options.targetIntegratedLufs) ||
         options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
+        !std::isfinite(options.maxLoudnessGainDb) ||
+        options.maxLoudnessGainDb < 0.0 || options.maxLoudnessGainDb > 24.0 ||
         !std::isfinite(options.maxIntegratedGainDb) ||
         options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
         !std::isfinite(options.maxIntegratedCutDb) ||
