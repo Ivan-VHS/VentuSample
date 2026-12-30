@@ -176,6 +176,13 @@ struct WavExportMetadata {
     bool hasOutputIntegratedLufs{false};
     double outputIntegratedLufs{-120.0};
     double appliedLoudnessGainDb{0.0};
+    bool qualityAudited{false};
+    bool qualityPassed{false};
+    unsigned qualityScore{0u};
+    std::string qualityGrade;
+    std::size_t qualityIssueCount{0u};
+    unsigned automaticRemediationPasses{0u};
+    std::vector<std::string> automaticRemediationActions;
 };
 
 struct CadenceStats {
