@@ -29,7 +29,7 @@ struct CompositionReworkOptions {
     Style style{Style::EastCoast};
     Scale scale{Scale::NaturalMinor};
     int bpm{93};
-    int bars{8};
+    int bars{48};
     int sampleRate{44100};
     int rootNote{0};
     int swingPercent{58};
