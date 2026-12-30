@@ -308,7 +308,14 @@ target_compile_features(ventusample_audio_archive_evidence PUBLIC cxx_std_20)
 target_include_directories(ventusample_audio_evidence PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_audio_evidence PUBLIC cxx_std_20)
 
-foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_audio_archive_evidence)
+add_library(ventusample_spatial_audio STATIC
+    src/spatial_audio.cpp
+    src/spatial_audio.hpp
+)
+target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
+
+foreach(target ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_spatial_audio)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
