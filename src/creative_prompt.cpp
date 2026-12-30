@@ -30,7 +30,7 @@ bool applyCreativePromptRecipe(const CreativePromptRecipe& r,Parameters& p,std::
  else if(has(r.sampleTexture,"bell")||has(r.sampleTexture,"glass"))p.timbre=Timbre::Bell;
  else if(has(r.sampleTexture,"organ"))p.timbre=Timbre::Organ;
  else if(has(r.sampleTexture,"string"))p.timbre=Timbre::Strings;
- else if(has(r.sampleTexture,"pluck"))p.timbre=Timbre::Pluck;else p.timbre=Timbre::Keys;
+ else if(has(r.sampleTexture,"pluck"))p.timbre=Timbre::Pluck;// Preserve an explicit timbre selection when the texture brief is generic.
  p.tripletRolls=has(r.drumFeel,"trap")||has(r.drumFeel,"drill")||has(r.drumFeel,"roll");
  p.highPassHz=(has(r.bassCharacter,"sub")||has(r.bassCharacter,"808"))?28:36;
  p.lowPassHz=has(r.bassCharacter,"dark")?14500:18000;

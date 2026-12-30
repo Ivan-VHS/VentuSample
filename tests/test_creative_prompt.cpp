@@ -1,24 +1,98 @@
 #include "creative_prompt.hpp"
+
 #include <cstdlib>
 #include <iostream>
-namespace { void require(bool ok,const char* m){if(!ok){std::cerr<<"FAILED: "<<m<<static_cast<char>(10);std::exit(EXIT_FAILURE);}}
-void prompt(){ventu::CreativePromptRecipe r;ventu::Parameters p;p.style=ventu::Style::HarlemDipTrap;p.bpm=93;p.rootNote=5;p.bars=16;
-ventu::CreativePromptDocument d;std::string e;require(ventu::buildCreativePrompt(r,p,d,e),"valid brief composes");
-require(d.positive.find("Harlem Dip-Trap")!=std::string::npos,"genre is preserved");
-require(d.positive.find("93 BPM")!=std::string::npos,"tempo is preserved");
-require(d.positive.find("key F")!=std::string::npos,"key is preserved");
-require(d.positive.find("16 bars")!=std::string::npos,"arrangement length is preserved");
-require(d.negative.find("No vocals")!=std::string::npos,"negative prompt has guardrails");}
-void mapping(){ventu::CreativePromptRecipe r;r.energyPercent=100;r.swingAmountPercent=100;r.gritPercent=72;r.punchPercent=100;
-r.sampleTexture="Warm dusty vinyl soul chops";r.drumFeel="Drill rolls with swung trap hats";r.bassCharacter="Deep saturated mono sub and 808";
-ventu::Parameters p;std::string e;require(ventu::applyCreativePromptRecipe(r,p,e),"recipe maps to generator");
-require(p.densityPercent==90,"energy maps to density");require(p.swingPercent==66,"swing maps to groove");
-require(p.gritPercent==72&&p.saturationPercent>8,"grit maps to saturation");
-require(p.livingTransientPunchPercent==100,"punch maps to transient shaping");
-require(p.vinylDust&&p.sampler==ventu::Sampler::MPC3000XL,"vinyl soul maps to dusty MPC sampler");
-require(p.tripletRolls,"trap/drill selects rolls");require(p.highPassHz==28,"sub keeps low cutoff");}
-void invalid(){ventu::CreativePromptRecipe r;r.punchPercent=101;ventu::Parameters p;auto before=p.densityPercent;std::string e;
-require(!ventu::applyCreativePromptRecipe(r,p,e),"out-of-range controls are rejected");
-require(!e.empty()&&p.densityPercent==before,"validation fails closed without mutation");r.punchPercent=90;r.concept.clear();
-ventu::CreativePromptDocument d;require(!ventu::buildCreativePrompt(r,p,d,e),"empty concept is rejected");}}
-int main(){prompt();mapping();invalid();std::cout<<"Ventu creative prompt tests passed."<<static_cast<char>(10);return EXIT_SUCCESS;}
+#include <string>
+
+namespace {
+
+void require(bool condition, const char* message) {
+    if (!condition) {
+        std::cerr << "FAILED: " << message << static_cast<char>(10);
+        std::exit(EXIT_FAILURE);
+    }
+}
+
+void testPromptContainsTheBrief() {
+    ventu::CreativePromptRecipe recipe;
+    ventu::Parameters parameters;
+    parameters.style = ventu::Style::HarlemDipTrap;
+    parameters.bpm = 93;
+    parameters.rootNote = 5;
+    parameters.bars = 16;
+
+    ventu::CreativePromptDocument document;
+    std::string error;
+    require(ventu::buildCreativePrompt(recipe, parameters, document, error),
+            "a valid brief should compose");
+    require(document.positive.find("Harlem Dip-Trap") != std::string::npos,
+            "the selected genre should appear in the positive prompt");
+    require(document.positive.find("93 BPM") != std::string::npos,
+            "the selected tempo should appear in the positive prompt");
+    require(document.positive.find("key F") != std::string::npos,
+            "the selected key should appear in the positive prompt");
+    require(document.positive.find("16 bars") != std::string::npos,
+            "the full arrangement length should appear in the positive prompt");
+    require(document.negative.find("No vocals") != std::string::npos,
+            "the negative prompt should contain production guardrails");
+}
+
+void testRecipeMapsIntoRendererParameters() {
+    ventu::CreativePromptRecipe recipe;
+    recipe.energyPercent = 100;
+    recipe.swingAmountPercent = 100;
+    recipe.gritPercent = 72;
+    recipe.punchPercent = 100;
+    recipe.sampleTexture = "Warm dusty vinyl soul chops";
+    recipe.drumFeel = "Drill rolls with swung trap hats";
+    recipe.bassCharacter = "Deep saturated mono sub and 808";
+
+    ventu::Parameters parameters;
+    std::string error;
+    require(ventu::applyCreativePromptRecipe(recipe, parameters, error),
+            "a valid recipe should map into the renderer");
+    require(parameters.densityPercent == 90,
+            "energy should map to the bounded density range");
+    require(parameters.swingPercent == 66,
+            "swing should map to the supported groove range");
+    require(parameters.gritPercent == 72 && parameters.saturationPercent > 8,
+            "grit should drive saturation");
+    require(parameters.livingTransientPunchPercent == 100,
+            "punch should drive transient enhancement");
+    require(parameters.vinylDust && parameters.sampler == ventu::Sampler::MPC3000XL,
+            "vinyl/soul texture should choose the dusty MPC sample path");
+    require(parameters.tripletRolls,
+            "trap/drill drum intent should enable roll-capable phrasing");
+    require(parameters.highPassHz == 28,
+            "sub/808 intent should retain a low bass high-pass cutoff");
+}
+
+void testInvalidRecipesFailClosed() {
+    ventu::CreativePromptRecipe recipe;
+    recipe.punchPercent = 101;
+    ventu::Parameters parameters;
+    const int originalDensity = parameters.densityPercent;
+    std::string error;
+
+    require(!ventu::applyCreativePromptRecipe(recipe, parameters, error),
+            "out-of-range controls should be rejected");
+    require(!error.empty(), "validation should provide a diagnostic");
+    require(parameters.densityPercent == originalDensity,
+            "failed validation should not partially mutate renderer parameters");
+
+    recipe.punchPercent = 90;
+    recipe.concept.clear();
+    ventu::CreativePromptDocument document;
+    require(!ventu::buildCreativePrompt(recipe, parameters, document, error),
+            "an empty concept should be rejected");
+}
+
+} // namespace
+
+int main() {
+    testPromptContainsTheBrief();
+    testRecipeMapsIntoRendererParameters();
+    testInvalidRecipesFailClosed();
+    std::cout << "Ventu creative prompt tests passed." << static_cast<char>(10);
+    return EXIT_SUCCESS;
+}

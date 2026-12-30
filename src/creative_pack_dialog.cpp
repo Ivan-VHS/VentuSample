@@ -10,6 +10,8 @@
 #include <QGroupBox>
 #include <QPlainTextEdit>
 #include <QSlider>
+#include <QScrollArea>
+#include <QFrame>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QFileDialog>
@@ -67,9 +69,8 @@ QStringList keyNames() {
 
 CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     setWindowTitle("VentuSample — Creative Pack Foundry");
-    setMinimumSize(680, 700);
-    resize(1120, 1040);
-    setMinimumSize(980, 900);
+    setMinimumSize(900, 720);
+    resize(1220, 940);
     setStyleSheet("QDialog{background:#090A0C;color:#F4F4F2;} QGroupBox{background:rgba(30,31,35,235);border:1px solid rgba(255,230,0,95);border-radius:12px;margin-top:14px;padding:12px;font-weight:700;} QGroupBox::title{subcontrol-origin:margin;left:14px;padding:0 6px;color:#FFE600;} QLineEdit,QPlainTextEdit,QComboBox,QSpinBox{background:#111216;color:#F4F4F2;border:1px solid #45474E;border-radius:7px;padding:7px;} QPushButton{background:#24252A;color:#F4F4F2;border:1px solid #686A70;border-radius:8px;padding:9px;font-weight:700;} QPushButton:hover{border-color:#FFE600;} QSlider::groove:horizontal{background:#3A3B41;height:5px;border-radius:2px;} QSlider::sub-page:horizontal{background:#FFE600;} QSlider::handle:horizontal{background:#FFE600;width:14px;margin:-5px 0;border-radius:7px;}");
 
     auto* root = new QVBoxLayout(this);
@@ -228,6 +229,8 @@ CreativePackDialog::CreativePackDialog(QWidget* parent) : QDialog(parent) {
     connect(closeButton_, &QPushButton::clicked, this, &QDialog::accept);
     updateModeControls();
     composePrompt();
+    scroll->setWidget(content);
+    dialogLayout->addWidget(scroll);
 }
 
 CreativePackDialog::~CreativePackDialog() {
