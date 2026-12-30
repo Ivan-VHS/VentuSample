@@ -139,11 +139,14 @@ jobs:
         run: cmake --build build --target ventusample_release_analyze --parallel 2
       - name: Create a disposable 24-bit PCM release fixture
         run: python tools/create_vra26_fixture.py --output build/vra26-fixture
+      - name: Create an independent second-render fixture with the same seed
+        run: python tools/create_vra26_fixture.py --output build/vra26-replay
       - name: Scan the fixture from disk and write the VRA-26 Release Report
         run: |
           set -euo pipefail
           python tools/ventusample_release_scanner.py build/vra26-fixture \
             --analyzer build/ventusample_release_analyze \
+            --replay-directory build/vra26-replay \
             --report build/vra26-release-report.json
       - name: Generate Reaper policy input from the SHA-256 verified report
         run: |
