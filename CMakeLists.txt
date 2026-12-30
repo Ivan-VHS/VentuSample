@@ -130,7 +130,6 @@ else()
     target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-add_subdirectory(modules/budget-planner)
 
 # Standalone multitrack DAW graph and transport; intentionally independent of Qt.
 add_library(ventusample_daw STATIC
@@ -460,8 +459,6 @@ if(VENTU_BUILD_DESKTOP)
             src/ui_ux.hpp
             src/quantum_audio_lab.cpp
             src/quantum_audio_lab.hpp
-            src/budget_planner_dialog.cpp
-            src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
