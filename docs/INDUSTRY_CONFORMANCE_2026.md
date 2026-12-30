@@ -1,0 +1,66 @@
+# Industry Conformance Gate 2026
+
+**Status:** implemented as a repository-local Python delivery gate and versioned profile.  
+**Entry point:** \`tools/industry_conformance_2026.py\`  
+**Profile:** \`profiles/industry-2026.sample-pack.v1.json\`
+
+## What this guarantees
+
+The gate makes the declared sample-pack delivery profile executable. It checks the actual WAV bytes, not only the JSON manifest:
+
+1. The pack is a valid \`ventusample.pack.v3\` manifest and passes the existing \`ventusample_pack_audit.py\` validator.
+2. Every declared asset exists, is a regular file inside the pack directory, and has a unique safe filename. Undeclared WAVs and missing assets block delivery.
+3. The WAV is parseable RIFF/WAVE with consistent chunk bounds, sample rate, channels, sample format, bit depth, data length and frame count.
+4. Measured sample peak and RMS agree with the manifest within the profile tolerance.
+5. Every asset receives a SHA-256 digest in the conformance report.
+6. Digital full-scale plateaus, excessive DC offset, suspicious mono fold-down and loop-boundary jumps are reported against explicit rules.
+7. Loop targets are checked against the declared BPM, bar count and rendered frame count. One-shot kits are not forced to have loop duration.
+8. Commercial-release eligibility requires a rights attestation covering every asset.
+
+The report has three outcomes:
+
+- **PASS** — technical checks passed and the pack has a complete rights attestation.
+- **REVIEW** — technical checks passed, but a required human attestation is missing or an advisory item remains.
+- **BLOCKED** — malformed manifest/media, mismatch, unsafe path, unsupported format or hard technical violation.
+
+The exit codes are 0 (PASS), 1 (REVIEW), and 2 (BLOCKED). The report is written as \`ventusample.industry-conformance-report.v1\`.
+
+## Default delivery profile
+
+The current \`sample-pack-2026-pcm24\` profile requires stereo PCM24 WAV at 44.1, 48 or 96 kHz. 48 kHz is the preferred default; the profile does not encourage pointless upsampling. The rules are intentionally explicit and revisioned. A client-specific delivery contract should be represented by a separate profile rather than silently changing the default.
+
+This profile is based on broad DAW interoperability: for example, Ableton Live documents support for mono/stereo WAV, 24-bit PCM and 32-bit float, and sample rates up to 192 kHz. VentuSample's distributable profile is narrower by choice: stereo PCM24 is the current default delivery contract, while Float32 remains an intermediate workflow format. This is a compatibility baseline, not a statement that one exact format is mandated by every publisher or DAW.
+
+## Loudness and true peak are separate profiles
+
+**Do not normalize every one-shot or sample loop to one LUFS number.** Short one-shots often do not produce a meaningful integrated-loudness measurement, and sample-pack buyers need useful dynamics and headroom. The sample-pack profile therefore imposes no integrated-LUFS target.
+
+The current loudness implementation documented in the project references ITU-R BS.1770-5. ITU published BS.1770-6 on 15 December 2026 and lists it as in force, with BS.1770-5 superseded. Therefore this gate does not represent VentuSample's current loudness analyzer or manifest metadata as BS.1770-6 compliant. A dedicated v6 implementation and conformance fixtures are required before claiming that status.
+
+EBU R 128 is a **programme/broadcast** recommendation: its programme loudness target is −23 LUFS and its production true-peak ceiling is −1 dBTP. Those values are not a universal requirement for individual kicks, snares, one-shots or commercial sample packs. Create a separate programme-delivery profile and use a BS.1770/EBU-mode meter when delivering broadcast programme audio.
+
+The gate records the generator's \`true_peak_dbtp\` as metadata but labels it as a generator estimate. It does not claim an independent or certified ITU true-peak measurement. A future broadcast profile must use a verified BS.1770-6/EBU Tech 3341 measurement implementation and calibrated fixtures.
+
+## Rights and distribution
+
+A technically clean WAV does not prove that a source sample can be redistributed. For commercial-release eligibility, pass a \`ventusample.rights-attestation.v1\` JSON file with one entry for every WAV. Each entry states the rights basis, source reference, redistribution permission and derivative permission. Licensed assets need a license identifier; public-domain assets need a provenance reference.
+
+This is a user-supplied attestation, not legal advice, independent rights adjudication or a cryptographic signature. Retain original sources, licenses and attribution records outside the generated pack.
+
+## Run
+
+From the repository root:
+
+\`\`\`bash
+python tools/industry_conformance_2026.py path/to/exported-pack
+python tools/industry_conformance_2026.py path/to/exported-pack \\
+  --rights-attestation path/to/rights-attestation.json \\
+  --report path/to/conformance-report.json
+python -m unittest discover -s tests -p "test_industry_conformance_2026.py" -v
+\`\`\`
+
+The first command can return REVIEW when rights are not supplied. It will never call that pack commercially release-ready merely because its audio metrics pass.
+
+## Boundaries
+
+This is a measurable technical/delivery gate, not an automated listener. It cannot certify musicality, originality, genre authenticity, taste, emotional impact, arrangement quality or the legality of third-party content. Its true-peak field is explicitly not a BS.1770-6 certification. A successful result means that the actual pack passed this versioned project profile—not that every possible distributor or customer contract has been met.
