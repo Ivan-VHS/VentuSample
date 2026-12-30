@@ -2225,7 +2225,7 @@ static BatchResult generatePackImpl(
                 WavExportOptions exportOptions;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
-                    !writeWave(path, audio, error, exportOptions, nullptr)) {
+                    !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
                     result.error = error;
                     return result;
                 }
@@ -2309,7 +2309,7 @@ static BatchResult generatePackImpl(
             WavExportOptions exportOptions;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
-                !writeWave(path, audio, error, exportOptions, nullptr)) {
+                !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
                 result.error = error;
                 return result;
             }
