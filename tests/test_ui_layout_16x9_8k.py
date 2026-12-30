@@ -48,8 +48,10 @@ class VentuNativeUiContractTests(unittest.TestCase):
         self.assertIn("src/daw_project_store.cpp", source)
         self.assertIn("tests/test_daw_project_store.cpp", source)
         self.assertIn("tests/test_daw_engine.cpp", source)
+        self.assertIn("tests/test_daw_render.cpp", source)
         self.assertIn("ventusample-daw-project-store", source)
         self.assertIn("ventusample-daw-engine", source)
+        self.assertIn("ventusample-daw-offline-render", source)
 
     def test_qt_declarations_are_not_duplicated(self):
         header = self.read("src/mainwindow.hpp")
