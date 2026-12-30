@@ -18,6 +18,8 @@ Creative Session records the intent behind an offline render: session identity, 
 - Duplicate source IDs, malformed digests, invalid timing, control characters and capacity overflows are rejected.
 - The module performs no file I/O, audio-device access, network activity or render execution.
 
+**Reaper boundary:** Creative Session files are local VentuSample workspace persistence. The existing Reaper federation binding `RPR-FED-005` continues to own offline-render admission and orchestration; this change does not move file I/O into the DSP path or alter the Reaper render contract.
+
 ## API
 
 `ventu::session::validate`, `registerSource`, `appendEvent`, `canonicalJson` and `fromCanonicalJson` are declared in `src/creative_session.hpp`. `saveToFile` and `loadFromFile` are declared in `src/creative_session_store.hpp` and use a 1 MiB input cap plus atomic replacement. The model parser and file store are linked into `ventusample_core`.
