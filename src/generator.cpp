@@ -1852,6 +1852,13 @@ bool hasQualityIssue(const SampleQualityReport& report, const char* code) {
         });
 }
 
+bool hasUnresolvedQualityWarning(const SampleQualityReport& report) {
+    return std::any_of(report.issues.begin(), report.issues.end(),
+        [](const SampleQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Warning;
+        });
+}
+
 void reduceStereoSideEnergy(AudioBuffer& audio, double scale) {
     if (audio.channels != 2 || !std::isfinite(scale)) return;
     scale = std::clamp(scale, 0.0, 1.0);
@@ -1979,6 +1986,7 @@ static BatchResult generatePackImpl(
 
     SampleQualityProfile deliveryQualityProfile;
     deliveryQualityProfile.maximumDcOffset = 0.001;
+    deliveryQualityProfile.minimumRmsDbfs = -80.0;
     deliveryQualityProfile.truePeakCeilingDbtp = mastering.ceilingDbtp;
     deliveryQualityProfile.monoCorrelationFloor = -0.25;
     deliveryQualityProfile.passingScore = 75u;
@@ -2064,7 +2072,8 @@ static BatchResult generatePackImpl(
             const bool phaseRisk =
                 hasQualityIssue(qualityReport, "sample.stereo.phase_cancellation");
 
-            if (qualityReport.passed && !dcRisk && !peakRisk && !phaseRisk) {
+            if (qualityReport.passed && !hasUnresolvedQualityWarning(qualityReport) &&
+                !dcRisk && !peakRisk && !clippingRisk && !phaseRisk) {
                 qualitySettled = true;
                 break;
             }
@@ -2115,8 +2124,10 @@ static BatchResult generatePackImpl(
 
         qualityReport = analyzeSampleQuality(audio, deliveryQualityProfile);
         if (!qualitySettled && !(qualityReport.valid && qualityReport.passed &&
+              !hasUnresolvedQualityWarning(qualityReport) &&
               !hasQualityIssue(qualityReport, "sample.signal.dc_offset") &&
               !hasQualityIssue(qualityReport, "sample.peak.true_peak_headroom") &&
+              !hasQualityIssue(qualityReport, "sample.peak.clipping") &&
               !hasQualityIssue(qualityReport, "sample.stereo.phase_cancellation"))) {
             if (error.empty()) {
                 error = "Automatic quality convergence failed after bounded remediation.";
