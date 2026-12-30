@@ -206,25 +206,12 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
-# Shared timing contract used by the sequencer, transport and project model.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
-# Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
-)
-target_include_directories(ventusample_spatial_audio PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+# Canonical domain targets above are declared once; keep warning policy on those targets.
 if(MSVC)
+    target_compile_options(ventusample_musical_time PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
 else()
+    target_compile_options(ventusample_musical_time PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
@@ -375,6 +362,9 @@ add_library(ventusample_core STATIC
     src/daw_engine.cpp
     src/daw_engine.hpp
     src/creative_session.cpp
+    src/creative_session_json.cpp
+    src/creative_session_store.cpp
+    src/creative_session_store.hpp
     src/composition_rework.cpp
     src/composition_rework.hpp
     src/creative_session.hpp
@@ -590,6 +580,16 @@ if(VENTU_BUILD_DESKTOP)
             MACOSX_BUNDLE_GUI_IDENTIFIER "com.ivan-vhs.ventusample"
             OUTPUT_NAME "VentuSample"
         )
+        if(VENTU_BUILD_TESTS)
+            add_test(NAME ventusample-qt-desktop-user-flow
+                COMMAND $<TARGET_FILE:VentuSample> --self-test
+            )
+            set_tests_properties(ventusample-qt-desktop-user-flow PROPERTIES
+                ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+                TIMEOUT 90
+                LABELS "qt;integration"
+            )
+        endif()
         message(STATUS "VentuSample desktop target enabled (Qt ${Qt6_VERSION})")
     else()
         message(WARNING "Qt 6 Widgets not found: the DSP core and tests will build; install Qt 6 Widgets to build the desktop application.")
@@ -691,6 +691,15 @@ if(VENTU_BUILD_TESTS)
     target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
     target_link_libraries(ventusample_native_dsp_engine_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-native-dsp-engine COMMAND ventusample_native_dsp_engine_tests)
+    set_tests_properties(
+        ventusample-native-dsp-engine
+        ventusample-pytyliki-dsp-engine
+        ventusample-sample-workbench
+        PROPERTIES LABELS "dsp;native"
+    )
+    set_tests_properties(ventusample-creative-session PROPERTIES
+        LABELS "session;integration"
+    )
     add_executable(ventusample_pytyliki_audio_analysis_tests tests/compat/test_audio_dsp.c)
     target_link_libraries(ventusample_pytyliki_audio_analysis_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-pytyliki-audio-analysis-v1 COMMAND ventusample_pytyliki_audio_analysis_tests)
