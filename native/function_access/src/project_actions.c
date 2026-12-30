@@ -67,14 +67,6 @@ static int path_pair_valid(const char *input_path, const char *output_path)
     return 1;
 }
 
-int fa_project_action_available(const char *id)
-{
-    return id != NULL &&
-        (strcmp(id, "wav-inspect") == 0 ||
-         strcmp(id, "tone-generate") == 0 ||
-         strcmp(id, "wav-process") == 0);
-}
-
 static fa_action_result inspect_wav(const char *path, char *output,
                                     size_t output_capacity)
 {
@@ -221,14 +213,73 @@ static fa_action_result process_wav(const char *request, char *output,
     return FA_ACTION_OK;
 }
 
+
+typedef fa_action_result (*fa_action_handler)(const char *, char *, size_t);
+
+typedef struct fa_action_descriptor {
+    const char *id;
+    fa_action_handler handler;
+} fa_action_descriptor;
+
+/* Declarative action registry: names and routing are data, algorithms remain leaf handlers. */
+static const fa_action_descriptor action_registry[] = {
+    {"wav-inspect", inspect_wav},
+    {"tone-generate", generate_tone},
+    {"wav-process", process_wav}
+};
+
+static const fa_action_descriptor *resolve_action(const char *id)
+{
+    size_t index;
+    if (id == NULL || id[0] == '\\0') return NULL;
+    for (index = 0u; index < sizeof(action_registry) / sizeof(action_registry[0]); ++index) {
+        if (strcmp(action_registry[index].id, id) == 0) return &action_registry[index];
+    }
+    return NULL;
+}
+
+static fa_action_result plan_action(const fa_action_descriptor *descriptor,
+                                    const char *request, char *output,
+                                    size_t output_capacity)
+{
+    if (descriptor == NULL) return FA_ACTION_NOT_FOUND;
+    if (request == NULL || output == NULL || output_capacity == 0u)
+        return FA_ACTION_INVALID_ARGUMENT;
+    output[0] = '\\0';
+    return FA_ACTION_OK;
+}
+
+static fa_action_result execute_action(const fa_action_descriptor *descriptor,
+                                       const char *request, char *output,
+                                       size_t output_capacity)
+{
+    if (descriptor == NULL || descriptor->handler == NULL)
+        return FA_ACTION_NOT_AVAILABLE;
+    return descriptor->handler(request, output, output_capacity);
+}
+
+static fa_action_result commit_action(fa_action_result result, char *output,
+                                      size_t output_capacity)
+{
+    if (output != NULL && output_capacity > 0u &&
+        output[0] == '\\0' && result != FA_ACTION_OK) {
+        (void)snprintf(output, output_capacity, "%s", "Action failed without a diagnostic.");
+    }
+    return result;
+}
+
+int fa_project_action_available(const char *id)
+{
+    return resolve_action(id) != NULL;
+}
+
 fa_action_result fa_project_action(const char *id, const char *request,
                                    char *output, size_t output_capacity)
 {
-    if (id == NULL || request == NULL || output == NULL || output_capacity == 0u) {
-        return FA_ACTION_INVALID_ARGUMENT;
-    }
-    if (strcmp(id, "wav-inspect") == 0) return inspect_wav(request, output, output_capacity);
-    if (strcmp(id, "tone-generate") == 0) return generate_tone(request, output, output_capacity);
-    if (strcmp(id, "wav-process") == 0) return process_wav(request, output, output_capacity);
-    return FA_ACTION_NOT_AVAILABLE;
+    const fa_action_descriptor *descriptor = resolve_action(id);
+    const fa_action_result planned = plan_action(descriptor, request, output, output_capacity);
+    fa_action_result result;
+    if (planned != FA_ACTION_OK) return commit_action(planned, output, output_capacity);
+    result = execute_action(descriptor, request, output, output_capacity);
+    return commit_action(result, output, output_capacity);
 }

@@ -1,0 +1,108 @@
+{
+  "schema": "ivhs.functional-compression.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/VentuSample",
+  "status": "target-contract-added; source-refactor-pending-callgraph-and-parity-audit",
+  "goal": "Expose exactly four orchestration mechanisms while preserving specialized leaf handlers and all current behavior.",
+  "api_contract": {
+    "resolve": "resolve(input, context) -> ResolvedInput | Diagnostic",
+    "plan": "plan(resolved, operation, budget) -> ExecutionPlan | Diagnostic",
+    "execute": "execute(plan, backend) -> ExecutionResult | Diagnostic",
+    "commit": "commit(result, target, telemetry) -> CommitReceipt | Diagnostic"
+  },
+  "mechanisms": [
+    {
+      "id": "resolve",
+      "api": "resolve(input, context)",
+      "responsibility": "Нормализовать audio assets, sample metadata, generation request, musical profile, presets и audio evidence в единые typed descriptors.",
+      "absorbs": [
+        "sample/file ingest",
+        "format mapping",
+        "preset loading",
+        "request validation",
+        "signal metadata and evidence parsing"
+      ],
+      "owner_paths": [
+        "engines/Ventu.MusicEngine/",
+        "integrations/reaper/",
+        "native/",
+        "examples/"
+      ]
+    },
+    {
+      "id": "plan",
+      "api": "plan(input, context)",
+      "responsibility": "Построить composition/DSP/routing/render graph с порядком операций и бюджетами latency, memory, callback и peak level.",
+      "absorbs": [
+        "song composition planning",
+        "DSP graph selection",
+        "stochastic route planning",
+        "render/export profile selection"
+      ],
+      "owner_paths": [
+        "engines/",
+        "native/",
+        "integrations/reaper/",
+        ".architecture/"
+      ]
+    },
+    {
+      "id": "execute",
+      "api": "execute(input, context)",
+      "responsibility": "Выполнить генерацию, sample transforms, DSP blocks, track rendering и analysis через CPU/SIMD/GPU/backend handlers.",
+      "absorbs": [
+        "composition",
+        "track rendering",
+        "audio filters",
+        "gain/meter",
+        "routing",
+        "analysis",
+        "seeded transforms"
+      ],
+      "owner_paths": [
+        "engines/Ventu.MusicEngine/",
+        "native/",
+        "mobile/",
+        "integrations/reaper/"
+      ]
+    },
+    {
+      "id": "commit",
+      "api": "commit(input, context)",
+      "responsibility": "Атомарно опубликовать WAV/MIDI/stems/pack, render manifest, audio evidence и quality telemetry.",
+      "absorbs": [
+        "wave/midi/stem export",
+        "pack assembly",
+        "manifest write",
+        "loudness/peak receipt",
+        "telemetry"
+      ],
+      "owner_paths": [
+        "engines/",
+        "native/",
+        "tests/",
+        "integrations/reaper/"
+      ]
+    }
+  ],
+  "guards": [
+    "Realtime audio callback не выполняет disk/network I/O и не выделяет неограниченную память.",
+    "Seeded/deterministic режимы сохраняют воспроизводимость.",
+    "Preset и format — данные реестра, не отдельные алгоритмы.",
+    "Latency, peak ceiling, sample rate, channel layout и export compatibility остаются проверяемыми контрактами."
+  ],
+  "migration_sequence": [
+    "Inventory exported functions and actual callers; classify wrappers, configuration data and leaf algorithms.",
+    "Move repeated formats, presets, thresholds, units and profiles into typed declarative registries.",
+    "Route public operations through the four orchestration mechanisms; retain domain-specific handlers behind them.",
+    "Add old/new parity tests for success, boundary, failure, determinism and compatibility cases.",
+    "Remove duplicate public implementations only after zero-caller proof and passing CI."
+  ],
+  "acceptance": [
+    "There are four public orchestration entry points; internal leaf handlers may be numerous and specialized.",
+    "No mode-flag mega-function, 300-line branch or generic untyped argument bag is introduced.",
+    "Existing API/ABI, serialized forms, identifiers and user-visible behavior are preserved.",
+    "Planning is deterministic and side-effect-free unless the domain explicitly defines a later commit stage.",
+    "Tests and CI validate each stage independently."
+  ]
+}
