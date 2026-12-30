@@ -3168,7 +3168,11 @@ void MainWindow::startCompositionRework() {
                                      << "  \"stems\": [";
                             for (std::size_t index = 0u; index < result.stems.size(); ++index) {
                                 if (index != 0u) manifest << ", ";
-                                manifest << "\"" << result.stems[index].name << "\"";
+                                const auto& stem = result.stems[index];
+                                manifest << "{\"name\": \"" << stem.name
+                                         << "\", \"pre_master_gain_baked\": "
+                                         << stem.mixGain
+                                         << ", \"master_bus_processed\": false}";
                             }
                             manifest << "],\n  \"arrangement\": [";
                             for (std::size_t index = 0u; index < result.arrangement.size(); ++index) {
