@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "cockos_session_panel.hpp"
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
@@ -1069,6 +1070,9 @@ void MainWindow::buildUi() {
 #ifdef VENTU_HAS_DAW_STUDIO
     dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Ventu DAW");
 #endif
+    cockosTabIndex_ = tabs->addTab(new CockosSessionPanel(tabs), "Cockos · Project Desk");
+    tabs->setTabToolTip(cockosTabIndex_,
+        "Read-only REAPER/Cockos project inspector. Audio processing stays in VentuSample Workstation.");
     workstationTabIndex_ = tabs->addTab(
         new AudioWorkstationDialog(tabs), "Плагины · 332");
     tabs->setTabToolTip(workstationTabIndex_,
@@ -1182,6 +1186,7 @@ void MainWindow::buildUi() {
     const auto updateWorkspaceDensity = [this, inspector, shellSplitter](int index) {
         const bool focused = index == 0
             || index == workstationTabIndex_
+            || index == cockosTabIndex_
 #ifdef VENTU_HAS_DAW_STUDIO
             || index == dawTabIndex_
 #endif
