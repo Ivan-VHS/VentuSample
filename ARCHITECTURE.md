@@ -64,3 +64,16 @@ Connect one chop→pocket→print path through the shared engine; emit a Session
 - Ordinary editing never destructively rewrites source media.
 - Musical time supports tempo and meter maps, not one forced BPM.
 - Audio/DSP ownership stays in VentuSample.
+
+
+## Modular-monolith realization contract
+
+VentuSample is one offline audio-production product with one authoritative CrateGraph and one shared audio engine. Crate, Chop Desk, Pocket Engine, Tone Lab, Route Graph, Print Engine and Meter Room are cohesive modules in that engine—not separate applications that reimplement session or DSP semantics.
+
+- Keep session state, graph evaluation, audio formats, DSP primitives and render semantics canonical in the shared core.
+- Workstation UI, CLI, preview playback, file-format adapters and optional companion tools consume the same session and engine contracts; they do not maintain competing audio graphs.
+- Preserve the offline-first production path. Real-time callback boundaries remain bounded and non-blocking; general control-plane I/O, project persistence and UI work stay outside the callback.
+- Use the existing root CMake graph as the single native composition point. Build the core once, then attach desktop and platform adapters without compiling a second DSP implementation.
+- Retire duplicate algorithms only after deterministic audio fixtures, render-hash comparisons, graph/latency tests and project-format compatibility checks pass.
+
+A monolithization change is complete only when a saved CrateGraph renders consistently through the supported print and preview paths, with stable output and no parallel audio-domain authority.
