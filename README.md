@@ -1,6 +1,7 @@
 # VentuSample — Offline Audio and Sample Workstation
 
-**Turn an idea into a repeatable sample, loop or beat pack.**
+<p align="center"><img src="assets/ivan-vhs-brand.svg" alt="Ivan-VHS — VentuSample" width="100%"></p>
+
 
 VentuSample is a procedural audio-generation and offline-processing workstation. Its C++20 core and C11 DSP layer create and process audio from explicit settings, presets and seeds. The optional Qt 6 desktop interface gives you a place to configure creative sessions; rendering still happens offline and produces files you can inspect, reuse and share.
 
