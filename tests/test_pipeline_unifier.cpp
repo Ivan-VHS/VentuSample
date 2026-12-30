@@ -87,6 +87,11 @@ int main() {
     request.outputPath = outputB;
     const auto secondReceipt = unifier.renderToWave(request, diagnostic);
     require(secondReceipt.committed, "combined resolve-plan-execute-commit should succeed");
+    require(secondReceipt.operationId != receipt.operationId,
+            "a shared feedback bus should assign unique operation identities across unifiers");
+    const auto successfulTelemetry = telemetry.snapshot();
+    require(!successfulTelemetry.active && successfulTelemetry.succeeded,
+            "successful pipeline should close render telemetry as successful");
     require(readBytes(outputA) == readBytes(outputB),
             "identical seeded inputs should produce identical committed WAV bytes");
 
@@ -115,8 +120,8 @@ int main() {
     std::filesystem::remove(outputB, ignored);
 
     const auto telemetrySnapshot = telemetry.snapshot();
-    require(!telemetrySnapshot.active && telemetrySnapshot.succeeded,
-            "successful pipeline should close render telemetry");
+    require(!telemetrySnapshot.active && !telemetrySnapshot.succeeded,
+            "a rejected follow-up operation should close telemetry with a failed status");
 
     std::cout << "VentuSample unified pipeline tests passed.\n";
     return 0;
