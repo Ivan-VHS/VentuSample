@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <initializer_list>
 #include <regex>
 #include <string>
 #include <string_view>
@@ -71,7 +72,7 @@ void applyStyle(BeatPromptResult& result, const std::string& text) {
         result.styleMatched = true;
     } else if (containsAny(text, {"memphis", "мемфис"})) {
         p.style = Style::Memphis;
-        p.bpm =  sout 140;
+        p.bpm = 140;
         p.swingPercent = 52;
         p.densityPercent = 66;
         p.gritPercent = 48;
@@ -123,16 +124,6 @@ void applyStyle(BeatPromptResult& result, const std::string& text) {
         p.saturationPercent = 34;
         p.stereoPercent = 70;
         result.styleMatched = true;
-    } else if (containsAny(text, {"boom bap", "boom-bap", "boom bap", "бум бэп", "бум-бэп"})) {
-        p.style = Style::BoomBap;
-        p.bpm = 88;
-        p.swingPercent = 63;
-        p.densityPercent = 60;
-        p.gritPercent = 38;
-        p.saturationPercent = 32;
-        p.stereoPercent = 54;
-        p.sampler = Sampler::MPC2500;
-        result.styleMatched = true;
     } else if (containsAny(text, {"east coast", "east-coast", "eastcoast", "восточное побережье"})) {
         p.style = Style::EastCoast;
         p.bpm = 93;
@@ -142,6 +133,16 @@ void applyStyle(BeatPromptResult& result, const std::string& text) {
         p.saturationPercent = 28;
         p.stereoPercent = 66;
         p.sampler = Sampler::MPC3000XL;
+        result.styleMatched = true;
+    } else if (containsAny(text, {"boom bap", "boom-bap", "бум бэп", "бум-бэп"})) {
+        p.style = Style::BoomBap;
+        p.bpm = 88;
+        p.swingPercent = 63;
+        p.densityPercent = 60;
+        p.gritPercent = 38;
+        p.saturationPercent = 32;
+        p.stereoPercent = 54;
+        p.sampler = Sampler::MPC2500;
         result.styleMatched = true;
     } else if (containsAny(text, {"cripple trill"})) {
         p.style = Style::CrippleTrill;
