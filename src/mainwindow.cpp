@@ -164,14 +164,14 @@ QWidget* makeCard(const QString& title, QLayout* content) {
 
 ventu::ui_materials::MaterialPalette materialPaletteForTheme(const QString& themeId) {
     const auto theme = themeId == QStringLiteral("lobster")
-        ? mora::ui::Theme::Imperial
-        : themeId == QStringLiteral("mora") || themeId == QStringLiteral("imperial")
+        ? mora::ui::Theme::LobsterNoir
+        : themeId == QStringLiteral("imperial") || themeId == QStringLiteral("mora")
             ? mora::ui::Theme::Imperial
             : themeId == QStringLiteral("dark")
                 ? mora::ui::Theme::Dark
                 : themeId == QStringLiteral("light")
                     ? mora::ui::Theme::Light
-                    : mora::ui::Theme::Amber;
+                    : mora::ui::Theme::Imperial;
     const auto colors = mora::ui::palette(theme);
     return {
         QColor(QString::fromLatin1(colors.page)),
@@ -549,9 +549,9 @@ void MainWindow::buildUi() {
     brandStripeLayout->setContentsMargins(0, 0, 0, 0);
     brandStripeLayout->setSpacing(0);
     for (const QString& color : {
-             QStringLiteral("#FFD700"),
-             QStringLiteral("#D8D8D8"),
-             QStringLiteral("#FFD700")
+             QStringLiteral("#050505"),
+             QStringLiteral("#FFE600"),
+             QStringLiteral("#FFFFFF")
          }) {
         auto* segment = new QFrame(brandStripe);
         segment->setFrameShape(QFrame::NoFrame);
@@ -579,8 +579,7 @@ void MainWindow::buildUi() {
     header->addLayout(brand);
     header->addStretch();
     themeBox_ = new QComboBox();
-    themeBox_->addItem("Mora · чёрный / золотой", "mora");
-    themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
+    themeBox_->addItem("Mora · чёрный / жёлтый", "mora");
     themeBox_->addItem("Lobster Noir · винил / янтарь", "lobster");
     themeBox_->addItem("Imperial Noir · золотая", "imperial");
     themeBox_->addItem("Светлая", "light");
@@ -1588,15 +1587,17 @@ void MainWindow::loadSettings() {
         const QSignalBlocker themeLoadGuard(themeBox_);
         const QString savedTheme = settings.value("theme").toString().trimmed().toLower();
         // Legacy "mora"/Amber preferences resolve to the canonical dark preset.
-        const QString canonicalTheme = savedTheme == "moss"
-            ? QStringLiteral("moss")
-            : savedTheme == "light"
-                ? QStringLiteral("light")
-                : savedTheme == "dark" || savedTheme == "mora" || savedTheme == "amber"
-                    ? QStringLiteral("dark")
-                    : settings.contains("dark")
-                        ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
-                        : QStringLiteral("dark");
+        const QString canonicalTheme = savedTheme == "light"
+            ? QStringLiteral("light")
+            : savedTheme == "dark"
+                ? QStringLiteral("dark")
+                : savedTheme == "lobster"
+                    ? QStringLiteral("lobster")
+                    : savedTheme == "imperial" || savedTheme == "mora" || savedTheme == "amber"
+                        ? QStringLiteral("mora")
+                        : settings.contains("dark")
+                            ? (settings.value("dark", true).toBool() ? QStringLiteral("dark") : QStringLiteral("light"))
+                            : QStringLiteral("mora");
         themeBox_->setCurrentIndex(themeBox_->findData(canonicalTheme));
     }
     outputPath_->setText(settings.value("output", QStandardPaths::writableLocation(QStandardPaths::MusicLocation) + "/VentuSample").toString());
