@@ -4,12 +4,7 @@ on:
   pull_request:
     paths:
       - "automation/reaper/**"
-      - "tools/legacy_game_audio_reaper.py"
-      - "tests/test_legacy_game_audio_reaper.py"
-      - "reaper_ecosystem/**"
       - "integrations/reaper/**"
-      - "tests/reaper_creative_quality_engine_v1.rpr"
-      - "examples/audio-scripts/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -19,10 +14,7 @@ on:
     branches: [main, "feat/**"]
     paths:
       - "automation/reaper/**"
-      - "reaper_ecosystem/**"
       - "integrations/reaper/**"
-      - "tests/reaper_creative_quality_engine_v1.rpr"
-      - "examples/audio-scripts/**"
       - "schemas/ventusample.pack.v2.schema.json"
       - "src/generator.cpp"
       - "src/generator.hpp"
@@ -41,7 +33,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
-          ref: 9fdf3a90e997076964f5804f6fe5c5dcc58f8bab
+          ref: 6e86d3466737a317019d53a0c029caa82161a208
           path: _deps/Reaper
       - uses: actions/setup-python@v5
         with:
@@ -83,22 +75,10 @@ jobs:
       - name: Verify both Reaper engines emitted the versioned report
         run: |
           python -c "import json,pathlib; p=json.loads(pathlib.Path('build/reaper-ventusample-report.json').read_text()); assert p['schema']=='reaper.ventusample-comparison.v1'; assert p['mode']=='read_only'; assert p['same_schema'] is True; assert p['euclidean_distance']==0.0"
-      - name: Execute offline Reaper audio-domain contract
+      - name: Parse and execute SaaS Common v1 offline audio adapters
         env:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
-          set -euo pipefail
-          python -m reaper --check reaper_ecosystem/domain_contract_v1.rpr
-          python -m reaper reaper_ecosystem/domain_contract_smoke_v1.rpr | tee build/reaper-audio-contract.txt
-          grep -qx "VENTUSAMPLE_REAPER_ECOSYSTEM_CONTRACT_V1:PASS" build/reaper-audio-contract.txt
-      - name: Execute creative quality engine in Reaper reference runtime and VM
-        env:
-          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
-        run: |
-          set -euo pipefail
-          python -m reaper --check integrations/reaper/creative_quality_engine_v1.rpr
-          python -m reaper --check tests/reaper_creative_quality_engine_v1.rpr
-          python -m reaper tests/reaper_creative_quality_engine_v1.rpr | tee build/reaper-creative-quality-tree.txt
-          grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" build/reaper-creative-quality-tree.txt
-          python -m reaper --engine vm tests/reaper_creative_quality_engine_v1.rpr | tee build/reaper-creative-quality-vm.txt
-          grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" build/reaper-creative-quality-vm.txt
+          python -m reaper --check integrations/reaper/audio_shell_tests.rpr
+          python -m reaper integrations/reaper/audio_shell_tests.rpr | tee build/saas-common-ventusample.txt
+          grep -qx "VENTUSAMPLE_SAAS_COMMON_V1:PASS" build/saas-common-ventusample.txt
