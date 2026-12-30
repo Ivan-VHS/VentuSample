@@ -8,6 +8,10 @@ on:
       - "tests/reaper/apple_digital_masters_v1_conformance.rpr"
       - "schemas/apple-digital-masters-readiness.v1.schema.json"
       - "docs/APPLE_DIGITAL_MASTERS_V1_RU.md"
+      - "docs/MASTERING.md"
+      - "tests/test_mastering.cpp"
+      - "src/mastering.cpp"
+      - "src/mastering.hpp"
       - ".github/workflows/apple-digital-masters-readiness.yml"
   pull_request:
     branches: [main]
@@ -27,6 +31,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  native-mastering:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Configure native DSP tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DVENTU_BUILD_DESKTOP=OFF \
+            -DVENTU_BUILD_TESTS=ON \
+            -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Build mastering regression target
+        run: cmake --build build --target ventusample_mastering_tests --parallel 2
+      - name: Run mastering regression target
+        run: ctest --test-dir build -R "^ventusample-mastering$" --output-on-failure
+
   reaper-conformance:
     runs-on: ubuntu-latest
     timeout-minutes: 10
