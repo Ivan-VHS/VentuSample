@@ -885,7 +885,6 @@ void MainWindow::buildUi() {
     aboutScroll->setFrameShape(QFrame::NoFrame);
     aboutScroll->setWidget(about);
     tabs->addTab(aboutScroll, "О приложении");
-    tabs->tabBar()->hide();
 
     tabs_ = tabs;
 
