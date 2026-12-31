@@ -17,7 +17,7 @@
     .brand{display:flex;align-items:center;gap:13px;font-weight:850;letter-spacing:.12em}.brand-mark{width:38px;aspect-ratio:1;border:1px solid var(--amber);display:grid;place-items:center;color:var(--amber);font-weight:900;box-shadow:inset 0 0 20px rgba(255,211,92,.08)}
     .brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.2em;font-weight:600}
     .nav{display:flex;align-items:center;gap:clamp(12px,2vw,30px);color:var(--muted);font-size:12px}.nav a:hover{color:var(--amber)}.nav .source{color:var(--amber);border:1px solid var(--line);padding:9px 13px}
-    main{width:min(calc(100% - 2 * var(--ui-gutter)),2560px);margin:auto}
+    main{width:min(calc(100% - 2 * var(--ui-gutter)),2560px);margin:auto}\n    .embedded-app-frame{aspect-ratio:16/9;overflow:auto;width:100%;max-width:2560px;min-height:560px;margin-inline:auto;border:1px solid var(--line);border-radius:18px;background:var(--page);scrollbar-gutter:stable}
     .hero{padding:clamp(54px,7vw,112px) 0 56px;border-bottom:1px solid var(--line)}
     .eyebrow,.kicker{margin:0 0 16px;color:var(--amber);font:700 10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.19em;text-transform:uppercase}
     .hero-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr);gap:clamp(24px,4vw,72px);align-items:end}
@@ -46,7 +46,7 @@
   <a class="brand" href="./"><span class="brand-mark">V</span><span>VENTUSAMPLE<small>SAMPLE WORKSTATION / CONTROL CENTER</small></span></a>
   <nav class="nav" aria-label="Primary navigation"><a href="#workspaces">Workspaces</a><a href="#delivery">Delivery</a><a class="source" href="https://github.com/Ivan-VHS/VentuSample">SOURCE ↗</a></nav>
 </div></header>
-<main>
+<main class="embedded-app-frame">
   <section class="hero">
     <p class="eyebrow">SOUND DESIGN · GENERATION · PRODUCTION DELIVERY</p>
     <div class="hero-grid">
