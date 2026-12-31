@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "zig/**"
+      - "CMakeLists.txt"
+      - "src/analysis/signal_analysis_v1.c"
       - ".github/workflows/zig-integration.yml"
   push:
     branches: [main]
@@ -33,3 +35,9 @@ jobs:
       - name: Build static library
         working-directory: zig
         run: zig build --summary all
+      - name: Configure the C11 DSP host with Zig enabled
+        run: cmake -S . -B build-zig -DVENTU_ENABLE_ZIG_RMS_ABI=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Build DSP C ABI integration test
+        run: cmake --build build-zig --target ventusample-zig-abi-tests --parallel 2
+      - name: Run DSP C ABI integration test
+        run: ctest --test-dir build-zig -R ventusample-zig-dsp-c-abi --output-on-failure
