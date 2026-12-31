@@ -138,6 +138,7 @@ struct WavExportOptions {
     bool normalizeIntegratedLoudness{false};
     double targetIntegratedLufs{-14.0};
     double maxLoudnessGainDb{12.0};
+    double maxLoudnessCutDb{12.0};
     double truePeakCeilingDbtp{-1.0};
 };
 
