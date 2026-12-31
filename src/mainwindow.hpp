@@ -59,6 +59,7 @@ private:
     void showControlCenter();
     void loadSettings();
     void saveSettings();
+    void updateQualityModeControls();
     void applyTheme();
     void showMotionSettings();
     void showCommandPalette();
@@ -124,6 +125,7 @@ private:
     QCheckBox* masteringCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
+    QCheckBox* maximumQualityCheck_{};
     QCheckBox* generationIntelligenceCheck_{};
     QComboBox* generationIntentBox_{};
     QSpinBox* generationCandidateCountSpin_{};
@@ -180,7 +182,6 @@ private:
     int interfaceFontSize_{14};
     QListWidget* filesList_{};
     QPlainTextEdit* log_{};
-    ventu::PluginManager pluginManager_;
     std::thread worker_;
     std::atomic_bool cancelRequested_{false};
     std::optional<ventu::Parameters> presetA_;
