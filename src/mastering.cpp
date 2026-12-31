@@ -182,13 +182,9 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "true-peak oversampling must be 2x, 4x or 8x";
         return false;
     }
-    if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
-        !std::isfinite(options.maxIntegratedGainDb) ||
-        options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
-        !std::isfinite(options.maxIntegratedCutDb) ||
-        options.maxIntegratedCutDb < 0.0 || options.maxIntegratedCutDb > 24.0) {
-        error = "integrated loudness target or normalization limits are invalid";
+    if (!std::isfinite(options.maxLoudnessCutDb) ||
+        options.maxLoudnessCutDb < 0.0 || options.maxLoudnessCutDb > 24.0) {
+        error = "maximum loudness cut must be between 0 and 24 dB";
         return false;
     }
     for (float sample : audio.samples) {
@@ -334,7 +330,7 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
             std::isfinite(*loudness.integratedLufs)) {
             loudnessGainDb = std::clamp(
                 options.targetIntegratedLufs - *loudness.integratedLufs,
-                -24.0, options.maxLoudnessGainDb);
+                -options.maxLoudnessCutDb, options.maxLoudnessGainDb);
         } else {
             // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
@@ -412,6 +408,16 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
             report.message = "mastering produced a non-finite sample";
             return report;
         }
+    }
+
+    if (options.normalizeIntegratedLoudness &&
+        report.inputIntegratedLufs.has_value()) {
+        AudioBuffer outputLoudnessStage;
+        outputLoudnessStage.sampleRate = audio.sampleRate;
+        outputLoudnessStage.channels = audio.channels;
+        outputLoudnessStage.samples = processed;
+        const auto outputLoudness = analyzeIntegratedLoudness(outputLoudnessStage);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
     }
 
     const auto outputMetrics = measureSignal(processed, frames, channels);
