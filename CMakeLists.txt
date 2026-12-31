@@ -927,3 +927,53 @@ if(VENTU_BUILD_TESTS)
         COMMAND ventusample_cue_timeline_tests)
 endif()
 
+# Optional Zig SIMD/f64 RMS implementation for the existing C11 signal-analysis core.
+option(VENTU_ENABLE_ZIG_RMS_ABI "Use the Zig double-precision SIMD RMS adapter in signal analysis" OFF)
+set(VENTU_ZIG_TARGET "" CACHE STRING "Zig target triple matching the active CMake toolchain (optional)")
+if(VENTU_ENABLE_ZIG_RMS_ABI)
+    find_program(VENTU_ZIG_EXECUTABLE NAMES zig)
+    if(NOT VENTU_ZIG_EXECUTABLE)
+        message(FATAL_ERROR "VENTU_ENABLE_ZIG_RMS_ABI requires Zig 0.17.1 or newer on PATH")
+    endif()
+    if(CMAKE_CROSSCOMPILING AND VENTU_ZIG_TARGET STREQUAL "")
+        message(FATAL_ERROR "Set VENTU_ZIG_TARGET when enabling Zig for a cross-compiled build")
+    endif()
+    set(VENTU_ZIG_PREFIX "${CMAKE_CURRENT_BINARY_DIR}/zig-native")
+    if(WIN32)
+        set(VENTU_ZIG_ARCHIVE "${VENTU_ZIG_PREFIX}/lib/ivhs_ventusample_zig.lib")
+    else()
+        set(VENTU_ZIG_ARCHIVE "${VENTU_ZIG_PREFIX}/lib/libivhs_ventusample_zig.a")
+    endif()
+    set(VENTU_ZIG_BUILD_ARGUMENTS --prefix "${VENTU_ZIG_PREFIX}")
+    if(NOT VENTU_ZIG_TARGET STREQUAL "")
+        list(APPEND VENTU_ZIG_BUILD_ARGUMENTS "-Dtarget=${VENTU_ZIG_TARGET}")
+    endif()
+    add_custom_command(
+        OUTPUT "${VENTU_ZIG_ARCHIVE}"
+        COMMAND "${VENTU_ZIG_EXECUTABLE}" fmt --check build.zig src/root.zig
+        COMMAND "${VENTU_ZIG_EXECUTABLE}" build test --summary all
+        COMMAND "${VENTU_ZIG_EXECUTABLE}" build ${VENTU_ZIG_BUILD_ARGUMENTS} --summary all
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/zig"
+        DEPENDS
+            "${CMAKE_CURRENT_SOURCE_DIR}/zig/build.zig"
+            "${CMAKE_CURRENT_SOURCE_DIR}/zig/src/root.zig"
+        VERBATIM
+    )
+    add_custom_target(ventusample_zig_rms_build DEPENDS "${VENTU_ZIG_ARCHIVE}")
+    add_library(ventusample_zig_rms STATIC IMPORTED GLOBAL)
+    set_target_properties(ventusample_zig_rms PROPERTIES
+        IMPORTED_LOCATION "${VENTU_ZIG_ARCHIVE}"
+        INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/zig/include"
+    )
+    add_dependencies(ventusample_signal_analysis ventusample_zig_rms_build)
+    target_include_directories(ventusample_signal_analysis PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/zig/include")
+    target_compile_definitions(ventusample_signal_analysis PRIVATE VENTUSAMPLE_USE_ZIG_RMS_ABI=1)
+    target_link_libraries(ventusample_signal_analysis PUBLIC ventusample_zig_rms)
+    if(BUILD_TESTING)
+        add_executable(ventusample-zig-abi-tests zig/tests/c_abi_smoke.c)
+        target_include_directories(ventusample-zig-abi-tests PRIVATE src zig/include)
+        target_link_libraries(ventusample-zig-abi-tests PRIVATE ventusample_signal_analysis)
+        add_dependencies(ventusample-zig-abi-tests ventusample_zig_rms_build)
+        add_test(NAME ventusample-zig-dsp-c-abi COMMAND ventusample-zig-abi-tests)
+    endif()
+endif()
