@@ -11,7 +11,8 @@ on:
     branches: [main]
     paths:
       - "zig/**"
-      - ".github/workflows/zig-integration.yml"
+      - "CMakeLists.txt"
+      - "src/analysis/signal_analysis_v1.c"
   workflow_dispatch:
 
 permissions:
