@@ -73,7 +73,8 @@ jobs:
                       parsed = urlsplit(value)
                       if parsed.scheme or parsed.netloc or not parsed.path:
                           continue
-                      target = (root / unquote(parsed.path.lstrip("/"))).resolve()
+                      candidate = Path(unquote(parsed.path.lstrip("/"))) if parsed.path.startswith("/") else page.parent / unquote(parsed.path)
+                      target = candidate.resolve()
                       if root not in target.parents and target != root:
                           missing.append((value, "path escapes Pages root"))
                       elif not target.exists():
