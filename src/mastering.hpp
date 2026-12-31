@@ -21,6 +21,10 @@ struct MasteringOptions {
     // original transparent mastering path.
     double saturationDrive{1.5};
     double saturationMix{0.0};
+    bool normalizeIntegratedLoudness{false};
+    double targetIntegratedLufs{-14.0};
+    double maxLoudnessGainDb{9.0};
+    double maxLoudnessCutDb{12.0};
 };
 
 struct MasteringReport {
@@ -40,6 +44,10 @@ struct MasteringReport {
     bool saturationApplied{false};
     double saturationDrive{0.0};
     double saturationMix{0.0};
+    std::optional<double> inputIntegratedLufs;
+    std::optional<double> outputIntegratedLufs;
+    double appliedLoudnessGainDb{0.0};
+    bool loudnessNormalizationSkipped{false};
 };
 
 // Eight-times (default) windowed-sinc true-peak estimate in linear amplitude.
