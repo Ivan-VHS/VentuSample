@@ -137,20 +137,25 @@ import unittest as _unittest
 
 
 class UiLayoutContractTestCase(_unittest.TestCase):
+    """Adapter methods delegate to the canonical UI contract cases."""
+
+    def setUp(self):
+        self.contract = UiLayout16x9And8KTests()
+
     def test_01_display_profile(self):
-        test_display_profile_is_canonical_8k_16x9()
+        self.contract.test_display_profile_is_canonical_8k_16x9()
 
     def test_02_responsive_viewports(self):
-        test_layout_contract_uses_8k_and_keeps_lower_size_regressions()
+        self.contract.test_layout_contract_keeps_8k_and_responsive_regressions()
 
     def test_03_geometry_helpers(self):
-        test_geometry_styles_are_opt_in_and_preserve_content_scroll()
+        self.contract.test_geometry_helpers_are_opt_in_and_scroll_safe()
 
     def test_04_shared_stylesheet_order(self):
-        test_shared_layout_stylesheet_is_loaded_by_a_real_ui_entrypoint()
+        self.contract.test_shared_layout_is_loaded_before_final_theme()
 
     def test_05_product_workspaces(self):
-        test_known_native_and_web_workspaces_keep_their_product_geometry()
+        self.contract.test_native_and_web_workspaces_keep_product_geometry()
 
     def test_06_physical_8k_capture(self):
-        test_browser_visual_regression_has_physical_8k_capture()
+        self.contract.test_browser_regression_saves_and_checks_physical_8k_png()
