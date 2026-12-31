@@ -206,28 +206,6 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
-# Shared timing contract used by the sequencer, transport and project model.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
-# Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
-)
-target_include_directories(ventusample_spatial_audio PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-if(MSVC)
-    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
-endif()
-
 add_library(ventusample_occasion_planner STATIC
     src/occasion_planner.cpp
     src/occasion_planner.hpp
@@ -310,7 +288,7 @@ else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -634,6 +612,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
+
+    add_executable(ventusample_budget_planner_tests tests/test_budget_planner.cpp)
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE ventusample_budget_planner)
+    target_compile_features(ventusample_budget_planner_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_planner_tests)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
