@@ -4,4 +4,9 @@ assert(adapter["provider_call"]("audio.profile-admit", [profile]) == "admit-audi
 make callback := [false, false, false, false, 64, 1000]
 assert(adapter["provider_call"]("audio.callback-policy", [callback]) == "admit-realtime-safe-callback")
 assert(adapter["provider_call"]("unknown.operation", []) == ["ERR", "VENTUSAMPLE_PROVIDER_UNKNOWN_OPERATION"])
+# Every registered operation must be recognized and reject wrong arity before invoking project code.
+assert(adapter["provider_call"]("audio.profile-admit", [null, null]) == ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("audio.callback-policy", [null, null]) == ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("audio.offline-render-request", [null, null, null, null, null]) == ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"])
+assert(adapter["provider_call"]("audio.render-pipeline-plan", [null, null, null, null, null]) == ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"])
 emit "VentuSample Reaper provider adapter tests: PASS"
