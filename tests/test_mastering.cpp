@@ -116,6 +116,43 @@ void testAdaaSaturationAddsHarmonicsAndPreservesStereo() {
     }
 }
 
+void testVentuCoreInputStageRunsBeforeTruePeakProtection() {
+    ventu::AudioBuffer audio;
+    audio.sampleRate = 48000;
+    audio.channels = 2;
+    audio.samples.resize(48000u * 2u);
+    for (std::size_t frame = 0; frame < 48000u; ++frame) {
+        const float value = static_cast<float>(0.28 +
+            0.95 * std::sin(2.0 * 3.14159265358979323846 * 93.0 *
+                            static_cast<double>(frame) / 48000.0));
+        audio.samples[frame * 2u] = value;
+        audio.samples[frame * 2u + 1u] = value;
+    }
+
+    ventu::MasteringOptions options;
+    options.enabled = true;
+    options.removeDc = false;
+    options.highPassHz = 0;
+    options.analogInputStageEnabled = true;
+    options.analogInputHighPassHz = 20.0;
+    options.analogInputDrive = 2.6;
+    options.analogInputMix = 0.45;
+    options.ceilingDbtp = -1.0;
+    options.oversampling = 8u;
+
+    const auto report = ventu::masterAudio(audio, options);
+    require(report.valid && report.processed && report.analogInputStageApplied,
+            "VentuCore analog input stage should be included in the existing mastering pass");
+    require(report.analogInputDrive == 2.6 && report.analogInputMix == 0.45,
+            "mastering receipt should preserve analog input-stage settings");
+    require(report.outputTruePeakDbtp <= -0.99,
+            "linked true-peak protection must remain the final output authority");
+    for (std::size_t frame = 0; frame < audio.frames(); ++frame) {
+        require(audio.samples[frame * 2u] == audio.samples[frame * 2u + 1u],
+                "analog input stage must preserve linked stereo channels");
+    }
+}
+
 void testSaturationBypassAndValidationAreTransactional() {
     ventu::AudioBuffer reference;
     reference.sampleRate = 48000;
@@ -360,6 +397,7 @@ int main() {
     testBypassIsReadOnly();
     testLookaheadTruePeakLimiter();
     testAdaaSaturationAddsHarmonicsAndPreservesStereo();
+    testVentuCoreInputStageRunsBeforeTruePeakProtection();
     testSaturationBypassAndValidationAreTransactional();
     testDcAndHighPass();
     testInvalidInputDoesNotMutate();

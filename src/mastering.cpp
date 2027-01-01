@@ -2,6 +2,7 @@
 #include "audio_loudness.hpp"
 
 #include "dsp.h"
+#include "ventucore/analog_input_stage.h"
 
 #include <algorithm>
 #include <array>
@@ -171,6 +172,16 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
     if (!std::isfinite(options.saturationMix) ||
         options.saturationMix < 0.0 || options.saturationMix > 1.0) {
         error = "saturation mix must be finite and between 0 and 1";
+        return false;
+    }
+    if (!std::isfinite(options.analogInputHighPassHz) ||
+        options.analogInputHighPassHz < 0.0 ||
+        options.analogInputHighPassHz > static_cast<double>(audio.sampleRate) * 0.1 ||
+        !std::isfinite(options.analogInputDrive) ||
+        options.analogInputDrive < 1.0 || options.analogInputDrive > 8.0 ||
+        !std::isfinite(options.analogInputMix) ||
+        options.analogInputMix < 0.0 || options.analogInputMix > 1.0) {
+        error = "VentuCore analog input stage settings are outside supported bounds";
         return false;
     }
     if (options.oversampling != 2u && options.oversampling != 4u && options.oversampling != 8u) {
@@ -353,6 +364,21 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     if (std::abs(inputGain - 1.0) > 1.0e-12) {
         for (float& sample : processed)
             sample = static_cast<float>(static_cast<double>(sample) * inputGain);
+    }
+
+    if (options.analogInputStageEnabled) {
+        VentuCoreAnalogInputStage inputStage{};
+        if (ventucore_analog_input_stage_prepare(
+                &inputStage, static_cast<std::uint32_t>(audio.sampleRate),
+                static_cast<std::uint32_t>(channels), options.analogInputHighPassHz,
+                options.analogInputDrive, options.analogInputMix) != 0 ||
+            ventucore_analog_input_stage_process(&inputStage, processed.data(), frames) != 0) {
+            report.message = "VentuCore analog input stage rejected the working audio buffer.";
+            return report;
+        }
+        report.analogInputStageApplied = true;
+        report.analogInputDrive = options.analogInputDrive;
+        report.analogInputMix = options.analogInputMix;
     }
 
     const double inputTruePeak = measureTruePeak(

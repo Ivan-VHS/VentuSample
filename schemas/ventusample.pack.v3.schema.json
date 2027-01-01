@@ -69,6 +69,11 @@
         "studio_maximum_quality_enabled"
       ],
       "properties": {
+        "prompt_text": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Original local prompt used to condition the deterministic generator controls; this is not a neural text-to-audio model."
+        },
         "style": {
           "type": "string",
           "enum": [

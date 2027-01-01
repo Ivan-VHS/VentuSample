@@ -363,6 +363,23 @@ else()
     target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+add_library(ventucore_analog_input_stage STATIC
+    src/ventucore/analog_input_stage.c
+    src/ventucore/analog_input_stage.h
+)
+target_include_directories(ventucore_analog_input_stage PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+set_target_properties(ventucore_analog_input_stage PROPERTIES
+    C_STANDARD 17 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
+)
+if(MSVC)
+    target_compile_options(ventucore_analog_input_stage PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventucore_analog_input_stage PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp

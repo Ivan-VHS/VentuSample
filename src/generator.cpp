@@ -782,6 +782,11 @@ std::string toString(WavSampleFormat value) {
 }
 
 std::string validate(const Parameters& p) {
+    if (p.promptText.size() > 512u) return "Beat prompt must not exceed 512 UTF-8 bytes.";
+    if (p.ventuCoreAnalogInputHighPassHz < 0 || p.ventuCoreAnalogInputHighPassHz > 1000 ||
+        p.ventuCoreAnalogInputDrivePercent < 0 || p.ventuCoreAnalogInputDrivePercent > 100 ||
+        p.ventuCoreAnalogInputMixPercent < 0 || p.ventuCoreAnalogInputMixPercent > 100)
+        return "VentuCore analog input controls must remain within their declared ranges.";
     if (p.exportMidi && p.target == Target::OneShotKit)
         return "MIDI-экспорт нот доступен для лупов и отдельных музыкальных слоёв, но не для one-shot набора.";
     if (p.exportSampleFormat != WavSampleFormat::Pcm16 &&
@@ -2198,6 +2203,10 @@ static BatchResult generatePackImpl(
             const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
             mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
             mastering.saturationMix = 0.30 * saturationAmount;
+            mastering.analogInputStageEnabled = p.ventuCoreAnalogInputStageEnabled;
+            mastering.analogInputHighPassHz = static_cast<double>(p.ventuCoreAnalogInputHighPassHz);
+            mastering.analogInputDrive = 1.0 + 0.07 * static_cast<double>(p.ventuCoreAnalogInputDrivePercent);
+            mastering.analogInputMix = static_cast<double>(p.ventuCoreAnalogInputMixPercent) / 100.0;
             mastering.oversampling = 8u;
         }
     }
@@ -2434,6 +2443,7 @@ static BatchResult generatePackImpl(
              << ", \"seed_domain\": \"Instrument\", \"seed_algorithm\": \"vhs-domain-mix32-mt19937-v1\""
              << ", \"patch_policy\": \"per-variation-with-per-note-articulation\"},\n";
     manifest << "  \"parameters\": {\"style\": \"" << jsonEscape(toString(p.style)) << "\", \"target\": \"" << jsonEscape(toString(p.target))
+             << "\", \"prompt_text\": \"" << jsonEscape(p.promptText)
              << "\", \"bpm\": " << p.bpm << ", \"key\": \"" << noteNames[static_cast<std::size_t>(p.rootNote)]
              << "\", \"scale\": \"" << toString(p.scale) << "\", \"musical_key\": \"" << jsonEscape(selectedKeyLabel)
              << "\", \"mode_family\": \"" << modeFamily(p.scale) << "\", \"bars\": " << p.bars << ", \"variations\": " << p.variations << ", \"swing_percent\": " << p.swingPercent

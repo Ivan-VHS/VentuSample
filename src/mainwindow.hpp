@@ -108,6 +108,8 @@ private:
     QComboBox* timbreBox_{};
     QComboBox* rateBox_{};
     QComboBox* exportFormatBox_{};
+    QComboBox* beatPromptExampleBox_{};
+    QPlainTextEdit* beatPrompt_{};
     QSpinBox* bpmSpin_{};
     QSpinBox* barsSpin_{};
     QSpinBox* variationsSpin_{};
