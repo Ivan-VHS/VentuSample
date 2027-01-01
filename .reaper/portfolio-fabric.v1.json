@@ -1,0 +1,45 @@
+{
+  "schema": "ivan-vhs.reaper-portfolio-peer.v1",
+  "version": "1.0.0",
+  "repository": {
+    "id": "ventusample",
+    "full_name": "Ivan-VHS/VentuSample"
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "fabric_schema": "ivan-vhs.reaper-portfolio-fabric.v1",
+    "registry_revision": "81f9a3b8688e337fe5cdfa9fec817692ab048cd4"
+  },
+  "role": "Offline audio generation, sample packs, arrangement, DSP, mixing, mastering and playback.",
+  "authority": "VentuSample is the sole owner of audio authoring and DSP; Reaper coordinates intent and opaque artifact manifests only.",
+  "exports": [
+    "ventusample.offline-pack.v1",
+    "ventusample.render-receipt.v1"
+  ],
+  "imports": [
+    "reaper.project-context.v1",
+    "potreby.audio-generation-request.v1",
+    "dind.audio-generation-request.v1"
+  ],
+  "routes": [
+    "hub-context-ventusample",
+    "hub-export-ventusample-offline-pack",
+    "hub-export-ventusample-render-receipt",
+    "peer-dind-ventusample-audio-generation-request",
+    "peer-potreby-ventusample-audio-generation-request",
+    "peer-ventusample-dind-offline-pack",
+    "peer-ventusample-potreby-offline-pack"
+  ],
+  "guardrails": [
+    "Audio generation and DSP stay inside VentuSample.",
+    "Reaper policy is never called from real-time audio callbacks.",
+    "Other projects exchange offline asset manifests, not a second audio runtime."
+  ],
+  "verification": {
+    "files": [
+      "README.md"
+    ],
+    "validator": "scripts/validate_portfolio_fabric.py",
+    "mode": "contract-only"
+  }
+}
