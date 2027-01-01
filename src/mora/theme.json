@@ -63,11 +63,11 @@
   },
   "material": {
     "style": "smoked-walnut-brushed-metal-dense-glass",
-    "surfaceOpacity": 0.94,
+    "surfaceOpacity": 0.98,
     "elevatedOpacity": 0.98,
-    "backdropBlurPx": 14,
+    "backdropBlurPx": 8,
     "backdropSaturationPercent": 125,
-    "borderOpacity": 0.24,
+    "borderOpacity": 0.42,
     "bevel": {
       "topHighlight": "#FFFFFF18",
       "bottomShadow": "#00000065",
@@ -101,9 +101,9 @@
     "pressedOffsetPx": 1
   },
   "motion": {
-    "fastMs": 90,
-    "standardMs": 150,
-    "spatialMs": 210,
+    "fastMs": 120,
+    "standardMs": 180,
+    "spatialMs": 240,
     "reducedMotionMs": 0,
     "ecoVisualsMaxMs": 80,
     "spring": {
@@ -118,10 +118,11 @@
     }
   },
   "typography": {
-    "ui": "Segoe UI",
-    "display": "Space Grotesk",
+    "ui": "Inter",
+    "display": "Manrope",
     "code": "JetBrains Mono",
-    "fallback": "Segoe UI, SF Pro Display, system-ui"
+    "fallback": "Inter, Segoe UI, Noto Sans, Arial, sans-serif",
+    "cjk": "Noto Sans SC, Noto Sans JP, Noto Sans KR, sans-serif"
   },
   "defaultPalette": "VentuSample",
   "appearance": {
