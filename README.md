@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample music workstation concept board" width="100%"></p>
+<p align="center"><sub>Visual concept reference — see the feature and implementation notes below for current status.</sub></p>
+
 VentuSample combines a reproducible sample generator with a growing native DAW workflow. Its portable engine uses C11 DSP components and a C++20 multitrack graph; the desktop application is built with Qt 6. The project focuses on local audio production, repeatable generation, inspectable pack metadata, and explicit device selection.
 
 ## Creative and production features
