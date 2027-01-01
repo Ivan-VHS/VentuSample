@@ -59,6 +59,7 @@ private:
     void buildUi();
     void wireSystemUnifier();
     void showControlCenter();
+    void showMusicStyleCatalog();
     void loadSettings();
     void saveSettings();
     void updateQualityModeControls();
