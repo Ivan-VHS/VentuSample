@@ -6,13 +6,13 @@
 
 #ifdef __cplusplus
 #include <atomic>
-typedef std::atomic<uint_least32_t> HyrAtomicUint32;
-typedef std::atomic<uint_fast64_t> HyrAtomicUint64;
+typedef std::atomic<uint_least32_t> VentuAtomicUint32;
+typedef std::atomic<uint_fast64_t> VentuAtomicUint64;
 extern "C" {
 #else
 #include <stdatomic.h>
-typedef atomic_uint_least32_t HyrAtomicUint32;
-typedef atomic_uint_fast64_t HyrAtomicUint64;
+typedef atomic_uint_least32_t VentuAtomicUint32;
+typedef atomic_uint_fast64_t VentuAtomicUint64;
 #endif
 
 #define VENTU_GAME_AUDIO_MAX_VOICES 64u
@@ -132,12 +132,12 @@ typedef struct VentuGameAudioBusState {
 
 typedef struct VentuGameAudioEngine {
     VentuGameAudioConfig config;
-    HyrAtomicUint32 command_write;
-    HyrAtomicUint32 command_read;
-    HyrAtomicUint64 rendered_frames;
-    HyrAtomicUint64 voices_started;
-    HyrAtomicUint64 commands_dropped;
-    HyrAtomicUint64 invalid_commands;
+    VentuAtomicUint32 command_write;
+    VentuAtomicUint32 command_read;
+    VentuAtomicUint64 rendered_frames;
+    VentuAtomicUint64 voices_started;
+    VentuAtomicUint64 commands_dropped;
+    VentuAtomicUint64 invalid_commands;
     VentuGameAudioCommand commands[VENTU_GAME_AUDIO_COMMAND_CAPACITY];
     VentuGameAudioVoiceState voices[VENTU_GAME_AUDIO_MAX_VOICES];
     VentuGameAudioBusState buses[VENTU_GAME_AUDIO_MAX_BUSES];
