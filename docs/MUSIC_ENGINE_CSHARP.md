@@ -16,7 +16,7 @@ The C# engine adds a second, isolated composition layer beside the existing C++2
 - **Rhythm:** style-aware kick, snare, clap, closed/open hat and crash patterns with deterministic fills and velocity variation.
 - **Musical tracks:** bass, harmony/pad, lead motifs and scheduled note events.
 - **Lyrics-to-vocal prototype:** syllable segmentation, scale-aware vocal note timing and a formant-based singing synthesis stem. It is a synthetic prototype, not a naturalistic neural singer or voice clone.
-- **DSP:** deterministic oscillators, envelopes, transient/noise synthesis, stereo panning, short room delay, soft saturation and bounded master level.
+- **DSP:** deterministic oscillators, envelopes, transient/noise synthesis, stereo panning and short room delay, plus the integrated `VentuCore.Audio` offline graph (4× IronCore saturation, eight-band Linkwitz–Riley compression and a true-peak ceiling guard).
 - **Exports:** stereo master WAV, mono instrument/vocal stems, Standard MIDI File format 1 and a generation manifest. WAV export supports PCM16 or PCM24 with seeded TPDF dither.
 - **Reproducibility:** request seed, engine version, arrangement details, output measurements and limitations are recorded in `generation-manifest.json`.
 
@@ -58,7 +58,19 @@ A request is a UTF-8 JSON file. Example:
   "ExportMidi": true,
   "ExportPcm24": true,
   "OutputDirectory": "output/my-song",
-  "MasterCeilingDbfs": -1.0
+  "MasterCeilingDbfs": -1.0,
+  "DspMaxBlockFrames": 1024,
+  "SaturationDrive": 1.18,
+  "SaturationPoint": 0.95,
+  "HysteresisWidth": 0.012,
+  "SaturationOutputGain": 1.0,
+  "SaturationMix": 0.05,
+  "SaturationOversampleFactor": 4,
+  "CompressorThresholdDb": -18.0,
+  "CompressorRatio": 1.8,
+  "CompressorMix": 0.12,
+  "CompressorAttackMs": 6.0,
+  "CompressorReleaseMs": 90.0
 }
 ```
 
@@ -81,11 +93,11 @@ Configure with `-DVENTU_BUILD_CSHARP_MUSIC_ENGINE=ON` (default). If .NET 10 is a
 - WAV: PCM16 or PCM24 RIFF/WAVE.
 - MIDI: format 1, 480 ticks per quarter note, separate tracks for drums, bass, harmony, lead and vocals.
 - Output size and arrays are bounded by the duration/sample-rate input contract.
-- The renderer runs offline and does not open audio devices or load untrusted native plugins.
+- The renderer runs offline and does not open audio devices or load untrusted native plugins. The JSON request exposes the bounded IronCore and eight-band compressor parameters; defaults are conservative, and every field is range-checked before rendering.
 - The model manifest rejects path traversal and hash mismatch. Model loading is not enabled by the current build.
 
 ## Verification scope
 
-The dedicated no-NuGet test executable checks request validation, prompt conditioning, deterministic song planning, section coverage, note/drum/vocal event generation, deterministic PCM render, WAV/MIDI headers and complete bundle creation.
+The dedicated no-NuGet test executable checks request validation, prompt conditioning, deterministic song planning, section coverage, note/drum/vocal event generation, SIMD math, oversampled saturation, eight-band crossover/compression behavior, block-graph bounds and determinism, deterministic PCM render, WAV/MIDI headers and complete bundle creation. CMake registers this managed test executable with CTest whenever the .NET 10 SDK is available. See [VentuCore.Audio](VentuCoreAudio.md) for processor contracts and limitations.
 
 A CI smoke request additionally executes the CLI and publishes a short generated bundle as an artifact. Passing these tests proves the implemented procedural path compiles and runs; it does not establish perceptual parity with a neural music-generation service.

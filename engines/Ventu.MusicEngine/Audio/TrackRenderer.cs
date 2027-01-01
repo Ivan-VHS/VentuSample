@@ -1,24 +1,15 @@
 using Ventu.MusicEngine.Composition;
 using Ventu.MusicEngine.Core;
+using VentuCore.Audio;
 
 namespace Ventu.MusicEngine.Audio;
-
-public sealed class RenderedSong
-{
-    public required int SampleRate { get; init; }
-    public required int Frames { get; init; }
-    public required IReadOnlyDictionary<string, float[]> Stems { get; init; }
-    public required float[] MasterInterleaved { get; init; }
-    public required double Peak { get; init; }
-    public required double TruePeak { get; init; }
-    public double DurationSeconds => (double)Frames / SampleRate;
-}
 
 public static class TrackRenderer
 {
     private const double Tau = Math.PI * 2.0;
 
-    public static RenderedSong Render(SongPlan plan, int seed, double ceilingDbfs)
+    public static RenderedSong Render(
+        SongPlan plan, int seed, double ceilingDbfs, AudioEngineConfig? audioConfig = null)
     {
         var framesPerBeat = plan.SampleRate * 60.0 / plan.TempoBpm;
         var frames = checked((int)Math.Ceiling(plan.TotalBeats * framesPerBeat));
@@ -40,7 +31,7 @@ public static class TrackRenderer
         if (stems.TryGetValue("vocals", out var vocalStem))
             RenderVocals(vocalStem, plan, framesPerBeat, noise);
 
-        var master = Mix(stems, plan.SampleRate, frames, ceilingDbfs);
+        var master = Mix(stems, plan.SampleRate, frames, ceilingDbfs, audioConfig);
         var peak = 0.0;
         foreach (var sample in master)
             peak = Math.Max(peak, Math.Abs((double)sample));
@@ -267,7 +258,7 @@ public static class TrackRenderer
 
     private static float[] Mix(
         IReadOnlyDictionary<string, float[]> stems, int sampleRate, int frames,
-        double ceilingDbfs)
+        double ceilingDbfs, AudioEngineConfig? audioConfig)
     {
         var left = new float[frames];
         var right = new float[frames];
@@ -320,6 +311,22 @@ public static class TrackRenderer
         {
             result[frame * 2] = left[frame];
             result[frame * 2 + 1] = right[frame];
+        }
+
+        // The companion C# engine applies its bounded offline DSP graph to the
+        // stereo master. The native C++20/C11 renderer remains the canonical
+        // sample-processing path elsewhere in VentuSample.
+        var config = audioConfig ?? new AudioEngineConfig(sampleRate, Channels: 2);
+        if (config.SampleRate != sampleRate || config.Channels != 2)
+            throw new ArgumentException(
+                "The full-song master requires a matching sample rate and stereo DSP configuration.",
+                nameof(audioConfig));
+
+        using (var audioEngine = new AudioEngine(config))
+        {
+            var dspReport = audioEngine.ProcessOffline(result);
+            if (!dspReport.Success)
+                throw new InvalidOperationException("Offline DSP graph failed: " + dspReport.Message);
         }
 
         // Limit the stereo-linked signal only when its reconstructed waveform

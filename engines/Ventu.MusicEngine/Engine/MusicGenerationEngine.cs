@@ -4,6 +4,7 @@ using Ventu.MusicEngine.Composition;
 using Ventu.MusicEngine.Contracts;
 using Ventu.MusicEngine.Core;
 using Ventu.MusicEngine.Export;
+using VentuCore.Audio;
 
 namespace Ventu.MusicEngine.Engine;
 
@@ -21,7 +22,23 @@ public sealed class MusicGenerationEngine
         var conditioning = PromptConditioner.Condition(request);
         var plan = SongComposer.Compose(request, conditioning);
         cancellationToken.ThrowIfCancellationRequested();
-        var rendered = TrackRenderer.Render(plan, request.Seed, request.MasterCeilingDbfs);
+        var audioConfig = new AudioEngineConfig(request.SampleRate, Channels: 2)
+        {
+            MaxBlockFrames = request.DspMaxBlockFrames,
+            SaturationDrive = request.SaturationDrive,
+            SaturationPoint = request.SaturationPoint,
+            HysteresisWidth = request.HysteresisWidth,
+            SaturationOutputGain = request.SaturationOutputGain,
+            SaturationMix = request.SaturationMix,
+            SaturationOversampleFactor = request.SaturationOversampleFactor,
+            CompressorThresholdDb = request.CompressorThresholdDb,
+            CompressorRatio = request.CompressorRatio,
+            CompressorMix = request.CompressorMix,
+            CompressorAttackMs = request.CompressorAttackMs,
+            CompressorReleaseMs = request.CompressorReleaseMs
+        };
+        var rendered = TrackRenderer.Render(
+            plan, request.Seed, request.MasterCeilingDbfs, audioConfig);
 
         var outputDirectory = Path.GetFullPath(request.OutputDirectory);
         if (File.Exists(outputDirectory))
