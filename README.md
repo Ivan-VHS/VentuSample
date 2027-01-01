@@ -299,9 +299,8 @@ List supported platforms, toolchains and versions
 
 </details>
 
-
 ---
 
 > “节奏有度，变化有源，声音自成章。”
-
-<sub>本项目箴言</sub>
+>
+> Give rhythm its measure, variation its source, and sound its own composition.
