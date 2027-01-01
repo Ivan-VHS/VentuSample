@@ -41,6 +41,24 @@ int main(void) {
     assert(pl_audio_analyze_spectrum(&audio, fft_size, 0u, magnitudes, bins, NULL) != 0);
     assert(pl_audio_analyze_spectrum(NULL, fft_size, 0u, magnitudes, bins, &stats) != 0);
 
+    {
+        const double tonal_bins[] = {1.0, 0.0, 0.0, 0.0};
+        const double flat_bins[] = {0.25, 0.25, 0.25, 0.25};
+        const double silent_bins[] = {0.0, 0.0, 0.0, 0.0};
+        const double invalid_bins[] = {0.25, -0.1, 0.25, 0.25};
+        double flatness = -1.0;
+        assert(pl_audio_spectral_flatness(tonal_bins, 4u, &flatness) == 0);
+        assert(flatness >= 0.0 && flatness < 0.01);
+        assert(pl_audio_spectral_flatness(flat_bins, 4u, &flatness) == 0);
+        assert(fabs(flatness - 1.0) < 1e-12);
+        assert(pl_audio_spectral_flatness(silent_bins, 4u, &flatness) == 0);
+        assert(flatness == 0.0);
+        flatness = 0.75;
+        assert(pl_audio_spectral_flatness(invalid_bins, 4u, &flatness) != 0);
+        assert(flatness == 0.75);
+        assert(pl_audio_spectral_flatness(tonal_bins, 0u, &flatness) != 0);
+    }
+
     pl_audio_free(&audio);
     free(magnitudes);
     return 0;
