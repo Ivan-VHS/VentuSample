@@ -146,11 +146,6 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         error = "input gain must be finite and between -24 and +24 dB";
         return false;
     }
-    if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0) {
-        error = "target integrated loudness must be between -36 and -8 LUFS";
-        return false;
-    }
     if (!std::isfinite(options.maxLoudnessGainDb) ||
         options.maxLoudnessGainDb < 0.0 || options.maxLoudnessGainDb > 24.0) {
         error = "maximum loudness gain must be between 0 and 24 dB";
@@ -332,9 +327,11 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         report.inputIntegratedLufs = loudness.integratedLufs;
         if (loudness.integratedLufs.has_value() &&
             std::isfinite(*loudness.integratedLufs)) {
+            const double maximumGainDb = std::min(
+                options.maxLoudnessGainDb, options.maxIntegratedGainDb);
             loudnessGainDb = std::clamp(
                 options.targetIntegratedLufs - *loudness.integratedLufs,
-                -24.0, options.maxLoudnessGainDb);
+                -options.maxIntegratedCutDb, maximumGainDb);
         } else {
             // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
@@ -420,6 +417,14 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputDcOffset = outputMetrics.dcOffset;
     report.outputTruePeakDbtp = toDb(outputTruePeak);
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
+    if (options.normalizeIntegratedLoudness && report.inputIntegratedLufs.has_value()) {
+        AudioBuffer outputLoudnessStage;
+        outputLoudnessStage.sampleRate = audio.sampleRate;
+        outputLoudnessStage.channels = audio.channels;
+        outputLoudnessStage.samples = processed;
+        const auto outputLoudness = analyzeIntegratedLoudness(outputLoudnessStage);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
     audio.samples = std::move(processed);
     report.saturationApplied = options.saturationMix > 0.0;
     report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;

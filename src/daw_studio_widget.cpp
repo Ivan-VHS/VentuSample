@@ -1,5 +1,6 @@
 #include "daw_studio_widget.hpp"
 #include "daw_render.hpp"
+#include "daw_project_store.hpp"
 #include "generator.hpp"
 #include "utka_master_suite.hpp"
 #ifdef VENTU_BUILD_VST3_HOST
@@ -13,7 +14,6 @@
 #include <QDoubleSpinBox>
 #include <QFileDialog>
 #include <QFileInfo>
-#include <QFileInfo>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -21,13 +21,15 @@
 #include <QMediaDevices>
 #include <QMessageBox>
 #include <QPushButton>
-#include <QSignalBlocker>
 #include <QSlider>
 #include <QSpinBox>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QTreeWidget>
+#include <QUuid>
 #include <QVBoxLayout>
+#include <QDebug>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -68,11 +70,22 @@ DawStudioWidget::DawStudioWidget(QWidget* parent)
         if (!recording_ && engine_.isPlaying() && engine_.positionFrames() >= projectLengthFrames())
             stopTransport();
     });
-    createTrack();
+
+    initializeRecovery();
+    const bool recovered = restoreRecoverySession();
+    if (!recovered) createTrack();
     rebuildEngine();
+
+    recoveryTimer_ = new QTimer(this);
+    recoveryTimer_->setInterval(60000);
+    connect(recoveryTimer_, &QTimer::timeout, this, [this] { saveRecoverySnapshot(); });
+    recoveryTimer_->start();
 }
 DawStudioWidget::~DawStudioWidget() {
-    transportTimer_->stop();
+    if (recoveryTimer_) recoveryTimer_->stop();
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+    recoverySaveInFlight_.store(false, std::memory_order_release);
+    if (transportTimer_) transportTimer_->stop();
     audioDevice_.stopAll();
     engine_.stop();
     engine_.release();
@@ -132,6 +145,19 @@ void DawStudioWidget::buildUi() {
     connect(print, &QPushButton::clicked, this, [this] { exportMaster(); });
     connect(vstInsert, &QPushButton::clicked, this, [this] { insertVst3(); });
     connect(vstParams, &QPushButton::clicked, this, [this] { editVst3Parameters(); });
+
+    auto* projectFiles = new QHBoxLayout();
+    projectFiles->addWidget(new QLabel(QStringLiteral("PROJECT FILE")));
+    auto* saveSessionButton = new QPushButton(QStringLiteral("SAVE PROJECT"), this);
+    auto* openSessionButton = new QPushButton(QStringLiteral("OPEN PROJECT"), this);
+    saveSessionButton->setToolTip(QStringLiteral("Save the complete offline DAW session as a .ventu project."));
+    openSessionButton->setToolTip(QStringLiteral("Open a saved .ventu DAW project."));
+    projectFiles->addWidget(saveSessionButton);
+    projectFiles->addWidget(openSessionButton);
+    projectFiles->addStretch();
+    root->addLayout(projectFiles);
+    connect(saveSessionButton, &QPushButton::clicked, this, [this] { saveSession(); });
+    connect(openSessionButton, &QPushButton::clicked, this, [this] { openSession(); });
 
     auto* utkaRack = new QHBoxLayout();
     utkaGenreBox_ = new QComboBox(this);
@@ -225,7 +251,7 @@ void DawStudioWidget::buildUi() {
     auto* masterBox = new QVBoxLayout();
     masterBox->addWidget(new QLabel(QStringLiteral("MASTER GAIN")));
     masterGainSlider_ = new QSlider(Qt::Horizontal);
-    masterGainSlider_->setRange(-600, 120);
+    masterGainSlider_->setRange(-960, 240);
     masterGainSlider_->setValue(0);
     masterBox->addWidget(masterGainSlider_);
     mixer->addLayout(masterBox, 2);
@@ -245,7 +271,8 @@ void DawStudioWidget::buildUi() {
     connect(armCheck_, &QCheckBox::toggled, this, [this](bool) { applyTrackControls(); });
     connect(outputBusBox_, &QComboBox::currentIndexChanged, this, [this](int) { applyTrackControls(); });
     connect(masterGainSlider_, &QSlider::valueChanged, this, [this](int value) {
-        (void)engine_.setMasterGainDb(static_cast<float>(value) / 10.0f);
+        project_.masterGainDb = static_cast<float>(value) / 10.0f;
+        (void)engine_.setMasterGainDb(project_.masterGainDb);
     });
 }
 
@@ -279,7 +306,7 @@ QAudioDevice DawStudioWidget::selectedInputDevice() const {
     return {};
 }
 std::string DawStudioWidget::nextId(const char* prefix) {
-    return std::string(prefix) + "-" + std::to_string(nextObjectId_++);
+    return std::string(prefix) + "-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
 }
 void DawStudioWidget::createTrack() {
     Track track;
@@ -336,7 +363,7 @@ void DawStudioWidget::importAudio() {
     if (!track) return;
 
     auto asset = std::make_shared<AudioAsset>();
-    asset->id = file.toStdString();
+    asset->id = nextId("asset");
     asset->sampleRate = rate;
     asset->channels = static_cast<unsigned>(audio.channels);
     asset->samples = std::move(audio.samples);
@@ -584,7 +611,7 @@ void DawStudioWidget::rebuildEngine() {
         return;
     }
     (void)engine_.seek(cursorFrame_);
-    (void)engine_.setMasterGainDb(static_cast<float>(masterGainSlider_->value()) / 10.0f);
+    (void)engine_.setMasterGainDb(project_.masterGainDb);
     refreshMixer();
     updateTransportDisplay();
 }
@@ -728,6 +755,184 @@ void DawStudioWidget::finishRecording() {
         QStringLiteral("The preallocated v1 capture limit was reached; the captured part was retained."));
     updateTransportDisplay();
 }
+void DawStudioWidget::initializeRecovery() {
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (root.isEmpty()) return;
+    const QString recoveryDirectory = root + QStringLiteral("/Recovery");
+    std::error_code error;
+    std::filesystem::create_directories(pathFromQString(recoveryDirectory), error);
+    if (error) {
+        qWarning().noquote() << QStringLiteral("Ventu recovery directory is unavailable: %1")
+            .arg(QString::fromStdString(error.message()));
+        return;
+    }
+    recoveryPath_ = pathFromQString(recoveryDirectory + QStringLiteral("/autosave.ventu"));
+}
+
+bool DawStudioWidget::restoreRecoverySession() {
+    if (recoveryPath_.empty()) return false;
+    std::error_code fileError;
+    if (!std::filesystem::is_regular_file(recoveryPath_, fileError) || fileError) return false;
+
+    const auto answer = QMessageBox::question(
+        this,
+        QStringLiteral("Recover previous session?"),
+        QStringLiteral("Ventu found a recent autosaved session. "
+                       "Restore the recovered project?"),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::Yes);
+    if (answer != QMessageBox::Yes) {
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    Project recovered;
+    std::string error;
+    if (!loadProjectFromFile(recoveryPath_, recovered, error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Recovery file is invalid"),
+            QStringLiteral("The last recovery snapshot could not be opened:\n%1")
+                .arg(QString::fromStdString(error)));
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    AudioEngine probe;
+    if (!probe.prepare(recovered, kBlockFrames, &error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Recovery session is unavailable"),
+            QStringLiteral("The recovered project passed file validation but could not "
+                           "prepare its audio graph:\n%1")
+                .arg(QString::fromStdString(error)));
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    project_ = std::move(recovered);
+    cursorFrame_ = 0u;
+    selectedTrackId_ = project_.tracks.empty() ? 0u : project_.tracks.front().id;
+    selectedClipId_.clear();
+    selectedTakeIndex_ = 0u;
+    nextTrackId_ = 1u;
+    for (const auto& track : project_.tracks) {
+        if (track.id >= nextTrackId_) {
+            nextTrackId_ = track.id == std::numeric_limits<TrackId>::max()
+                ? track.id : track.id + 1u;
+        }
+    }
+    return true;
+}
+
+void DawStudioWidget::saveRecoverySnapshot() {
+    if (recoveryPath_.empty() || recording_ || rebuilding_) return;
+    if (recoverySaveInFlight_.load(std::memory_order_acquire)) return;
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+
+    project_.masterGainDb = static_cast<float>(masterGainSlider_->value()) / 10.0f;
+    Project snapshot = project_;
+    const auto destination = recoveryPath_;
+    recoverySaveInFlight_.store(true, std::memory_order_release);
+    recoveryWorker_ = std::thread(
+        [this, snapshot = std::move(snapshot), destination]() mutable {
+            std::string error;
+            if (!saveProjectToFile(snapshot, destination, error)) {
+                qWarning().noquote() << QStringLiteral("Ventu recovery snapshot was not written: %1")
+                    .arg(QString::fromStdString(error));
+            }
+            recoverySaveInFlight_.store(false, std::memory_order_release);
+        });
+}
+
+void DawStudioWidget::clearRecoverySnapshot() {
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+    recoverySaveInFlight_.store(false, std::memory_order_release);
+    if (recoveryPath_.empty()) return;
+    std::error_code error;
+    std::filesystem::remove(recoveryPath_, error);
+    if (error) {
+        qWarning().noquote() << QStringLiteral("Ventu recovery snapshot could not be removed: %1")
+            .arg(QString::fromStdString(error.message()));
+    }
+}
+
+void DawStudioWidget::saveSession() {
+    if (recording_ || engine_.isPlaying()) stopTransport();
+    const auto file = QFileDialog::getSaveFileName(
+        this, QStringLiteral("Save Ventu DAW project"),
+        QStringLiteral("VentuSession.ventu"),
+        QStringLiteral("Ventu DAW project (*.ventu)"));
+    if (file.isEmpty()) return;
+
+    QString destination = file;
+    if (QFileInfo(destination).suffix().isEmpty()) destination += QStringLiteral(".ventu");
+
+    project_.masterGainDb = static_cast<float>(masterGainSlider_->value()) / 10.0f;
+    std::string error;
+    if (!saveProjectToFile(project_, pathFromQString(destination), error)) {
+        QMessageBox::warning(this, QStringLiteral("Project save failed"),
+            QString::fromStdString(error));
+        return;
+    }
+    QMessageBox::information(this, QStringLiteral("Project saved"),
+        QStringLiteral("The DAW session and embedded source audio were saved to:\n%1")
+            .arg(QFileInfo(destination).fileName()));
+    clearRecoverySnapshot();
+}
+
+void DawStudioWidget::openSession() {
+    const auto file = QFileDialog::getOpenFileName(
+        this, QStringLiteral("Open Ventu DAW project"),
+        QString(), QStringLiteral("Ventu DAW project (*.ventu)"));
+    if (file.isEmpty()) return;
+
+    if (recording_ || engine_.isPlaying()) stopTransport();
+
+    Project loaded;
+    std::string error;
+    if (!loadProjectFromFile(pathFromQString(file), loaded, error)) {
+        QMessageBox::warning(this, QStringLiteral("Project open failed"),
+            QString::fromStdString(error));
+        return;
+    }
+
+    // Prepare a temporary engine first. A malformed or unplayable file must
+    // never replace the currently open session.
+    AudioEngine probe;
+    if (!probe.prepare(loaded, kBlockFrames, &error)) {
+        QMessageBox::warning(this, QStringLiteral("Project cannot be opened"),
+            QString::fromStdString(error));
+        return;
+    }
+
+    clearRecoverySnapshot();
+    audioDevice_.stopAll();
+    engine_.stop();
+    engine_.release();
+    project_ = std::move(loaded);
+    cursorFrame_ = 0u;
+    selectedTrackId_ = project_.tracks.empty() ? 0u : project_.tracks.front().id;
+    selectedClipId_.clear();
+    selectedTakeIndex_ = 0u;
+    nextTrackId_ = 1u;
+    for (const auto& track : project_.tracks) {
+        if (track.id >= nextTrackId_) {
+            nextTrackId_ = track.id == std::numeric_limits<TrackId>::max()
+                ? track.id : track.id + 1u;
+        }
+    }
+    {
+        const QSignalBlocker blocker(masterGainSlider_);
+        masterGainSlider_->setValue(static_cast<int>(std::lround(project_.masterGainDb * 10.0f)));
+    }
+
+    rebuildEngine();
+    refreshArrangement();
+    refreshMixer();
+    updateTransportDisplay();
+    QMessageBox::information(this, QStringLiteral("Project opened"),
+        QStringLiteral("Ventu DAW project loaded with its tracks, takes, routing, automation and source audio."));
+}
+
 void DawStudioWidget::exportMaster() {
     if (projectLengthFrames() == 0u) {
         QMessageBox::information(this, QStringLiteral("Nothing to print"),

@@ -240,7 +240,8 @@ LivingInstrumentPatch makeLivingPatch(Timbre timbre, std::uint32_t seed,
 
 void addTone(AudioBuffer& audio, std::size_t start, double frequency, double seconds,
              double amp, Timbre timbre, double pan, double width, double grit,
-             std::mt19937& noiseRng) {
+             std::mt19937& noiseRng,
+             const LivingInstrumentPatch* sharedPatch = nullptr) {
     if (start >= audio.frames() || !std::isfinite(frequency) || frequency <= 0.0 ||
         !std::isfinite(seconds) || seconds <= 0.0 || !std::isfinite(amp) || amp <= 0.0) return;
 
@@ -707,15 +708,6 @@ std::string toString(Sampler value) {
     }
     return "MPC 3000XL";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "pcm16";
-    case WavSampleFormat::Pcm24: return "pcm24";
-    case WavSampleFormat::Float32: return "float32";
-    }
-    return "pcm24";
-}
-
 std::string toString(Timbre value) {
     switch (value) {
     case Timbre::Keys: return "Keys";
@@ -728,15 +720,6 @@ std::string toString(Timbre value) {
     }
     return "Keys";
 }
-std::string toString(WavSampleFormat value) {
-    switch (value) {
-    case WavSampleFormat::Pcm16: return "PCM16";
-    case WavSampleFormat::Pcm24: return "PCM24";
-    case WavSampleFormat::Float32: return "Float32";
-    }
-    return "PCM16";
-}
-
 std::string toString(WavSampleFormat value) {
     switch (value) {
     case WavSampleFormat::Pcm16: return "pcm16";
@@ -1473,37 +1456,6 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         if (!std::isfinite(gain) || gain <= 0.0) {
             error = "Peak-normalization gain is not finite.";
             return false;
-        }
-    } else if (options.normalizeIntegratedLoudness) {
-        const auto loudness = analyzeIntegratedLoudness(audio);
-        if (loudness.valid && loudness.integratedLufs.has_value() &&
-            std::isfinite(*loudness.integratedLufs)) {
-            const auto signalStats = measure(audio);
-            const double inputTruePeak = signalStats.interSamplePeakEstimate;
-            if (!std::isfinite(inputTruePeak) || inputTruePeak < 0.0) {
-                error = "Integrated-loudness export received an invalid true-peak estimate.";
-                return false;
-            }
-
-            inputIntegratedLufs = *loudness.integratedLufs;
-            loudnessInputTruePeakDbtp = inputTruePeak > 1.0e-12
-                ? 20.0 * std::log10(inputTruePeak) : -240.0;
-            const double targetGainDb = options.targetIntegratedLufs - inputIntegratedLufs;
-            const double availableGainDb =
-                options.truePeakCeilingDbtp - loudnessInputTruePeakDbtp;
-            loudnessGainDb = std::min(targetGainDb, availableGainDb);
-            gain = std::pow(10.0, loudnessGainDb / 20.0);
-            if (!std::isfinite(gain) || gain <= 0.0 || !std::isfinite(loudnessGainDb)) {
-                error = "Integrated-loudness normalization gain is not finite.";
-                return false;
-            }
-
-            loudnessMeasurementAvailable = true;
-            loudnessNormalizationApplied = true;
-            loudnessNormalizationSkipped = false;
-            loudnessCeilingLimited = loudnessGainDb + 1.0e-9 < targetGainDb;
-            outputIntegratedLufs = inputIntegratedLufs + loudnessGainDb;
-            loudnessOutputTruePeakDbtp = loudnessInputTruePeakDbtp + loudnessGainDb;
         }
     }
 

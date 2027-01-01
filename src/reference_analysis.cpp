@@ -1,11 +1,12 @@
 #include "reference_analysis.hpp"
 
-#include "native_dsp/ventu_audio.h"
+#include "compat/pytyliki-dsp/audio_dsp.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <numeric>
 #include <vector>
@@ -319,6 +320,58 @@ double stereoCorrelation(const AudioBuffer& audio) {
     return variance > 1.0e-12 ? std::clamp(covariance / variance, -1.0, 1.0) : 0.0;
 }
 
+
+double estimateTransientDensity(const AudioBuffer& audio) {
+    const std::size_t channels = static_cast<std::size_t>(audio.channels);
+    const std::size_t windowFrames = std::max<std::size_t>(
+        1u, static_cast<std::size_t>(audio.sampleRate) / 200u);
+    std::vector<double> envelope;
+    envelope.reserve((audio.frames() + windowFrames - 1u) / windowFrames);
+
+    for (std::size_t start = 0u; start < audio.frames(); start += windowFrames) {
+        const std::size_t count = std::min(windowFrames, audio.frames() - start);
+        double energy = 0.0;
+        for (std::size_t frame = 0u; frame < count; ++frame) {
+            for (std::size_t channel = 0u; channel < channels; ++channel) {
+                const double sample = static_cast<double>(
+                    audio.samples[(start + frame) * channels + channel]);
+                energy += sample * sample;
+            }
+        }
+        const double sampleCount = static_cast<double>(count * channels);
+        envelope.push_back(sampleCount > 0.0 ? std::sqrt(energy / sampleCount) : 0.0);
+    }
+
+    if (envelope.size() < 3u) return 0.0;
+    std::vector<double> positiveFlux(envelope.size(), 0.0);
+    double totalFlux = 0.0;
+    for (std::size_t index = 1u; index < envelope.size(); ++index) {
+        positiveFlux[index] = std::max(0.0, envelope[index] - envelope[index - 1u]);
+        totalFlux += positiveFlux[index];
+    }
+    const double meanFlux = totalFlux / static_cast<double>(envelope.size() - 1u);
+    const double threshold = std::max(1.0e-7, meanFlux * 1.6);
+    const std::size_t refractoryWindows = std::max<std::size_t>(
+        1u, (static_cast<std::size_t>(audio.sampleRate) * 70u / 1000u) / windowFrames);
+    std::size_t transientCount = 0u;
+    std::size_t lastTransient = 0u;
+    bool hasPreviousTransient = false;
+    for (std::size_t index = 1u; index + 1u < positiveFlux.size(); ++index) {
+        const double flux = positiveFlux[index];
+        if (flux < threshold || flux < positiveFlux[index - 1u] ||
+            flux <= positiveFlux[index + 1u]) continue;
+        if (hasPreviousTransient && index - lastTransient < refractoryWindows) continue;
+        ++transientCount;
+        lastTransient = index;
+        hasPreviousTransient = true;
+    }
+
+    const double durationSeconds = static_cast<double>(audio.frames()) /
+        static_cast<double>(audio.sampleRate);
+    return durationSeconds > 0.0
+        ? static_cast<double>(transientCount) / durationSeconds : 0.0;
+}
+
 } // namespace
 
 bool analyzeReference(const AudioBuffer& audio, ReferenceAnalysis& result,
@@ -329,29 +382,36 @@ bool analyzeReference(const AudioBuffer& audio, ReferenceAnalysis& result,
         audio.sampleRate < 8000 || audio.sampleRate > 192000 ||
         audio.samples.empty() ||
         audio.samples.size() % static_cast<std::size_t>(audio.channels) != 0u ||
-        audio.frames() > VENTU_AUDIO_MAX_FRAMES) {
+        audio.frames() > PYTYLIKI_AUDIO_DSP_MAX_FRAMES) {
         error = "Reference audio must be a finite mono/stereo buffer within the native analysis limit.";
         return false;
     }
 
-    ventu_audio_buffer nativeAudio{
-        const_cast<float*>(audio.samples.data()),
-        audio.frames(),
-        static_cast<unsigned>(audio.sampleRate),
-        static_cast<unsigned>(audio.channels)
+    const pytyliki_audio_buffer_view_v1 nativeAudio{
+        audio.samples.data(),
+        static_cast<std::uint64_t>(audio.frames()),
+        static_cast<std::uint32_t>(audio.sampleRate),
+        static_cast<std::uint32_t>(audio.channels)
     };
-    ventu_audio_reference_stats nativeStats{};
-    if (ventu_audio_analyze_reference(&nativeAudio, &nativeStats) != 0) {
+    pytyliki_audio_analysis_v1 nativeStats{};
+    if (pytyliki_audio_analyze_v1(&nativeAudio, &nativeStats) != PYTYLIKI_AUDIO_DSP_OK) {
         error = "The C11 reference analyser rejected the audio buffer.";
         return false;
     }
 
+    const double lowPower = nativeStats.low_band_rms * nativeStats.low_band_rms;
+    const double midPower = nativeStats.mid_band_rms * nativeStats.mid_band_rms;
+    const double highPower = nativeStats.high_band_rms * nativeStats.high_band_rms;
+    const double totalBandPower = lowPower + midPower + highPower;
+
     result.sampleRate = audio.sampleRate;
     result.analyzedFrames = audio.frames();
-    result.lowBandRatio = nativeStats.low_band_ratio;
-    result.midBandRatio = nativeStats.mid_band_ratio;
-    result.highBandRatio = nativeStats.high_band_ratio;
-    result.transientsPerSecond = nativeStats.transients_per_second;
+    if (totalBandPower > std::numeric_limits<double>::epsilon()) {
+        result.lowBandRatio = lowPower / totalBandPower;
+        result.midBandRatio = midPower / totalBandPower;
+        result.highBandRatio = highPower / totalBandPower;
+    }
+    result.transientsPerSecond = estimateTransientDensity(audio);
     result.stereoCorrelation = stereoCorrelation(audio);
 
     estimateTempo(audio, result.estimatedBpm, result.tempoConfidence);

@@ -179,6 +179,22 @@ void testRealtimeMasterInsertChain(){
  require(std::fabs(output[0]-0.5f)<0.0001f,"master insert should process post-mix stereo audio");
 }
 
+void testProjectMasterGainIsRestored() {
+ using namespace ventu::daw;
+ auto project = makeProject();
+ project.masterGainDb = -6.0206f;
+ AudioEngine engine;
+ std::string error;
+ require(engine.prepare(project, 128u, &error),
+         "project with stored master gain should prepare");
+ require(engine.start(), "project with stored master gain should start");
+ std::vector<float> output(256u);
+ require(engine.renderBlock(output.data(), 128u),
+         "project with stored master gain should render");
+ require(std::fabs(output[0] - 0.125f) < 0.001f,
+         "prepare must apply the persisted -6 dB master gain");
+}
+
 void testLimits(){
  using namespace ventu::daw;auto p=makeProject();AudioEngine e;std::string error;require(!e.prepare(p,kMaxBlockFrames+1u,&error),"oversized callback must be rejected");Project bad;bad.sampleRate=1000u;require(!validateProject(bad).valid(),"unsupported sample rate must be rejected");require(!e.setMasterGainDb(25.0f),"excessive master gain must fail");require(e.setMasterGainDb(-6.0206f),"valid master gain should pass");
 }
@@ -220,4 +236,4 @@ void testCaptureInputSanitizesAndBoundsRecording() {
      "bounded capture must preserve exactly the accepted frame");
 }
 
-int main(){testTransport();testCaptureInputSanitizesAndBoundsRecording();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}
+int main(){testTransport();testCaptureInputSanitizesAndBoundsRecording();testTakesAutomation();testRegionCompingRender();testCompRegionReplacementIsTransactional();testProjectRejectsOverlappingCompRegions();testRoutingMixerSolo();testRecording();testRealtimeInsertChain();testRealtimeMasterInsertChain();testProjectMasterGainIsRestored();testLimits();std::cout<<"Ventu DAW engine tests passed\n";return EXIT_SUCCESS;}

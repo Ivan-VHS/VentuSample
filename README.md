@@ -1,59 +1,128 @@
-# VentuSample — Native Hip-Hop Sample Generator & Audio Workstation
+# VentuSample: Native Hip-Hop Sample and Music Workstation
 
-> A desktop music-production environment for procedural sample creation, beat building, multitrack recording, mixing, and offline rendering.
+> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
 
-[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample music workstation concept board" width="100%"></p>
-<p align="center"><sub>Visual concept reference — see the feature and implementation notes below for current status.</sub></p>
+**Windows release trust:** tag builds can Authenticode-sign the application and setup installer before publication, retaining GitHub provenance attestations. See [release trust guidance](docs/RELEASE_TRUST.md); this does not bypass SmartScreen or antivirus scanning.
 
-VentuSample combines a reproducible sample generator with a growing native DAW workflow. Its portable engine uses C11 DSP components and a C++20 multitrack graph; the desktop application is built with Qt 6. The project focuses on local audio production, repeatable generation, inspectable pack metadata, and explicit device selection.
+![Ivan-VHS](assets/ivan-vhs-brand.svg)
 
-## Creative and production features
+> **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md)
 
-- **Procedural sample generation:** seeded stereo patterns across 14 hip-hop and adjacent style profiles.
-- **Sample editing workflow:** import supported WAV sources, choose 4/8/16/32 cuts per bar, and apply semitone resampling.
-- **Audio export:** write PCM16 WAV files with peak and RMS metadata.
-- **Pack integrity:** versioned manifests, bounded asset inspection, and deterministic metadata comparison.
-- **Ventu DAW v1:** create tracks and buses, arrange audio clips, manage alternate takes, record from a selected input, and play through a selected output device.
-- **Mix and print:** control gain, pan, mute, solo, record-arm and routing; print the project mix through the offline mastering path.
-- **Optional effects and composition:** native VST3 hosting can be enabled with the official Steinberg SDK; an optional local C# engine supports arrangement and full-song rendering when .NET 10 is installed.
+
+**Deterministic sample creation and multitrack audio production.**
+[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+
+- **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
+- **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
+- **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
+- **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/README.md](site/README.md)
+- **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
+## Ventu DAW v1
+
+The VentuSample Studio home screen follows a three-column 16:9 workstation composition: Neural Prompt & Timbre Lab on the left, Arrangement / Multi-Track plus Spectral Waveform in the centre, and the generated Sample Library / Generation History on the right. The top transport row provides Studio Home / Live DAW / DSP Rack navigation; a five-item workspace bar switches the Profile, Rhythm, Process, Chop / Source and Render / Print parameter pages. The creative brief is informational; explicit parameters continue to control deterministic rendering.
+
+The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
+
+- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
+- Keep alternate takes on a clip and choose which take is active.
+- Play the arrangement through the selected output device. Select input/output devices explicitly.
+- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
+- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
+- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
+- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
+
+The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
+
+### V1 boundaries
+
+V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The desktop UI supports explicit versioned `.ventu` project save/load with embedded source audio, track and bus routing, takes, comp regions, automation and master gain. A 60-second recovery snapshot is written off the UI thread when recording is stopped; at the next launch Ventu validates the snapshot and prepares its audio graph before offering recovery. The snapshot is retained across shutdown until the user explicitly restores or dismisses it, or successfully saves/opens another project. Autosave pauses during recording and does not silently discard unsupported processor state. Undo/redo in the main multitrack arrangement, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts and high-quality sample-rate conversion remain future work. To prevent silent loss, V1 refuses to save a project while native audio processors are inserted; their versioned state contract is not yet implemented.
+
+DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
+
+## Budget planner v1
+
+The native desktop app includes a lightweight budget-planning workspace under **File → Budget Planner**. It is backed by the portable `ventusample_budget_planner` C++20 library rather than UI-only calculations.
+
+- Six editable spending categories with an explicit total limit in UAH.
+- Seven built-in allocation scenarios, including weekly balance, groceries, transport, household, learning, leisure and reserve.
+- Live planned-total, remaining-balance and budget-usage calculations.
+- Over-budget states are surfaced immediately; invalid inputs and unknown scenarios do not overwrite the current allocation.
+- The module is covered by the `ventusample-budget-planner` CTest target.
+
+The planner is a local allocation helper, not a bank integration, accounting ledger, payment service or financial advice tool.
+
+## What the generator produces
+
+The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
+
+![VENTUSAMPLE — visual concept board](docs/uiux/concept-board.svg)
+
+> **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) · [16:9 native workstation specification](docs/uiux/NEURAL_WORKSTATION_16X9.md). The SVG is a concept reference; consult the new specification for the current native implementation status.
+
+**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
+
+
+> **Experience system:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/chore/ivhs-experience-system-2026-12/docs/IVHS_DESIGN_SYSTEM_2027.md) · [Local product profile](docs/IVHS_EXPERIENCE_PROFILE.md)
+
+![Ivan-VHS brand standard](assets/ivan-vhs-brand.svg)
+
+The canonical portfolio lockup follows the **Ivan-VHS brand standard**. Product identity, interoperability references and third-party notices remain distinct.
+
+> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
+> **Unified experience:** [IVHS Unified Experience 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVHS_UNIFIED_EXPERIENCE_2027.md)
+
+> **Design convergence:** [IVHS Visual Convergence 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PORTFOLIO_DESIGN_CONVERGENCE_2027.md) · [Product naming](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
+
+> **Shared experience system:** [IVHS Modern Editorial 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVHS_MODERN_EDITORIAL_2027.md).
+
+VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
+
+## Features
+
+- Native desktop interface built with Qt 6 Widgets.
+- C++20 and C11 core for procedural generation, sample handling and offline DSP.
+- Seeded, reproducible stereo patterns across 14 hip-hop and adjacent style profiles.
+- WAV import for PCM16, PCM24 and IEEE Float32 sources, with selectable 4/8/16/32 cuts per bar and semitone resampling.
+- PCM16 WAV export with peak and RMS metadata.
+- Pack manifests, bounded asset inspection and deterministic metadata comparison.
+- Optional local C# music engine for arrangement and full-song rendering when the .NET 10 SDK is available.
 
 ## Technology and requirements
 
-| Component | Requirement |
-|---|---|
-| Native engine | C11 and C++20 |
-| Build | CMake 3.21+ |
-| Desktop UI | Qt 6 Widgets and Qt Multimedia |
-| Optional composition engine | .NET 10 SDK |
-| Optional VST3 hosting | Compatible Steinberg SDK setup |
+- CMake 3.21 or newer.
+- C++20 and C11 toolchains.
+- Qt 6 Widgets for the native desktop interface.
+- .NET 10 SDK for the optional C# composition and rendering engine.
 
-Neural model weights are not bundled. The documented music engine uses its procedural backend; the optional .NET engine is not required for the native core build.
+The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
 
 ## Build and test
 
-```bash
+The native Qt desktop is built and tested on Linux and Windows by [VentuSample Native Desktop](.github/workflows/ventusample-native-desktop.yml), including DAW, persistence, offline print and offscreen workstation smoke tests. The actual pass/fail evidence is the workflow result in GitHub Actions.
+
+~~~bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-```
+~~~
 
-The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET engine is skipped.
+The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET music engine is skipped.
 
-## Current DAW boundaries
+## Project scope
 
-VentuSample is a real but deliberately limited DAW foundation, not a claim of feature parity with mature audio workstations. The current desktop interface does not yet provide complete project save/recovery, undo/redo, waveform editing, clip drag/trim/fades, MIDI instruments, a piano roll, automation and send editors, plug-in state persistence, automatic plug-in delay compensation, or certified hard-real-time audio.
-
-VST3 plug-ins execute native code in-process; load only trusted modules. Device input and output are selected explicitly.
+VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or reviewed pack data without embedding a second production engine.
 
 ## Documentation
 
-- [Architecture and implementation map](ARCHITECTURE.md)
-- [Repository Atlas generator](tools/repository_atlas.py)
-- [Visual concept board](docs/uiux/concept-board.svg)
-- [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [License](LICENSE)
+- [Audio-domain ownership](docs/AUDIO_DOMAIN_OWNERSHIP.md) — VentuSample is the exclusive owner of audio creation, DSP, playback and native audio extensions.
+- [HopeYouRise semantic cue handoff](docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md) — versioned cue metadata and bounded game-to-audio handoff.
+- [HopeYouRise editor cue dock handoff](docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md) — editor ownership and cue-authoring contract.
+- [Zig audio extension boundary](docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md) — native extension ownership and ABI boundary.
 
-## Search terms
+Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
-hip-hop sample generator · beat making software · procedural drum patterns · native audio workstation · multitrack recording · WAV sample slicing · offline audio rendering · C++20 DSP · Qt 6 DAW · VST3 effects
+## Contributing and license
+
+Project persistence: [Ventu DAW Project Format v1](docs/DAW_PROJECT_FORMAT_V1.md) · Reaper operation policy: [project_store.rpr](reaper-ops/project_store.rpr). The Reaper runtime conformance test is pinned in [its workflow](.github/workflows/reaper-project-store.yml). See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and [LICENSE](LICENSE).

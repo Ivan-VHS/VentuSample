@@ -66,6 +66,12 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
+# The budget planner is a shared native domain library used by the Qt dialog
+# and its portable CTest target. Declare it exactly once at the repository root.
+add_subdirectory(modules/budget-planner)
+
 if(REAPER_SOURCE_DIR)
     if(NOT EXISTS "${REAPER_SOURCE_DIR}/CMakeLists.txt")
         message(FATAL_ERROR "REAPER_SOURCE_DIR must point to a Reaper source checkout")
@@ -102,6 +108,8 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/audio_genre.c
     src/compat/pytyliki-dsp/audio_genre.h
     src/compat/pytyliki-dsp/audio_loudness.c
+    src/compat/pytyliki-dsp/sound_truth.c
+    src/compat/pytyliki-dsp/sound_truth.h
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
@@ -130,12 +138,12 @@ else()
     target_compile_options(ventusample_repository_path_policy PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-add_subdirectory(modules/budget-planner)
-
 # Standalone multitrack DAW graph and transport; intentionally independent of Qt.
 add_library(ventusample_daw STATIC
     src/daw_engine.cpp
     src/daw_engine.hpp
+    src/daw_project_store.cpp
+    src/daw_project_store.hpp
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
@@ -206,22 +214,8 @@ if(VENTU_BUILD_VST3_HOST)
     endif()
 endif()
 
-# Shared timing contract used by the sequencer, transport and project model.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
-# Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
-)
-target_include_directories(ventusample_spatial_audio PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
+# The canonical timing and spatial-audio libraries are declared once above.
+# Keep their compiler diagnostics next to the owning targets.
 if(MSVC)
     target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
 else()
@@ -372,8 +366,9 @@ add_library(ventusample_core STATIC
     src/live_humanizer.cpp
     src/live_humanizer.hpp
     src/live_humanizer_catalog.inc
-    src/daw_engine.cpp
     src/daw_engine.hpp
+    src/daw_render.cpp
+    src/daw_render.hpp
     src/creative_session.cpp
     src/composition_rework.cpp
     src/composition_rework.hpp
@@ -428,7 +423,7 @@ add_library(ventusample_core STATIC
 )
 target_include_directories(ventusample_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_include_directories(ventusample_core PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/.veelsevul/runtime)
-target_link_libraries(ventusample_core PUBLIC ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
+target_link_libraries(ventusample_core PUBLIC ventusample_daw ventusample_musical_time ventusample_pytyliki_dsp ventusample_occasion_planner ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_signal_analysis ventusample_neuro_runtime)
 target_compile_features(ventusample_core PUBLIC cxx_std_20)
 if(REAPER_SOURCE_DIR)
     target_link_libraries(ventusample_core PUBLIC reaper_ffi)
@@ -488,6 +483,7 @@ if(VENTU_BUILD_DESKTOP)
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
             ventusample_utka_master_suite
+            ventusample_budget_planner
             Qt6::Widgets
         )
         if(TARGET ventusample_csharp_music_engine)
@@ -500,7 +496,7 @@ if(VENTU_BUILD_DESKTOP)
                 src/daw_studio_widget.cpp
                 src/daw_studio_widget.hpp
             )
-            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia Threads::Threads)
             target_compile_definitions(VentuSample PRIVATE VENTU_HAS_DAW_STUDIO=1)
             if(VENTU_BUILD_VST3_HOST)
                 target_compile_definitions(VentuSample PRIVATE VENTU_BUILD_VST3_HOST=1)
@@ -597,7 +593,7 @@ if(VENTU_BUILD_DESKTOP)
 endif()
 
 if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
-    foreach(target ventusample_core ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
+    foreach(target ventusample_core ventusample_daw ventusample_repository_path_policy ventusample_musical_time ventusample_stochastic_router ventusample_audio_evidence ventusample_atomic_quantum ventusample_careguard ventusample_utka_master_suite)
         target_compile_options(${target} PUBLIC -fsanitize=address,undefined -fno-omit-frame-pointer)
         target_link_options(${target} PUBLIC -fsanitize=address,undefined)
     endforeach()
@@ -605,6 +601,26 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    if(TARGET VentuSample)
+        add_test(NAME ventusample-qt-workstation-smoke COMMAND VentuSample --self-test)
+        set_tests_properties(ventusample-qt-workstation-smoke PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+        )
+    endif()
+
+    # The DAW graph and project store are portable and must stay testable without Qt.
+    add_executable(ventusample_daw_engine_tests tests/test_daw_engine.cpp)
+    target_link_libraries(ventusample_daw_engine_tests PRIVATE ventusample_daw)
+    add_test(NAME ventusample-daw-engine COMMAND ventusample_daw_engine_tests)
+
+    add_executable(ventusample_daw_project_store_tests tests/test_daw_project_store.cpp)
+    target_link_libraries(ventusample_daw_project_store_tests PRIVATE ventusample_daw)
+    add_test(NAME ventusample-daw-project-store COMMAND ventusample_daw_project_store_tests)
+
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
@@ -634,6 +650,11 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_musical_time_tests tests/test_musical_time.cpp)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
+
+    add_executable(ventusample_budget_planner_tests tests/test_budget_planner.cpp)
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE ventusample_budget_planner)
+    add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_planner_tests)
+
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
@@ -823,6 +844,7 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
+        add_test(NAME ventusample-live-humanizer-catalog COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_live_humanizer_catalog.py)
         add_test(NAME ventusample-pack-audit COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_ventusample_pack_audit.py -v)
         add_test(NAME ventusample-media-preservation COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_media_preservation.py -v)
         add_test(NAME ventusample-lco-sonification COMMAND ${Python3_EXECUTABLE} -m unittest discover -s tests -p test_lco_sonify.py -v)

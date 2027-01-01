@@ -21,15 +21,18 @@ jobs:
     steps:
       - name: Fetch exact event commit
         env:
-          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_REPOSITORY: ${{ github.repository }}
+          SOURCE_REF: ${{ github.event.pull_request.number && format('refs/pull/{0}/head', github.event.pull_request.number) || format('refs/heads/{0}', github.ref_name) }}
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         shell: bash
         run: |
           set -euo pipefail
-          git init --quiet --object-format=sha256
+          git init --quiet
+          test "$(git rev-parse --show-object-format)" = "sha1"
           git remote add origin "https://github.com/${SOURCE_REPOSITORY}.git"
-          git fetch --quiet --no-tags --depth=1 origin "${EXPECTED_SHA}"
+          git fetch --quiet --no-tags --depth=1 origin "${SOURCE_REF}"
           git checkout --quiet --detach FETCH_HEAD
+          git cat-file -e "${EXPECTED_SHA}^{commit}"
           actual="$(git rev-parse HEAD)"
           test "$actual" = "$EXPECTED_SHA" || {
             echo "::error::Checked out $actual, expected $EXPECTED_SHA"

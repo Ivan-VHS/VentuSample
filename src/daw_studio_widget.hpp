@@ -3,8 +3,11 @@
 #include "daw_engine.hpp"
 #include <QWidget>
 #include <QString>
+#include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <string>
+#include <thread>
 class QCheckBox;
 class QComboBox;
 class QLabel;
@@ -35,6 +38,12 @@ private:
     void toggleRecording();
     void finishRecording();
     void exportMaster();
+    void saveSession();
+    void openSession();
+    void initializeRecovery();
+    [[nodiscard]] bool restoreRecoverySession();
+    void saveRecoverySnapshot();
+    void clearRecoverySnapshot();
     void insertVst3();
     void editVst3Parameters();
     void insertUtkaEffect();
@@ -80,13 +89,16 @@ private:
     QLabel* transportLabel_{nullptr};
     QLabel* meterLabel_{nullptr};
     QTimer* transportTimer_{nullptr};
+    QTimer* recoveryTimer_{nullptr};
+    std::filesystem::path recoveryPath_;
+    std::thread recoveryWorker_;
+    std::atomic_bool recoverySaveInFlight_{false};
     TrackId selectedTrackId_{0u};
     TrackId nextTrackId_{1u};
     std::string selectedClipId_;
     std::size_t selectedTakeIndex_{0u};
     std::uint64_t cursorFrame_{0u};
     std::uint64_t recordStartFrame_{0u};
-    std::uint64_t nextObjectId_{1u};
     bool recording_{false};
     bool rebuilding_{false};
 };
