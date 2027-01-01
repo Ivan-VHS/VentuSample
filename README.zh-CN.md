@@ -1,37 +1,50 @@
-# VentuSample — 原生嘻哈采样生成器与音频工作站
+<!-- VentuSample README · zh · project maintainer: Ivan-VHS -->
+<div align="center">
+<img src="assets/screenshots/ventusample-studio.png" alt="VentuSample 原生桌面工作室截图" width="100%" />
+<img src="design-system/ventusample-wavefield.svg" alt="VentuSample 声音与节拍波形视觉图" width="48%" />
 
-> 用于程序化采样创作、节拍制作、多轨录音、混音和离线渲染的桌面音乐制作环境。
+# VentuSample — 嘻哈节拍与采样包生成器
 
-[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
+**生成完整节拍，构建风格统一的采样包，并确保每次渲染可复现。**
 
-<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample music workstation concept board" width="100%"></p>
-<p align="center"><sub>Visual concept reference — see the feature and implementation notes below for current status.</sub></p>
+[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
-VentuSample 将可复现的采样生成器与持续完善的原生 DAW 工作流整合在一起。可移植引擎包含 C11 DSP 组件和 C++20 多轨工程图；桌面应用基于 Qt 6。项目关注本地音乐制作、可重复生成、可检查的采样包元数据以及明确的音频设备选择。
+<img src="https://img.shields.io/badge/Engine-C%2B%2B20%20%7C%20C11-171717?style=for-the-badge" alt="C++20 and C11" />
+<img src="https://img.shields.io/badge/Build-CMake-f0c94a?style=for-the-badge" alt="CMake" />
+<img src="https://img.shields.io/badge/Workflow-Local%20%26%20reproducible-171717?style=for-the-badge" alt="Local reproducible workflow" />
+<img src="https://img.shields.io/badge/README-4_languages-f0c94a?style=for-the-badge" alt="Four languages" />
+</div>
 
-## 音乐制作能力
+## 项目简介
 
-- **程序化采样生成：** 基于 seed 生成可复现的立体声模式，覆盖 14 种嘻哈及相关风格配置。
-- **采样工作流：** 导入受支持的 WAV 文件，选择每小节 4/8/16/32 个切片，并按半音进行移调重采样。
-- **音频导出：** 输出带有 peak 和 RMS 元数据的 PCM16 WAV。
-- **采样包完整性：** 版本化清单、有界资源检查和确定性元数据比较。
-- **Ventu DAW v1：** 创建音轨和总线、编排音频片段、管理备用 take、从指定输入录音并通过指定输出播放。
-- **混音与输出：** 调节 gain、pan、mute、solo、record-arm 和路由；通过离线母带处理链输出工程混音。
-- **可选效果与编曲：** 配置官方 Steinberg SDK 后可启用原生 VST3 托管；安装 .NET 10 后，可选本地 C# 引擎支持编曲和完整歌曲渲染。
+VentuSample 是一款本地优先的桌面音乐制作工具，聚焦两类成果：完整嘻哈节拍与结构化采样包。音乐风格配置、BPM、调性、律动、音色特征和显式随机种子共同驱动可复现生成；源音频保留在本地，不会被静默覆盖或上传。
 
-## 技术栈与要求
+## 主要创作流程
 
-| 组件 | 要求 |
+`选择方向 → 设置风格、BPM、调性与律动 → 生成变体 → 试听并精修 → 导出音频、适用时导出 MIDI 及清单。`
+
+## 创作能力
+
+- Beat Generator 根据风格配置、速度、调性、律动、音色特征和种子生成完整循环。
+- Sample Pack Builder 创建分类清晰、命名一致并带有元数据的 one-shot 采样包与可复用素材。
+- 在打印选定版本之前，试听并比较可复现的生成变体。
+- 导出 WAV、适用时导出 MIDI，并生成包含生成参数的版本化采样包清单。
+- 编曲、切片、声音设计、DSP、分析、母带处理和播放都服务于“节拍 + 采样包”主流程。
+- 共享原生引擎同时支持桌面工作站与已文档化的游戏音频接口。
+
+## 技术栈
+
+| Area | Details |
 |---|---|
-| 原生引擎 | C11 与 C++20 |
-| 构建系统 | CMake 3.21+ |
-| 桌面界面 | Qt 6 Widgets 与 Qt Multimedia |
-| 可选编曲引擎 | .NET 10 SDK |
-| 可选 VST3 托管 | 兼容的 Steinberg SDK 环境 |
-
-项目不附带神经网络模型权重。文档中的音乐引擎使用程序化后端；构建原生核心不需要可选的 .NET 组件。
+| 原生引擎 | C++20 / C11 |
+| 桌面界面 | 环境可用时使用原生 Qt 6 |
+| 构建与测试 | CMake + CTest |
+| 渲染 | 本地执行，由种子与参数控制 |
+| 输出 | WAV、受支持时的 MIDI、版本化清单 |
 
 ## 构建与测试
+
+构建原生引擎并运行测试套件。
 
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
@@ -39,32 +52,22 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-安装兼容 Qt 6 后会启用桌面目标。若未启用可选 .NET 引擎，CMake 会给出提示。
+The Qt desktop target is enabled when a compatible Qt 6 installation is available. The native core does not require optional .NET components.
 
-## 当前 DAW 的边界
+## 产品边界
 
-VentuSample 是一个真实但有明确范围的 DAW 基础，并不声称已达到成熟音频工作站的功能完整度。当前桌面界面尚未提供完整的工程保存与崩溃恢复、撤销/重做、波形编辑、片段拖动/裁切/淡入淡出、MIDI 乐器、钢琴卷帘、自动化与发送编辑器、插件状态持久化、自动插件延迟补偿或经过认证的硬实时音频。
-
-VST3 插件在进程内执行原生代码；只加载可信模块。音频输入和输出设备需要明确选择。
-
-## 预算规划器 v1
-
-原生桌面应用在 **文件 → 预算规划器** 中提供本地预算规划工作区。计算由可移植的 C++20 库执行。
-- 六个可编辑支出类别，以及以乌克兰格里夫纳（UAH）计价的总限额。
-- 七种预设分配方案。
-- 实时计算计划支出、剩余金额和预算使用比例。
-- 超出预算时会立即提示；无效方案不会覆盖当前计划。
-- 独立的 CTest 覆盖计算和方案应用。
-
-这是本地预算分配辅助工具，不是会计系统、银行集成或支付服务。
+生成在本地执行并由参数驱动。原生核心无需可选 .NET 组件即可构建；只有检测到兼容的 Qt 6 安装时才启用 Qt 桌面目标。WAV 是主要音频交付格式，MIDI 导出取决于具体工作流。
 
 ## 文档
 
-- [架构与实现地图](ARCHITECTURE.md)
-- [Repository Atlas 生成器](tools/repository_atlas.py)
-- [视觉概念板](docs/uiux/concept-board.svg)
-- [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [许可证](LICENSE)
+- [Ventu DAW Studio](docs/VENTU_DAW_STUDIO_V1.md)
+- [产品系统](PRODUCT_SYSTEM.md)
+- [功能矩阵](docs/FEATURES.md)
+- [节拍与采样包产品方向](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md)
+- [游戏音频运行时契约](docs/GAME_AUDIO_RUNTIME_V1.md)
+- [Contributing](CONTRIBUTING.md)
+- [许可证](LICENSE)
 
-## 搜索关键词
+## 项目维护者
 
-嘻哈采样生成器 · 节拍制作软件 · 程序化鼓组模式 · 原生音频工作站 · 多轨录音 · WAV 采样切片 · 离线音频渲染 · C++20 DSP · Qt 6 DAW · VST3 音频效果
+[ Ivan-VHS ](https://github.com/Ivan-VHS)
