@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "repository": "Ivan-VHS/VentuSample",
+  "contribution": "Define the semantic event-to-audio cue boundary for expanded HYR runtime events while preserving VentuSample as the exclusive owner of samples, music/SFX authoring, offline DSP and mastering.",
+  "deliverables": [
+    "docs/HYR_RUNTIME_V2_GAME_EVENT_AUDIO_BOUNDARY.md"
+  ],
+  "evidence": "GitHub commit 7bc490c34dc473ab3420be32b62536554cb46112 adds the semantic event/audio boundary. No audio DSP or sample assets are duplicated into HYR by this task.",
+  "status": "implemented"
+}
