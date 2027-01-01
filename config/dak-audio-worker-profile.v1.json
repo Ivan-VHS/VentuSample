@@ -1,0 +1,19 @@
+{
+  "schema": "ventusample.dak-audio-worker.v1",
+  "worker": "offline-audio-render",
+  "payload_target": "wasm32-wasip1",
+  "determinism": [
+    "fixed_generation_seed",
+    "explicit_sample_rate",
+    "explicit_channel_layout",
+    "versioned_render_parameters"
+  ],
+  "input_policy": "read-only preopened project inputs",
+  "output_policy": "write-only preopened export directory",
+  "device_access": "host-owned; WASI worker does not open audio devices directly",
+  "network": false,
+  "recommended_outputs": [
+    "WAV",
+    "render-receipt.json"
+  ]
+}
