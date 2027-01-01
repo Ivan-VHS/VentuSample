@@ -1,7 +1,7 @@
 <!-- VentuSample README · English · top-tier repository identity v1 -->
 <div align="center">
-<img src="assets/screenshots/ventusample-studio.png" alt="VentuSample native desktop studio screenshot" width="100%" />
-<img src="design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
+<img src="config/assets/screenshots/ventusample-studio.png" alt="VentuSample native desktop studio screenshot" width="100%" />
+<img src="docs/design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
 
 # VentuSample — Hip-Hop Beat & Sample Pack Generator
 
@@ -58,11 +58,11 @@ Reaper owns creative intent, deterministic orchestration and application workflo
 ## Documentation
 
 - [Ventu DAW Studio](docs/VENTU_DAW_STUDIO_V1.md)
-- [Product system](PRODUCT_SYSTEM.md)
+- [Product system](docs/PRODUCT_SYSTEM.md)
 - [Feature matrix](docs/FEATURES.md)
 - [Beat and sample-pack direction](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md)
 - [Game-audio runtime contract](docs/GAME_AUDIO_RUNTIME_V1.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 - [License](LICENSE)
 
 ## Build and test
@@ -75,7 +75,7 @@ ctest --test-dir build --output-on-failure
 
 ## Contributing and license
 
-Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
+Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
 
 ---
 
