@@ -1,0 +1,72 @@
+{
+  "schema": "ivhs.ventusample.voice-render-profile.v1",
+  "target_application": "Potreby",
+  "source_count": 6,
+  "output": {
+    "container": "ogg",
+    "codec": "vorbis",
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "stereo_layout": "dual_mono",
+    "left_equals_right": true
+  },
+  "presets": {
+    "male": {
+      "label": "low register",
+      "pitch_semitones": -3,
+      "pitch_factor": 0.8408964152537145,
+      "tempo_factor": 1,
+      "formant_preservation": true,
+      "bank": "lines/male"
+    },
+    "female": {
+      "label": "high register",
+      "pitch_semitones": 4,
+      "pitch_factor": 1.2599210498948732,
+      "tempo_factor": 1,
+      "formant_preservation": true,
+      "bank": "lines/female"
+    }
+  },
+  "processing": [
+    {
+      "filter": "highpass",
+      "frequency_hz": 95
+    },
+    {
+      "filter": "lowpass",
+      "frequency_hz": 7600
+    },
+    {
+      "filter": "compressor",
+      "threshold_db": -21,
+      "ratio": 2.2,
+      "attack_ms": 6,
+      "release_ms": 110
+    },
+    {
+      "filter": "sample_crusher",
+      "bits": 9,
+      "mix": 0.32,
+      "antialias": true
+    },
+    {
+      "filter": "loudness_normalization",
+      "integrated_lufs": -18,
+      "true_peak_db": -2
+    }
+  ],
+  "delivery": {
+    "clips_per_bank": 67,
+    "source_recordings": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "max_channels": 2,
+    "no_runtime_dsp": true
+  }
+}
