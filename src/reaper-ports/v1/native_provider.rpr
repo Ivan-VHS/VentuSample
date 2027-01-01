@@ -1,0 +1,29 @@
+# Reaper native provider for VentuSample's native signal-analysis engine.
+# Build the repository CMake project, target: ventusample_reaper_provider.
+# The PCM pointer API is intended for native C callers; this .rpr surface is a
+# bounded scalar conformance operation and does not copy DSP algorithms.
+
+export craft provider_open(library_path) {
+    make library := ffi_open(library_path)
+    make abi_check := ffi_bind(library, "ventusample_reaper_provider_abi_compatible_v1", "u32", "u32")
+    make sine_metric := ffi_bind(library, "ventusample_reaper_sine_metric_v1", "i64", "u32,u32,u32,u32")
+    when abi_check(1) != 1 {
+        ffi_close(library)
+        yield ["ERR", "VENTU-REAPER-ABI-0001", "VentuSample provider ABI v1 is unavailable"]
+    }
+    yield ["OK", library, sine_metric]
+}
+
+export craft provider_call(provider, operation, arguments) {
+    when kind(arguments) != "list" { yield ["ERR", "VENTU-REAPER-ABI-0002", "arguments must be a list"] }
+    when operation == "dsp.sine_metric" {
+        when size(arguments) != 4 { yield ["ERR", "VENTU-REAPER-ABI-0003", "dsp.sine_metric expects 4 arguments"] }
+        yield ["OK", provider[2](arguments[0], arguments[1], arguments[2], arguments[3])]
+    }
+    yield ["ERR", "VENTU-REAPER-ABI-0004", "unknown VentuSample provider operation"]
+}
+
+export craft provider_close(provider) {
+    ffi_close(provider[1])
+    yield ["OK"]
+}
