@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "project": "VentuSample",
+  "creative_focus": "A local-first hip-hop beat, sample and sound-design workflow. Prioritize musical cohesion, strong rhythmic identity, clean low-end, expressive sample chops, usable stems and reproducible sessions.",
+  "modalities": {
+    "image": {
+      "min_long_edge_px": 1536,
+      "preferred_formats": [
+        "png",
+        "webp"
+      ],
+      "preferred_quality": "xhigh or max for pack artwork",
+      "alpha_policy": "preserve alpha for cover overlays and labels"
+    },
+    "gif": {
+      "min_frames": 8,
+      "max_frames": 16,
+      "min_short_edge_px": 480,
+      "frame_duration_ms": 100,
+      "loop_policy": "clean loop for visualizers and animated pack previews"
+    },
+    "video": {
+      "min_width_px": 1920,
+      "min_height_px": 1080,
+      "min_fps": 30,
+      "preferred_video_codecs": [
+        "h264",
+        "prores"
+      ],
+      "require_audio": true,
+      "inspect_with": "ffprobe"
+    },
+    "audio": {
+      "min_sample_rate_hz": 48000,
+      "min_channels": 2,
+      "min_bit_depth": 24,
+      "preferred_format": "wav",
+      "peak_ceiling_dbfs": -1,
+      "preferred_delivery": "stereo WAV master plus sample-accurate WAV stems",
+      "inspect_with": "ffprobe or Python wave"
+    }
+  },
+  "provider_capabilities": {
+    "image": "GPT Image 2.6 for cohesive pack covers, labels and visual identity; keep typography legible and export transparent assets separately.",
+    "gif": "GPT Image 2.6 supports animated GIF output up to 16 frames; use it for pack previews and loopable visualizers.",
+    "video": "Sora Web/App and API were discontinued in 2026; use a separately configured renderer for beat visuals or studio clips.",
+    "audio": "ChatGPT Work sound generation is interactive, not a public API. It supports instrumental music, sound effects, ambience and speech; no standalone sung songs, lyrics or specific-artist imitation."
+  },
+  "modality_directions": {
+    "image": "Build a coherent sample-pack visual system with a strong central motif, clear title hierarchy, clean typography and consistent cover/thumbnail crops.",
+    "gif": "Keep the visualizer loop musically synchronized, with stable composition and controlled motion; do not let the motion distract from the beat.",
+    "video": "Make beat videos with a deliberate visual rhythm, stable scene identity and clean edit points. Audio must be muxed and verified.",
+    "audio": "Generate instrumental-focused directions: BPM, key, groove, swing, drum pocket, kick/snare geometry, bass envelope, sample source/provenance, chop rhythm, harmonic movement, arrangement and explicit stem list. Avoid genre cliches and named-artist imitation. Keep kick/sub separation, transient clarity, mono compatibility and at least 1 dB peak headroom."
+  },
+  "project_guardrails": [
+    "Preserve sample provenance and rights; never imply an uncleared source sample is safe for release.",
+    "Every beat render records BPM, key, seed, sound profile, source/sample references and deterministic settings.",
+    "Deliver clean 48 kHz / 24-bit WAV masters and sample-accurate stems; do not upsample low-resolution source audio and call it higher fidelity.",
+    "ChatGPT Work sound generation is not an API; AI audio provider integration must be separately configured and explicitly authorized."
+  ],
+  "privacy": {
+    "default": "local-first",
+    "upload": "source audio is never uploaded automatically",
+    "secrets": "API credentials only in environment variables or secret storage"
+  }
+}

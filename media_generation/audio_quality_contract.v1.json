@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "project": "VentuSample",
+  "master": {
+    "container": "WAV",
+    "sample_rate_hz": 48000,
+    "bit_depth": 24,
+    "channels": 2,
+    "pre_master_peak_ceiling_dbfs": -1.0,
+    "loudness_measurement": "Record measured integrated LUFS and true peak for the intended delivery target; never infer from metadata."
+  },
+  "stems": {
+    "container": "WAV",
+    "sample_rate_hz": 48000,
+    "bit_depth": 24,
+    "sample_aligned": true,
+    "same_start_and_end": true,
+    "recommended_roles": ["drums", "kick", "snare", "percussion", "bass", "music", "sample_chops", "effects"]
+  },
+  "session_metadata": ["bpm", "key", "swing", "seed", "style_profile", "source_samples", "rights_status", "effect_chain", "render_version"],
+  "review": ["transient_clarity", "kick_sub_phase", "mono_compatibility", "masking", "distortion", "noise_floor", "true_peak", "integrated_loudness"],
+  "provenance": "Do not claim sample clearance without documented source rights. Never upsample and misrepresent source resolution."
+}
