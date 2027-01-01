@@ -1,0 +1,35 @@
+# Reaper routing adapter over the native media application policy modules.
+# Media decode, DSP, inference and render execution remain owned by the actual backend.
+import "audio_contract.rpr" as audio
+import "audio_runtime_governor.rpr" as governor
+
+export make PROVIDER_ID := "ventusample.local"
+export make PROVIDER_RESULT_SCHEMA := "reaper.provider-result.v1"
+export make PROVIDER_ADAPTER_STATE := "partial"
+
+export craft provider_dispatch(operation, arguments) {
+    when kind(operation) != "text" or size(operation) == 0 or kind(arguments) != "list" {
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, "invalid", "error", "invalid-request"]
+    }
+    when operation == "audio.profile_valid" {
+        when size(arguments) != 1 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", audio["valid_audio_profile"](arguments[0])]
+    }
+    when operation == "audio.wet_gain_valid" {
+        when size(arguments) != 1 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", audio["wet_gain_valid"](arguments[0])]
+    }
+    when operation == "audio.wet_gain_normalized" {
+        when size(arguments) != 1 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", audio["normalized_wet_gain"](arguments[0])]
+    }
+    when operation == "audio.origin_admission" {
+        when size(arguments) != 8 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", audio["iron_audio_origin_admission"](arguments[0], arguments[1], arguments[2], arguments[3], arguments[4], arguments[5], arguments[6], arguments[7])]
+    }
+    when operation == "audio.callback_disposition" {
+        when size(arguments) != 1 { yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "invalid-arity"] }
+        yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "ok", governor["audio_callback_disposition"](arguments[0])]
+    }
+    yield [PROVIDER_RESULT_SCHEMA, PROVIDER_ID, operation, "error", "unknown-operation"]
+}
