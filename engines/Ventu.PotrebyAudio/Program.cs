@@ -37,6 +37,49 @@ internal sealed class CombatAudioEvent
     public string Combo { get; init; } = "COMBO_NONE";
 }
 
+internal enum HopeYouRiseCueKind
+{
+    MatchStarted,
+    RoundStarted,
+    AttackStarted,
+    HitConfirmed,
+    AttackBlocked,
+    CounterConfirmed,
+    Dodge,
+    Backstep,
+    Slide,
+    Jump,
+    SpecialStarted,
+    Knockout,
+    MatchFinished
+}
+
+internal sealed class HopeYouRiseAudioRequest
+{
+    public const string SchemaName = "hope-you-rise.audio-events/v1";
+
+    public HopeYouRiseAudioRequest() { }
+
+    public string Schema { get; init; } = SchemaName;
+    public uint Seed { get; init; } = 0x48595231;
+    public int SampleRate { get; init; } = 48000;
+    public int SourceTickRateHz { get; init; } = 60;
+    public int TailMilliseconds { get; init; } = 220;
+    public List<HopeYouRiseAudioEvent> Events { get; init; } = [];
+}
+
+internal sealed class HopeYouRiseAudioEvent
+{
+    public HopeYouRiseAudioEvent() { }
+
+    public uint Sequence { get; init; }
+    public ulong Tick { get; init; }
+    public HopeYouRiseCueKind Kind { get; init; }
+    public int Player { get; init; }
+    public int IntensityPermille { get; init; } = 500;
+    public string CueId { get; init; } = "hyr.generic";
+}
+
 internal sealed record ScheduledTransient(
     ulong Frame,
     long SampleOffset,
@@ -96,30 +139,58 @@ internal static class Program
         try
         {
             using var input = File.OpenRead(requestPath);
-            var request = JsonSerializer.Deserialize<CombatAudioRequest>(input, JsonOptions)
-                ?? throw new ArgumentException("request JSON is empty");
-            Validate(request);
-
+            using var document = JsonDocument.Parse(input);
             var outputPath = outputIndex >= 0 && outputIndex + 1 < args.Length
                 ? Path.GetFullPath(args[outputIndex + 1])
                 : Path.ChangeExtension(requestPath, ".wav");
-            var transients = Schedule(request);
-            var samples = Render(request, transients);
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
-            WriteWave(outputPath, request.SampleRate, samples);
 
-            var manifest = new AudioRenderManifest(
-                "PCM16-MONO-WAV", request.SampleRate, 1, 16, SourceFrameRate,
-                transients.Count,
-                "sampleOffset = round(sourceFrame * sampleRate / 60); frame-locked, no look-ahead",
-                transients.Select(item => item.Tag).ToArray());
-            var manifestPath = Path.ChangeExtension(outputPath, ".audio.json");
-            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
+            if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("schema", out var schemaElement))
+            {
+                if (!string.Equals(schemaElement.GetString(),
+                                   HopeYouRiseAudioRequest.SchemaName,
+                                   StringComparison.Ordinal))
+                {
+                    throw new ArgumentException("unsupported audio event schema");
+                }
+
+                var hopeRequest = document.RootElement.Deserialize<HopeYouRiseAudioRequest>(JsonOptions)
+                    ?? throw new ArgumentException("HopeYouRise request JSON is empty");
+                Validate(hopeRequest);
+                var hopeTransients = Schedule(hopeRequest);
+                var hopeSamples = Render(
+                    hopeRequest.Seed, hopeRequest.SampleRate,
+                    hopeRequest.TailMilliseconds, hopeTransients);
+                WriteRenderedAudio(
+                    outputPath, hopeRequest.SampleRate, hopeSamples,
+                    (ulong)hopeRequest.SourceTickRateHz, hopeTransients,
+                    $"sampleOffset = round(tick * sampleRate / {hopeRequest.SourceTickRateHz}); sequence-ordered, no look-ahead");
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    Status = "rendered",
+                    Game = "HopeYouRise",
+                    Schema = HopeYouRiseAudioRequest.SchemaName,
+                    Wave = outputPath,
+                    Manifest = Path.ChangeExtension(outputPath, ".audio.json"),
+                    Samples = hopeSamples.Length,
+                    Transients = hopeTransients.Count
+                }, JsonOptions));
+                return 0;
+            }
+
+            var request = document.RootElement.Deserialize<CombatAudioRequest>(JsonOptions)
+                ?? throw new ArgumentException("request JSON is empty");
+            Validate(request);
+            var transients = Schedule(request);
+            var samples = Render(request.Seed, request.SampleRate, request.TailMilliseconds, transients);
+            WriteRenderedAudio(
+                outputPath, request.SampleRate, samples, SourceFrameRate, transients,
+                "sampleOffset = round(sourceFrame * sampleRate / 60); frame-locked, no look-ahead");
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 Status = "rendered",
                 Wave = outputPath,
-                Manifest = manifestPath,
+                Manifest = Path.ChangeExtension(outputPath, ".audio.json"),
                 Samples = samples.Length,
                 Transients = transients.Count
             }, JsonOptions));
