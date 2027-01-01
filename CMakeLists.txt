@@ -141,8 +141,6 @@ add_subdirectory(modules/budget-planner)
 add_library(ventusample_daw STATIC
     src/daw_engine.cpp
     src/daw_engine.hpp
-    src/daw_render.cpp
-    src/daw_render.hpp
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
@@ -359,6 +357,8 @@ add_library(ventusample_core STATIC
     src/audio_suite.cpp
     src/audio_workstation.cpp
     src/audio_workstation.hpp
+    src/daw_render.cpp
+    src/daw_render.hpp
     src/live_humanizer.cpp
     src/live_humanizer.hpp
     src/live_humanizer_catalog.inc
