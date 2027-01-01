@@ -1,5 +1,15 @@
 cmake_minimum_required(VERSION 3.21)
 project(VentuSample VERSION 0.2.0 LANGUAGES C CXX)
+# Keep a native test target, its direct links and CTest registration together.
+function(ventusample_add_native_test target test_name)
+  cmake_parse_arguments(TEST "" "" "LINK_LIBRARIES" ${ARGN})
+  add_executable(${target} ${TEST_UNPARSED_ARGUMENTS})
+  if(TEST_LINK_LIBRARIES)
+    target_link_libraries(${target} PRIVATE ${TEST_LINK_LIBRARIES})
+  endif()
+  add_test(NAME ${test_name} COMMAND ${target})
+endfunction()
+
 
 option(VENTU_BUILD_DESKTOP "Build the native Qt desktop workstation when Qt 6 is available" ON)
 option(VENTU_BUILD_TESTS "Build deterministic generator tests" ON)
@@ -842,12 +852,8 @@ if(VENTU_BUILD_TESTS)
             LABELS "qt;integration"
         )
     endif()
-    add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
-    target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
-    add_test(NAME ventusample-pytyliki-wav-boundaries COMMAND ventusample_pytyliki_wav_boundary_tests)
-    add_executable(ventusample_pytyliki_dsp_engine_tests tests/compat/test_pytyliki_dsp_engine.c)
-    target_link_libraries(ventusample_pytyliki_dsp_engine_tests PRIVATE ventusample_pytyliki_dsp)
-    add_test(NAME ventusample-pytyliki-dsp-engine COMMAND ventusample_pytyliki_dsp_engine_tests)
+ventusample_add_native_test("ventusample_pytyliki_wav_boundary_tests" "ventusample-pytyliki-wav-boundaries" "tests/compat/test_pytyliki_wav_boundaries.c" LINK_LIBRARIES "ventusample_pytyliki_dsp")
+ventusample_add_native_test("ventusample_pytyliki_dsp_engine_tests" "ventusample-pytyliki-dsp-engine" "tests/compat/test_pytyliki_dsp_engine.c" LINK_LIBRARIES "ventusample_pytyliki_dsp")
 
     # Direct contract tests for the in-core C11 audio primitives.
     add_executable(ventusample_native_wav_boundary_tests tests/test_wav_boundaries.c)
@@ -1046,12 +1052,8 @@ if(VENTU_BUILD_TESTS)
     set_tests_properties(ventusample-audio-script-v1 PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
     )
-    add_executable(ventusample_atomic_quantum_tests tests/test_atomic_quantum.cpp)
-    target_link_libraries(ventusample_atomic_quantum_tests PRIVATE ventusample_atomic_quantum)
-    add_test(NAME ventusample-atomic-quantum COMMAND ventusample_atomic_quantum_tests)
-    add_executable(ventusample_reaper_expression_tests tests/test_reaper_expression.cpp)
-    target_link_libraries(ventusample_reaper_expression_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-reaper-expression-bridge COMMAND ventusample_reaper_expression_tests)
+ventusample_add_native_test("ventusample_atomic_quantum_tests" "ventusample-atomic-quantum" "tests/test_atomic_quantum.cpp" LINK_LIBRARIES "ventusample_atomic_quantum")
+ventusample_add_native_test("ventusample_reaper_expression_tests" "ventusample-reaper-expression-bridge" "tests/test_reaper_expression.cpp" LINK_LIBRARIES "ventusample_core")
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
         add_test(NAME ventusample-unifier-wiring
@@ -1116,12 +1118,8 @@ endif()
 
 
 if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_careguard_tests tests/test_careguard.cpp)
-    target_link_libraries(ventusample_careguard_tests PRIVATE ventusample_careguard)
-    add_test(NAME ventusample-careguard-v1 COMMAND ventusample_careguard_tests)
-    add_executable(ventusample_clife_tests tests/test_clife.cpp src/clife.cpp)
-    target_link_libraries(ventusample_clife_tests PRIVATE ventusample_core)
-    add_test(NAME ventusample-clife-checkpoint-recovery COMMAND ventusample_clife_tests)
+ventusample_add_native_test("ventusample_careguard_tests" "ventusample-careguard-v1" "tests/test_careguard.cpp" LINK_LIBRARIES "ventusample_careguard")
+ventusample_add_native_test("ventusample_clife_tests" "ventusample-clife-checkpoint-recovery" "tests/test_clife.cpp" "src/clife.cpp" LINK_LIBRARIES "ventusample_core")
 endif()
 
 
@@ -1193,12 +1191,7 @@ else()
 endif()
 
 if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_trill_drill_will_tests
-        tests/test_trill_drill_will.cpp)
-    target_link_libraries(ventusample_trill_drill_will_tests PRIVATE
-        ventusample_trill_drill_will)
-    add_test(NAME ventusample-trill-drill-will-v1
-        COMMAND ventusample_trill_drill_will_tests)
+ventusample_add_native_test("ventusample_trill_drill_will_tests" "ventusample-trill-drill-will-v1" "tests/test_trill_drill_will.cpp" LINK_LIBRARIES "ventusample_trill_drill_will")
 endif()
 
 # Beat-aligned cue planner for arranging existing procedural sound assets.
@@ -1216,12 +1209,7 @@ else()
 endif()
 
 if(VENTU_BUILD_TESTS)
-    add_executable(ventusample_cue_timeline_tests
-        tests/test_cue_timeline.cpp)
-    target_link_libraries(ventusample_cue_timeline_tests PRIVATE
-        ventusample_cue_timeline)
-    add_test(NAME ventusample-cue-timeline-v1
-        COMMAND ventusample_cue_timeline_tests)
+ventusample_add_native_test("ventusample_cue_timeline_tests" "ventusample-cue-timeline-v1" "tests/test_cue_timeline.cpp" LINK_LIBRARIES "ventusample_cue_timeline")
 endif()
 
 # Single portfolio-owned, allocation-free game-audio voice provider.
