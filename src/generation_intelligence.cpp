@@ -18,6 +18,15 @@ double targetFit(double observed, double target, double tolerance) noexcept {
     return std::clamp(100.0 * (1.0 - distance / tolerance), 0.0, 100.0);
 }
 
+bool passesAutomaticQualityGate(const SampleQualityReport& report) noexcept {
+    if (!report.valid || !report.passed || !report.converged) return false;
+    return std::none_of(report.issues.begin(), report.issues.end(),
+        [](const SampleQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Warning ||
+                   issue.severity == SampleQualitySeverity::Error;
+        });
+}
+
 bool isBetterCandidate(const GenerationCandidateEvidence& candidate,
                        const GenerationCandidateEvidence& current) noexcept {
     if (candidate.qualityPassed != current.qualityPassed) {
@@ -61,7 +70,7 @@ void scoreCandidate(GenerationCandidateEvidence& candidate,
         candidate.lowEndScore * static_cast<double>(weights.lowEndWeightPercent) +
         candidate.stereoScore * static_cast<double>(weights.stereoWeightPercent);
     candidate.compositeScore = std::clamp(weighted / 100.0, 0.0, 100.0);
-    candidate.qualityPassed = quality.passed;
+    candidate.qualityPassed = passesAutomaticQualityGate(quality);
     candidate.valid = true;
 }
 
@@ -151,6 +160,8 @@ GenerationIntelligenceResult evaluateGenerationIntelligence(
     }
 
     result.effectiveParameters = parameters;
+    result.qualityProfile = options.qualityProfile;
+    result.qualityOptions = options.qualityOptions;
     if (options.conditionFromReference) {
         ReferenceAnalysis reference;
         if (!analyzeReference(*options.referenceAudio, reference, error)) {
@@ -235,7 +246,7 @@ GenerationIntelligenceResult evaluateGenerationIntelligence(
 
     result.message = result.qualityGatePassed
         ? "recommended candidate passed the configured audio quality gate"
-        : "best measured candidate is advisory; none passed the configured audio quality gate";
+        : "BLOCKED: no generated candidate passed the automatic audio quality gate";
     if (failedCandidates > 0u) {
         result.message += " (" + std::to_string(failedCandidates) +
                           " candidate(s) could not be evaluated)";
@@ -252,10 +263,13 @@ bool renderRecommendedCandidate(
     AudioBuffer& output,
     std::string& error) {
     error.clear();
-    if (!result.valid || result.recommendedVariation < 0 ||
+    if (!result.valid || !result.qualityGatePassed ||
+        result.recommendedVariation < 0 ||
         result.recommendedIndex >= result.candidates.size() ||
-        !result.candidates[result.recommendedIndex].valid) {
-        error = "generation result does not contain a valid recommended candidate";
+        !result.candidates[result.recommendedIndex].valid ||
+        !result.candidates[result.recommendedIndex].qualityPassed ||
+        !passesAutomaticQualityGate(result.candidates[result.recommendedIndex].quality)) {
+        error = "BLOCKED: no candidate passed the automatic quality gate";
         return false;
     }
 
@@ -265,6 +279,15 @@ bool renderRecommendedCandidate(
         if (candidate.samples.empty() || candidate.channels < 1 ||
             candidate.sampleRate < 1) {
             error = "recommended candidate could not be re-rendered";
+            return false;
+        }
+        const auto finalQuality = analyzeSampleQuality(
+            candidate, result.qualityProfile, result.qualityOptions);
+        if (!passesAutomaticQualityGate(finalQuality)) {
+            error = finalQuality.message.empty()
+                ? "BLOCKED: re-rendered candidate failed the automatic quality gate"
+                : "BLOCKED: re-rendered candidate failed automatic quality verification: " +
+                    finalQuality.message;
             return false;
         }
         output = std::move(candidate);

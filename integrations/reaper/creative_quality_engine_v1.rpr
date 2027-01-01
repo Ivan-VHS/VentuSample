@@ -46,7 +46,7 @@ export craft quality_profile_valid(profile) {
 }
 
 # Admission contract only: no model is bundled, loaded or executed here.
-export craft ai_assist_admission(profile, user_approved) {
+export craft ai_assist_admission(profile) {
     when kind(profile) != "list" or size(profile) != 7 { yield "deny-invalid-ai-profile" }
     when profile[0] != CREATIVE_ASSIST_SCHEMA { yield "deny-ai-schema" }
     when profile[1] != "offline_worker" { yield "deny-ai-context" }
@@ -55,45 +55,41 @@ export craft ai_assist_admission(profile, user_approved) {
     when kind(profile[4]) != "boolean" or kind(profile[5]) != "boolean" or kind(profile[6]) != "boolean" { yield "deny-invalid-ai-flags" }
     when profile[5] == true { yield "deny-external-audio-upload" }
     when profile[6] == true { yield "deny-ai-audio-callback" }
-    when user_approved != true { yield "deny-user-approval" }
     when profile[2] == "deterministic_guidance" { yield "allow-deterministic-creative-guidance" }
-    when profile[4] == true { yield "admit-local-model-adapter" }
+    # No local neural runtime is currently shipped; a policy descriptor alone
+    # cannot create an inference engine or installed model.
     yield "deny-local-model-unavailable"
 }
 
 export craft plugin_chain_admission(plugins) {
     when kind(plugins) != "list" or size(plugins) > 32 { yield "deny-invalid-plugin-list" }
     each plugin in plugins {
-        when audio["plugin_admission"](plugin) != "admit-reviewed-local-plugin" {
-            yield "deny-unreviewed-or-unsafe-plugin"
+        when audio["plugin_admission"](plugin) != "admit-verified-local-plugin" {
+            yield "deny-unverified-or-unsafe-plugin"
         }
     }
-    yield "admit-reviewed-local-plugin-chain"
+    yield "admit-verified-local-plugin-chain"
 }
 
 export craft vst3_plugin_admission(plugin, callback_profile) {
     make plugin_result := audio["plugin_admission"](plugin)
-    when plugin_result != "admit-reviewed-local-plugin" { yield plugin_result }
+    when plugin_result != "admit-verified-local-plugin" { yield plugin_result }
     yield audio["audio_callback_admission"](callback_profile)
 }
 
-export craft render_pipeline_plan(brief, quality, ai_profile, plugins, user_approved) {
+export craft render_pipeline_plan(brief, quality, ai_profile, plugins) {
     when not generation_brief_valid(brief) { yield ["deny-invalid-generation-brief", [], [], [], ""] }
     when not quality_profile_valid(quality) { yield ["deny-invalid-quality-profile", [], [], [], ""] }
     when brief[5] != quality[0] or brief[6] != quality[1] {
         yield ["deny-brief-quality-format-mismatch", [], [], [], ""]
     }
-    when kind(user_approved) != "boolean" or user_approved != true {
-        yield ["deny-user-approval", [], [], [], ""]
-    }
-
-    make ai_result := ai_assist_admission(ai_profile, user_approved)
+    make ai_result := ai_assist_admission(ai_profile)
     when ai_result != "allow-deterministic-creative-guidance" and ai_result != "admit-local-model-adapter" {
         yield [ai_result, [], [], [], ""]
     }
 
     make plugin_result := plugin_chain_admission(plugins)
-    when plugin_result != "admit-reviewed-local-plugin-chain" {
+    when plugin_result != "admit-verified-local-plugin-chain" {
         yield [plugin_result, [], [], [], ai_result]
     }
 
@@ -108,7 +104,7 @@ export craft render_pipeline_plan(brief, quality, ai_profile, plugins, user_appr
         "apply-genre-recommendation",
         "compile-ventu-audio-script",
         "generate-native-arrangement-and-stems",
-        "process-approved-plugin-rack",
+        "process-verified-local-plugin-rack",
         "optional-stochastic-router",
         "optional-living-audio-enhancer",
         "linked-true-peak-master",

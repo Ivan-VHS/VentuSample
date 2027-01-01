@@ -78,11 +78,44 @@ export craft render_job_valid(job) {
     yield job[4] == true and job[5] == false
 }
 
-export craft render_admission(job, destination_local, user_approved) {
+export craft audio_intent_decision(plan, current_revision, session_matches) {
+    when kind(plan) != "list" or size(plan) != 6 {
+        yield "deny-invalid-audio-intent"
+    }
+    when kind(plan[0]) != "text" or
+         kind(plan[1]) != "boolean" or
+         kind(plan[2]) != "boolean" or
+         kind(plan[3]) != "boolean" or
+         kind(plan[4]) != "number" or
+         kind(plan[5]) != "boolean" {
+        yield "deny-invalid-audio-intent"
+    }
+    when plan[0] != "generate-offline" and plan[0] != "enqueue" {
+        yield "deny-unknown-audio-intent"
+    }
+    when plan[1] != true or plan[2] != true {
+        yield "deny-unsafe-audio-intent"
+    }
+    when plan[3] != true {
+        yield "deny-render-not-user-initiated"
+    }
+    when plan[4] != current_revision {
+        yield "deny-stale-preview"
+    }
+    when session_matches != true or plan[5] != true {
+        yield "deny-session-mismatch"
+    }
+    when plan[0] == "generate-offline" {
+        yield "dispatch-offline-audio-service"
+    }
+    yield "dispatch-offline-render-worker"
+}
+
+export craft render_admission(job, destination_local, render_requested) {
     when not render_job_valid(job) { yield "deny-invalid-render-job" }
-    when kind(destination_local) != "boolean" or kind(user_approved) != "boolean" { yield "deny-invalid-render-authority" }
+    when kind(destination_local) != "boolean" or kind(render_requested) != "boolean" { yield "deny-invalid-render-authority" }
     when destination_local != true { yield "deny-external-destination" }
-    when user_approved != true { yield "deny-user-approval" }
+    when render_requested != true { yield "deny-render-not-user-initiated" }
     yield "dispatch-offline-render-worker"
 }
 
@@ -93,7 +126,7 @@ export craft plugin_admission(plugin) {
     when plugin[2] != true { yield "deny-nonlocal-plugin" }
     when plugin[3] != true { yield "deny-missing-realtime-contract" }
     when plugin[4] != false { yield "deny-external-data-transfer" }
-    yield "admit-reviewed-local-plugin"
+    yield "admit-verified-local-plugin"
 }
 
 export craft routing_graph_valid(graph) {

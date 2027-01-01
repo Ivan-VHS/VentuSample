@@ -65,7 +65,8 @@
         "export_sample_format",
         "tpdf_dither",
         "mastering_enabled",
-        "mastering_oversampling"
+        "mastering_oversampling",
+        "studio_maximum_quality_enabled"
       ],
       "properties": {
         "style": {
@@ -225,7 +226,8 @@
             "Pluck",
             "Organ",
             "Brass",
-            "Strings"
+            "Strings",
+            "Procedural"
           ]
         },
         "source_mix_percent": {
@@ -282,6 +284,9 @@
             4,
             8
           ]
+        },
+        "studio_maximum_quality_enabled": {
+          "type": "boolean"
         }
       }
     },
@@ -310,7 +315,9 @@
           "sample_format",
           "bit_depth",
           "true_peak_dbtp",
-          "dither"
+          "dither",
+          "signal_quality",
+          "automatic_remediation"
         ],
         "properties": {
           "file": {
@@ -326,7 +333,7 @@
           "inter_sample_peak_estimate": {
             "type": "number",
             "minimum": 0,
-            "description": "Four-times windowed-sinc estimate of inter-sample peak amplitude; not an ITU true-peak certification."
+            "description": "Eight-times windowed-sinc estimate of inter-sample peak amplitude; it is not an independent ITU-R true-peak certification."
           },
           "rms": {
             "type": "number",
@@ -512,6 +519,30 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 100
+              },
+              "input_integrated_lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "output_integrated_lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "applied_loudness_gain_db": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 24
+              },
+              "loudness_normalization_skipped": {
+                "type": "boolean"
               }
             }
           },
@@ -544,6 +575,328 @@
             "type": "number",
             "minimum": -300,
             "maximum": 100
+          },
+          "signal_quality": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "stage",
+              "valid",
+              "passed",
+              "converged",
+              "rounds_executed",
+              "technical_score",
+              "grade",
+              "sample_peak_dbfs",
+              "true_peak_dbtp",
+              "rms_dbfs",
+              "crest_db",
+              "dc_offset",
+              "clipping_ratio",
+              "attack_to_body_ratio",
+              "stereo_correlation",
+              "stereo_correlation_valid",
+              "mono_fold_down_rms_ratio",
+              "mono_fold_down_available",
+              "integrated_lufs",
+              "spectrum",
+              "issues"
+            ],
+            "properties": {
+              "stage": {
+                "const": "post-dsp-pre-quantization"
+              },
+              "valid": {
+                "type": "boolean"
+              },
+              "passed": {
+                "type": "boolean"
+              },
+              "converged": {
+                "type": "boolean"
+              },
+              "rounds_executed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 8
+              },
+              "technical_score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "grade": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "sample_peak_dbfs": {
+                "type": "number",
+                "minimum": -120,
+                "maximum": 24
+              },
+              "true_peak_dbtp": {
+                "type": "number",
+                "minimum": -300,
+                "maximum": 100
+              },
+              "rms_dbfs": {
+                "type": "number",
+                "minimum": -120,
+                "maximum": 24
+              },
+              "crest_db": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "dc_offset": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "clipping_ratio": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "attack_to_body_ratio": {
+                "type": "number",
+                "minimum": 0
+              },
+              "stereo_correlation": {
+                "type": "number",
+                "minimum": -1,
+                "maximum": 1
+              },
+              "stereo_correlation_valid": {
+                "type": "boolean"
+              },
+              "mono_fold_down_rms_ratio": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "mono_fold_down_available": {
+                "type": "boolean"
+              },
+              "integrated_lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "spectrum": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "valid",
+                  "centroid_hz",
+                  "flatness",
+                  "band_energy_ratio"
+                ],
+                "properties": {
+                  "valid": {
+                    "type": "boolean"
+                  },
+                  "centroid_hz": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 200000
+                  },
+                  "flatness": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  },
+                  "band_energy_ratio": {
+                    "type": "array",
+                    "minItems": 5,
+                    "maxItems": 5,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  }
+                }
+              },
+              "issues": {
+                "type": "array",
+                "maxItems": 128,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "code",
+                    "severity",
+                    "dimension",
+                    "message",
+                    "recommendation"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "Info",
+                        "Warning",
+                        "Error"
+                      ]
+                    },
+                    "dimension": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "message": {
+                      "type": "string",
+                      "maxLength": 2048
+                    },
+                    "recommendation": {
+                      "type": "string",
+                      "maxLength": 2048
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "automatic_remediation": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "status",
+              "passes",
+              "actions"
+            ],
+            "properties": {
+              "status": {
+                "const": "converged"
+              },
+              "passes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "actions": {
+                "type": "array",
+                "maxItems": 16,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              }
+            }
+          },
+          "quality_gate": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "passed",
+              "technical_score",
+              "grade",
+              "issue_count"
+            ],
+            "properties": {
+              "passed": {
+                "const": true
+              },
+              "technical_score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "grade": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 32
+              },
+              "issue_count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 128
+              }
+            }
+          },
+          "loudness_normalization": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "applied",
+              "skipped_no_integrated_window",
+              "maximum_gain_limited",
+              "true_peak_guard_limited",
+              "input_integrated_lufs",
+              "output_integrated_lufs",
+              "target_lufs",
+              "requested_gain_db",
+              "applied_gain_db",
+              "true_peak_guard_reduction_db",
+              "true_peak_ceiling_dbtp"
+            ],
+            "properties": {
+              "applied": {
+                "type": "boolean"
+              },
+              "skipped_no_integrated_window": {
+                "type": "boolean"
+              },
+              "maximum_gain_limited": {
+                "type": "boolean"
+              },
+              "true_peak_guard_limited": {
+                "type": "boolean"
+              },
+              "input_integrated_lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "output_integrated_lufs": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": -70,
+                "maximum": 20
+              },
+              "target_lufs": {
+                "type": "number",
+                "minimum": -70,
+                "maximum": 0
+              },
+              "requested_gain_db": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 60
+              },
+              "applied_gain_db": {
+                "type": "number",
+                "minimum": -60,
+                "maximum": 24
+              },
+              "true_peak_guard_reduction_db": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 60
+              },
+              "true_peak_ceiling_dbtp": {
+                "type": "number",
+                "minimum": -24,
+                "maximum": 0
+              }
+            }
           }
         }
       }
@@ -554,7 +907,7 @@
         "sample_domain",
         "sample_domain_and_interpolated_true_peak"
       ],
-      "description": "Peak/RMS and integrated LUFS values are measured in the float sample domain before PCM16 quantization. When mastering is enabled, the separate mastering report stores an interpolated true-peak estimate."
+      "description": "Peak/RMS and integrated loudness are measured in the float sample domain before final WAV quantization. True-peak is an internal eight-times windowed-sinc measurement and is not represented as independent broadcast certification."
     },
     "loudness_standard": {
       "const": "ITU-R BS.1770-5",
@@ -574,7 +927,10 @@
         "ceiling_dbtp",
         "lookahead_ms",
         "release_ms",
-        "oversampling"
+        "oversampling",
+        "saturation_algorithm",
+        "saturation_drive",
+        "saturation_mix"
       ],
       "properties": {
         "remove_dc": {
@@ -612,6 +968,23 @@
             4,
             8
           ]
+        },
+        "saturation_algorithm": {
+          "type": "string",
+          "enum": [
+            "off",
+            "adaa-tanh-first-order-v1"
+          ]
+        },
+        "saturation_drive": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "saturation_mix": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -890,6 +1263,78 @@
         "patch_policy": {
           "type": "string",
           "const": "per-variation-with-per-note-articulation"
+        }
+      }
+    },
+    "production_quality_profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "enabled",
+        "target_integrated_lufs",
+        "maximum_loudness_gain_db",
+        "true_peak_ceiling_dbtp",
+        "true_peak_oversampling",
+        "sample_format",
+        "tpdf_dither",
+        "quality_audit",
+        "release_gate",
+        "human_review",
+        "deterministic"
+      ],
+      "properties": {
+        "id": {
+          "const": "ventu.maximum-studio-quality.v1"
+        },
+        "enabled": {
+          "const": true
+        },
+        "target_integrated_lufs": {
+          "type": "number",
+          "minimum": -36,
+          "maximum": 0
+        },
+        "maximum_loudness_gain_db": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 24
+        },
+        "true_peak_ceiling_dbtp": {
+          "type": "number",
+          "minimum": -12,
+          "maximum": -0.1
+        },
+        "true_peak_oversampling": {
+          "type": "integer",
+          "enum": [
+            2,
+            4,
+            8
+          ]
+        },
+        "sample_format": {
+          "type": "string",
+          "enum": [
+            "pcm16",
+            "pcm24",
+            "float32"
+          ]
+        },
+        "tpdf_dither": {
+          "type": "boolean"
+        },
+        "quality_audit": {
+          "const": "automatic-remediation-and-remeasurement"
+        },
+        "release_gate": {
+          "const": "pass-or-blocked"
+        },
+        "human_review": {
+          "const": false
+        },
+        "deterministic": {
+          "type": "boolean"
         }
       }
     }

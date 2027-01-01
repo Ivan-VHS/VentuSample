@@ -66,6 +66,8 @@ struct GenerationIntelligenceResult final {
     bool cancelled{false};
     bool referenceApplied{false};
     bool qualityGatePassed{false};
+    SampleQualityProfile qualityProfile{};
+    SampleQualityOptions qualityOptions{};
     int recommendedVariation{-1};
     std::size_t recommendedIndex{static_cast<std::size_t>(-1)};
     double recommendedScore{0.0};
@@ -87,7 +89,8 @@ struct GenerationIntelligenceResult final {
     const AudioBuffer* sourceSample = nullptr);
 
 // Re-renders the selected variation with the exact effective parameters.
-// Output is replaced only after a successful render.
+// Only a candidate with converged, warning-free quality evidence may be exported.
+// The re-render is measured again before output is replaced.
 [[nodiscard]] bool renderRecommendedCandidate(
     const GenerationIntelligenceResult& result,
     const AudioBuffer* sourceSample,

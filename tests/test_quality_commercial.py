@@ -47,23 +47,29 @@ class QualityCommercialTests(unittest.TestCase):
 
     def test_commercial_action_plan_is_prioritized_and_evidence_oriented(self):
         actions = build_commercial_action_plan({
-            "license_review": "manual_required",
+            "license_review": "automated_provenance_gate",
             "support_model": "planned",
             "distribution": "implemented",
             "market_validation": "not_assessed",
             "unit_economics": "not_assessed",
             "pricing": "not_set",
         })
-        self.assertEqual([item["priority"] for item in actions], ["P0", "P1", "P2", "P2", "P3"])
+        self.assertEqual([item["priority"] for item in actions], ["P1", "P2", "P2", "P3"])
         fields = {item["field"] for item in actions}
         self.assertNotIn("distribution", fields)
         self.assertEqual({item["field"] for item in actions if item["priority"] == "P2"},
                          {"market_validation", "unit_economics"})
         self.assertTrue(all(item["acceptance"] for item in actions))
 
+    def test_manual_license_review_status_is_rejected(self):
+        profile = json.loads(PROFILE.read_text(encoding="utf-8"))
+        profile["commercial_operations"]["license_review"] = "manual_required"
+        with self.assertRaises(QualityProfileError):
+            assess_profile(profile, root=ROOT)
+
     def test_no_actions_when_commercial_controls_are_closed(self):
         actions = build_commercial_action_plan({
-            "license_review": "implemented",
+            "license_review": "automated_provenance_gate",
             "support_model": "implemented",
             "distribution": "implemented",
             "market_validation": "implemented",

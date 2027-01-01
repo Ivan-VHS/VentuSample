@@ -5,7 +5,7 @@ make GENERATION_SCHEMA := "ventusample.generation-intelligence.v1"
 make MAX_CANDIDATES := 8
 
 export craft generation_intelligence_admission(request) {
-    when kind(request) != "list" or size(request) != 9 {
+    when kind(request) != "list" or size(request) != 8 {
         yield "REJECT_SCHEMA"
     }
     when kind(request[0]) != "text" or
@@ -15,8 +15,7 @@ export craft generation_intelligence_admission(request) {
          kind(request[4]) != "number" or
          kind(request[5]) != "boolean" or
          kind(request[6]) != "boolean" or
-         kind(request[7]) != "boolean" or
-         kind(request[8]) != "boolean" {
+         kind(request[7]) != "boolean" {
         yield "REJECT_SCHEMA"
     }
     when request[0] != GENERATION_SCHEMA {
@@ -44,51 +43,44 @@ export craft generation_intelligence_admission(request) {
     when request[7] != false {
         yield "REJECT_EXTERNAL_AUDIO_TRANSFER"
     }
-    when request[8] != true {
-        yield "REJECT_USER_APPROVAL_REQUIRED"
-    }
-    yield "ADMIT_LOCAL_GENERATION_REVIEW"
+    yield "ADMIT_LOCAL_AUTOMATED_GENERATION"
 }
 
 make valid_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, true, false, true
+    true, true, false
 ]
 make malformed_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, true, false
+    true, true
 ]
 make excessive_candidates := [
     GENERATION_SCHEMA, 9, 0, 48000, 4,
-    true, true, false, true
+    true, true, false
 ]
 make remote_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    false, true, false, true
+    false, true, false
 ]
 make realtime_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, false, false, true
+    true, false, false
 ]
 make upload_request := [
     GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, true, true, true
-]
-make unapproved_request := [
-    GENERATION_SCHEMA, 4, 0, 48000, 4,
-    true, true, false, false
+    true, true, true
 ]
 make unsupported_sample_rate := [
     GENERATION_SCHEMA, 4, 0, 192000, 4,
-    true, true, false, true
+    true, true, false
 ]
 make excessive_bars := [
     GENERATION_SCHEMA, 4, 0, 48000, 17,
-    true, true, false, true
+    true, true, false
 ]
 
-assert(generation_intelligence_admission(valid_request) == "ADMIT_LOCAL_GENERATION_REVIEW",
-       "bounded, approved local generation search must be admitted")
+assert(generation_intelligence_admission(valid_request) == "ADMIT_LOCAL_AUTOMATED_GENERATION",
+       "bounded local generation search is admitted automatically")
 assert(generation_intelligence_admission(malformed_request) == "REJECT_SCHEMA",
        "malformed request must be rejected")
 assert(generation_intelligence_admission(excessive_candidates) == "REJECT_CANDIDATE_BUDGET",
@@ -99,8 +91,6 @@ assert(generation_intelligence_admission(realtime_request) == "REJECT_NON_WORKER
        "generation search must not run in the audio callback")
 assert(generation_intelligence_admission(upload_request) == "REJECT_EXTERNAL_AUDIO_TRANSFER",
        "audio transfer must remain denied")
-assert(generation_intelligence_admission(unapproved_request) == "REJECT_USER_APPROVAL_REQUIRED",
-       "generation search requires explicit user approval")
 assert(generation_intelligence_admission(unsupported_sample_rate) == "REJECT_SAMPLE_RATE",
        "sample rates must match the native generator contract")
 assert(generation_intelligence_admission(excessive_bars) == "REJECT_ARRANGEMENT_SIZE",

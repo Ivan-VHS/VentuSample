@@ -15,10 +15,10 @@
     "market_validation": "not_assessed",
     "pricing": "not_set",
     "unit_economics": "not_assessed",
-    "license_review": "manual_required",
+    "license_review": "automated_provenance_gate",
     "support_model": "planned",
     "distribution": "planned",
-    "boundary": "The generator exports deterministic WAV packs and manifests; paid distribution, demand, source-sample rights, support costs and profitability are not verified."
+    "boundary": "The generator exports deterministic WAV packs and manifests. Native procedural outputs receive automatic first-party provenance; imported source audio requires machine-readable license and derivative permissions or commercial export is blocked. This is not independent legal adjudication."
   },
   "criteria": [
     {

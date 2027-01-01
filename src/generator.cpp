@@ -1807,6 +1807,39 @@ bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
     return true;
 }
 
+namespace {
+
+bool hasQualityIssue(const SampleQualityReport& report, const char* code) {
+    return std::any_of(report.issues.begin(), report.issues.end(),
+        [code](const SampleQualityIssue& issue) {
+            return issue.code == code;
+        });
+}
+
+bool hasUnresolvedQualityWarning(const SampleQualityReport& report) {
+    return std::any_of(report.issues.begin(), report.issues.end(),
+        [](const SampleQualityIssue& issue) {
+            return issue.severity == SampleQualitySeverity::Warning;
+        });
+}
+
+void reduceStereoSideEnergy(AudioBuffer& audio, double scale) {
+    if (audio.channels != 2 || !std::isfinite(scale)) return;
+    scale = std::clamp(scale, 0.0, 1.0);
+    for (std::size_t frame = 0u; frame < audio.frames(); ++frame) {
+        const auto leftIndex = frame * 2u;
+        const auto rightIndex = leftIndex + 1u;
+        const double left = static_cast<double>(audio.samples[leftIndex]);
+        const double right = static_cast<double>(audio.samples[rightIndex]);
+        const double mid = (left + right) * 0.5;
+        const double side = (left - right) * 0.5 * scale;
+        audio.samples[leftIndex] = static_cast<float>(mid + side);
+        audio.samples[rightIndex] = static_cast<float>(mid - side);
+    }
+}
+
+} // namespace
+
 static BatchResult generatePackImpl(
     const Parameters& p,
     const std::filesystem::path& outputDirectory,
@@ -1940,6 +1973,7 @@ static BatchResult generatePackImpl(
                                            WavExportMetadata& exportMetadata,
                                            MasteringReport& masteringReport,
                                            WavExportOptions& exportOptions,
+                                           SampleQualityReport& qualityReport,
                                            std::string& error) -> bool {
         if (p.stochasticEnabled) {
             StochasticConfig config{};
@@ -1990,7 +2024,7 @@ static BatchResult generatePackImpl(
         masteringReport = masterAudio(audio, mastering);
         if (!masteringReport.valid) {
             error = masteringReport.message.empty()
-                ? "Mastering stage rejected the rendered audio." : masteringReport.message;
+                ? "Automatic delivery mastering rejected the rendered audio." : masteringReport.message;
             return false;
         }
 
@@ -2069,7 +2103,7 @@ static BatchResult generatePackImpl(
         ? 32 : exportSampleFormat == WavSampleFormat::Pcm24 ? 24 : 16;
     const char* sampleFormat = exportFormatName;
     std::ostringstream manifest;
-    manifest << "{\n  \"schema\": \"ventusample.pack.v2\", \"generator\": \"VentuSample native DSP 0.2.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
+    manifest << "{\n  \"schema\": \"ventusample.pack.v3\", \"generator\": \"VentuSample native DSP 0.3.0\",\n  \"audio_format\": \"" << audioFormatName << "\",\n";
     if (proceduralMetadata) {
         std::ostringstream profile;
         profile << std::setprecision(17)
@@ -2103,8 +2137,8 @@ static BatchResult generatePackImpl(
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
                  << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
                  << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
-                 << ", \"sample_format\": \"PCM24\", \"tpdf_dither\": true"
-                 << ", \"quality_audit\": \"read-only technical gate\", \"deterministic\": true},\n";
+                 << ", \"sample_format\": \"pcm24\", \"tpdf_dither\": true"
+                 << ", \"quality_audit\": \"automatic-remediation-and-remeasurement\", \"release_gate\": \"pass-or-blocked\", \"human_review\": false, \"deterministic\": true},\n";
     }
     manifest << "  \"stochastic_enabled\": " << (p.stochasticEnabled ? "true" : "false")
              << ", \"stochastic_intensity_percent\": " << p.stochasticIntensityPercent
@@ -2163,10 +2197,11 @@ static BatchResult generatePackImpl(
              << ", \"tpdf_dither\": " << (exportTpdfDither && exportSampleFormat != WavSampleFormat::Float32 ? "true" : "false")
              << ", \"mastering_enabled\": " << (mastering.enabled ? "true" : "false")
              << ", \"mastering_oversampling\": " << mastering.oversampling
-             << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : pathFromUtf8(p.sourceSamplePath).filename().string())
+             << "},\n  \"source_sample\": \"" << jsonEscape(sourcePtr == nullptr ? std::string{} : (p.sourceSamplePath.empty() ? std::string("provided_source_sample") : pathFromUtf8(p.sourceSamplePath).filename().string()))
              << "\",\n  \"files\": [\n";
     const auto appendSignalQuality = [](std::ostringstream& stream,
-                                        const SampleQualityReport& quality) {
+                                        const SampleQualityReport& quality,
+                                        const WavExportMetadata& metadata) {
         stream << ", \"signal_quality\": {\"stage\": \"post-dsp-pre-quantization\""
                << ", \"valid\": " << (quality.valid ? "true" : "false")
                << ", \"passed\": " << (quality.passed ? "true" : "false")
@@ -2208,6 +2243,16 @@ static BatchResult generatePackImpl(
                    << "\", \"recommendation\": \"" << jsonEscape(issue.recommendation)
                    << "\"}";
         }
+        stream << "]}, \"automatic_remediation\": {\"status\": \""
+               << (quality.passed ? "converged" : "blocked")
+               << "\", \"passes\": " << metadata.automaticRemediationPasses
+               << ", \"actions\": [";
+        for (std::size_t index = 0u; index < metadata.automaticRemediationActions.size(); ++index) {
+            if (index != 0u) stream << ", ";
+            stream << "\""
+                   << jsonEscape(metadata.automaticRemediationActions[index])
+                   << "\"";
+        }
         stream << "]}";
     };
     bool first = true;
@@ -2231,6 +2276,7 @@ static BatchResult generatePackImpl(
                 WavExportMetadata exportMetadata;
                 MasteringReport masteringReport;
                 WavExportOptions exportOptions;
+                SampleQualityReport qualityReport;
                 if (!prepareAudioForExport(audio, variation, stochasticReport,
                                            exportMetadata, masteringReport, exportOptions, error) ||
                     !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
@@ -2247,7 +2293,7 @@ static BatchResult generatePackImpl(
                          << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                          << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
-                         << ", \"sample_format\": \"" << sampleFormat
+                         << ", \"sample_format\": \"" << exportFormatName
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << (stats.interSamplePeakEstimate > 1.0e-12 ? 20.0 * std::log10(stats.interSamplePeakEstimate) : -240.0);
                 manifest << ", \"integrated_lufs\": ";
@@ -2304,6 +2350,7 @@ static BatchResult generatePackImpl(
                              << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
                              << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
                 }
+                appendSignalQuality(manifest, qualityReport, exportMetadata);
                 appendSeedStreams(manifest, p, variation);
                 manifest << ", \"stochastic_routes\": [";
                 for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {
@@ -2322,6 +2369,7 @@ static BatchResult generatePackImpl(
             WavExportMetadata exportMetadata;
             MasteringReport masteringReport;
             WavExportOptions exportOptions;
+            SampleQualityReport qualityReport;
             if (!prepareAudioForExport(audio, variation, stochasticReport,
                                        exportMetadata, masteringReport, exportOptions, error) ||
                 !writeWave(path, audio, error, exportOptions, &exportMetadata)) {
@@ -2347,7 +2395,7 @@ static BatchResult generatePackImpl(
                      << ", \"inter_sample_peak_estimate\": " << stats.interSamplePeakEstimate
                      << ", \"rms\": " << stats.rms << ", \"crest_db\": " << stats.crestDb
                          << ", \"sample_rate\": " << audio.sampleRate
-                         << ", \"sample_format\": \"" << sampleFormat
+                         << ", \"sample_format\": \"" << exportFormatName
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << (stats.interSamplePeakEstimate > 1.0e-12 ? 20.0 * std::log10(stats.interSamplePeakEstimate) : -240.0);
             manifest << ", \"integrated_lufs\": ";
@@ -2406,6 +2454,7 @@ static BatchResult generatePackImpl(
                          << ", \"grade\": \"" << jsonEscape(exportMetadata.qualityGrade)
                          << "\", \"issue_count\": " << exportMetadata.qualityIssueCount << "}";
             }
+            appendSignalQuality(manifest, qualityReport, exportMetadata);
             appendSeedStreams(manifest, p, variation);
             manifest << ", \"stochastic_routes\": [";
             for (std::size_t route = 0; route < stochasticReport.routes.size(); ++route) {

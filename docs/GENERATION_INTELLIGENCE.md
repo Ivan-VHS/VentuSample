@@ -13,7 +13,7 @@ This is an auditable search over the current generator, not a trained neural net
 
 ## Candidate search
 
-The search evaluates up to 12 candidates in a stable order:
+The search evaluates up to 8 candidates in a stable order:
 
 | Candidate | Parameter change |
 |---|---|
@@ -27,7 +27,7 @@ The search evaluates up to 12 candidates in a stable order:
 
 Percent parameters are clamped to 0–100. The mutation step is configurable from 1–20 percentage points. Every candidate uses the same master seed and variation index zero, isolating the parameter changes and making the selected preview reproducible as the first pack variation.
 
-The search is bounded to 1–12 candidates. The desktop defaults to six candidates and leaves the feature off until the producer enables it. A cancellation request is observed between candidate renders; an in-flight candidate render is allowed to finish before the worker stops.
+The search is bounded to 1–8 candidates; the native API defaults to four. Search depth is a bounded compute setting, not a quality approval step. A cancellation request is observed between candidate renders; an in-flight candidate render is allowed to finish before the worker stops.
 
 ## Scoring
 
@@ -54,7 +54,7 @@ In the Generator tab:
 
 1. Enable **SMART GENERATION · QUALITY AUTOPILOT**.
 2. Select Balanced, Punch, Warm or Wide.
-3. Set the search depth from 1 to 12 candidates.
+3. Set the search depth from 1 to 8 candidates.
 4. Start the ordinary sample-pack export.
 
 The log records the selected candidate, selection score and technical score. Its selected parameter set is used by the existing pack renderer; the normal manifest, cancellation handling and export safeguards remain authoritative.
@@ -69,13 +69,13 @@ The log records the selected candidate, selection score and technical score. Its
 - `GenerationCandidateAssessment`
 - `GenerationIntelligenceResult`
 
-The result contains the selected audio preview, selected parameters, every candidate's parameter set and quality evidence, the intent fit, and cancellation/error state. The caller's source sample is read-only.
+The result contains the selected audio preview, selected parameters, every candidate's parameter set and quality evidence, the intent fit, and cancellation/error state. The caller's source sample is read-only. A selected candidate is re-rendered and measured again before it can replace an export buffer; a failed remeasurement blocks it automatically.
 
 ## Boundaries and next evidence
 
 - This is a deterministic heuristic search, **not AI/ML inference**. The ecosystem neural contracts remain disabled until a real model runtime, licensed dataset, weights and measured inference path exist.
-- Intent fit is a transparent production preference, not an objective definition of a good beat. Producers can audition and reject the selected variant.
-- A valid analysis does not imply that the quality gate passed; the full quality report is retained for review.
+- Intent fit is a deterministic production preference, not a subjective quality verdict. A candidate is promoted automatically only when it passes the same technical quality gate used by export; no audition or review state exists in the release path.
+- A valid analysis does not imply that the quality gate passed. A failed candidate is retained as diagnostic evidence only and cannot be re-rendered for export; if no candidate passes, the search returns BLOCKED.
 - Inter-sample true peak is an estimate using the existing analyser, not a mastering certification.
 - The offline search does not add device callbacks, VST hosting, or arbitrary plug-in execution.
 - CPU cost grows with candidate count. The 12-candidate bound is intentional.

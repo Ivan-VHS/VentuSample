@@ -1,0 +1,37 @@
+{
+  "schema": "ventusample.industry-profile.v1",
+  "profile_id": "sample-pack-2026-pcm24",
+  "revision": 1,
+  "effective_date": "2026-12-30",
+  "purpose": "Professional DAW-compatible stereo sample-pack delivery. This is a project delivery profile, not a universal industry certification.",
+  "allowed_audio_formats": [
+    "wav_pcm24_stereo"
+  ],
+  "allowed_sample_rates_hz": [
+    44100,
+    48000,
+    96000
+  ],
+  "preferred_sample_rate_hz": 48000,
+  "required_channels": 2,
+  "max_assets": 256,
+  "max_file_bytes": 2147483648,
+  "max_pack_bytes": 8589934592,
+  "full_scale_run_block_threshold": 3,
+  "dc_offset_warning_linear": 0.001,
+  "dc_offset_block_linear": 0.005,
+  "mono_correlation_warning_floor": -0.25,
+  "mono_fold_down_warning_floor": 0.5,
+  "max_loop_edge_jump_linear": 0.2,
+  "manifest_metric_tolerance": 0.005,
+  "loudness_policy": "not_required_for_sample_assets",
+  "true_peak_policy": "record_generator_estimate; do_not_claim_BS1770_certification",
+  "rights_attestation_required_for_commercial_release": true,
+  "notes": [
+    "PCM24 stereo WAV is the default delivery target for this profile.",
+    "44.1, 48 and 96 kHz are accepted; 48 kHz is the preferred default, not an upsampling mandate.",
+    "Short one-shots are not assigned an integrated LUFS requirement.",
+    "Float32 is supported by many DAWs as an interchange format but is not approved by this distributable sample-pack profile.",
+    "Thresholds are explicit project policy values and may be overridden only by a new versioned profile revision with deterministic regression fixtures."
+  ]
+}

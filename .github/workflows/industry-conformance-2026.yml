@@ -1,0 +1,62 @@
+name: VentuSample Industry Conformance 2026
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths:
+      - "tools/industry_conformance_2026.py"
+      - "tools/ventusample_pack_audit.py"
+      - "profiles/industry-2026.sample-pack.v1.json"
+      - "schemas/ventusample.pack.v3.schema.json"
+      - "schemas/ventusample.rights-attestation.v1.schema.json"
+      - "schemas/ventusample.industry-profile.v1.schema.json"
+      - "tests/test_industry_conformance_2026.py"
+      - "tests/test_generator.cpp"
+      - "tests/test_mastering.cpp"
+      - "tests/test_generation_intelligence.cpp"
+      - "tests/reaper/**"
+      - "integrations/reaper/**"
+      - "src/**"
+      - ".github/workflows/industry-conformance-2026.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/industry_conformance_2026.py"
+      - "tools/ventusample_pack_audit.py"
+      - "profiles/industry-2026.sample-pack.v1.json"
+      - "schemas/ventusample.pack.v3.schema.json"
+      - "schemas/ventusample.rights-attestation.v1.schema.json"
+      - "schemas/ventusample.industry-profile.v1.schema.json"
+      - "tests/test_industry_conformance_2026.py"
+      - "tests/test_generator.cpp"
+      - "tests/test_mastering.cpp"
+      - "tests/test_generation_intelligence.cpp"
+      - "tests/reaper/**"
+      - "integrations/reaper/**"
+      - "src/**"
+      - ".github/workflows/industry-conformance-2026.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  conformance-gate-tests:
+    name: Validate sample-pack 2026 conformance gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout VentuSample
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install JSON Schema validator
+        run: python -m pip install --disable-pip-version-check jsonschema
+      - name: Compile Python validation tools
+        run: python -m compileall -q tools/industry_conformance_2026.py tools/ventusample_pack_audit.py
+      - name: Run conformance gate fixtures
+        env:
+          PYTHONPATH: tools
+        run: python -m unittest discover -s tests -p "test_industry_conformance_2026.py" -v

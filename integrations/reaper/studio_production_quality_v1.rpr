@@ -76,15 +76,15 @@ export craft signal_quality_disposition(report) {
     yield "ACCEPT_TECHNICAL_QUALITY"
 }
 
-export craft local_assistant_recommendations(report) {
+export craft automatic_remediation_plan(report) {
     when not signal_quality_report_valid(report) { yield ["REJECT_INVALID_ANALYSIS"] }
-    make suggestions := []
-    when report[6] > 5 { change suggestions := push(suggestions, "preview_dc_block") }
-    when report[4] > -1000 { change suggestions := push(suggestions, "preview_linked_true_peak_limiter") }
-    when report[7] < -200 { change suggestions := push(suggestions, "preview_stereo_width_reduction") }
-    when report[8] < 75 { change suggestions := push(suggestions, "compare_seeded_variations_and_recheck") }
-    when size(suggestions) == 0 { change suggestions := push(suggestions, "preserve_current_signal_and_settings") }
-    yield ["LOCAL_RULE_ASSISTANT", suggestions, "recommendations_only_no_audio_mutation"]
+    make actions := []
+    when report[6] > 5 { change actions := push(actions, "remove_dc_offset_per_channel") }
+    when report[4] > -1000 { change actions := push(actions, "apply_linked_true_peak_limiter_8x") }
+    when report[7] < -200 { change actions := push(actions, "reduce_stereo_side_energy_and_remeasure") }
+    when report[8] < 75 { change actions := push(actions, "render_next_deterministic_candidate") }
+    when size(actions) == 0 { change actions := push(actions, "retain_verified_signal") }
+    yield ["AUTOMATIC_REMEDIATION_PLAN", actions, "bounded_offline_execution_then_mandatory_remeasurement"]
 }
 
 export craft local_neural_model_valid(model) {
@@ -144,17 +144,16 @@ export craft vst3_effect_disposition(plugin) {
     yield "ELIGIBLE_FOR_EXPLICIT_USER_SELECTED_IN_PROCESS_LOAD"
 }
 
-export craft self_improvement_disposition(baseline, candidate, user_approved) {
+export craft self_improvement_disposition(baseline, candidate) {
     when not signal_quality_report_valid(baseline) or
-         not signal_quality_report_valid(candidate) or kind(user_approved) != "boolean" {
+         not signal_quality_report_valid(candidate) {
         yield "REJECT_INVALID_EVIDENCE"
     }
     when signal_quality_disposition(candidate) != "ACCEPT_TECHNICAL_QUALITY" {
         yield "REJECT_CANDIDATE_QUALITY"
     }
     when candidate[8] <= baseline[8] { yield "KEEP_CURRENT_PROFILE" }
-    when user_approved != true { yield "PREVIEW_CANDIDATE_ONLY" }
-    yield "SAVE_AS_NEW_VERSIONED_PROFILE"
+    yield ["SAVE_AS_NEW_VERSIONED_PROFILE", "AUTOMATIC_QUALITY_PASS"]
 }
 
 export craft export_admission(request, report) {
@@ -164,20 +163,20 @@ export craft export_admission(request, report) {
         yield "REJECT_EXPORT_FORMAT"
     }
     when request[2] != "local_destination" or request[3] != true or
-         request[4] != true or request[5] != true { yield "REJECT_EXPORT_APPROVAL_OR_PROVENANCE" }
+         request[4] != true or request[5] != true { yield "REJECT_EXPORT_REQUEST_OR_PROVENANCE" }
     when signal_quality_disposition(report) != "ACCEPT_TECHNICAL_QUALITY" {
         yield "REJECT_AUDIO_QUALITY_GATE"
     }
     yield "ADMIT_LOCAL_ATOMIC_EXPORT"
 }
 
-export craft production_render_plan(generation, job, audio_profile, enhancement, mastering, local_destination, user_approved) {
+export craft production_render_plan(generation, job, audio_profile, enhancement, mastering, local_destination, render_requested) {
     when not generation_spec_valid(generation) { yield ["REJECT", "generation_spec"] }
     when not enhancement_profile_valid(enhancement) { yield ["REJECT", "enhancement_profile"] }
     when not mastering_profile_valid(mastering) { yield ["REJECT", "mastering_profile"] }
     make profile_result := orchestrator["audio_profile_admission"](audio_profile)
     when profile_result != "admit-audio-profile-contract" { yield ["REJECT", "audio_profile"] }
-    make render_result := orchestrator["offline_render_request"](job, audio_profile, local_destination, user_approved)
+    make render_result := orchestrator["offline_render_request"](job, audio_profile, local_destination, render_requested)
     when render_result != "dispatch-offline-render-worker" { yield ["REJECT", render_result] }
     yield ["DISPATCH_NATIVE_OFFLINE_AUDIO", [
         "freeze_generator_version_and_seed",

@@ -5,20 +5,20 @@
 - A Reaper-native, deterministic generation-profile and offline-render admission contract.
 - A bounded quality-gate decision over the existing VentuSample technical report: technical score, sample peak, true peak, RMS, crest factor, DC offset, clipping ratio, stereo correlation, mono fold-down and five-band energy facts (the contract currently consumes the five documented report slots for sub, low, upper-mid and air in addition to the other dimensions).
 - A bounded candidate proposal for saturation, warmth, transient punch, stereo width, de-harsh amount and the output true-peak ceiling.
-- A local/offline AI-adapter admission contract. Model output is accepted only as a six-number candidate inside fixed bounds and remains subject to owner review.
+- A local/offline AI-adapter admission contract. Model output is accepted only as a six-number candidate inside fixed bounds and remains subject to deterministic schema, bounds and post-render quality checks.
 - A mixed-engine VAS preset combining the existing Quantum, Audio Suite and Humanizer catalogues.
 
 ## Render loop
 
 1. Freeze a generation profile and deterministic seed.
 2. Generate or import audio through the existing VentuSample engine.
-3. Render the selected VAS chain and existing optional final stages offline.
-4. Run the read-only Sample Quality Gate and save the report with the render.
-5. Ask Reaper for a bounded next-candidate proposal.
-6. Require explicit owner approval before using the proposed settings for another render.
-7. Re-measure the new output. Stop when the technical gate passes, no safe rule matches, or six refinement rounds have been reached.
+3. Render the selected VAS chain offline.
+4. Apply mandatory delivery safety: per-channel DC removal and linked 8× true-peak limiting.
+5. Run the Sample Quality Gate; automatically narrow stereo-side energy when mono fold-down risk is detected.
+6. Re-measure after each bounded correction and record the exact actions in the manifest.
+7. Promote only a technically passing render; stop after four correction passes and block any residual or non-recoverable defect.
 
-The Reaper contract never edits an audio buffer or writes a file. VentuSample remains the owner of audio rendering and technical analysis. A proposal changes only the next render's allow-listed controls; it does not claim to repair the already rendered file.
+Reaper remains the policy and bounded-parameter contract layer. VentuSample owns rendering, DSP correction and final remeasurement. The generator automatically applies allow-listed corrections to its private working buffer; it never waits for owner approval and never modifies an imported source file.
 
 ## AI status
 
@@ -26,7 +26,7 @@ This is an adapter and safety contract, not a connected neural model. The curren
 
 ## Sound quality and loudness
 
-“Fatness” is not implemented as blindly raising every band or maximizing loudness. The existing DSP chain remains authoritative for saturation, transient shape, stereo width, mastering, true-peak and loudness measurement. The advisor reacts to measurable clipping, inter-sample peak, mono compatibility, crest, upper-mid energy and low-band balance. A technical pass is not a guarantee of artistic quality; listening review and genre-specific golden renders remain required.
+“Fatness” is not implemented as blindly raising every band or maximizing loudness. The existing DSP chain remains authoritative for saturation, transient shape, stereo width, mastering, true-peak and loudness measurement. The advisor reacts to measurable clipping, inter-sample peak, mono compatibility, crest, upper-mid energy and low-band balance. A technical pass is an engineering guarantee for the declared signal and delivery profile, not a claim about artistic taste. Genre-specific golden renders and deterministic perceptual metrics are used as automated regression evidence; no human listening-review stage is part of release admission.
 
 ## Current DAW and plugin limits
 

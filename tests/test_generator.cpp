@@ -562,6 +562,12 @@ void testWaveAndPackExport() {
     require(json.find("true_peak_dbtp") != std::string::npos,
             "mastered pack manifests should include measured true-peak evidence");
     require(json.find("crest_db") != std::string::npos, "manifest should include crest measurements");
+    require(json.find("\"signal_quality\"") != std::string::npos,
+            "each generated WAV must include a measured signal-quality report");
+    require(json.find("\"automatic_remediation\"") != std::string::npos,
+            "each generated WAV must include automatic remediation evidence");
+    require(json.find("\"status\": \"converged\"") != std::string::npos,
+            "the final pack must only serialize converged quality results");
 
     const auto verifyWavFormat = [](const std::filesystem::path& path,
                                    std::uint16_t expectedEncoding,
@@ -800,10 +806,10 @@ void testMidiExport() {
     require(std::filesystem::is_regular_file(pack.midiFiles.front()),
             "pack export should create a MIDI sidecar next to the WAV");
     require(manifest.find("\"audio_format\": \"wav_pcm24_stereo\"") != std::string::npos &&
-            manifest.find("\"sample_format\": \"PCM24\"") != std::string::npos,
+            manifest.find("\"sample_format\": \"pcm24\"") != std::string::npos,
             "pack manifest must record the actual high-resolution WAV format");
     require(manifest.find("\"export_midi\"") == std::string::npos,
-            "MIDI sidecars must not change the published v2 manifest contract");
+            "MIDI sidecars must not change the published v3 manifest contract");
 
     std::filesystem::remove_all(directory, ec);
 
