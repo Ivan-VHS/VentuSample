@@ -5,13 +5,13 @@ on:
     branches:
       - feat/potreby-procedural-combat-2027
     paths:
-      - "engines/Ventu.PotrebyAudio/**"
-      - "CMakeLists.txt"
+      - "src/engines/Ventu.PotrebyAudio/**"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/potreby-audio.yml"
   pull_request:
     paths:
-      - "engines/Ventu.PotrebyAudio/**"
-      - "CMakeLists.txt"
+      - "src/engines/Ventu.PotrebyAudio/**"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/potreby-audio.yml"
   workflow_dispatch:
 
@@ -27,13 +27,13 @@ jobs:
         with:
           dotnet-version: "10.0.x"
       - name: Build renderer
-        run: dotnet build engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release
+        run: dotnet build src/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release
       - name: Run deterministic compatibility and HopeYouRise self-tests
-        run: dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- --self-test
+        run: dotnet run --no-build --project src/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- --self-test
       - name: Render and verify Potreby fixture
         run: |
-          dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
-            --request engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json \
+          dotnet run --no-build --project src/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
+            --request src/engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json \
             --output "$RUNNER_TEMP/potreby-round.wav"
           python - <<'PY'
           import json
@@ -56,8 +56,8 @@ jobs:
           PY
       - name: Render and verify HopeYouRise fixture
         run: |
-          dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
-            --request engines/Ventu.PotrebyAudio/examples/hope-you-rise-events.json \
+          dotnet run --no-build --project src/engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
+            --request src/engines/Ventu.PotrebyAudio/examples/hope-you-rise-events.json \
             --output "$RUNNER_TEMP/hope-you-rise-match.wav"
           python - <<'PY'
           import json

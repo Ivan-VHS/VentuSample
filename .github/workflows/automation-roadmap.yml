@@ -4,8 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "automation-roadmap.v1.json"
-      - "automation-roadmap.v1.schema.json"
+      - "config/automation-roadmap.v1.json"
+      - "config/automation-roadmap.v1.schema.json"
       - "scripts/validate_automation_roadmap.rpr"
       - "tests/test_automation_roadmap.rpr"
       - "docs/AUTOMATION_ROADMAP.md"
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate 20-workstream automation roadmap
+    name: Validate 20-workstream scripts/automation roadmap
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:

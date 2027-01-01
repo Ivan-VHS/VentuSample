@@ -4,14 +4,14 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "control-center/**"
-      - "design-system/ui-resolution-layout-v2.css"
+      - "docs/control-center/**"
+      - "docs/design-system/ui-resolution-layout-v2.css"
       - ".github/workflows/publish-site.yml"
   pull_request:
     branches: ["main"]
     paths:
-      - "control-center/**"
-      - "design-system/ui-resolution-layout-v2.css"
+      - "docs/control-center/**"
+      - "docs/design-system/ui-resolution-layout-v2.css"
       - ".github/workflows/publish-site.yml"
   workflow_dispatch:
 
@@ -38,16 +38,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -s control-center/index.html
-          test -s design-system/ui-resolution-layout-v2.css
+          test -s docs/control-center/index.html
+          test -s docs/design-system/ui-resolution-layout-v2.css
           mkdir -p _site/control-center _site/design-system
-          cp -a control-center/. _site/control-center/
-          cp design-system/ui-resolution-layout-v2.css _site/design-system/
+          cp -a docs/control-center/. _site/control-center/
+          cp docs/design-system/ui-resolution-layout-v2.css _site/design-system/
           cat > _site/index.html <<'HTML'
           <!doctype html>
           <html lang="en">
-          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=./control-center/"><title>VentuSample Control Center</title></head>
-          <body><p><a href="./control-center/">Open VentuSample Control Center</a></p></body>
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=docs/control-center/"><title>VentuSample Control Center</title></head>
+          <body><p><a href="docs/control-center/">Open VentuSample Control Center</a></p></body>
           </html>
           HTML
           test -s _site/index.html

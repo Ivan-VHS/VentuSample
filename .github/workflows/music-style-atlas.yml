@@ -3,17 +3,17 @@ on:
   push:
     branches: [main, "feat/**"]
     paths:
-      - "vocabulary/music_style_atlas.v1.json"
-      - "schemas/music-style-atlas.v1.schema.json"
-      - "tools/validate_music_style_atlas.rpr"
+      - "src/vocabulary/music_style_atlas.v1.json"
+      - "config/schemas/music-style-atlas.v1.schema.json"
+      - "scripts/tools/validate_music_style_atlas.rpr"
       - "docs/MUSIC_STYLE_ATLAS_V1.md"
       - ".github/workflows/music-style-atlas.yml"
   pull_request:
     branches: [main]
     paths:
-      - "vocabulary/music_style_atlas.v1.json"
-      - "schemas/music-style-atlas.v1.schema.json"
-      - "tools/validate_music_style_atlas.rpr"
+      - "src/vocabulary/music_style_atlas.v1.json"
+      - "config/schemas/music-style-atlas.v1.schema.json"
+      - "scripts/tools/validate_music_style_atlas.rpr"
       - "docs/MUSIC_STYLE_ATLAS_V1.md"
       - ".github/workflows/music-style-atlas.yml"
   workflow_dispatch:
@@ -31,4 +31,4 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate catalogue identities, hierarchy and engine mappings
-        run: reaper-c tools/validate_music_style_atlas.rpr --check
+        run: reaper-c scripts/tools/validate_music_style_atlas.rpr --check

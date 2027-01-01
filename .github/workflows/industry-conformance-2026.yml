@@ -4,35 +4,35 @@ on:
   push:
     branches: [main, "feat/**"]
     paths:
-      - "tools/industry_conformance_2026.rpr"
-      - "tools/ventusample_pack_audit.rpr"
-      - "profiles/industry-2026.sample-pack.v1.json"
-      - "schemas/ventusample.pack.v3.schema.json"
-      - "schemas/ventusample.rights-attestation.v1.schema.json"
-      - "schemas/ventusample.industry-profile.v1.schema.json"
+      - "scripts/tools/industry_conformance_2026.rpr"
+      - "scripts/tools/ventusample_pack_audit.rpr"
+      - "src/profiles/industry-2026.sample-pack.v1.json"
+      - "config/schemas/ventusample.pack.v3.schema.json"
+      - "config/schemas/ventusample.rights-attestation.v1.schema.json"
+      - "config/schemas/ventusample.industry-profile.v1.schema.json"
       - "tests/test_industry_conformance_2026.rpr"
       - "tests/test_generator.cpp"
       - "tests/test_mastering.cpp"
       - "tests/test_generation_intelligence.cpp"
       - "tests/reaper/**"
-      - "integrations/reaper/**"
+      - "src/integrations/reaper/**"
       - "src/**"
       - ".github/workflows/industry-conformance-2026.yml"
   pull_request:
     branches: [main]
     paths:
-      - "tools/industry_conformance_2026.rpr"
-      - "tools/ventusample_pack_audit.rpr"
-      - "profiles/industry-2026.sample-pack.v1.json"
-      - "schemas/ventusample.pack.v3.schema.json"
-      - "schemas/ventusample.rights-attestation.v1.schema.json"
-      - "schemas/ventusample.industry-profile.v1.schema.json"
+      - "scripts/tools/industry_conformance_2026.rpr"
+      - "scripts/tools/ventusample_pack_audit.rpr"
+      - "src/profiles/industry-2026.sample-pack.v1.json"
+      - "config/schemas/ventusample.pack.v3.schema.json"
+      - "config/schemas/ventusample.rights-attestation.v1.schema.json"
+      - "config/schemas/ventusample.industry-profile.v1.schema.json"
       - "tests/test_industry_conformance_2026.rpr"
       - "tests/test_generator.cpp"
       - "tests/test_mastering.cpp"
       - "tests/test_generation_intelligence.cpp"
       - "tests/reaper/**"
-      - "integrations/reaper/**"
+      - "src/integrations/reaper/**"
       - "src/**"
       - ".github/workflows/industry-conformance-2026.yml"
   workflow_dispatch:
@@ -52,9 +52,9 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Install JSON Schema validator
         run: python -m pip install --disable-pip-version-check jsonschema
-      - name: Compile Python validation tools
-        run: python -m compileall -q tools/industry_conformance_2026.reaper-c tools/ventusample_pack_audit.rpr
+      - name: Compile Python validation scripts/tools
+        run: python -m compileall -q scripts/tools/industry_conformance_2026.reaper-c scripts/tools/ventusample_pack_audit.rpr
       - name: Run conformance gate fixtures
         env:
-          PYTHONPATH: tools
+          PYTHONPATH: scripts/tools
         run: python -m unittest discover -s tests -p "test_industry_conformance_2026.rpr" -v

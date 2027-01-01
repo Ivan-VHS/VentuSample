@@ -10,10 +10,10 @@ on:
       - "src/creative_pack.*"
       - "src/sovereign_beat_77.*"
       - "tests/test_creative_pack.cpp"
-      - "schemas/ventusample.sovereign-beat-77.v1.schema.json"
-      - "integrations/reaper/sovereign_beat_77_v1.rpr"
-      - "integrations/reaper/tests/sovereign_beat_77_v1.rpr"
-      - "CMakeLists.txt"
+      - "config/schemas/ventusample.sovereign-beat-77.v1.schema.json"
+      - "src/integrations/reaper/sovereign_beat_77_v1.rpr"
+      - "src/integrations/reaper/tests/sovereign_beat_77_v1.rpr"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/reaper-sovereign-beat-77.yml"
   pull_request:
     branches: [main]
@@ -24,10 +24,10 @@ on:
       - "src/creative_pack.*"
       - "src/sovereign_beat_77.*"
       - "tests/test_creative_pack.cpp"
-      - "schemas/ventusample.sovereign-beat-77.v1.schema.json"
-      - "integrations/reaper/sovereign_beat_77_v1.rpr"
-      - "integrations/reaper/tests/sovereign_beat_77_v1.rpr"
-      - "CMakeLists.txt"
+      - "config/schemas/ventusample.sovereign-beat-77.v1.schema.json"
+      - "src/integrations/reaper/sovereign_beat_77_v1.rpr"
+      - "src/integrations/reaper/tests/sovereign_beat_77_v1.rpr"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/reaper-sovereign-beat-77.yml"
 
 permissions:
@@ -56,41 +56,41 @@ jobs:
         working-directory: _deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --check ecosystem/ventusample/sovereign_beat_77_v1.rpr
-          python -m reaper --check tests/ventusample_sovereign_beat_77_v1.rpr
-          python -m reaper --check ../../integrations/reaper/sovereign_beat_77_v1.rpr
-          python -m reaper --check ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr
+          python -m src/reaper --check src/ecosystem/ventusample/sovereign_beat_77_v1.rpr
+          python -m src/reaper --check tests/ventusample_sovereign_beat_77_v1.rpr
+          python -m src/reaper --check ../../integrations/reaper/sovereign_beat_77_v1.rpr
+          python -m src/reaper --check ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr
       - name: Run canonical conformance through reference interpreter
         working-directory: _deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy.txt
+          python -m src/reaper tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy.txt
           grep -qx "REAPER_VENTUSAMPLE_SOVEREIGN_BEAT_77_V1:PASS" sovereign-policy.txt
       - name: Run canonical conformance through bytecode VM
         working-directory: _deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --engine vm tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy-vm.txt
+          python -m src/reaper --engine vm tests/ventusample_sovereign_beat_77_v1.rpr | tee sovereign-policy-vm.txt
           grep -qx "REAPER_VENTUSAMPLE_SOVEREIGN_BEAT_77_V1:PASS" sovereign-policy-vm.txt
       - name: Run the VentuSample adapter through reference interpreter
         working-directory: _deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter.txt
+          python -m src/reaper ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter.txt
           grep -qx "VENTUSAMPLE_SOVEREIGN_BEAT_77_ADAPTER_V1:PASS" sovereign-adapter.txt
       - name: Run the VentuSample adapter through bytecode VM
         working-directory: _deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --engine vm ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter-vm.txt
+          python -m src/reaper --engine vm ../../integrations/reaper/tests/sovereign_beat_77_v1.rpr | tee sovereign-adapter-vm.txt
           grep -qx "VENTUSAMPLE_SOVEREIGN_BEAT_77_ADAPTER_V1:PASS" sovereign-adapter-vm.txt
       - name: Configure the Creative Pack Foundry
-        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
+        run: scripts/cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
       - name: Build the Creative Pack Foundry tests
-        run: cmake --build build --target ventusample_creative_pack_tests --parallel 2
+        run: scripts/cmake --build build --target ventusample_creative_pack_tests --parallel 2
       - name: Verify the 77-point pack contract and generated one-shots
         run: ctest --test-dir build -R "^ventusample-creative-pack-sovereign-77$" --output-on-failure
-      - name: Build the native generator regression tests
-        run: cmake --build build --target ventusample_tests --parallel 2
+      - name: Build the src/native generator regression tests
+        run: scripts/cmake --build build --target ventusample_tests --parallel 2
       - name: Verify the base generator's mandatory 77-point contract
         run: ctest --test-dir build -R "^ventusample-generator$" --output-on-failure

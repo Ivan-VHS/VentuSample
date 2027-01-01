@@ -5,7 +5,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/creative_prompt.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.*"
@@ -19,7 +19,7 @@ on:
       - main
       - feature/prompt-pack-beat-studio-20261230
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/creative_prompt.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.*"
@@ -50,17 +50,17 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes qt6-base-dev qt6-multimedia-dev imagemagick xdotool xvfb
 
-      - name: Configure the native desktop build
-        run: cmake --preset desktop-release -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Configure the src/native desktop build
+        run: scripts/cmake --preset desktop-release -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
 
       - name: Build VentuSample and the new regression targets
         run: |
-          cmake --build --preset desktop-release --target VentuSample ventusample_creative_prompt_tests ventusample_creative_pack_tests --parallel 2
+          scripts/cmake --build --preset desktop-release --target VentuSample ventusample_creative_prompt_tests ventusample_creative_pack_tests --parallel 2
 
       - name: Run prompt and full-pack integration tests
         run: ctest --preset desktop-release -R "ventusample-creative-(prompt|pack)" --output-on-failure
 
-      - name: Capture the built native Creative Pack dialog
+      - name: Capture the built src/native Creative Pack dialog
         run: |
           mkdir -p artifacts
           xvfb-run -a -s "-screen 0 1600x1200x24" bash -lc '
@@ -78,7 +78,7 @@ jobs:
             import -window "$window_id" artifacts/VentuSample-Prompt-Pack-Beat-Studio.png
           '
 
-      - name: Upload native Qt screenshot
+      - name: Upload src/native Qt screenshot
         uses: actions/upload-artifact@v4
         with:
           name: ventusample-prompt-pack-studio-screen

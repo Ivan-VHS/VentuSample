@@ -4,18 +4,18 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/facade.*"
       - "src/daw_engine.*"
       - "tests/test_facade.cpp"
       - "scripts/validate_ventu_unifier.rpr"
-      - "VENTU_UNIFIER.md"
-      - "MODULAR_MONOLITH.md"
+      - "docs/VENTU_UNIFIER.md"
+      - "docs/MODULAR_MONOLITH_2.md"
       - ".github/workflows/ventu-unifier.yml"
   push:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/facade.*"
       - "src/daw_engine.*"
       - "tests/test_facade.cpp"
@@ -36,11 +36,11 @@ jobs:
         uses: actions/checkout@v7
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Verify the native build graph
+      - name: Verify the src/native build graph
         run: reaper-c scripts/validate_ventu_unifier.rpr
-      - name: Configure the portable native application core
-        run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DVENTU_BUILD_TESTS=ON
+      - name: Configure the portable src/native application core
+        run: scripts/cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DVENTU_BUILD_TESTS=ON
       - name: Build the unified façade integration test
-        run: cmake --build build --target ventusample_facade_tests --parallel 2
+        run: scripts/cmake --build build --target ventusample_facade_tests --parallel 2
       - name: Run the unified façade and wiring regression gates
         run: ctest --test-dir build -R "ventusample-facade-integration|ventusample-unifier-wiring" --output-on-failure

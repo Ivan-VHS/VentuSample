@@ -4,27 +4,27 @@ on:
   pull_request:
     branches: [main, "repair/**"]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/composition_rework.*"
       - "src/generator.*"
       - "src/procedural_instrument.*"
       - "src/sample_quality.*"
       - "src/mainwindow.*"
       - "tests/test_composition_rework.cpp"
-      - "integrations/reaper/creative_quality_engine_v1.rpr"
+      - "src/integrations/reaper/creative_quality_engine_v1.rpr"
       - "tests/reaper_creative_quality_engine_v1.rpr"
       - "docs/FULL_BEAT_COMPOSITION_CONTRACT_V1.md"
       - ".github/workflows/full-beat-composer.yml"
   push:
     branches: [main, "repair/**", "feat/**"]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/composition_rework.*"
       - "src/generator.*"
       - "src/sample_quality.*"
       - "src/mainwindow.*"
       - "tests/test_composition_rework.cpp"
-      - "integrations/reaper/creative_quality_engine_v1.rpr"
+      - "src/integrations/reaper/creative_quality_engine_v1.rpr"
       - "tests/reaper_creative_quality_engine_v1.rpr"
       - "docs/FULL_BEAT_COMPOSITION_CONTRACT_V1.md"
       - ".github/workflows/full-beat-composer.yml"
@@ -46,7 +46,7 @@ jobs:
       - name: Checkout VentuSample
         uses: actions/checkout@v4
 
-      - name: Checkout pinned Reaper language runtime
+      - name: Checkout pinned Reaper src/language runtime
         uses: actions/checkout@v4
         with:
           repository: Ivan-VHS/Reaper
@@ -62,22 +62,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --check ../../integrations/reaper/creative_quality_engine_v1.rpr
-          python -m reaper ../../tests/reaper_creative_quality_engine_v1.rpr | tee ../../beat-quality-policy.txt
+          python -m src/reaper --check ../../integrations/reaper/creative_quality_engine_v1.rpr
+          python -m src/reaper ../../tests/reaper_creative_quality_engine_v1.rpr | tee ../../beat-quality-policy.txt
           grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" ../../beat-quality-policy.txt
-          python -m reaper --engine vm ../../tests/reaper_creative_quality_engine_v1.rpr | tee ../../beat-quality-policy-vm.txt
+          python -m src/reaper --engine vm ../../tests/reaper_creative_quality_engine_v1.rpr | tee ../../beat-quality-policy-vm.txt
           grep -qx "VENTUSAMPLE_CREATIVE_QUALITY_ENGINE_V1:PASS" ../../beat-quality-policy-vm.txt
 
-      - name: Configure native offline engine and acceptance tests
+      - name: Configure src/native offline engine and acceptance tests
         run: >-
-          cmake -S . -B build
+          scripts/cmake -S . -B build
           -DVENTU_BUILD_TESTS=ON
           -DVENTU_BUILD_DESKTOP=OFF
           -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
           -DCMAKE_BUILD_TYPE=Release
 
       - name: Build composition engine and full-beat acceptance suite
-        run: cmake --build build --target ventusample_composition_rework_tests --parallel 2
+        run: scripts/cmake --build build --target ventusample_composition_rework_tests --parallel 2
 
       - name: Run full-beat acceptance suite
         run: ctest --test-dir build -R "^ventusample-full-beat-composition-v1$" --output-on-failure

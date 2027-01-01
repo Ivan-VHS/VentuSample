@@ -4,26 +4,26 @@ on:
   push:
     branches: ["**"]
     paths:
-      - "CMakeLists.txt"
-      - "CMakePresets.json"
+      - "scripts/CMakeLists.txt"
+      - "scripts/CMakePresets.json"
       - "src/**"
       - "tests/**"
-      - "engines/Ventu.MusicEngine/**"
-      - "engines/Ventu.MusicEngine.Tests/**"
-      - "reaper-ports/v1/**"
+      - "src/engines/Ventu.MusicEngine/**"
+      - "src/engines/Ventu.MusicEngine.Tests/**"
+      - "src/reaper-ports/v1/**"
       - "docs/VentuCoreAudio.md"
       - "docs/MUSIC_ENGINE_CSHARP.md"
       - ".github/workflows/ventusample-offline-dsp.yml"
   pull_request:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
-      - "CMakePresets.json"
+      - "scripts/CMakeLists.txt"
+      - "scripts/CMakePresets.json"
       - "src/**"
       - "tests/**"
-      - "engines/Ventu.MusicEngine/**"
-      - "engines/Ventu.MusicEngine.Tests/**"
-      - "reaper-ports/v1/**"
+      - "src/engines/Ventu.MusicEngine/**"
+      - "src/engines/Ventu.MusicEngine.Tests/**"
+      - "src/reaper-ports/v1/**"
       - "docs/VentuCoreAudio.md"
       - "docs/MUSIC_ENGINE_CSHARP.md"
       - ".github/workflows/ventusample-offline-dsp.yml"
@@ -34,7 +34,7 @@ permissions:
 
 jobs:
   native-and-managed:
-    name: Build native core and C# offline engine
+    name: Build src/native core and C# offline engine
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -45,14 +45,14 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Configure portable VentuSample
         run: |
-          cmake -S . -B build -G Ninja \
+          scripts/cmake -S . -B build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DVENTU_BUILD_DESKTOP=OFF \
             -DVENTU_BUILD_TESTS=ON \
             -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=ON
-      - name: Build native libraries and bundled C# engine
-        run: cmake --build build --parallel 2
-      - name: Run native and C# conformance suite
+      - name: Build src/native libraries and bundled C# engine
+        run: scripts/cmake --build build --parallel 2
+      - name: Run src/native and C# conformance suite
         run: ctest --test-dir build --output-on-failure
 
   reaper-policy:
@@ -75,6 +75,6 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --check reaper-ports/v1/dsp_chain.rpr
-          python -m reaper reaper-ports/v1/tests/dsp_chain_test.rpr | tee ventu-dsp-policy.txt
+          python -m src/reaper --check src/reaper-ports/v1/dsp_chain.rpr
+          python -m src/reaper src/reaper-ports/v1/tests/dsp_chain_test.rpr | tee ventu-dsp-policy.txt
           grep -qx "VENTU_DSP_CHAIN_V1:PASS" ventu-dsp-policy.txt

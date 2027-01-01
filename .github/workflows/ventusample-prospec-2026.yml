@@ -4,8 +4,8 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "integrations/reaper/prospec_2026*.rpr"
-      - "schemas/ventusample.release-attestation.v1.schema.json"
+      - "src/integrations/reaper/prospec_2026*.rpr"
+      - "config/schemas/ventusample.release-attestation.v1.schema.json"
       - "docs/VENTU_PROSPEC_2026.md"
       - "src/creative_pack.*"
       - "src/cineforge.*"
@@ -16,8 +16,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "integrations/reaper/prospec_2026*.rpr"
-      - "schemas/ventusample.release-attestation.v1.schema.json"
+      - "src/integrations/reaper/prospec_2026*.rpr"
+      - "config/schemas/ventusample.release-attestation.v1.schema.json"
       - "docs/VENTU_PROSPEC_2026.md"
       - "src/creative_pack.*"
       - "src/cineforge.*"
@@ -55,15 +55,15 @@ jobs:
       - name: Check Reaper policy and fixtures
         working-directory: _deps/Reaper
         run: |
-          python -m reaper --check ../../integrations/reaper/prospec_2026.rpr
-          python -m reaper --check ../../integrations/reaper/prospec_2026_tests.rpr
+          python -m src/reaper --check ../../integrations/reaper/prospec_2026.rpr
+          python -m src/reaper --check ../../integrations/reaper/prospec_2026_tests.rpr
 
       - name: Run ProSpec conformance through the reference runtime
         working-directory: _deps/Reaper
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper ../../integrations/reaper/prospec_2026_tests.rpr | tee ../../prospec-treewalk.log
+          python -m src/reaper ../../integrations/reaper/prospec_2026_tests.rpr | tee ../../prospec-treewalk.log
           grep -qx "VENTUSAMPLE_PROSPEC_2026:PASS" ../../prospec-treewalk.log
 
       - name: Run ProSpec conformance through the bytecode VM
@@ -71,7 +71,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --engine vm ../../integrations/reaper/prospec_2026_tests.rpr | tee ../../prospec-vm.log
+          python -m src/reaper --engine vm ../../integrations/reaper/prospec_2026_tests.rpr | tee ../../prospec-vm.log
           grep -qx "VENTUSAMPLE_PROSPEC_2026:PASS" ../../prospec-vm.log
 
       - name: Validate attestation JSON from both runtimes
@@ -82,7 +82,7 @@ jobs:
           from pathlib import Path
           from jsonschema import Draft202012Validator
 
-          schema_path = Path("schemas/ventusample.release-attestation.v1.schema.json")
+          schema_path = Path("config/schemas/ventusample.release-attestation.v1.schema.json")
           schema = json.loads(schema_path.read_text(encoding="utf-8"))
           Draft202012Validator.check_schema(schema)
           validator = Draft202012Validator(schema)
@@ -96,7 +96,7 @@ jobs:
               validator.validate(document)
               if document["status"] != "PASS":
                   raise SystemExit(f"{log_name}: fixture attestation was not PASS")
-              if document["assets"]["expected"] != document["assets"]["audited"]:
+              if document["config/assets"]["expected"] != document["config/assets"]["audited"]:
                   raise SystemExit(f"{log_name}: asset coverage is incomplete")
               print(f"{log_name}: schema and release attestation valid")
           PY

@@ -6,18 +6,18 @@ on:
     paths:
       - "src/audio_channel_map_v1.*"
       - "tests/test_audio_channel_map_v1.cpp"
-      - "automation/reaper/source_audio_evidence*.rpr"
+      - "scripts/automation/reaper/source_audio_evidence*.rpr"
       - "docs/SOURCE_AUDIO_EVIDENCE_V1.md"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/source-audio-evidence.yml"
   pull_request:
     branches: [main]
     paths:
       - "src/audio_channel_map_v1.*"
       - "tests/test_audio_channel_map_v1.cpp"
-      - "automation/reaper/source_audio_evidence*.rpr"
+      - "scripts/automation/reaper/source_audio_evidence*.rpr"
       - "docs/SOURCE_AUDIO_EVIDENCE_V1.md"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/source-audio-evidence.yml"
   workflow_dispatch:
 
@@ -47,15 +47,15 @@ jobs:
           PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
         run: |
           set -euo pipefail
-          python -m reaper --check automation/reaper/source_audio_evidence_v1.rpr
-          python -m reaper --check automation/reaper/source_audio_evidence_tests_v1.rpr
-          python -m reaper automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-treewalk.txt
+          python -m src/reaper --check scripts/automation/reaper/source_audio_evidence_v1.rpr
+          python -m src/reaper --check scripts/automation/reaper/source_audio_evidence_tests_v1.rpr
+          python -m src/reaper scripts/automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-treewalk.txt
           grep -qx "VENTUSAMPLE_SOURCE_AUDIO_EVIDENCE_ADAPTER_V1:PASS" source-evidence-treewalk.txt
-          python -m reaper --engine vm automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-vm.txt
+          python -m src/reaper --engine vm scripts/automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-vm.txt
           grep -qx "VENTUSAMPLE_SOURCE_AUDIO_EVIDENCE_ADAPTER_V1:PASS" source-evidence-vm.txt
-      - name: Configure the native evidence tests
-        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Configure the src/native evidence tests
+        run: scripts/cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
       - name: Build the source channel-map regression test
-        run: cmake --build build --target ventusample_audio_evidence_tests ventusample_audio_channel_map_v1_tests --parallel 2
+        run: scripts/cmake --build build --target ventusample_audio_evidence_tests ventusample_audio_channel_map_v1_tests --parallel 2
       - name: Run the source evidence regression tests
         run: ctest --test-dir build -R "ventusample-audio-evidence-v1|ventusample-audio-channel-map-v1" --output-on-failure

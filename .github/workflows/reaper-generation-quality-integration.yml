@@ -4,74 +4,74 @@ on:
   push:
     branches: [main, "feat/**"]
     paths:
-      - "integrations/reaper/generation_quality_assistant_*.rpr"
-      - "integrations/reaper/industry_conformance_gate_v1.rpr"
+      - "src/integrations/reaper/generation_quality_assistant_*.rpr"
+      - "src/integrations/reaper/industry_conformance_gate_v1.rpr"
       - "tests/reaper/industry_conformance_gate_v1.rpr"
-      - "examples/audio-scripts/neo-dipset-heavyweight.vas"
+      - "config/examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/wav_probe.*"
       - "tests/test_wav_probe.cpp"
-      - "CMakeLists.txt"
-      - "tools/ventusample_release_analyze.cpp"
-      - "tools/ventusample_release_scanner.rpr"
-      - "tools/emit_vra26_policy_input.rpr"
-      - "tools/create_vra26_fixture.rpr"
+      - "scripts/CMakeLists.txt"
+      - "scripts/tools/ventusample_release_analyze.cpp"
+      - "scripts/tools/ventusample_release_scanner.rpr"
+      - "scripts/tools/emit_vra26_policy_input.rpr"
+      - "scripts/tools/create_vra26_fixture.rpr"
       - "tests/test_industry_release_scanner.rpr"
-      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
-      - "schemas/ventusample.industry-release-report.vra26.schema.json"
+      - "config/schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "config/schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.cpp"
       - "src/sample_quality.*"
       - "tests/test_sample_quality.cpp"
-      - "tools/validate_vsas_generated_pack.rpr"
+      - "scripts/tools/validate_vsas_generated_pack.rpr"
       - "src/cineforge.*"
       - "src/pack_manifest.*"
       - "src/wav_probe.*"
       - "tests/test_creative_pack.cpp"
-      - "schemas/ventusample.industry-assurance.v1.schema.json"
+      - "config/schemas/ventusample.industry-assurance.v1.schema.json"
       - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
       - "docs/SAMPLE_QUALITY_GATE.md"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   pull_request:
     branches: [main]
     paths:
-      - "integrations/reaper/generation_quality_assistant_*.rpr"
-      - "integrations/reaper/industry_conformance_gate_v1.rpr"
+      - "src/integrations/reaper/generation_quality_assistant_*.rpr"
+      - "src/integrations/reaper/industry_conformance_gate_v1.rpr"
       - "tests/reaper/industry_conformance_gate_v1.rpr"
-      - "examples/audio-scripts/neo-dipset-heavyweight.vas"
+      - "config/examples/audio-scripts/neo-dipset-heavyweight.vas"
       - "src/audio_script.*"
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
       - "src/wav_probe.*"
       - "tests/test_wav_probe.cpp"
-      - "CMakeLists.txt"
-      - "tools/ventusample_release_analyze.cpp"
-      - "tools/ventusample_release_scanner.rpr"
-      - "tools/emit_vra26_policy_input.rpr"
-      - "tools/create_vra26_fixture.rpr"
+      - "scripts/CMakeLists.txt"
+      - "scripts/tools/ventusample_release_analyze.cpp"
+      - "scripts/tools/ventusample_release_scanner.rpr"
+      - "scripts/tools/emit_vra26_policy_input.rpr"
+      - "scripts/tools/create_vra26_fixture.rpr"
       - "tests/test_industry_release_scanner.rpr"
-      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
-      - "schemas/ventusample.industry-release-report.vra26.schema.json"
+      - "config/schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "config/schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.cpp"
       - "src/sample_quality.*"
       - "tests/test_sample_quality.cpp"
-      - "tools/validate_vsas_generated_pack.rpr"
+      - "scripts/tools/validate_vsas_generated_pack.rpr"
       - "src/cineforge.*"
       - "src/pack_manifest.*"
       - "src/wav_probe.*"
       - "tests/test_creative_pack.cpp"
-      - "schemas/ventusample.industry-assurance.v1.schema.json"
+      - "config/schemas/ventusample.industry-assurance.v1.schema.json"
       - "docs/INDUSTRY_ASSURANCE_VSAS_2026.md"
       - "docs/SAMPLE_QUALITY_GATE.md"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/reaper-generation-quality-integration.yml"
   workflow_dispatch:
 
@@ -86,7 +86,7 @@ jobs:
     steps:
       - name: Checkout VentuSample
         uses: actions/checkout@v7
-      - name: Checkout pinned Reaper language runtime and policy
+      - name: Checkout pinned Reaper src/language runtime and policy
         uses: actions/checkout@v7
         with:
           repository: Ivan-VHS/Reaper
@@ -94,71 +94,71 @@ jobs:
           path: _deps/Reaper
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Validate VRA-26 Python sources and JSON schemas
+      - name: Validate VRA-26 Python sources and JSON config/schemas
         run: |
           set -euo pipefail
           python -m py_compile \
-            tools/ventusample_release_scanner.rpr \
-            tools/emit_vra26_policy_input.rpr \
-            tools/create_vra26_fixture.rpr \
+            scripts/tools/ventusample_release_scanner.rpr \
+            scripts/tools/emit_vra26_policy_input.rpr \
+            scripts/tools/create_vra26_fixture.rpr \
             tests/test_industry_release_scanner.rpr
-          python -m json.tool schemas/ventusample.industry-release-manifest.v1.schema.json > /dev/null
-          python -m json.tool schemas/ventusample.industry-release-report.vra26.schema.json > /dev/null
+          python -m json.tool config/schemas/ventusample.industry-release-manifest.v1.schema.json > /dev/null
+          python -m json.tool config/schemas/ventusample.industry-release-report.vra26.schema.json > /dev/null
       - name: Check the cross-repository Reaper adapter
         working-directory: _deps/Reaper
-        run: python -m reaper --check ../../integrations/reaper/generation_quality_assistant_v1.rpr
+        run: python -m src/reaper --check ../../integrations/reaper/generation_quality_assistant_v1.rpr
       - name: Execute the adapter through the reference interpreter
         working-directory: _deps/Reaper
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-treewalk.txt
+          python -m src/reaper ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-treewalk.txt
           grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-treewalk.txt
       - name: Execute the adapter through the bytecode VM
         working-directory: _deps/Reaper
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --engine vm ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-vm.txt
+          python -m src/reaper --engine vm ../../integrations/reaper/generation_quality_assistant_v1.rpr | tee ../../generation-quality-vm.txt
           grep -qx "VENTUSAMPLE_REAPER_ADAPTER_V1:PASS" ../../generation-quality-vm.txt
       - name: Check the conformance release policy
         working-directory: _deps/Reaper
-        run: python -m reaper --check ../../integrations/reaper/industry_conformance_gate_v1.rpr
+        run: python -m src/reaper --check ../../integrations/reaper/industry_conformance_gate_v1.rpr
       - name: Execute the conformance policy through the reference interpreter
         working-directory: _deps/Reaper
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper ../../tests/reaper/industry_conformance_gate_v1.rpr | tee ../../industry-conformance-treewalk.txt
+          python -m src/reaper ../../tests/reaper/industry_conformance_gate_v1.rpr | tee ../../industry-conformance-treewalk.txt
           grep -qx "VENTUSAMPLE_INDUSTRY_CONFORMANCE_V1:PASS" ../../industry-conformance-treewalk.txt
       - name: Execute the conformance policy through the bytecode VM
         working-directory: _deps/Reaper
         shell: bash
         run: |
           set -euo pipefail
-          python -m reaper --engine vm ../../tests/reaper/industry_conformance_gate_v1.rpr | tee ../../industry-conformance-vm.txt
+          python -m src/reaper --engine vm ../../tests/reaper/industry_conformance_gate_v1.rpr | tee ../../industry-conformance-vm.txt
           grep -qx "VENTUSAMPLE_INDUSTRY_CONFORMANCE_V1:PASS" ../../industry-conformance-vm.txt
       - name: Configure the existing VentuSample audio core tests
-        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
+        run: scripts/cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF
       - name: Validate the VSAS JSON schema syntax
-        run: python -m json.tool schemas/ventusample.industry-assurance.v1.schema.json > /dev/null
+        run: python -m json.tool config/schemas/ventusample.industry-assurance.v1.schema.json > /dev/null
       - name: Build existing DSP, script and post-export content assurance tests
-        run: cmake --build build --target ventusample_audio_script_tests ventusample_sample_quality_tests ventusample_content_factory_tests --parallel 2
-      - name: Run native signal and content-factory regressions
+        run: scripts/cmake --build build --target ventusample_audio_script_tests ventusample_sample_quality_tests ventusample_content_factory_tests --parallel 2
+      - name: Run src/native signal and content-factory regressions
         shell: bash
         run: |
           set -euo pipefail
           fixture_root="${RUNNER_TEMP}/ventusample-vsas-fixture"
-          cmake -E env \
+          scripts/cmake -E env \
             VENTU_TEST_PACK_ROOT="${fixture_root}" \
             VENTU_KEEP_GENERATED_PACK=1 \
             ctest --test-dir build -R 'ventusample-audio-script-v1|ventusample-sample-quality-gate|ventusample-content-factory' --output-on-failure
       - name: Install independent JSON Schema validator
         run: python -m pip install jsonschema
       - name: Check VSAS validator syntax
-        run: python -m py_compile tools/validate_vsas_generated_pack.rpr
+        run: python -m py_compile scripts/tools/validate_vsas_generated_pack.rpr
       - name: Validate actual generated pack manifest and final WAV digests
         run: |
-          reaper-c tools/validate_vsas_generated_pack.rpr \
+          reaper-c scripts/tools/validate_vsas_generated_pack.rpr \
             --pack-root "${RUNNER_TEMP}/ventusample-vsas-fixture" \
-            --schema schemas/ventusample.industry-assurance.v1.schema.json
+            --schema config/schemas/ventusample.industry-assurance.v1.schema.json

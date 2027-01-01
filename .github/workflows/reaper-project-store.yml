@@ -3,14 +3,14 @@ name: Reaper · Ventu Project Store Contract
 on:
   pull_request:
     paths:
-      - "reaper-ops/**"
-      - "tools/test_reaper_project_store.rpr"
+      - "scripts/reaper-ops/**"
+      - "scripts/tools/test_reaper_project_store.rpr"
       - ".github/workflows/reaper-project-store.yml"
   push:
     branches: [main]
     paths:
-      - "reaper-ops/**"
-      - "tools/test_reaper_project_store.rpr"
+      - "scripts/reaper-ops/**"
+      - "scripts/tools/test_reaper_project_store.rpr"
       - ".github/workflows/reaper-project-store.yml"
   workflow_dispatch:
 
@@ -40,4 +40,4 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Execute Reaper project-store conformance fixture
-        run: reaper-c tools/test_reaper_project_store.rpr
+        run: reaper-c scripts/tools/test_reaper_project_store.rpr

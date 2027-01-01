@@ -4,21 +4,21 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
-      - "cmake/**"
+      - "scripts/CMakeLists.txt"
+      - "scripts/cmake/**"
       - "src/**"
-      - "modules/**"
+      - "src/modules/**"
       - "tests/**"
-      - "schemas/**"
+      - "config/schemas/**"
       - ".github/workflows/ventusample-native-desktop.yml"
   push:
     branches: [main, "fix/**"]
     paths:
-      - "CMakeLists.txt"
-      - "cmake/**"
+      - "scripts/CMakeLists.txt"
+      - "scripts/cmake/**"
       - "src/**"
       - "tests/**"
-      - "schemas/**"
+      - "config/schemas/**"
       - ".github/workflows/ventusample-native-desktop.yml"
   workflow_dispatch:
 
@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        src/include:
           - os: ubuntu-24.04
             qt_host: linux
             qt_arch: gcc_64
@@ -57,21 +57,21 @@ jobs:
           host: ${{ matrix.qt_host }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
-          modules: qtmultimedia
+          src/modules: qtmultimedia
           install-deps: true
           cache: true
 
-      - name: Configure native core, DAW and desktop
+      - name: Configure src/native core, DAW and desktop
         run: >
-          cmake -S . -B build
+          scripts/cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release
           -DVENTU_BUILD_TESTS=ON
           -DVENTU_BUILD_DESKTOP=ON
           -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
           -DVENTU_BUILD_VST3_HOST=OFF
 
-      - name: Build the complete native workstation
-        run: cmake --build build --config Release --parallel 4
+      - name: Build the complete src/native workstation
+        run: scripts/cmake --build build --config Release --parallel 4
 
       - name: Run portable DSP, DAW, persistence and Qt smoke tests
         run: ctest --test-dir build --config Release --output-on-failure --parallel 2

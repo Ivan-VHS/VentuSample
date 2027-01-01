@@ -4,15 +4,15 @@ on:
   push:
     branches: ["main"]
     paths:
-      - "control-center/**"
-      - "design-system/ui-resolution-layout-v2.css"
+      - "docs/control-center/**"
+      - "docs/design-system/ui-resolution-layout-v2.css"
       - ".github/scripts/browser-visual-regression.mjs"
       - ".github/workflows/ventusample-8k-visual-regression.yml"
   pull_request:
     branches: ["main"]
     paths:
-      - "control-center/**"
-      - "design-system/ui-resolution-layout-v2.css"
+      - "docs/control-center/**"
+      - "docs/design-system/ui-resolution-layout-v2.css"
       - ".github/scripts/browser-visual-regression.mjs"
       - ".github/workflows/ventusample-8k-visual-regression.yml"
   workflow_dispatch:
@@ -40,7 +40,7 @@ jobs:
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
-      - name: Render native 8K UHD viewport and inspect PNG dimensions
+      - name: Render src/native 8K UHD viewport and inspect PNG dimensions
         run: node .github/scripts/browser-visual-regression.mjs
       - name: Upload physical 8K capture
         uses: actions/upload-artifact@v7

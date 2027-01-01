@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   build-windows:
-    name: Build and verify Windows x64 distribution
+    name: Build and verify Windows x64 scripts/distribution
     runs-on: windows-2022
     timeout-minutes: 45
     permissions:
@@ -70,12 +70,12 @@ jobs:
           arch: win64_msvc2022_64
           cache: true
 
-      - name: Configure, build and run native tests
+      - name: Configure, build and run src/native tests
         shell: pwsh
         run: |
-          cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
+          scripts/cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON
           if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
-          cmake --build build --config Release --parallel 2
+          scripts/cmake --build build --config Release --parallel 2
           if ($LASTEXITCODE -ne 0) { throw "Native build failed." }
           ctest --test-dir build -C Release --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw "CTest failed." }
@@ -84,7 +84,7 @@ jobs:
         shell: pwsh
         run: python -m unittest discover -s tests -p "test_release_manifest.rpr" -v
 
-      - name: Sign VentuSample application before packaging
+      - name: Sign VentuSample application before scripts/packaging
         if: github.ref_type == 'tag'
         shell: pwsh
         env:
@@ -103,13 +103,13 @@ jobs:
           Copy-Item README.md package/README.md
           Copy-Item LICENSE package/LICENSE
           New-Item -ItemType Directory -Force -Path package/schemas | Out-Null
-          Copy-Item schemas/ventusample.pack.v1.schema.json package/schemas/
-          Copy-Item schemas/ventusample.pack.v2.schema.json package/schemas/
-          Copy-Item schemas/ventusample.pack.v3.schema.json package/schemas/
-          Copy-Item schemas/ventusample.preset.v1.schema.json package/schemas/
-          Copy-Item schemas/music-style-catalog.v1.schema.json package/schemas/
+          Copy-Item config/schemas/ventusample.pack.v1.schema.json package/schemas/
+          Copy-Item config/schemas/ventusample.pack.v2.schema.json package/schemas/
+          Copy-Item config/schemas/ventusample.pack.v3.schema.json package/schemas/
+          Copy-Item config/schemas/ventusample.preset.v1.schema.json package/schemas/
+          Copy-Item config/schemas/music-style-catalog.v1.schema.json package/schemas/
           New-Item -ItemType Directory -Force -Path package/catalog | Out-Null
-          Copy-Item catalog/music-style-catalog.v1.json package/catalog/
+          Copy-Item src/catalog/music-style-catalog.v1.json package/catalog/
           New-Item -ItemType Directory -Force -Path package/docs | Out-Null
           Copy-Item docs/MUSIC_STYLE_CATALOG.md package/docs/
 
@@ -119,7 +119,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
-          reaper-c tools/create_release_manifest.rpr --package-dir package --version "$env:RELEASE_VERSION" --commit "$env:SOURCE_COMMIT" --platform windows-x64 --compiler "MSVC 2022" --qt-version "6.8.3"
+          reaper-c scripts/tools/create_release_manifest.rpr --package-dir package --version "$env:RELEASE_VERSION" --commit "$env:SOURCE_COMMIT" --platform windows-x64 --compiler "MSVC 2022" --qt-version "6.8.3"
           if ($LASTEXITCODE -ne 0) { throw "Release manifest generation failed." }
 
       - name: Install JSON Schema validator
@@ -129,7 +129,7 @@ jobs:
       - name: Validate release manifest against schema
         shell: pwsh
         run: |
-          python -c "import json, pathlib, jsonschema; schema=json.loads(pathlib.Path('schemas/ventusample.release.v1.schema.json').read_text(encoding='utf-8')); manifest=json.loads(pathlib.Path('package/release-manifest.json').read_text(encoding='utf-8')); jsonschema.validate(manifest, schema)"
+          python -c "import json, pathlib, jsonschema; schema=json.loads(pathlib.Path('config/schemas/ventusample.release.v1.schema.json').read_text(encoding='utf-8')); manifest=json.loads(pathlib.Path('package/release-manifest.json').read_text(encoding='utf-8')); jsonschema.validate(manifest, schema)"
           if ($LASTEXITCODE -ne 0) { throw "Release manifest schema validation failed." }
 
       - name: Smoke-test packaged desktop executable without an audio device
@@ -139,7 +139,7 @@ jobs:
           & "build/Release/VentuSample.exe" --self-test
           if ($LASTEXITCODE -ne 0) { throw "VentuSample desktop self-test failed." }
 
-      - name: Create release archive and checksum
+      - name: Create release config/archive and checksum
         shell: pwsh
         env:
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
@@ -149,16 +149,16 @@ jobs:
           $hash = (Get-FileHash VentuSample-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  VentuSample-windows-x64.zip" | Set-Content -Encoding ascii SHA256SUMS.txt
 
-      - name: Attest Windows release archive
+      - name: Attest Windows release config/archive
         uses: actions/attest@v4
         with:
           subject-path: VentuSample-windows-x64.zip
-      - name: Verify archive checksum
+      - name: Verify config/archive checksum
         shell: pwsh
         run: |
           $expected = (Get-Content SHA256SUMS.txt).Split(' ')[0]
           $actual = (Get-FileHash VentuSample-windows-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) { throw "Release archive checksum mismatch." }
+          if ($actual -ne $expected) { throw "Release config/archive checksum mismatch." }
           choco install innosetup --no-progress --yes
           $appVersion = $env:RELEASE_VERSION.TrimStart("v")
           $sourceRoot = (Resolve-Path "package").Path
@@ -166,7 +166,7 @@ jobs:
           if (-not (Test-Path $iscc)) { $iscc = Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe" }
           $outputRoot = Join-Path $PWD "dist/installer"
           New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
-          & $iscc "/DOutputDir=$outputRoot" "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "packaging/windows/installer.iss"
+          & $iscc "/DOutputDir=$outputRoot" "/DAppVersion=$appVersion" "/DAppSourceDir=$sourceRoot" "/DMainExecutable=VentuSample.exe" "scripts/packaging/windows/installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup installer compilation failed." }
 
       - name: Sign Windows installer after compilation
@@ -203,10 +203,10 @@ jobs:
           ref: ${{ github.ref }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Install native Qt and AppImage build dependencies
+      - name: Install src/native Qt and AppImage build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libx11-xcb-dev libxcb-cursor-dev libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-xinerama0-dev libxcb-xkb-dev libxcb-sync-dev libxcb-image0-dev libxcb-util-dev libxcb-xinput-dev libxcb-xfixes0-dev fuse3 file patchelf wget
+          sudo apt-get install -y build-essential scripts/cmake ninja-build libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev libxkbcommon-dev libxkbcommon-x11-0 libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libx11-xcb-dev libxcb-cursor-dev libxcb-icccm4-dev libxcb-keysyms1-dev libxcb-randr0-dev libxcb-xinerama0-dev libxcb-xkb-dev libxcb-sync-dev libxcb-image0-dev libxcb-util-dev libxcb-xinput-dev libxcb-xfixes0-dev fuse3 file patchelf wget
       - name: Install pinned Qt 6 Widgets toolchain
         uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
@@ -215,16 +215,16 @@ jobs:
           target: desktop
           arch: gcc_64
           cache: true
-      - name: Configure, build and test native C++20 desktop
+      - name: Configure, build and test src/native C++20 desktop
         shell: bash
         run: |
           set -euo pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-          cmake --build build --parallel 2
+          scripts/cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          scripts/cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
           QT_QPA_PLATFORM=offscreen build/VentuSample --self-test
           build/VentuSample --version
-      - name: Download and verify pinned AppImage deployment tools
+      - name: Download and verify pinned AppImage deployment scripts/tools
         shell: bash
         run: |
           set -euo pipefail
@@ -247,7 +247,7 @@ jobs:
           set -euo pipefail
           mkdir -p AppDir/usr/bin AppDir/usr/share/icons/hicolor/scalable/apps
           cp build/VentuSample AppDir/usr/bin/VentuSample
-          cp assets/ivan-vhs-brand.svg AppDir/usr/share/icons/hicolor/scalable/apps/ventusample.svg
+          cp config/assets/ivan-vhs-brand.svg AppDir/usr/share/icons/hicolor/scalable/apps/ventusample.svg
           cat > AppDir/ventusample.desktop <<'EOF'
           [Desktop Entry]
           Type=Application
@@ -302,12 +302,12 @@ jobs:
           target: desktop
           arch: clang_64
           cache: true
-      - name: Configure, build and test native C++20 desktop
+      - name: Configure, build and test src/native C++20 desktop
         shell: bash
         run: |
           set -euo pipefail
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
-          cmake --build build --parallel 2
+          scripts/cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          scripts/cmake --build build --parallel 2
           ctest --test-dir build --output-on-failure
           QT_QPA_PLATFORM=offscreen build/VentuSample.app/Contents/MacOS/VentuSample --self-test
           build/VentuSample.app/Contents/MacOS/VentuSample --version

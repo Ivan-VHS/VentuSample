@@ -4,24 +4,24 @@ on:
   push:
     branches: ["feat/**"]
     paths:
-      - "catalog/music-style-catalog.v1.json"
-      - "schemas/music-style-catalog.v1.schema.json"
-      - "tools/validate_music_style_catalog.rpr"
+      - "src/catalog/music-style-catalog.v1.json"
+      - "config/schemas/music-style-catalog.v1.schema.json"
+      - "scripts/tools/validate_music_style_catalog.rpr"
       - "tests/test_music_style_catalog.rpr"
       - "src/music_style_catalog_dialog.*"
       - "src/music_style_catalog.qrc"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/music-style-catalog.yml"
   pull_request:
     branches: [main]
     paths:
-      - "catalog/music-style-catalog.v1.json"
-      - "schemas/music-style-catalog.v1.schema.json"
-      - "tools/validate_music_style_catalog.rpr"
+      - "src/catalog/music-style-catalog.v1.json"
+      - "config/schemas/music-style-catalog.v1.schema.json"
+      - "scripts/tools/validate_music_style_catalog.rpr"
       - "tests/test_music_style_catalog.rpr"
       - "src/music_style_catalog_dialog.*"
       - "src/music_style_catalog.qrc"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - ".github/workflows/music-style-catalog.yml"
   workflow_dispatch:
 
@@ -41,7 +41,7 @@ jobs:
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Validate complete offline catalogue
-        run: reaper-c tools/validate_music_style_catalog.rpr
+        run: reaper-c scripts/tools/validate_music_style_catalog.rpr
 
       - name: Run catalogue integrity tests
         env:
@@ -49,21 +49,21 @@ jobs:
         run: python -m unittest discover -s tests -p test_music_style_catalog.rpr -v
 
   build-native-qt-browser:
-    name: Compile native Qt desktop browser and run CTest checks
+    name: Compile src/native Qt desktop browser and run CTest checks
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Install native build and Qt dependencies
+      - name: Install src/native build and Qt dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential cmake qt6-base-dev
+          sudo apt-get install -y --no-install-recommends build-essential scripts/cmake qt6-base-dev
 
       - name: Configure desktop application
         run: >-
-          cmake -S . -B build/qt
+          scripts/cmake -S . -B build/qt
           -DVENTU_BUILD_DESKTOP=ON
           -DVENTU_BUILD_TESTS=ON
           -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
@@ -71,7 +71,7 @@ jobs:
           -DCMAKE_BUILD_TYPE=Release
 
       - name: Compile VentuSample Qt application
-        run: cmake --build build/qt --target VentuSample --parallel 2
+        run: scripts/cmake --build build/qt --target VentuSample --parallel 2
 
       - name: Run music style catalogue tests
         run: ctest --test-dir build/qt -R music-style-catalog --output-on-failure

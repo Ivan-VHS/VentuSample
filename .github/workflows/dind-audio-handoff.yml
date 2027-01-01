@@ -3,11 +3,11 @@ on:
   push:
     branches: [main, "feat/**"]
     paths:
-      - "integrations/dind/**"
+      - "src/integrations/dind/**"
       - ".github/workflows/dind-audio-handoff.yml"
   pull_request:
     paths:
-      - "integrations/dind/**"
+      - "src/integrations/dind/**"
       - ".github/workflows/dind-audio-handoff.yml"
   workflow_dispatch:
 permissions:
@@ -20,4 +20,4 @@ jobs:
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Test PCM WAV sidecar exporter
-        run: python -m unittest discover -s integrations/dind/tests -v
+        run: python -m unittest discover -s src/integrations/dind/tests -v

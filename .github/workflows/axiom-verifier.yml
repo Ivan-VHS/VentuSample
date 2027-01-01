@@ -5,7 +5,7 @@ on:
     branches: ["**"]
     paths:
       - ".github/workflows/axiom-verifier.yml"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/axiom_verifier.*"
       - "src/audio_loudness.*"
       - "src/stereo_phase.*"
@@ -15,12 +15,12 @@ on:
       - "tests/test_axiom_verifier.cpp"
       - "tests/test_audio_loudness.cpp"
       - "tests/validate_axiom_report.rpr"
-      - "schemas/ventusample.axiom-verifier.v1.schema.json"
+      - "config/schemas/ventusample.axiom-verifier.v1.schema.json"
   pull_request:
     branches: ["main"]
     paths:
       - ".github/workflows/axiom-verifier.yml"
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/axiom_verifier.*"
       - "src/audio_loudness.*"
       - "src/stereo_phase.*"
@@ -29,7 +29,7 @@ on:
       - "src/generator.*"
       - "tests/test_axiom_verifier.cpp"
       - "tests/test_audio_loudness.cpp"
-      - "schemas/ventusample.axiom-verifier.v1.schema.json"
+      - "config/schemas/ventusample.axiom-verifier.v1.schema.json"
 
 permissions:
   contents: read
@@ -40,16 +40,16 @@ concurrency:
 
 jobs:
   native-conformance:
-    name: Build native DSP and run Axiom regression suite
+    name: Build src/native DSP and run Axiom regression suite
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout source
         uses: actions/checkout@v7.0.1
 
-      - name: Configure native test build
+      - name: Configure src/native test build
         run: >
-          cmake -S . -B build
+          scripts/cmake -S . -B build
           -DCMAKE_BUILD_TYPE=Release
           -DVENTU_BUILD_DESKTOP=OFF
           -DVENTU_BUILD_TESTS=ON
@@ -57,7 +57,7 @@ jobs:
 
       - name: Build Axiom and dependent regression targets
         run: >
-          cmake --build build
+          scripts/cmake --build build
           --target
           ventusample_axiom_verifier_tests
           ventusample_audio_loudness_tests

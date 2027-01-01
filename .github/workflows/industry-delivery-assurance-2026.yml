@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, "feat/**"]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/sample_delivery_gate.*"
       - "src/sample_quality.*"
       - "src/wav_probe.*"
@@ -21,7 +21,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "CMakeLists.txt"
+      - "scripts/CMakeLists.txt"
       - "src/sample_delivery_gate.*"
       - "src/sample_quality.*"
       - "src/wav_probe.*"
@@ -48,9 +48,9 @@ jobs:
     steps:
       - name: Check out VentuSample
         uses: actions/checkout@v7
-      - name: Configure native core and tests
-        run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Configure src/native core and tests
+        run: scripts/cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
       - name: Build delivery assurance conformance executable
-        run: cmake --build build --target ventusample_delivery_assurance_tests ventusample_tests --parallel 2
+        run: scripts/cmake --build build --target ventusample_delivery_assurance_tests ventusample_tests --parallel 2
       - name: Run the delivery assurance conformance test
         run: ctest --test-dir build -R 'ventusample-industry-delivery-assurance-2026|ventusample-generator' --output-on-failure
