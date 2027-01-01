@@ -300,4 +300,9 @@ List supported platforms, toolchains and versions
 
 ---
 
-> 声有其源，节奏有其序。
+## Repository motto
+
+- **Русский:** «Каждый звук должен сохранять свой источник, характер и место в ритме.»
+- **Українська:** «Кожен звук має зберігати своє джерело, характер і місце в ритмі.»
+- **English:** “Every sound should keep its source, character, and place in the rhythm.”
+- **中文：**「每个声音都应保留其来源、个性与节奏中的位置。」
