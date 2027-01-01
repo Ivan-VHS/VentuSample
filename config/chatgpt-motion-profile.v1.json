@@ -1,0 +1,53 @@
+{
+  "schema": "ivhs.chatgpt-motion-profile.v1",
+  "profile_version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "product_role": "music_visualizer_and_sample_pack_promo",
+  "purpose": "Create companion motion visuals for locally generated hip-hop beats, sample packs and production sessions. Audio generation, DSP and musical truth remain owned by VentuSample.",
+  "handoff": {
+    "generation_surface": "ChatGPT user interface",
+    "invocation": "manual_copy_paste_and_manual_download",
+    "direct_chatgpt_api_assumed": false,
+    "credentials": "none stored in repository"
+  },
+  "motion_outputs": {
+    "gif": "seamless sampler, waveform and cover loops (4–8 seconds)",
+    "video": "beat previews, sample-pack teasers and workflow explainers (15–45 seconds)"
+  },
+  "visual_direction": {
+    "style": "cinematic East Coast hip-hop, tactile MPC and sampler hardware, vinyl texture, analog signal paths, restrained retro-futurism",
+    "palette": [
+      "project-owned palette",
+      "warm amber",
+      "deep graphite",
+      "paper white"
+    ],
+    "continuity_invariants": [
+      "Use only tracks, pack covers, waveforms, BPM, key and metadata actually exported by VentuSample.",
+      "Do not imply ChatGPT generated audio unless an actual audio file exists and is identified.",
+      "Keep all source audio local; do not upload stems or samples without explicit approval.",
+      "Music-specific generation, mixing and DSP remain in VentuSample; this repository addition covers companion visual media only."
+    ],
+    "exclusions": [
+      "fake waveforms",
+      "invented BPM or key",
+      "nonexistent sample names",
+      "fabricated audio output",
+      "watermarks",
+      "unlicensed artwork",
+      "claims of AI-generated audio without a real file"
+    ]
+  },
+  "quality_gates": [
+    "canonical_reference_attached",
+    "claims_verified_against_source",
+    "typography_and_symbols_exact",
+    "identity_and_layout_stable",
+    "no_flicker_or_unintended_motion",
+    "rights_and_provenance_recorded"
+  ],
+  "integration": {
+    "prompt_pack": "prompts/CHATGPT_GIF_VIDEO_PROMPTS.md",
+    "workflow": "docs/CHATGPT_GIF_VIDEO_WORKFLOW.md"
+  }
+}
