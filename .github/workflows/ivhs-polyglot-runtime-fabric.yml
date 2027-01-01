@@ -23,8 +23,12 @@ jobs:
       has_lanes: ${{ steps.scan.outputs.has_lanes }}
     steps:
       - uses: actions/checkout@v7
-      - name: Use Reaper toolchain (Python retired)
-        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
+      - name: Set up native Reaper compiler
+        uses: Ivan-VHS/Reaper/.github/actions/setup-reaper@fix/native-reaper-ci-bootstrap-20270101
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
       - id: scan
         name: Scan first-party source files
         shell: bash
@@ -36,7 +40,7 @@ jobs:
           import sys
 
           with open(sys.argv[1], encoding="utf-8") as source:
-              config/data = json.load(source)
+              data = json.load(source)
 
           lanes = data["src/include"]
           matrix = {"src/include": lanes or [{"src/language": "none", "runner": "ubuntu-latest"}]}
@@ -84,9 +88,11 @@ jobs:
           path: _deps/Reaper
           persist-credentials: false
 
-      - name: Use Reaper toolchain (Python retired)
-        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
+      - name: Set up native Reaper compiler
+        uses: Ivan-VHS/Reaper/.github/actions/setup-reaper@fix/native-reaper-ci-bootstrap-20270101
+      - name: Set up Python
         if: matrix.language == 'python' || matrix.language == 'src/reaper'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -106,7 +112,7 @@ jobs:
       - uses: actions/setup-java@v4
         if: matrix.language == 'java'
         with:
-          scripts/distribution: temurin
+          distribution: temurin
           java-version: "21"
 
       - uses: actions/setup-dotnet@v4
