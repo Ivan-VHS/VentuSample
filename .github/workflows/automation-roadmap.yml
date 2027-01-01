@@ -4,11 +4,10 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "config/automation-roadmap.v1.json"
-      - "config/automation-roadmap.v1.schema.json"
-      - "scripts/validate_automation_roadmap.rpr"
-      - "tests/test_automation_roadmap.rpr"
-      - "docs/AUTOMATION_ROADMAP.md"
+      - "docs/SOVEREIGN-ROADMAP.md"
+      - "docs/sovereign-roadmap.binding.v1.json"
+      - "scripts/validate_sovereign_roadmap_binding.rpr"
+      - "tests/test_sovereign_roadmap_binding.rpr"
       - ".github/workflows/automation-roadmap.yml"
   workflow_dispatch:
   schedule:
@@ -23,7 +22,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate 20-workstream scripts/automation roadmap
+    name: Validate sovereign roadmap binding
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -44,7 +43,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Use Reaper toolchain (Python retired)
         run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
-      - name: Validate roadmap, schema, evidence and safety controls
-        run: reaper-c scripts/validate_automation_roadmap.rpr --strict
-      - name: Test roadmap lifecycle contract
-        run: python -m unittest tests.test_automation_roadmap -v
+      - name: Validate sovereign roadmap binding
+        run: reaper-c scripts/validate_sovereign_roadmap_binding.rpr
+      - name: Test sovereign roadmap binding
+        run: reaper-c tests/test_sovereign_roadmap_binding.rpr

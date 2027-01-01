@@ -1,0 +1,23 @@
+# Reaper-native regression fixtures for repository roadmap bindings.
+import "../scripts/validate_sovereign_roadmap_binding.rpr" as binding
+
+craft self_test() {
+    make valid := {"schema":"ivhs.sovereign-roadmap.binding.v1",
+        "roadmap_id":"ivhs.sovereign-roadmap","roadmap_version":"2027.1",
+        "canonical":{"repository":"Ivan-VHS/Reaper","machine_contract":"sovereign-roadmap.v1.json"},
+        "repository":{"id":"ventusample","full_name":"Ivan-VHS/VentuSample"},
+        "tasks":[{"id":"VS-001","owner":"ventusample","status":"planned","dependencies":[],"acceptance":"fixed seed output is reproducible"}]}
+    assert(binding["validate_binding"](valid)[0], "valid local binding must pass")
+    make wrong_owner := merge(valid, {"tasks":[{"id":"VS-001","owner":"dak","status":"planned","dependencies":[],"acceptance":"owner mismatch must fail"}]})
+    assert(not binding["validate_binding"](wrong_owner)[0], "wrong owner must fail")
+    make wrong_version := merge(valid, {"roadmap_version":"2026.0"})
+    assert(not binding["validate_binding"](wrong_version)[0], "stale roadmap version must fail")
+    make duplicate := merge(valid, {"tasks":[valid["tasks"][0],valid["tasks"][0]]})
+    assert(not binding["validate_binding"](duplicate)[0], "duplicate task ids must fail")
+    yield true
+}
+
+if (__name__ == "__main__") {
+    assert(self_test(), "sovereign binding tests failed")
+    emit "PASS sovereign binding tests"
+}

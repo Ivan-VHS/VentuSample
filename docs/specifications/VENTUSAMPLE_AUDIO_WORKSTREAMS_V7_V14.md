@@ -1,11 +1,11 @@
-# VentuSample — V7–V14 Second-Wave Closure Roadmap
+# VentuSample Audio Workstream Specification — V7–V14
 
-**Status:** reconstructed planning map  
-**Recorded:** 2026-12-30  
+**Status:** subordinate product-technical specification; portfolio priority and execution order are governed exclusively by [SOVEREIGN-ROADMAP.md](SOVEREIGN-ROADMAP.md)  
+**Recorded:** 2026-12-30 · **Canonical portfolio task owner:** VentuSample  
 **Owner:** VentuSample  
 **Primary execution boundary:** native C++20/C11, deterministic local/offline audio
 
-## Reading this roadmap correctly
+## Reading this specification correctly
 
 The retained conversation summary confirms that a detailed VentuSample second-wave roadmap labelled V7–V14 was discussed. The exact original stage titles and full acceptance text are not present in the accessible summary. The eight stages below therefore **normalize the recoverable product requirements into an evidence-based closure roadmap**. They are not represented as verbatim historical wording or as proof that every stage is new work.
 

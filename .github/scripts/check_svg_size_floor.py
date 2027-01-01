@@ -1,32 +1,89 @@
 #!/usr/bin/env python3
-"""Verify repository-wide SVG size and XML integrity."""
+"""Read-only SVG size and XML integrity gate. Never rewrites or pads assets."""
 from __future__ import annotations
+
+import argparse
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
-ROOT = Path(__file__).resolve().parents[2]
+
 MIN_BYTES = 205 * 1024
-def tracked_svgs() -> list[Path]:
-    result = subprocess.run(["git", "ls-files", "-z", "--", "*.svg"], cwd=ROOT, check=True, stdout=subprocess.PIPE)
-    return [ROOT / item.decode("utf-8") for item in result.stdout.split(b"\0") if item]
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def tracked_svg_paths() -> list[Path]:
+    result = subprocess.run(
+        ["git", "-C", str(ROOT), "ls-files", "-z", "--", "*.svg", "*.SVG"],
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    raw = [item for item in result.stdout.split(b"\0") if item]
+    return [ROOT / item.decode("utf-8", errors="strict") for item in raw]
+
+
 def main() -> int:
-    files = tracked_svgs()
-    errors: list[str] = []
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="validate without modifying files")
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="deprecated and deliberately disabled; SVGs require meaningful manual design work",
+    )
+    args = parser.parse_args()
+
+    if args.fix:
+        print(
+            "ERROR: automatic SVG padding is disabled. Add meaningful vector content, "
+            "metadata or documented variants, then run --check.",
+            file=sys.stderr,
+        )
+        return 2
+
+    try:
+        files = tracked_svg_paths()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"ERROR: unable to enumerate tracked SVG files: {exc}", file=sys.stderr)
+        return 2
+
+    failures: list[str] = []
     for path in files:
         try:
-            size = path.stat().st_size
-            if size < MIN_BYTES:
-                errors.append(f"{path.relative_to(ROOT)}: {size} bytes (minimum {MIN_BYTES})")
-            root = ET.parse(path).getroot()
-            if root.tag.rsplit("}", 1)[-1].lower() != "svg":
-                errors.append(f"{path.relative_to(ROOT)}: root element is not <svg>")
-        except (OSError, ET.ParseError) as exc:
-            errors.append(f"{path.relative_to(ROOT)}: invalid or unreadable SVG: {exc}")
-    if errors:
-        print("\n".join(errors), file=sys.stderr)
+            data = path.read_bytes()
+        except OSError as exc:
+            failures.append(f"{path.relative_to(ROOT)}: cannot read: {exc}")
+            continue
+
+        relative = path.relative_to(ROOT).as_posix()
+        if len(data) < MIN_BYTES:
+            failures.append(
+                f"{relative}: {len(data)} bytes; minimum is {MIN_BYTES} (205 × 1024)"
+            )
+
+        try:
+            root = ET.fromstring(data)
+            tag = root.tag.rsplit("}", 1)[-1].lower()
+            if tag != "svg":
+                failures.append(f"{relative}: root element is <{tag}>, expected <svg>")
+        except ET.ParseError as exc:
+            failures.append(f"{relative}: malformed SVG/XML: {exc}")
+
+        if b"ivh-svg-size-floor-manifest" in data:
+            failures.append(
+                f"{relative}: obsolete auto-padding manifest detected; replace it with meaningful content"
+            )
+
+    if failures:
+        print(f"FAIL: {len(failures)} SVG issue(s) across {len(files)} tracked file(s)")
+        for item in failures:
+            print(f" - {item}")
         return 1
-    print(f"SVG size floor passed: {len(files)} files; minimum {MIN_BYTES} bytes each.")
+
+    print(f"PASS: {len(files)} tracked SVG files meet the 205 KiB floor and parse as SVG/XML")
+    print("NOTE: visual rendering and accessibility still require dedicated evidence/review.")
     return 0
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

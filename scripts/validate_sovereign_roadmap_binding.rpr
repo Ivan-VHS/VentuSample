@@ -1,0 +1,73 @@
+# Reaper-native validation of this repository's sovereign roadmap binding.
+# py-import: from pathlib import Path
+# py-import: import json
+import "../evolution/sovereign_roadmap_engine.rpr" as roadmap
+
+make ROOT := Path(__file__)["resolve"]()["parents"][1]
+make BINDING_PATH := (ROOT / "docs" / "sovereign-roadmap.binding.v1.json")
+
+export craft validate_binding(data) {
+    vary issues := []
+    when data["schema"] != "ivhs.sovereign-roadmap.binding.v1" {
+        change issues := push(issues, "binding-schema-mismatch")
+    }
+    when data["roadmap_id"] != "ivhs.sovereign-roadmap" {
+        change issues := push(issues, "roadmap-id-mismatch")
+    }
+    when data["roadmap_version"] != roadmap["ROADMAP_VERSION"] {
+        change issues := push(issues, "roadmap-version-mismatch")
+    }
+    when data["canonical"]["repository"] != "Ivan-VHS/Reaper" {
+        change issues := push(issues, "canonical-owner-mismatch")
+    }
+    when data["canonical"]["machine_contract"] != "sovereign-roadmap.v1.json" {
+        change issues := push(issues, "canonical-contract-mismatch")
+    }
+    when kind(data["repository"]["id"]) != "text" or size(data["repository"]["id"]) == 0 {
+        change issues := push(issues, "repository-id-required")
+    }
+    when kind(data["tasks"]) != "list" or size(data["tasks"]) == 0 {
+        change issues := push(issues, "repository-tasks-required")
+    }
+    vary ids := []
+    each task in data["tasks"] {
+        when task["owner"] != data["repository"]["id"] {
+            change issues := push(issues, "task-owner-mismatch:" ++ text(task["id"]))
+        }
+        when not roadmap["status_known"](task["status"]) {
+            change issues := push(issues, "invalid-task-status:" ++ text(task["id"]))
+        }
+        when contains(ids, task["id"]) {
+            change issues := push(issues, "duplicate-task-id:" ++ text(task["id"]))
+        }
+        change ids := push(ids, task["id"])
+        when kind(task["acceptance"]) != "text" or size(task["acceptance"]) < 8 {
+            change issues := push(issues, "acceptance-missing:" ++ text(task["id"]))
+        }
+        when kind(task["dependencies"]) != "list" {
+            change issues := push(issues, "dependencies-must-be-list:" ++ text(task["id"]))
+        }
+    }
+    yield [size(issues) == 0, issues]
+}
+
+craft main() {
+    when not BINDING_PATH["is_file"]() {
+        emit "FAIL: docs/sovereign-roadmap.binding.v1.json is missing"
+        yield 2
+    }
+    make data := json["loads"](BINDING_PATH["read_text"]("utf-8"))
+    make result := validate_binding(data)
+    when not result[0] {
+        each issue in result[1] {
+            emit "ERROR: " ++ text(issue)
+        }
+        yield 2
+    }
+    emit "PASS: " ++ text(data["repository"]["full_name"]) ++ " is bound to sovereign roadmap " ++ text(data["roadmap_version"]) ++ " with " ++ text(size(data["tasks"])) ++ " owner tasks"
+    yield 0
+}
+
+if (__name__ == "__main__") {
+    # py-stmt: raise SystemExit(main())
+}
