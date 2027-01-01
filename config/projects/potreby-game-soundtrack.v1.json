@@ -1,0 +1,134 @@
+{
+  "schema": "ventusample.potreby-soundtrack-handoff.v1",
+  "version": 1,
+  "project": "Potreby",
+  "ownership": {
+    "audio_authoring": "VentuSample",
+    "audio_analysis": "VentuSample",
+    "dsp_and_mastering": "VentuSample",
+    "game_theme_routing": "Potreby",
+    "platform_output": "DAK user space",
+    "engine_audio": "none; HopeYouRise remains audio-agnostic"
+  },
+  "source_policy": {
+    "files_are_user_supplied": true,
+    "source_bytes_preserved": true,
+    "transcode_on_import": false,
+    "additional_dsp_applied": false,
+    "redistribution_rights": "not_independently_established",
+    "public_release_gate": "block source MP3 redistribution until rights are cleared"
+  },
+  "technical_profile": {
+    "format": "MP3",
+    "sample_rate_hz": 48000,
+    "channels": 2
+  },
+  "tracks": [
+    {
+      "id": "boss_stage_protocol",
+      "file": "boss_stage_protocol.mp3",
+      "source_title": "Boss Stage Protocol (Remastered)",
+      "size_bytes": 4863056,
+      "sha256": "6c987ce3e58fdecb1c215846963ac2132a89368f8f30d880c47d057b15715b09",
+      "duration_seconds": 197.232,
+      "source_bit_rate_bps": 195878,
+      "context": [
+        "Factory Yard"
+      ]
+    },
+    {
+      "id": "boss_stage_protocol_2",
+      "file": "boss_stage_protocol_2.mp3",
+      "source_title": "Boss Stage Protocol 2",
+      "size_bytes": 4495935,
+      "sha256": "1d43a444e4f6071b9ebb16e3b16bfb8b2f0c681752d72c45070e66f9c6f92d6a",
+      "duration_seconds": 181.632,
+      "source_bit_rate_bps": 196581,
+      "context": [
+        "Harbor Crane"
+      ]
+    },
+    {
+      "id": "sambo_arcade_fighting_anthem",
+      "file": "sambo_arcade_fighting_anthem.mp3",
+      "source_title": "SAMBO — Arcade Fighting Anthem (Remastered)",
+      "size_bytes": 3767774,
+      "sha256": "5947575129b1d742581f7eab7477f13d64a0f0328b4d90a06c539adb14747bfe",
+      "duration_seconds": 156.84,
+      "source_bit_rate_bps": 190589,
+      "context": [
+        "Title",
+        "Training",
+        "Gallery",
+        "Arcade Hall",
+        "Neon Dock"
+      ]
+    },
+    {
+      "id": "slavic_raijin",
+      "file": "slavic_raijin.mp3",
+      "source_title": "Slavic Raijin (Remastered)",
+      "size_bytes": 4640716,
+      "sha256": "01475a6d92d29df83d7a81518cdc8fd92f81ed3ebad0d80f8060dfb2a50dacdf",
+      "duration_seconds": 190.44,
+      "source_bit_rate_bps": 193516,
+      "context": [
+        "Night Bridge",
+        "Tower Rooftop"
+      ]
+    },
+    {
+      "id": "terminal_knockout",
+      "file": "terminal_knockout.mp3",
+      "source_title": "Terminal Knockout (Remastered)",
+      "size_bytes": 4250553,
+      "sha256": "6c7796b3234e6a6024aad3964e4f19d1e47cf39aff35e8d4af088a513b26ffc5",
+      "duration_seconds": 173.232,
+      "source_bit_rate_bps": 194802,
+      "context": [
+        "Underground Ring",
+        "16-Bit Rooftop"
+      ]
+    },
+    {
+      "id": "terminal_knockout_2",
+      "file": "terminal_knockout_2.mp3",
+      "source_title": "Terminal Knockout 2 (Remastered)",
+      "size_bytes": 4369642,
+      "sha256": "bf9749422360e854e4493010c3257beff2fbedeb7321bc6eabc4876be02aac67",
+      "duration_seconds": 177.48,
+      "source_bit_rate_bps": 195433,
+      "context": [
+        "Metro Depot",
+        "Arcade campaign finale"
+      ]
+    }
+  ],
+  "duplicate_inputs": [
+    {
+      "source": "Terminal Knockout 2 (Remastered) (1).mp3",
+      "duplicate_of": "Terminal Knockout 2 (Remastered).mp3",
+      "same_sha256": true,
+      "action": "keep one copy"
+    }
+  ],
+  "mastering_review": {
+    "status": "pending",
+    "required_checks": [
+      "integrated loudness (EBU R128 / ITU-R BS.1770)",
+      "true-peak measurement",
+      "loop-boundary click check",
+      "mono compatibility",
+      "headphone and desktop-speaker translation",
+      "track-to-track perceived level consistency"
+    ],
+    "note": "The filenames include the word Remastered, but this handoff does not assert that a new VentuSample mastering pass or loudness certification has been performed."
+  },
+  "delivery": {
+    "archive": "Potreby-Soundtrack-Import-Pack.zip",
+    "layout": "Audio/MP3/<normalized-file>",
+    "manifest": "manifest.json",
+    "game_import_mode": "local-user-import",
+    "public_release_payload": "excluded-pending-rights-clearance"
+  }
+}
