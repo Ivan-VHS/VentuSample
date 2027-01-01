@@ -520,38 +520,40 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
             return fail("Generation Intelligence rejected invalid settings: " + validation);
 
         GenerationIntelligenceOptions options;
-        options.candidateBudget = static_cast<unsigned>(
-            std::min(p.variations, 4));
-        const auto report = optimizeGeneration(p, options);
-        if (!report.valid)
+        options.candidateCount = static_cast<std::size_t>(
+            std::clamp(p.variations, 1, static_cast<int>(kMaxGenerationIntelligenceCandidates)));
+        const auto report = evaluateGenerationIntelligence(p, options);
+        if (!report.valid || report.recommendedIndex >= report.candidates.size())
             return fail("Generation Intelligence could not complete the local comparison.",
-                        {report.message});
+                        {report.message.empty() ? "No valid candidate was produced." : report.message});
 
+        const auto& selected = report.candidates[report.recommendedIndex];
         std::vector<std::string> details;
+        details.push_back("Recommended variation: " +
+                          std::to_string(report.recommendedVariation + 1));
         details.push_back("Candidates compared: " + std::to_string(report.candidates.size()));
-        details.push_back("Selected candidate: " +
-                          std::to_string(report.selectedCandidate + 1u));
-        details.push_back("Technical score: " +
-                          std::to_string(report.quality.technicalScore) + "/100");
+        details.push_back("Composite score: " + std::to_string(report.recommendedScore) + "/100");
+        details.push_back("Technical score: " + std::to_string(selected.technicalScore) + "/100");
         details.push_back(std::string("Technical gate: ") +
                           (report.qualityGatePassed ? "passed" : "not passed"));
-        details.push_back("Recommended density / grit / saturation / stereo: " +
-            std::to_string(report.recommendedParameters.densityPercent) + " / " +
-            std::to_string(report.recommendedParameters.gritPercent) + " / " +
-            std::to_string(report.recommendedParameters.saturationPercent) + " / " +
-            std::to_string(report.recommendedParameters.stereoPercent));
+        details.push_back(std::string("Reference conditioning: ") +
+                          (report.referenceApplied ? "applied" : "not requested"));
+        details.push_back("Effective density / grit / saturation / stereo: " +
+            std::to_string(report.effectiveParameters.densityPercent) + " / " +
+            std::to_string(report.effectiveParameters.gritPercent) + " / " +
+            std::to_string(report.effectiveParameters.saturationPercent) + " / " +
+            std::to_string(report.effectiveParameters.stereoPercent));
         for (const auto& candidate : report.candidates) {
             if (!candidate.error.empty()) {
-                details.push_back("Candidate " + std::to_string(candidate.ordinal) +
+                details.push_back("Variation " + std::to_string(candidate.variation + 1) +
                                   " skipped: " + candidate.error);
             } else {
-                details.push_back("Candidate " + std::to_string(candidate.ordinal) +
-                    " (" + candidate.profile + "): " +
-                    std::to_string(candidate.technicalScore) + "/100");
+                details.push_back("Variation " + std::to_string(candidate.variation + 1) +
+                    " composite=" + std::to_string(candidate.compositeScore) +
+                    " technical=" + std::to_string(candidate.technicalScore) +
+                    " quality=" + (candidate.qualityPassed ? "pass" : "review"));
             }
         }
-        for (const auto& recommendation : report.recommendations)
-            details.push_back(recommendation);
         details.push_back("No file was exported; review the recommendation and export explicitly.");
         return ok("Generation Intelligence completed a deterministic local candidate comparison.",
                   std::move(details));
