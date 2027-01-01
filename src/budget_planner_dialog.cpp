@@ -79,7 +79,7 @@ BudgetPlannerDialog::BudgetPlannerDialog(QWidget* parent)
         const int row = static_cast<int>(index) + 1;
         allocationLayout->addWidget(label, row, 0);
         allocationLayout->addWidget(spin, row, 1);
-        connect(spin, &QSpinBox::valueChanged, this, [this, index](int value) {
+        connect(spin, qOverload<int>(&QSpinBox::valueChanged), this, [this, index](int value) {
             plan_.allocations[index] = value;
             const QSignalBlocker blocker(scenarioBox_);
             scenarioBox_->setCurrentIndex(0);
@@ -121,7 +121,7 @@ BudgetPlannerDialog::BudgetPlannerDialog(QWidget* parent)
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
     root->addWidget(buttons);
 
-    connect(limitSpin_, &QSpinBox::valueChanged, this, [this](int value) {
+    connect(limitSpin_, qOverload<int>(&QSpinBox::valueChanged), this, [this](int value) {
         plan_.limitUah = value;
         refreshSummary();
     });
