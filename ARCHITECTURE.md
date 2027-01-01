@@ -77,3 +77,21 @@ VentuSample is one offline audio-production product with one authoritative Crate
 - Retire duplicate algorithms only after deterministic audio fixtures, render-hash comparisons, graph/latency tests and project-format compatibility checks pass.
 
 A monolithization change is complete only when a saved CrateGraph renders consistently through the supported print and preview paths, with stable output and no parallel audio-domain authority.
+
+
+## Executable unifier — first vertical slice
+
+The four-stage contract now has an executable implementation in `src/pipeline_unifier.*`:
+
+`resolve → plan → execute → commit`
+
+- `resolve` validates the generation request, variation, optional source buffer and destination.
+- `plan` produces a typed execution plan without mutating audio or files.
+- `execute` calls the existing seeded C++20 generator and measures its output.
+- `commit` uses the existing WAV writer and returns a typed commit receipt.
+
+`src/facade.cpp` exposes this path as `FacadeOperation::RenderToWave`; it does not create another renderer. `FeedbackBus` provides multi-listener control-plane feedback with bus-wide operation IDs and monotonic event sequence numbers. Listener callbacks run outside the bus lock, and a failing observer cannot cancel the audio job.
+
+The DAW engine source is now owned only by `ventusample_daw`; `ventusample_core` links that target rather than compiling the same implementation again. Duplicate CMake declarations for the musical-time and spatial-audio targets have also been removed.
+
+**Maturity boundary:** the generator-to-WAV slice is integrated and has focused C++ tests. This is not yet a claim that the entire workstation, both existing project models, project recovery, undo/redo, automation editing, MIDI UI, plugin persistence or all export/analysis operations have been routed through the unifier. Their convergence remains gated on format compatibility, call-graph inspection and parity evidence.

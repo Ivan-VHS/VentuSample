@@ -178,7 +178,7 @@ bool validate(const AudioBuffer& audio, const MasteringOptions& options,
         return false;
     }
     if (!std::isfinite(options.targetIntegratedLufs) ||
-        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -5.0 ||
+        options.targetIntegratedLufs < -36.0 || options.targetIntegratedLufs > -8.0 ||
         !std::isfinite(options.maxIntegratedGainDb) ||
         options.maxIntegratedGainDb < 0.0 || options.maxIntegratedGainDb > 18.0 ||
         !std::isfinite(options.maxIntegratedCutDb) ||
@@ -426,6 +426,10 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         report.outputIntegratedLufs = outputLoudness.integratedLufs;
     }
     audio.samples = std::move(processed);
+    if (options.normalizeIntegratedLoudness) {
+        const auto outputLoudness = analyzeIntegratedLoudness(audio);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
     report.saturationApplied = options.saturationMix > 0.0;
     report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
     report.saturationMix = report.saturationApplied ? options.saturationMix : 0.0;

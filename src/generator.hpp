@@ -157,6 +157,8 @@ struct WavExportMetadata {
     bool loudnessMaximumGainLimited{false};
     bool loudnessTruePeakLimited{false};
     bool loudnessCeilingLimited{false};
+    bool loudnessMaximumGainLimited{false};
+    bool loudnessTruePeakLimited{false};
     bool loudnessMeasurementAvailable{false};
     bool mastered{false};
     bool hasInputIntegratedLufs{false};
@@ -175,6 +177,12 @@ struct WavExportMetadata {
     double inputIntegratedLufs{-120.0};
     double outputIntegratedLufs{-120.0};
     double loudnessGainDb{0.0};
+    double requestedLoudnessGainDb{0.0};
+    double appliedLoudnessGainDb{0.0};
+    double appliedGainDb{0.0};
+    double targetIntegratedLufs{-14.0};
+    double truePeakCeilingDbtp{-1.0};
+    double truePeakGuardReductionDb{0.0};
     double loudnessInputTruePeakDbtp{-240.0};
     double loudnessOutputTruePeakDbtp{-240.0};
     double requestedLoudnessGainDb{0.0};

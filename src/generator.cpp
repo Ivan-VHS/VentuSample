@@ -1631,8 +1631,8 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
         metadata->loudnessMaximumGainLimited = loudnessMaximumGainLimited;
         metadata->loudnessTruePeakLimited = loudnessTruePeakLimited;
-        metadata->inputIntegratedLufsValid = inputLoudness.integratedLufs.has_value();
-        metadata->outputIntegratedLufsValid = outputLoudness.integratedLufs.has_value();
+        metadata->hasInputIntegratedLufs = inputLoudness.integratedLufs.has_value();
+        metadata->hasOutputIntegratedLufs = outputLoudness.integratedLufs.has_value();
         if (inputLoudness.integratedLufs.has_value())
             metadata->inputIntegratedLufs = *inputLoudness.integratedLufs;
         if (outputLoudness.integratedLufs.has_value())
@@ -1893,6 +1893,10 @@ static BatchResult generatePackImpl(
         ? *suppliedMastering : MasteringOptions{};
     if (suppliedMastering == nullptr) {
         mastering.enabled = p.masteringEnabled;
+        mastering.normalizeIntegratedLoudness = p.masteringNormalizeIntegratedLoudness;
+        mastering.targetIntegratedLufs = p.masteringTargetIntegratedLufs;
+        mastering.maxLoudnessGainDb = p.masteringMaxLoudnessGainDb;
+        mastering.maxIntegratedGainDb = p.masteringMaxLoudnessGainDb;
         if (mastering.enabled) {
             const double saturationAmount = static_cast<double>(p.saturationPercent) / 100.0;
             mastering.saturationDrive = 1.0 + 2.0 * saturationAmount;
@@ -2210,10 +2214,10 @@ static BatchResult generatePackImpl(
                                       << ", \"true_peak_guard_limited\": "
                                       << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
                                       << ", \"input_integrated_lufs\": ";
-                             if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                             if (exportMetadata.hasInputIntegratedLufs) manifest << exportMetadata.inputIntegratedLufs;
                              else manifest << "null";
                              manifest << ", \"output_integrated_lufs\": ";
-                             if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                             if (exportMetadata.hasOutputIntegratedLufs) manifest << exportMetadata.outputIntegratedLufs;
                              else manifest << "null";
                              manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
                                       << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
@@ -2303,10 +2307,10 @@ static BatchResult generatePackImpl(
                                   << ", \"true_peak_guard_limited\": "
                                   << (exportMetadata.loudnessTruePeakLimited ? "true" : "false")
                                   << ", \"input_integrated_lufs\": ";
-                         if (exportMetadata.inputIntegratedLufsValid) manifest << exportMetadata.inputIntegratedLufs;
+                         if (exportMetadata.hasInputIntegratedLufs) manifest << exportMetadata.inputIntegratedLufs;
                          else manifest << "null";
                          manifest << ", \"output_integrated_lufs\": ";
-                         if (exportMetadata.outputIntegratedLufsValid) manifest << exportMetadata.outputIntegratedLufs;
+                         if (exportMetadata.hasOutputIntegratedLufs) manifest << exportMetadata.outputIntegratedLufs;
                          else manifest << "null";
                          manifest << ", \"target_lufs\": " << exportMetadata.targetIntegratedLufs
                                   << ", \"requested_gain_db\": " << exportMetadata.requestedLoudnessGainDb
@@ -2320,13 +2324,13 @@ static BatchResult generatePackImpl(
                          << ", \"max_gain_reduction_db\": " << exportMetadata.maxGainReductionDb
                          << ", \"input_dc_offset\": " << exportMetadata.inputDcOffset
                          << ", \"output_dc_offset\": " << exportMetadata.outputDcOffset
-                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.loudnessNormalizationGainDb
+                         << ", \"loudness_normalization_gain_db\": " << exportMetadata.appliedLoudnessGainDb
                          << ", \"loudness_normalization_skipped\": " << (exportMetadata.loudnessNormalizationSkipped ? "true" : "false");
                 manifest << ", \"integrated_lufs_before_gain\": ";
-                if (exportMetadata.inputIntegratedLufsAvailable) manifest << exportMetadata.inputIntegratedLufs;
+                if (exportMetadata.hasInputIntegratedLufs) manifest << exportMetadata.inputIntegratedLufs;
                 else manifest << "null";
                 manifest << ", \"integrated_lufs_after_mastering\": ";
-                if (exportMetadata.outputIntegratedLufsAvailable) manifest << exportMetadata.outputIntegratedLufs;
+                if (exportMetadata.hasOutputIntegratedLufs) manifest << exportMetadata.outputIntegratedLufs;
                 else manifest << "null";
                 manifest << "}";
             }

@@ -425,6 +425,9 @@ add_library(ventusample_core STATIC
     src/living_instrument_forge.cpp
     src/living_instrument_forge.hpp
     src/runtime_transaction.cpp
+    src/pipeline_unifier.cpp
+    src/pipeline_unifier.hpp
+    src/facade.cpp
     src/clife.hpp
     src/runtime_transaction.hpp
     src/octa8.hpp
@@ -499,8 +502,6 @@ if(VENTU_BUILD_DESKTOP)
             src/ui_ux.hpp
             src/quantum_audio_lab.cpp
             src/quantum_audio_lab.hpp
-            src/budget_planner_dialog.cpp
-            src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
@@ -844,6 +845,14 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_plugin_tests tests/test_plugins.cpp)
     target_link_libraries(ventusample_plugin_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-plugin-host COMMAND ventusample_plugin_tests)
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-facade COMMAND ventusample_facade_tests)
+
+    add_executable(ventusample_pipeline_unifier_tests tests/test_pipeline_unifier.cpp)
+    target_link_libraries(ventusample_pipeline_unifier_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-unified-pipeline COMMAND ventusample_pipeline_unifier_tests)
+
     add_executable(ventusample_runtime_transaction_tests tests/test_runtime_transaction.cpp)
     target_link_libraries(ventusample_runtime_transaction_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-runtime-transaction COMMAND ventusample_runtime_transaction_tests)

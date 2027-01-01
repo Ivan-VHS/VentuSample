@@ -1,0 +1,52 @@
+name: VentuSample Native Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "src/**"
+      - "tests/**"
+      - "modules/**"
+      - ".github/workflows/ventusample-native.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "src/**"
+      - "tests/**"
+      - "modules/**"
+      - ".github/workflows/ventusample-native.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-native-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portable-native:
+    name: Portable C11/C++20 core and CTest
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show native toolchain
+        run: |
+          cmake --version
+          c++ --version
+          cc --version
+
+      - name: Configure portable release
+        run: cmake --preset portable-release -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+
+      - name: Build portable core and tests
+        run: cmake --build --preset portable-release --parallel 2
+
+      - name: Run complete portable CTest suite
+        run: ctest --preset portable-release --output-on-failure

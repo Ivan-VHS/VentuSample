@@ -3,6 +3,7 @@
 #include "daw_engine.hpp"
 #include "generator.hpp"
 #include "mastering.hpp"
+#include "pipeline_unifier.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -17,6 +18,7 @@ enum class FacadeOperation : std::uint8_t {
     ValidateParameters,
     LoadWave,
     Render,
+    RenderToWave,
     AnalyzeCadence,
     MeasureAudio,
     WriteWave,
@@ -58,6 +60,9 @@ struct FacadeRequest final {
     const MasteringOptions* masteringOptions{nullptr};
     const std::atomic_bool* cancelRequested{nullptr};
     ProgressCallback progress{};
+    const pipeline::RenderRequest* pipelineRenderRequest{nullptr};
+    pipeline::FeedbackBus* feedbackBus{nullptr};
+    diagnostics::RenderTelemetry* renderTelemetry{nullptr};
 
     int bpm{120};
     int swingPercent{50};
@@ -97,6 +102,7 @@ struct FacadeResponse final {
     CadenceStats cadence{};
     WavExportMetadata waveMetadata{};
     BatchResult batch{};
+    std::optional<pipeline::CommitReceipt> commitReceipt;
     daw::ValidationReport projectValidation{};
     std::optional<daw::RecordingResult> recording;
     daw::Meter masterMeter{};
