@@ -141,6 +141,8 @@ add_subdirectory(modules/budget-planner)
 add_library(ventusample_daw STATIC
     src/daw_engine.cpp
     src/daw_engine.hpp
+    src/daw_render.cpp
+    src/daw_render.hpp
 )
 target_include_directories(ventusample_daw PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_daw PUBLIC cxx_std_20)
@@ -745,6 +747,12 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.cpp)
     target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
     add_test(NAME ventusample-spatial-audio-v1 COMMAND ventusample_spatial_audio_tests)
+
+    # The offline renderer is part of the portable DAW core, not a desktop-only stub.
+    add_executable(ventusample_daw_render_tests tests/test_daw_render.cpp)
+    target_link_libraries(ventusample_daw_render_tests PRIVATE ventusample_core)
+    target_compile_features(ventusample_daw_render_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-daw-offline-render COMMAND ventusample_daw_render_tests)
 
     # End-to-end .vsp package tests are portable and do not require Qt.
     add_executable(ventusample_arrangement_project_tests
