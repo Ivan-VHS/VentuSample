@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  tests/audit:
+  tests_audit:
     name: Validate mandatory control ledger
     runs-on: ubuntu-latest
     timeout-minutes: 5
