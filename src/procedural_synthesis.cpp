@@ -27,7 +27,7 @@ std::size_t AudioFormat::maxSamplesPerBlock() const noexcept {
 AudioBlock::AudioBlock(std::span<float> samples, std::size_t frames,
                        std::uint16_t channels) noexcept
     : frames_(frames), channels_(channels) {
-    if (channels == 0U || channels > 32U ||
+    if (frames == 0U || channels == 0U || channels > 32U ||
         frames > samples.size() / static_cast<std::size_t>(channels)) return;
     const std::size_t requiredSamples = frames * static_cast<std::size_t>(channels);
     samples_ = samples.first(requiredSamples);
@@ -67,7 +67,20 @@ bool PolyBlepOscillator::setFrequency(float frequencyHz) noexcept {
     phaseStep_ = static_cast<double>(frequencyHz_) / static_cast<double>(sampleRate_);
     return true;
 }
-void PolyBlepOscillator::setWaveform(WaveformType waveform) noexcept { waveform_ = waveform; }
+void PolyBlepOscillator::setWaveform(WaveformType waveform) noexcept {
+    switch (waveform) {
+    case WaveformType::Sine:
+    case WaveformType::Sawtooth:
+    case WaveformType::Square:
+    case WaveformType::Triangle:
+    case WaveformType::WhiteNoise:
+        waveform_ = waveform;
+        break;
+    default:
+        // Keep the last valid waveform when a caller supplies an invalid enum.
+        break;
+    }
+}
 void PolyBlepOscillator::reset() noexcept {
     phase_ = 0.0;
     randomState_ = initialSeed_;

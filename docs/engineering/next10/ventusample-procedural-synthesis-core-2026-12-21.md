@@ -21,7 +21,7 @@
 | 3 | Add deterministic waveform oscillator | Five waveforms, PolyBLEP saw/square, fixed-state PRNG and repeatability tests | Keep unsupported frequency ranges fail-closed | High | Verified |
 | 4 | Add corrected ADSR lifecycle | Exact frame-count transition tests, zero-duration and invalid-parameter handling | Preserve explicit linear-stage semantics | High | Verified |
 | 5 | Add seeded kick synthesis with bounded output | Caller-owned output, ten-second render ceiling, seeded transient and clipping bounds | Refuse invalid pitch/drive/size | High | Verified |
-| 6 | Wire module and tests into core CMake/CTest | Core target compiles source and registers a named CTest | Existing full repo cannot be cloned locally; GitHub CI is the integration gate | High | In progress |
+| 6 | Wire module and tests into core CMake/CTest | Core target compiles source and registers `ventusample-procedural-synthesis` | Full project CMake/CTest and GitHub CI remain the delivery gate | High | Implemented; CI pending |
 | 7 | Review signal behavior against golden vectors and tolerances | Golden waveform samples and named tolerances | Keep the first slice narrow; do not change pack renderer output | Medium | Predicted |
 | 8 | Measure allocations and throughput on supported toolchains | Reproducible benchmark and allocation counter | Avoid real-time performance claims from offline measurements | Medium | Predicted |
 | 9 | Reconcile architecture note, evidence ledger and CI outcome | Docs and C001–C100 ledger agree with implemented scope | Record full CI as NOT RUN until observed | High | In progress |
@@ -29,6 +29,7 @@
 
 ## Execution record
 
-- Local focused compile and tests: g++ with C++20 and strict warning flags — **PASS**.
-- Local focused AddressSanitizer/UndefinedBehaviorSanitizer run — **PASS**.
-- Full project CMake/CTest and GitHub CI — **NOT RUN** at forecast creation.
+- The synthesis source and public header are now part of `ventusample_core`; the existing test file is registered as `ventusample-procedural-synthesis` in CTest.
+- Added regression coverage for empty audio blocks, invalid waveform enum values, oscillator continuity across differently sized blocks, deterministic reset, and output preservation on rejected kick requests.
+- The module remains an offline C++20 DSP component. Reaper retains request admission and render orchestration; it does not duplicate or execute the DSP kernel.
+- Full project CMake/CTest and GitHub CI — **PENDING** for this integration branch.

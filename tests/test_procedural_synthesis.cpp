@@ -33,6 +33,8 @@ int main() {
     for (const float sample : block.samples()) assert(sample == 0.0F);
     AudioBlock invalid(std::span<float>{interleaved}.first(3U), 4U, 2U);
     assert(!invalid.isValid());
+    AudioBlock emptyBlock(std::span<float>{interleaved}.first(0U), 0U, 2U);
+    assert(!emptyBlock.isValid());
     for (const WaveformType waveform : {WaveformType::Sine, WaveformType::Sawtooth,
                                         WaveformType::Square, WaveformType::Triangle,
                                         WaveformType::WhiteNoise}) {
@@ -55,6 +57,40 @@ int main() {
         assert(!first.setFrequency(std::numeric_limits<float>::quiet_NaN()));
         assert(!first.setFrequency(24000.0F));
     }
+
+    PolyBlepOscillator baseline(6789U);
+    PolyBlepOscillator guarded(6789U);
+    baseline.setWaveform(WaveformType::Sine);
+    guarded.setWaveform(WaveformType::Sine);
+    guarded.setWaveform(static_cast<WaveformType>(255U));
+    assert(baseline.setSampleRate(48000U));
+    assert(guarded.setSampleRate(48000U));
+    assert(baseline.setFrequency(330.0F));
+    assert(guarded.setFrequency(330.0F));
+    assert(baseline.nextSample() == guarded.nextSample());
+
+    PolyBlepOscillator unsplit(4321U);
+    PolyBlepOscillator split(4321U);
+    unsplit.setWaveform(WaveformType::Sawtooth);
+    split.setWaveform(WaveformType::Sawtooth);
+    assert(unsplit.setSampleRate(48000U));
+    assert(split.setSampleRate(48000U));
+    assert(unsplit.setFrequency(997.0F));
+    assert(split.setFrequency(997.0F));
+    std::array<float, 128> wholeBlock{};
+    std::array<float, 128> splitBlocks{};
+    unsplit.process(wholeBlock);
+    split.process(std::span<float>{splitBlocks}.first(64U));
+    split.process(std::span<float>{splitBlocks}.subspan(64U));
+    for (std::size_t i = 0; i < wholeBlock.size(); ++i) {
+        assert(wholeBlock[i] == splitBlocks[i]);
+    }
+    split.reset();
+    split.process(splitBlocks);
+    for (std::size_t i = 0; i < wholeBlock.size(); ++i) {
+        assert(wholeBlock[i] == splitBlocks[i]);
+    }
+
     AdsrEnvelope envelope;
     const AdsrParameters adsr{0.00025F, 0.00025F, 0.5F, 0.00025F};
     assert(envelope.configure(8000U, adsr));
@@ -97,6 +133,10 @@ int main() {
     assert(hasSignal && peak > 0.01 && seedChangesTransient);
     std::vector<float> overLimit(static_cast<std::size_t>(48000U) * 10U + 1U);
     assert(!renderKick(overLimit, 48000U));
-    assert(!renderKick(kickA, 48000U, KickParameters{48.0F, 48000.0F, 1.5F, 1.0F, 0.06F}));
+    std::array<float, 16> untouched{};
+    untouched.fill(0.375F);
+    assert(!renderKick(untouched, 48000U,
+                       KickParameters{48.0F, 48000.0F, 1.5F, 1.0F, 0.06F}));
+    for (const float sample : untouched) assert(sample == 0.375F);
     return 0;
 }
