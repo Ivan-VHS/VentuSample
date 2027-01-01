@@ -41,3 +41,7 @@ Implementation roots currently identified: `src/`, `config/`, `tests/`. The mani
 Do not delete legacy implementation, user data, project files, settings or history in this phase. Old implementation code is removed only after no live callers remain, supported consumers have migrated, parity tests pass, rollback is proven, and build/CI/package/docs no longer reference it. Preserve Git provenance and record every retirement with successor module and verification evidence.
 
 The portfolio-wide rules are maintained in [Reaper's modularization standard](https://github.com/Ivan-VHS/Reaper/blob/main/docs/APPLICATION_MODULARIZATION_PORTFOLIO_STANDARD_V1.md). The canonical manifest shape is defined by [application-modules.v1.schema.json](https://github.com/Ivan-VHS/Reaper/blob/main/schemas/application-modules.v1.schema.json).
+
+## Existing local task-path compatibility
+
+This repository's current local portfolio workflow still consumes `config/.portfolio/task.json`. It is retained as a temporary compatibility mirror of the canonical root `.portfolio/task.json`; its pre-migration content is archived under `config/.portfolio/history/`. Remove this path only after the workflow and all callers migrate and CI verifies the root path exclusively.
