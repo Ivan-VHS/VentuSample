@@ -1,12 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-zig-native-profile",
+  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the semantic audio-cue and editor audio-dock handoff for HopeYouRise while keeping all sample assets, DSP, mixing, device callbacks and offline rendering exclusively in VentuSample.",
+  "contribution": "Define the semantic event-to-audio cue boundary for expanded HYR runtime events while preserving VentuSample as the exclusive owner of samples, music/SFX authoring, offline DSP and mastering.",
   "deliverables": [
-    "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md",
-    "docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md"
+    "docs/HYR_RUNTIME_V2_GAME_EVENT_AUDIO_BOUNDARY.md"
   ],
-  "evidence": "The two repository-specific audio ownership and cue handoff deliverables are present on the default branch. This record is aligned to Reaper's canonical 2027-01-01-hyr-zig-native-profile task; no HYR audio runtime is claimed.",
+  "evidence": "GitHub commit 7bc490c34dc473ab3420be32b62536554cb46112 adds the semantic event/audio boundary. No audio DSP or sample assets are duplicated into HYR by this task.",
   "status": "implemented"
 }
