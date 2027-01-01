@@ -564,7 +564,7 @@ PluginResult runBuiltin(const std::string& id, const PluginContext& context) {
 } // namespace
 
 void registerBuiltinPlugins(PluginManager& manager) {
-    const std::array<PluginDescriptor, 21> specs{{
+    const std::array<PluginDescriptor, 22> specs{{
         descriptor("generation-intelligence", "Generation Intelligence", "Audio generation", "Bounded local search that scores deterministic generator variations and optionally follows a local reference.", "evaluate_candidates", {"candidate ranking", "sample quality gate", "reference conditioning", "deterministic rerender"}),
         descriptor("operandu", "Operandu", "Data & logic", "Typed generator values and parameter inspection.", "inspect_parameters", {"typed parameters", "validation report"}),
         descriptor("dropaul", "Dropaul", "Actions & workflows", "Deterministic export planning and dry-run sequencing.", "plan_export", {"DAG-like workflow", "dry-run", "export stages"}),
