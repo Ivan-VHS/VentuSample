@@ -35,6 +35,7 @@
   ],
   "verification": [
     "Run VentuSample audio production AI tests",
-    "Verify exported PCM assets and sidecar metadata before packaging"
+    "Verify exported PCM assets and sidecar metadata before packaging",
+    "For a HopeYouRise runtime upgrade, pin the exact engine commit and attach CMake/CTest plus Zig 0.17.1 build-and-test receipts from that same source SHA; a descriptor alone is not a runtime qualification."
   ]
 }

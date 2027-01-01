@@ -21,10 +21,11 @@ A visual particle event or AI-selected action is not itself an audio cue. It mus
 ## Boundary
 
 - VentuSample owns source samples, sample packs, mastering, offline DSP and generated music/SFX.
-- HYR owns only its selected bounded game-playback path and voice/mix scheduling.
+- HopeYouRise owns the bounded simulation/event transport only. Its native event queue carries pointer-free semantic records (32 inline payload bytes per record) and does not own an audio mixer, PCM callback, audio device, voice allocator or mix scheduler.
+- VentuSample owns authored samples, PCM assets, offline DSP, cue design and approved audio rendering.
 - DAK owns the physical audio endpoint and callback provider.
 - Reaper owns the cue mapping and semantic event validation.
-- The simulation/replay stream records semantic event IDs and ordering, not audio PCM buffers.
+- The simulation/replay stream records semantic event IDs and ordering, not audio PCM buffers. The native C17 event queue orders by tick and assigned sequence; priority is a downstream cue-policy field, not part of the native HyrEvent ABI. Only a game-confirmed event may cross into a confirmed-only cue.
 
 ## Required cue envelope
 
