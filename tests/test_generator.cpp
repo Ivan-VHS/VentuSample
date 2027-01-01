@@ -527,6 +527,16 @@ void testWaveAndPackExport() {
     const auto pack = temp / "pack";
     const auto batch = ventu::generatePack(p, pack);
     require(static_cast<bool>(batch), "sample pack generation should succeed");
+    std::ifstream evidenceFile(pack / "ventusample.pack.json", std::ios::binary);
+    const std::string evidenceText((std::istreambuf_iterator<char>(evidenceFile)),
+                                   std::istreambuf_iterator<char>());
+    require(evidenceText.find("ventusample.pack-manifest.v1") != std::string::npos &&
+            evidenceText.find("\\"sha256\\"") != std::string::npos,
+            "generated packs should include a per-asset SHA-256 evidence manifest");
+    require(evidenceText.find("\\"status\\": \\"unknown\\"") != std::string::npos &&
+            evidenceText.find("rights-review-required") != std::string::npos &&
+            evidenceText.find("\\"redistribution_allowed\\": false") != std::string::npos,
+            "generated packs must not claim redistribution rights without an explicit review");
     std::ifstream packWave(batch.files.front(), std::ios::binary);
     std::array<unsigned char, 44> packHeader{};
     packWave.read(reinterpret_cast<char*>(packHeader.data()), static_cast<std::streamsize>(packHeader.size()));

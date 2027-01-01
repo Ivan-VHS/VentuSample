@@ -1749,6 +1749,34 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         error = "WAV finalization failed: " + path.string();
         return false;
     }
+
+    const auto probe = ventu::audio::probeWav(path);
+    if (!probe) {
+        error = "WAV post-export verification failed (" +
+            std::string(ventu::audio::wavProbeCodeName(probe.code)) +
+            "): " + probe.message;
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+    const bool expectsFloat = options.sampleFormat == WavSampleFormat::Float32;
+    const std::uint16_t expectedBits = options.sampleFormat == WavSampleFormat::Pcm16
+        ? 16u : (expectsFloat ? 32u : 24u);
+    const auto expectedEncoding = expectsFloat
+        ? ventu::audio::WavEncoding::IeeeFloat
+        : ventu::audio::WavEncoding::PcmInteger;
+    if (probe.info.encoding != expectedEncoding ||
+        probe.info.channels != 2u ||
+        probe.info.sampleRate != static_cast<std::uint32_t>(audio.sampleRate) ||
+        probe.info.bitsPerSample != expectedBits ||
+        probe.info.totalFrames != static_cast<std::uint64_t>(audio.frames())) {
+        error = "WAV post-export verification found a mismatch between the "
+            "render contract and the encoded file.";
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+
     if (metadata != nullptr) {
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
@@ -1782,6 +1810,40 @@ static AudioStats measureAfterExportGain(const AudioBuffer& audio,
     stats.leftRms *= gain;
     stats.rightRms *= gain;
     return stats;
+}
+
+static bool validateExportedWaveQuality(const std::filesystem::path& path,
+                                        double truePeakCeilingDbtp,
+                                        bool oneShot,
+                                        std::string& error) {
+    std::string readError;
+    const auto decoded = loadWave(path, readError);
+    if (!readError.empty() || decoded.samples.empty()) {
+        error = "Exported WAV could not be decoded for quality verification: " +
+            (readError.empty() ? std::string("decoded audio is empty") : readError);
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+
+    SampleQualityProfile profile;
+    profile.truePeakCeilingDbtp = std::min(-1.0, truePeakCeilingDbtp);
+    profile.passingScore = 75u;
+    if (oneShot) profile.minimumDurationSeconds = 0.001;
+
+    const auto report = analyzeSampleQuality(decoded, profile);
+    if (!report.valid || !report.passed) {
+        error = "Post-export sample quality gate rejected " +
+            path.filename().string() + " (score " +
+            std::to_string(report.technicalScore) + "/100, " +
+            toString(report.grade) + ").";
+        if (!report.issues.empty())
+            error += " First issue: " + report.issues.front().code;
+        std::error_code cleanupError;
+        std::filesystem::remove(path, cleanupError);
+        return false;
+    }
+    return true;
 }
 
 bool writeMidi(const std::filesystem::path& path, const AudioBuffer& audio,
@@ -2045,6 +2107,25 @@ static BatchResult generatePackImpl(
         result.error = "The output folder already contains a VentuSample manifest or delivery receipt, or its contents cannot be inspected. Choose an empty export folder.";
         return result;
     }
+    const auto discardFailedPack = [&]() {
+        std::error_code cleanupError;
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        std::filesystem::remove(manifestPath, cleanupError);
+        cleanupError.clear();
+        std::filesystem::remove(evidenceManifestPath, cleanupError);
+        cleanupError.clear();
+        std::filesystem::remove(deliveryReceiptPath, cleanupError);
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+    };
     // Preflight every destination before writing the first WAV. A collision in a
     // later variation must not leave a half-generated pack in the user's folder.
     for (int variation = 0; variation < p.variations; ++variation) {
@@ -2523,6 +2604,9 @@ static BatchResult generatePackImpl(
                 auto midiPath = path;
                 midiPath.replace_extension(".mid");
                 if (!writeMidi(midiPath, audio, p.bpm, error)) {
+                    std::error_code cleanupError;
+                    std::filesystem::remove(midiPath, cleanupError);
+                    discardFailedPack();
                     result.error = error;
                     return result;
                 }
@@ -2618,7 +2702,11 @@ static BatchResult generatePackImpl(
     }
     manifest << "\n  ]\n}\n";
     std::ofstream json(manifestPath, std::ios::binary | std::ios::trunc);
-    if (!json) { result.error = "Не удалось записать manifest.json."; return result; }
+    if (!json) {
+        result.error = "Не удалось записать manifest.json.";
+        discardFailedPack();
+        return result;
+    }
     json << manifest.str();
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
