@@ -2,12 +2,13 @@
   "schema_version": 1,
   "task_id": "2027-01-01-hyr-cinematic-render-graph-v1",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define optional presentation-only audio/beat cue events that can drive visual modulation while keeping audio DSP, sample generation, real-time buffers and device output exclusively in VentuSample.",
+  "contribution": "Define presentation-only audio/beat cue events while keeping DSP, samples, real-time audio buffers and device output exclusively in VentuSample; repair the missing Reaper submodule URL for CI checkout.",
   "deliverables": [
     "config/schemas/hyr-audiovisual-cue.v1.schema.json",
     "docs/HYR_AUDIOVISUAL_CUE_BOUNDARY_V1.md",
+    ".gitmodules",
     ".portfolio/task.json"
   ],
-  "status": "implemented",
-  "evidence": "Added an event/cue schema and ownership boundary. No live audio-to-render adapter or audio buffer bridge is claimed; schema and integration tests remain pending."
+  "evidence": "Added event/cue schema and ownership boundary. Added the verified Reaper submodule URL after the prior checkout failed on an unconfigured gitlink. No live audio-to-render adapter is claimed; CI rerun pending.",
+  "status": "implemented"
 }
