@@ -188,6 +188,7 @@ private:
     QLabel* beatIndicator_{};
     QTabWidget* tabs_{};
     int dawTabIndex_{-1};
+    int cockosTabIndex_{-1};
     int workstationTabIndex_{-1};
     QLabel* inspectorStyle_{};
     QLabel* inspectorTarget_{};

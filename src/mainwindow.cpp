@@ -1214,6 +1214,9 @@ void MainWindow::buildUi() {
 #ifdef VENTU_HAS_DAW_STUDIO
     dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Аранжировка");
 #endif
+    cockosTabIndex_ = tabs->addTab(new CockosSessionPanel(tabs), "Cockos · Project Desk");
+    tabs->setTabToolTip(cockosTabIndex_,
+        "Read-only REAPER/Cockos project inspector. Audio processing stays in VentuSample Workstation.");
     workstationTabIndex_ = tabs->addTab(
         new AudioWorkstationDialog(tabs), "DSP и эффекты");
     tabs->setTabToolTip(workstationTabIndex_,

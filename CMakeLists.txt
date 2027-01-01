@@ -623,6 +623,15 @@ if(VENTU_BUILD_DESKTOP)
             )
             target_link_libraries(ventusample_ui_motion_tests PRIVATE Qt6::Widgets)
             target_include_directories(ventusample_ui_motion_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            add_executable(ventusample_cockos_session_tests
+                tests/test_cockos_session_panel.cpp
+                src/cockos_session_panel.cpp
+                src/cockos_session_panel.hpp
+            )
+            target_link_libraries(ventusample_cockos_session_tests PRIVATE Qt6::Widgets)
+            target_include_directories(ventusample_cockos_session_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            add_test(NAME ventusample-cockos-project-inspector COMMAND ventusample_cockos_session_tests)
+
             add_executable(ventusample_ui_ux_tests
                 tests/test_ui_ux_40026.cpp
                 src/ui_ux.cpp
