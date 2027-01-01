@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ivanhvs.dev/schemas/hyr-replay-audio-cue.v1.schema.json",
+  "title": "HYR Replay Derived Audio Cue v1",
+  "description": "A presentation-only cue derived from a game-confirmed replay event. The replay stores no audio buffers and this schema does not make VentuSample a gameplay authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "event_id",
+    "tick",
+    "game_revision",
+    "cue_id",
+    "delivery_policy"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hyr.audio-cue/v1"
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "tick": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "game_revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "cue_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "variation_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "delivery_policy": {
+      "enum": [
+        "confirmed-only",
+        "preview-replaceable",
+        "muted"
+      ]
+    },
+    "voice_id": {
+      "type": "string",
+      "maxLength": 64
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 255
+    },
+    "source_command_id": {
+      "type": "string",
+      "maxLength": 128
+    }
+  }
+}

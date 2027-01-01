@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-zig-native-profile",
+  "task_id": "2027-01-01-hyr-replay-zig-foundation",
   "repository": "Ivan-VHS/VentuSample",
   "contribution": "Define the semantic audio-cue and editor audio-dock handoff for HopeYouRise while keeping all sample assets, DSP, mixing, device callbacks and offline rendering exclusively in VentuSample.",
   "deliverables": [
     "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md",
     "docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md"
   ],
-  "evidence": "GitHub commit 8d2952837781b3bb886c76e3c0bbef5424d76706 adds docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md on the repository default branch. This repository-specific artifact is in place; cross-repository Zig CI and final package verification remain pending.",
+  "evidence": "Artifact commit 0e0734502b685a1b71826c6b34b918c2eb60aad4 adds schemas/hyr-replay-audio-cue.v1.schema.json on feat/hyr-replay-foundation-2027-01-01. This repository-specific contribution is implemented; repository-specific validation and the Reaper portfolio gate remain pending.",
   "status": "implemented"
 }
