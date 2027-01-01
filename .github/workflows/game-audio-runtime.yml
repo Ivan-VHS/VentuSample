@@ -9,6 +9,9 @@ on:
       - 'src/include/ventusample/game_audio.h'
       - 'src/game_audio.c'
       - 'tests/test_game_audio.c'
+      - 'src/crown_four_theme.c'
+      - 'src/include/ventusample/crown_four_theme.h'
+      - 'tests/test_crown_four_theme.c'
       - 'tests/test_game_audio_cpp_abi.cpp'
       - '.github/workflows/game-audio-runtime.yml'
   pull_request:
