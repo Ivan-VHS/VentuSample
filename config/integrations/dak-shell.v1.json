@@ -1,0 +1,34 @@
+{
+  "schema": "dak.shell.peer-integration.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/VentuSample",
+  "owner": "Ivan-VHS/VentuSample",
+  "role": "audio-production-workbench",
+  "surface": "Mora launch target and optional sound-theme authoring",
+  "status": "contract-prepared-adapter-verification-required",
+  "platforms": [
+    "Windows",
+    "Linux",
+    "macOS"
+  ],
+  "capabilities": [
+    "Native audio/sample workstation metadata",
+    "User-authored sound-theme export provenance"
+  ],
+  "authority": "local files and explicit exports",
+  "verification": [
+    "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON",
+    "cmake --build build --parallel",
+    "ctest --test-dir build --output-on-failure"
+  ],
+  "non_goals": [
+    "Audio/DSP is owned only by VentuSample",
+    "No copyrighted assets without redistribution rights"
+  ],
+  "contract_rules": [
+    "Expose only versioned public APIs and bounded outputs.",
+    "Catalogue presence is not proof of executable capability.",
+    "Do not mark runtime adapters verified until named tests pass.",
+    "Preserve the repository product identity and single-owner boundaries."
+  ]
+}
