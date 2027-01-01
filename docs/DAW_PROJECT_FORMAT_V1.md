@@ -16,7 +16,7 @@ The format uses an eight-byte magic, a versioned little-endian header, a declare
 
 Saving writes a temporary sibling file and atomically replaces the destination (`rename` on POSIX and `MoveFileExW` on Windows). A failed write or replacement leaves the previous destination untouched.
 
-The Qt DAW controller reuses this same serializer for a 60-second recovery snapshot in the application's private data directory. Snapshot creation copies the project state on the UI thread, then performs serialization and atomic replacement on a worker thread. Recovery is offered only after the complete project file has passed validation and a temporary audio engine has prepared successfully. The recovery snapshot is removed after a successful manual save/open or clean application shutdown. Autosave is paused while recording so an incomplete take is not presented as a complete session.
+The Qt DAW controller reuses this same serializer for a 60-second recovery snapshot in the application's private data directory. Snapshot creation copies the project state on the UI thread, then performs serialization and atomic replacement on a worker thread. Recovery is offered only after the complete project file has passed validation and a temporary audio engine has prepared successfully. The recovery snapshot is removed after a successful manual save/open or an explicit user dismissal. It is retained across shutdown so an unsaved session is not silently discarded. Autosave is paused while recording so an incomplete take is not presented as a complete session.
 
 ## Processor-state boundary
 
