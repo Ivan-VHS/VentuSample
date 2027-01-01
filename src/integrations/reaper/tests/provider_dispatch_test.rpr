@@ -1,0 +1,17 @@
+import "../provider_dispatch.rpr" as provider
+
+make audio_profile_valid := provider["provider_dispatch"]("audio.profile_valid", [[48000,2,"s24le",512,35,65]])
+assert(audio_profile_valid[0] == "reaper.provider-result.v1" and audio_profile_valid[3] == "ok" and audio_profile_valid[4] == true, "audio.profile_valid dispatch failed")
+make audio_wet_gain_valid := provider["provider_dispatch"]("audio.wet_gain_valid", [50])
+assert(audio_wet_gain_valid[0] == "reaper.provider-result.v1" and audio_wet_gain_valid[3] == "ok" and audio_wet_gain_valid[4] == true, "audio.wet_gain_valid dispatch failed")
+make audio_wet_gain_normalized := provider["provider_dispatch"]("audio.wet_gain_normalized", [50])
+assert(audio_wet_gain_normalized[0] == "reaper.provider-result.v1" and audio_wet_gain_normalized[3] == "ok" and audio_wet_gain_normalized[4] == 0.5, "audio.wet_gain_normalized dispatch failed")
+make audio_origin_admission := provider["provider_dispatch"]("audio.origin_admission", ["pytyliki.iron-syntax-ast.v1","1.0.0","Pytyliki",false,"offline_worker",false,false,20])
+assert(audio_origin_admission[0] == "reaper.provider-result.v1" and audio_origin_admission[3] == "ok" and audio_origin_admission[4] == "ACCEPT_OFFLINE_METADATA", "audio.origin_admission dispatch failed")
+make audio_callback_disposition := provider["provider_dispatch"]("audio.callback_disposition", [[128,48000,1000,0,0]])
+assert(audio_callback_disposition[0] == "reaper.provider-result.v1" and audio_callback_disposition[3] == "ok" and audio_callback_disposition[4] == "realtime-admissible", "audio.callback_disposition dispatch failed")
+make bad_arity := provider["provider_dispatch"]("audio.profile_valid", [])
+assert(bad_arity[3] == "error" and bad_arity[4] == "invalid-arity", "argument count must be validated")
+make unknown := provider["provider_dispatch"]("unknown.operation", [])
+assert(unknown[3] == "error" and unknown[4] == "unknown-operation", "unknown operation must fail closed")
+emit "VENTUSAMPLE_REAPER_PROVIDER_DISPATCH_V1:PASS"
