@@ -1,0 +1,47 @@
+{
+  "schema": "ivhs.omni-repo-repository.v1",
+  "program": "OmniRepo",
+  "program_version": "1.0.0",
+  "repository": {
+    "id": "ventusample",
+    "full_name": "Ivan-VHS/VentuSample",
+    "default_branch": "main"
+  },
+  "portfolio_contract": {
+    "roster_size": 13,
+    "required": true,
+    "participates_in_every_task": true,
+    "local_contribution_required": true,
+    "forbidden_outcomes": [
+      "not_applicable",
+      "skip",
+      "out_of_scope"
+    ],
+    "minimum_deliverables": [
+      "project-native implementation, adapter, prototype, or authored content artifact",
+      "versioned integration contract or explicit interface",
+      "automated test, executable validation, or reproducible review check",
+      "evidence record with inputs, outputs, and result",
+      "documentation update describing the local contribution"
+    ]
+  },
+  "workstream": {
+    "domain": "audio-sample-production-and-dsp",
+    "role": "Sole audio, sample, and DSP production owner",
+    "responsibility": "Translate each task into audio sample generation, synthesis, DSP, musical time, routing, multitrack sessions, offline rendering, or measurable audio-quality verification in VentuSample.",
+    "task_translation": "Translate each task into audio sample generation, synthesis, DSP, musical time, routing, multitrack sessions, offline rendering, or measurable audio-quality verification in VentuSample.",
+    "owned_capabilities": [
+      "audio engine and DSP",
+      "sample and arrangement generation",
+      "musical time, routing, and sessions",
+      "offline rendering and audio-quality evidence"
+    ],
+    "expected_outputs": [
+      "project-native implementation, adapter, prototype, or authored content artifact",
+      "versioned integration contract or explicit interface",
+      "automated test, executable validation, or reproducible review check",
+      "evidence record with inputs, outputs, and result",
+      "documentation update describing the local contribution"
+    ]
+  }
+}
