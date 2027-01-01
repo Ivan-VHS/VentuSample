@@ -9,6 +9,7 @@
 #include "creative_pack_dialog.hpp"
 #include "audio_suite_dialog.hpp"
 #include "audio_workstation_dialog.hpp"
+#include "budget_planner_dialog.hpp"
 #ifdef VENTU_HAS_DAW_STUDIO
 #include "daw_studio_widget.hpp"
 #endif
@@ -290,6 +291,11 @@ void MainWindow::buildUi() {
     });
     fileMenu->addAction("Экспортировать MIDI…", this, &MainWindow::exportMidi);
     fileMenu->addAction("Анализировать WAV-источник…", this, &MainWindow::analyzeWavSource);
+    fileMenu->addSeparator();
+    fileMenu->addAction("Планировщик бюджета…", this, [this] {
+        BudgetPlannerDialog dialog(this);
+        dialog.exec();
+    });
 
     auto* presetMenu = menuBar()->addMenu("Пресеты");
     presetMenu->addAction("Загрузить пресет…", this, &MainWindow::loadPreset);
