@@ -83,7 +83,8 @@ DawStudioWidget::DawStudioWidget(QWidget* parent)
 }
 DawStudioWidget::~DawStudioWidget() {
     if (recoveryTimer_) recoveryTimer_->stop();
-    clearRecoverySnapshot();
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+    recoverySaveInFlight_.store(false, std::memory_order_release);
     if (transportTimer_) transportTimer_->stop();
     audioDevice_.stopAll();
     engine_.stop();
@@ -776,7 +777,7 @@ bool DawStudioWidget::restoreRecoverySession() {
     const auto answer = QMessageBox::question(
         this,
         QStringLiteral("Recover previous session?"),
-        QStringLiteral("Ventu found an autosaved session from an unclean shutdown. "
+        QStringLiteral("Ventu found a recent autosaved session. "
                        "Restore the recovered project?"),
         QMessageBox::Yes | QMessageBox::No,
         QMessageBox::Yes);
