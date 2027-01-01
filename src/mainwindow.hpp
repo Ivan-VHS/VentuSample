@@ -6,6 +6,7 @@
 #include "plugin_manager.hpp"
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
+#include "system_unifier.hpp"
 
 #ifdef VENTU_HAS_MULTIMEDIA
 #include "audio_player_widget.hpp"
@@ -56,6 +57,7 @@ private:
     };
 
     void buildUi();
+    void wireSystemUnifier();
     void showControlCenter();
     void loadSettings();
     void saveSettings();
@@ -149,6 +151,8 @@ private:
     QComboBox* stochasticTopologyBox_{};
     std::array<QCheckBox*, 8> stochasticPoolChecks_{};
     ventu::PluginManager pluginManager_{};
+    ventu::SystemUnifier systemUnifier_{};
+    std::uint64_t systemFeedbackSubscription_{0};
     QComboBox* themeBox_{};
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};

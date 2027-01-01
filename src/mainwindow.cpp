@@ -16,6 +16,7 @@
 #endif
 
 #include <QApplication>
+#include <QByteArray>
 #include <QCoreApplication>
 #include <QColor>
 #include <QDialogButtonBox>
@@ -200,6 +201,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
         resize(1600, 900);
     }
     buildUi();
+    wireSystemUnifier();
     ventu::ui_ux::applyAccessibleDefaults(this);
     loadSettings();
     if (draperyBanner_) draperyBanner_->setMotionPreferences(motionPreferences_);
@@ -215,6 +217,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
 }
 
 MainWindow::~MainWindow() {
+    systemUnifier_.unsubscribe(systemFeedbackSubscription_);
     cancelRequested_.store(true, std::memory_order_relaxed);
     if (worker_.joinable()) worker_.join();
 }
@@ -2695,8 +2698,80 @@ void MainWindow::setBusy(bool busy) {
     }
 }
 
+void MainWindow::wireSystemUnifier() {
+#ifdef VENTU_HAS_MULTIMEDIA
+    constexpr bool playbackAvailable = true;
+#else
+    constexpr bool playbackAvailable = false;
+#endif
+
+    const auto catalog = ventu::standardModuleCatalog(
+        ventu::reaperRuntimeAvailable(), playbackAvailable, false);
+    for (const auto& module : catalog) {
+        std::string error;
+        if (!systemUnifier_.registerModule(module, error)) {
+            if (log_) log_->appendPlainText(
+                QStringLiteral("[system-unifier] registration failed: ") +
+                QString::fromStdString(error));
+        }
+    }
+
+    systemFeedbackSubscription_ = systemUnifier_.subscribe(
+        [this](const ventu::FeedbackEvent& event) {
+            const QString detail = QString::fromUtf8(
+                event.detail.data(), static_cast<int>(event.detail.size()));
+            const QString line = event.topic == "log"
+                ? detail
+                : QStringLiteral("[%1] %2: %3")
+                    .arg(QString::fromStdString(event.source),
+                         QString::fromStdString(event.topic), detail);
+            QMetaObject::invokeMethod(this, [this, line, event] {
+                if (log_) log_->appendPlainText(line);
+                const bool failedModule =
+                    event.topic == "module-state" &&
+                    (event.health == ventu::ModuleHealth::Degraded ||
+                     event.health == ventu::ModuleHealth::Failed);
+                if (statusLabel_ && (event.topic == "render-progress" || failedModule))
+                    statusLabel_->setText(line);
+            }, Qt::QueuedConnection);
+        });
+
+    std::string graphError;
+    if (!systemUnifier_.validateGraph(graphError)) {
+        systemUnifier_.publish("system-unifier", "registry-error", graphError);
+        if (statusLabel_) statusLabel_->setText(QString::fromStdString(graphError));
+        return;
+    }
+
+    systemUnifier_.publish(
+        "system-unifier", "registry-ready",
+        "Unified VentuSample control plane registered " +
+            std::to_string(systemUnifier_.modules().size()) +
+            " modules; feedback fan-out is active.");
+    if (statusLabel_) {
+        statusLabel_->setText(QStringLiteral("VentuSample unified core · %1 modules")
+            .arg(static_cast<qulonglong>(systemUnifier_.modules().size())));
+    }
+}
+
 void MainWindow::appendLog(const QString& message) {
-    log_->appendPlainText(message);
+    if (!log_) return;
+    if (message.isEmpty()) {
+        if (!systemUnifier_.publish("workstation-shell", "log", {}))
+            log_->appendPlainText(message);
+        return;
+    }
+
+    // Split long output into bounded events without dropping the tail.
+    constexpr int chunkLength = 500;
+    for (int offset = 0; offset < message.size(); offset += chunkLength) {
+        const QByteArray chunk = message.mid(offset, chunkLength).toUtf8();
+        const std::string detail(chunk.constData(), static_cast<std::size_t>(chunk.size()));
+        if (!systemUnifier_.publish("workstation-shell", "log", detail)) {
+            log_->appendPlainText(message);
+            return;
+        }
+    }
 }
 
 void MainWindow::chooseMusicStyleForFullSong() {
@@ -2807,6 +2882,9 @@ void MainWindow::startFullSongGeneration() {
         if (!searchDirectory.cdUp()) break;
     }
     if (enginePath.isEmpty()) {
+        systemUnifier_.setModuleState(
+            "music-engine", ventu::ModuleHealth::Disabled,
+            "Optional .NET music engine is not bundled in this installation.");
         QFile::remove(requestPath);
         QMessageBox::warning(this, "Ventu Music Engine",
             "Не найден упакованный C# движок. Пересобери Ventu с установленным .NET 10 SDK "
@@ -2822,11 +2900,21 @@ void MainWindow::startFullSongGeneration() {
             const QString stderrText = QString::fromUtf8(process->readAllStandardError()).trimmed();
             QFile::remove(requestPath);
             if (exitStatus == QProcess::NormalExit && exitCode == 0) {
+                systemUnifier_.setModuleState(
+                    "music-engine", ventu::ModuleHealth::Ready,
+                    "Full-song render and export completed.");
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Ready, "Full-song assets exported.");
                 appendLog("VENTU MUSIC ENGINE · generated full song · " + outputDirectory);
                 if (!stdoutText.isEmpty()) appendLog(stdoutText.left(4000));
                 QMessageBox::information(this, "Композиция создана",
                     "Готовы мастер, стемы, MIDI и generation manifest:\n" + outputDirectory);
             } else {
+                systemUnifier_.setModuleState(
+                    "music-engine", ventu::ModuleHealth::Failed,
+                    stderrText.isEmpty() ? "Music engine exited unsuccessfully." : stderrText.left(1800).toStdString());
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Failed, "Full-song export did not complete.");
                 appendLog("VENTU MUSIC ENGINE · failed · " + stderrText);
                 QMessageBox::warning(this, "Ошибка генерации",
                     stderrText.isEmpty() ? "Движок завершился с кодом " +
@@ -2837,6 +2925,9 @@ void MainWindow::startFullSongGeneration() {
     connect(process, &QProcess::errorOccurred, this,
         [this, process, requestPath](QProcess::ProcessError error) {
             if (error == QProcess::FailedToStart) {
+                systemUnifier_.setModuleState(
+                    "music-engine", ventu::ModuleHealth::Failed,
+                    process->errorString().left(1800).toStdString());
                 QFile::remove(requestPath);
                 QMessageBox::warning(this, "Ventu Music Engine",
                                      "Не удалось запустить движок: " + process->errorString());
@@ -2844,6 +2935,10 @@ void MainWindow::startFullSongGeneration() {
             }
         });
 
+    systemUnifier_.setModuleState(
+        "music-engine", ventu::ModuleHealth::Busy, "Full-song generation started.");
+    systemUnifier_.setModuleState(
+        "export", ventu::ModuleHealth::Busy, "Full-song stem and MIDI export started.");
     process->start(enginePath, {"--request", requestPath});
     appendLog("VENTU MUSIC ENGINE · starting · " + enginePath);
 }
@@ -2889,6 +2984,10 @@ void MainWindow::startGeneration() {
     progress_->setRange(0, renderSteps);
     progress_->setValue(0);
     setBusy(true);
+    systemUnifier_.setModuleState(
+        "render-engine", ventu::ModuleHealth::Busy, "Offline sample-pack render started.");
+    systemUnifier_.setModuleState(
+        "export", ventu::ModuleHealth::Busy, "Pack export started.");
     appendLog(QString("START  %1 BPM · %2 bars · %3 variants · seed %4")
         .arg(p.bpm).arg(p.bars).arg(p.variations).arg(p.seed));
     appendLog(QString("PROFILE  %1 / %2 / %3 / %4 Hz / %5")
@@ -2940,11 +3039,14 @@ void MainWindow::startGeneration() {
                                 progress_->setRange(0, static_cast<int>(total));
                                 progress_->setValue(static_cast<int>(completed));
                             }
-                            if (statusLabel_) {
-                                statusLabel_->setText(QString("Рендеринг · %1 / %2 WAV-файлов завершено")
+                            const QString progressMessage =
+                                QString("Рендеринг · %1 / %2 WAV-файлов завершено")
                                     .arg(static_cast<qulonglong>(completed))
-                                    .arg(static_cast<qulonglong>(total)));
-                            }
+                                    .arg(static_cast<qulonglong>(total));
+                            if (statusLabel_) statusLabel_->setText(progressMessage);
+                            systemUnifier_.publish(
+                                "render-engine", "render-progress",
+                                progressMessage.toStdString());
                         }, Qt::QueuedConnection);
                         }
                     );
@@ -2971,12 +3073,21 @@ void MainWindow::startGeneration() {
                 statusLabel_->setText(QString("Генерация отменена · %1 / %2 WAV-файлов успело завершиться; частичный пакет удалён.")
                     .arg(static_cast<qulonglong>(completedFiles))
                     .arg(static_cast<qulonglong>(totalFiles)));
+                systemUnifier_.setModuleState(
+                    "render-engine", ventu::ModuleHealth::Ready,
+                    "Render was cancelled; partial outputs were removed.");
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Ready, "Cancelled pack outputs were removed.");
                 appendLog("CANCELLED  partial WAV/MIDI outputs from this pack were removed");
                 openFolderButton_->setEnabled(false);
                 return;
             }
             if (!error.isEmpty()) {
                 statusLabel_->setText("Ошибка экспорта — подробности в журнале.");
+                systemUnifier_.setModuleState(
+                    "render-engine", ventu::ModuleHealth::Failed, error.left(1800).toStdString());
+                systemUnifier_.setModuleState(
+                    "export", ventu::ModuleHealth::Failed, "Pack export did not complete.");
                 appendLog("ERROR  " + error);
                 QMessageBox::critical(this, "Ошибка генерации", error);
                 return;
@@ -3017,12 +3128,20 @@ void MainWindow::startGeneration() {
                 .arg(files.size()).arg(midiFiles.size()));
             appendLog(QString("DONE  %1 WAV + %2 MIDI + ventusample_manifest.json")
                 .arg(files.size()).arg(midiFiles.size()));
+            systemUnifier_.setModuleState(
+                "render-engine", ventu::ModuleHealth::Ready,
+                QString("%1 WAV and %2 MIDI files exported with manifest.")
+                    .arg(files.size()).arg(midiFiles.size()).toStdString());
+            systemUnifier_.setModuleState(
+                "export", ventu::ModuleHealth::Ready, "Pack files and manifest exported.");
                 openFolderButton_->setEnabled(true);
             }, Qt::QueuedConnection);
         });
     } catch (const std::exception& exception) {
         setBusy(false);
         const QString message = QString::fromUtf8(exception.what());
+        systemUnifier_.setModuleState(
+            "render-engine", ventu::ModuleHealth::Failed, message.left(1800).toStdString());
         appendLog("THREAD ERROR  " + message);
         QMessageBox::critical(this, "Не удалось запустить генератор", message);
     }
