@@ -1,0 +1,18 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://ventusample.dev/schemas/potreby.game-audio-cue.v1.schema.json",
+  "title":"Potreby semantic audio cue v1",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["schema","match_id","tick","sequence","cue","intensity_milli","duration_ms"],
+  "properties":{
+    "schema":{"const":"potreby.game-audio-cue.v1"},
+    "match_id":{"type":"integer","minimum":1},
+    "tick":{"type":"integer","minimum":0},
+    "sequence":{"type":"integer","minimum":1},
+    "cue":{"enum":["hit.light","hit.heavy","hit.special","guard.contact","round.start","round.end","match.won","match.lost","ui.confirm"]},
+    "intensity_milli":{"type":"integer","minimum":0,"maximum":1000},
+    "duration_ms":{"type":"integer","minimum":0,"maximum":5000},
+    "profile_id":{"type":"string","maxLength":96}
+  }
+}
