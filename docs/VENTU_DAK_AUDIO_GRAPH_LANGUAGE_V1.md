@@ -4,7 +4,7 @@
 **Language contract:** `ventu.audio-graph/v1`  
 **Source extension proposal:** `.vnt`  
 **Current domain profile:** typed audio graphs and deterministic offline audio work.  
-**Status:** specified profile; no .vnt parser or language runtime is currently claimed  
+**Status:** bounded C++20 lexer, parser, source-spanned AST and static graph checker implemented for the offline v1 subset; graph lowering and audio execution remain unimplemented  
 **Owner:** VentuSample / Ventu audio domain  
 **DAK placement:** bounded user-space audio and media workloads  
 **Native integration:** Pytyliki supplies eventual device/backend mechanisms; Reaper owns admission and service orchestration
@@ -304,9 +304,11 @@ Required negative fixtures:
 
 ## 13. Current implementation boundary
 
-The existing VentuSample C++20/C11 engine supports bounded offline generation and DSP. It does not currently provide a .vnt parser, language compiler, general graph source language, live DAW host, audio-device backend or DAK kernel service. These remain separate implementation milestones.
+The existing VentuSample C++20/C11 engine supports bounded offline generation and DSP. The repository now includes a C++20 lexical front end, parser, source-spanned AST and static graph checker for the explicitly documented `offline_render` subset of `.vnt`; see [Ventu .vnt Front End v1](VENTU_VNT_FRONTEND_V1.md) and the conformance example at [examples/ventu/notification_pack.vnt](../examples/ventu/notification_pack.vnt).
 
-A feature is implemented only when its parser/validator, typed graph semantics, executor, diagnostics, tests and actual DAK/native integration all exist. A module name, preset catalogue or schema alone is not executable support.
+This is not yet graph lowering, a renderer adapter or a language runtime. `compile()` parses and statically checks; it does not render audio, write files, execute seed algorithms, reserve actual runtime memory or guarantee cross-target bit identity. The first checker supports only `oscillator`, `envelope`, `multiply`, `gain`, `quantize` and `local_asset`, mono/stereo, and rejects realtime. Live DAW hosts, device backends and future DAK/kernel integrations remain separate implementation milestones.
+
+A feature is implemented only to the maturity actually supported by its executable code and evidence. A front-end acceptance does not imply a DSP implementation, a render result or service admission.
 
 
 ## 14. Proposed .vnt grammar
@@ -392,3 +394,19 @@ The data plane processes prevalidated blocks using preallocated memory. It must 
 Ventu publishes an immutable prepared graph. DAK AudioSubsys owns activation, period buffers, device lifetime and revocation. Pytyliki owns the device/DMA/interrupt mechanism. Reaper owns policy and service orchestration. The callback uses only the sealed graph, preallocated state and validated period buffers.
 
 The first supported DAK integration remains offline rendering. The realtime profile stays unavailable until the scheduler, device backend, DMA lifecycle, memory pinning and worst-case execution evidence all pass the separately specified gates.
+
+
+## 17. Implemented front-end contract v1
+
+The current executable subset is documented in [Ventu .vnt Front End v1](VENTU_VNT_FRONTEND_V1.md). Its implementation is intentionally narrower than the full graph-language target:
+
+- The lexer accepts ASCII syntax and identifiers, UTF-8 comments and string contents, `#` line comments, and the escapes `\\"`, `\\\\`, `\\n`, `\\r` and `\\t`. Decimal literals are base-10 and do not use exponent notation. Source is capped at 65,536 bytes and 4,096 tokens.
+- Source spans preserve byte offsets and one-based line/byte-column positions. Invalid UTF-8, NUL in strings, unsupported escapes and non-ASCII syntax fail with lexical diagnostics.
+- The parser builds a typed AST for one module and one graph. It accepts exports either inside the graph body (matching the published sample) or immediately after the graph (matching the original EBNF placement).
+- The type checker supports `offline_render`, mono/stereo layouts and `pcm16`, `pcm24`, `f32`, `f64` output formats. The first node subset is `oscillator`, `envelope`, `multiply`, `gain` and `quantize`; exports use a validated relative `local_asset` name.
+- `kHz` normalizes to `Hz`, and `s` to `ms`. The checker rejects invalid physical dimensions, Nyquist violations, unknown nodes or references, duplicate graph/budget declarations, cycles, format mismatches, excessive frames, output-byte overflows, an insufficient one-buffer working-set lower bound and asset path traversal.
+- Resource budget fields are `input_bytes`, `output_bytes`, `max_frames`, `working_set`, `max_nodes` and `max_parallel_branches`. The byte and frame checks are static bounds; the working-set check is only a lower bound for one intermediate float buffer, not actual peak-memory measurement.
+- A seed declaration is retained as provenance metadata; the front end does not run a PRNG. Export declarations are validated but do not write files. No graph executor, audio renderer bridge, realtime target, device access, plug-in loading or network operation is added.
+- Diagnostics use stable `VNT-Lxxx`, `VNT-Pxxx` and `VNT-Txxx` code families.
+
+The CTest target `ventusample-vnt-frontend-v1` compiles and exercises the API. Passing that target proves the supported front-end behavior only; it does not claim full language or runtime completion.
