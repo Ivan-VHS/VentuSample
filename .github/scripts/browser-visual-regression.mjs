@@ -15,7 +15,7 @@ try {
     deviceScaleFactor: 3,
   });
   await page.goto(pathToFileURL(fixture).href, { waitUntil: "load" });
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(async () => { await document.fonts.ready; return true; });
   const measurements = await page.evaluate(() => ({
     devicePixelRatio: window.devicePixelRatio,
     viewportWidth: window.innerWidth,
