@@ -2299,21 +2299,35 @@ void MainWindow::applyLocale() {
     }
 
     const auto applyText = [&translated](QWidget* widget) {
-        const QString source = widget->property("ventu-i18n-source").isValid()
+        const bool hasSource = widget->property("ventu-i18n-source").isValid();
+        QString original = hasSource
             ? widget->property("ventu-i18n-source").toString()
             : QString{};
-        if (!source.isNull()) return;
-        QString original;
-        if (auto* label = qobject_cast<QLabel*>(widget)) original = label->text();
-        else if (auto* button = qobject_cast<QAbstractButton*>(widget)) original = button->text();
-        else if (auto* group = qobject_cast<QGroupBox*>(widget)) original = group->title();
-        if (original.isEmpty()) return;
-        widget->setProperty("ventu-i18n-source", original);
-        const QString result = translated(original);
-        if (result == original) return;
-        if (auto* label = qobject_cast<QLabel*>(widget)) label->setText(result);
-        else if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setText(result);
-        else if (auto* group = qobject_cast<QGroupBox*>(widget)) group->setTitle(result);
+        if (!hasSource) {
+            if (auto* label = qobject_cast<QLabel*>(widget)) original = label->text();
+            else if (auto* button = qobject_cast<QAbstractButton*>(widget)) original = button->text();
+            else if (auto* group = qobject_cast<QGroupBox*>(widget)) original = group->title();
+            if (!original.isEmpty()) widget->setProperty("ventu-i18n-source", original);
+        }
+        if (!original.isEmpty()) {
+            const QString result = translated(original);
+            if (auto* label = qobject_cast<QLabel*>(widget)) label->setText(result);
+            else if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setText(result);
+            else if (auto* group = qobject_cast<QGroupBox*>(widget)) group->setTitle(result);
+        }
+
+        if (auto* combo = qobject_cast<QComboBox*>(widget)) {
+            constexpr int sourceRole = Qt::UserRole + 100;
+            const QSignalBlocker guard(combo);
+            for (int index = 0; index < combo->count(); ++index) {
+                QString itemSource = combo->itemData(index, sourceRole).toString();
+                if (itemSource.isEmpty()) {
+                    itemSource = combo->itemText(index);
+                    combo->setItemData(index, itemSource, sourceRole);
+                }
+                combo->setItemText(index, translated(itemSource));
+            }
+        }
     };
 
     for (QWidget* widget : findChildren<QWidget*>()) {
