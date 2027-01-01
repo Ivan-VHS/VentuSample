@@ -116,6 +116,11 @@ VentuSample owns music production, sample generation, offline synthesis and audi
 
 ## Documentation
 
+- [Audio-domain ownership](docs/AUDIO_DOMAIN_OWNERSHIP.md) — VentuSample is the exclusive owner of audio creation, DSP, playback and native audio extensions.
+- [HopeYouRise semantic cue handoff](docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md) — versioned cue metadata and bounded game-to-audio handoff.
+- [HopeYouRise editor cue dock handoff](docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md) — editor ownership and cue-authoring contract.
+- [Zig audio extension boundary](docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md) — native extension ownership and ABI boundary.
+
 Run `python tools/repository_atlas.py` to create `ATLAS.md`, a GitHub-renderable repository map. Run `python tools/repository_atlas.py --check` to validate discovered architecture JSON files.
 
 ## Contributing and license
