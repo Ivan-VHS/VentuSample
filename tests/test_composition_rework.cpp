@@ -1,6 +1,7 @@
 #include "composition_rework.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
@@ -79,6 +80,15 @@ int main() {
             stemHasPart(first.stems[4], ventu::MidiPart::Drums) &&
             stemHasPart(first.stems[5], ventu::MidiPart::Drums),
             "MIDI events must stay attached to their independently editable musical stems");
+    std::array<bool, 128> bassPitchPresent{};
+    for (const auto& note : first.stems[2].audio.midiNotes) {
+        if (note.part == ventu::MidiPart::Bass && note.note >= 0 && note.note < 128)
+            bassPitchPresent[static_cast<std::size_t>(note.note)] = true;
+    }
+    const auto distinctBassPitches = static_cast<std::size_t>(
+        std::count(bassPitchPresent.begin(), bassPitchPresent.end(), true));
+    require(distinctBassPitches >= 4u,
+            "bass must follow the harmonic progression instead of holding one pitch for the whole beat");
     require(first.arrangement.size() >= 5u,
             "8-bar render should contain named composition sections");
 

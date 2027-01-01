@@ -1179,7 +1179,14 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
             }
 
             const auto barStart = static_cast<std::size_t>(bar * barFrames);
-            const int chordDegree = intervals[static_cast<std::size_t>((bar % 4 == 2) ? 3 : (bar % 4 == 3 ? 4 : 0))];
+            // Eight-bar minor progression: i – VI – III – VII – i – iv – VI – V.
+            // Use scale-degree indices so the same progression adapts to each selected mode.
+            constexpr std::array<std::size_t, 8> progressionDegrees{
+                0u, 5u, 2u, 6u, 0u, 3u, 5u, 4u
+            };
+            const int chordDegree = intervals[
+                progressionDegrees[static_cast<std::size_t>(bar) % progressionDegrees.size()] %
+                intervals.size()];
             if (harmonyOn) {
                 audio.eventFrames.push_back(barStart);
                 const int third = intervals[std::min<std::size_t>(2, intervals.size() - 1)];
@@ -1197,11 +1204,18 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 }
             }
             if (leadOn) {
+                constexpr std::array<std::size_t, 16> motifDegrees{
+                    0u, 2u, 4u, 2u, 5u, 4u, 2u, 1u,
+                    0u, 2u, 5u, 4u, 3u, 2u, 1u, 0u
+                };
                 const int notesPerBar = density < 0.3 ? 2 : (density < 0.7 ? 4 : 6);
                 for (int n = 0; n < notesPerBar; ++n) {
                     const int step = (n * 16 / notesPerBar) + choose(jitterRng, 0, 1);
-                    const int degree = intervals[static_cast<std::size_t>(
-                        choose(pitchRng, 0, static_cast<int>(intervals.size()) - 1))];
+                    const std::size_t phraseSlot =
+                        (static_cast<std::size_t>(bar % 8) * 2u +
+                         static_cast<std::size_t>(n) * 3u) % motifDegrees.size();
+                    const std::size_t scaleDegree = motifDegrees[phraseSlot] % intervals.size();
+                    const int degree = intervals[scaleDegree];
                     const int octave = choose(pitchRng, 0, 1) * 12;
                     double noteOnset = bar * barFrames + step * stepFrames + swingOffsetForStep(step);
                     if (p.microHumanize) noteOnset += uniform(jitterRng, -0.001, 0.001) * p.sampleRate;
@@ -1219,18 +1233,44 @@ AudioBuffer render(const Parameters& p, int variation, const std::string& oneSho
                 }
             }
             if (bassOn) {
+                const int octave = (p.style == Style::JazzRap || p.style == Style::Gfunk) ? 1 : 0;
                 for (int step : {0, 8}) {
                     const auto bassAt = static_cast<std::size_t>(bar * barFrames + step * stepFrames);
                     audio.eventFrames.push_back(bassAt);
-                    const double slide = (p.style == Style::UKDrill || p.style == Style::ModernTrap || p.style == Style::AtlantaTrap) ? uniform(modulationRng, -5.0, 7.0) : 0.0;
-                    const int octave = (p.style == Style::JazzRap || p.style == Style::Gfunk) ? 1 : 0;
-                    const int midi = rootMidi - 12 + octave * 12;
-                    const double bassLength = (60.0 / p.bpm) * 1.6;
+                    const double slide = (p.style == Style::UKDrill ||
+                        p.style == Style::ModernTrap || p.style == Style::AtlantaTrap)
+                        ? uniform(modulationRng, -5.0, 7.0) : 0.0;
+                    const int chordTone = step == 0
+                        ? chordDegree : (chordDegree + intervals[std::min<std::size_t>(
+                            4u, intervals.size() - 1u)]) % 12;
+                    const int midi = rootMidi - 12 + chordTone + octave * 12;
+                    const double bassLength = (60.0 / p.bpm) * 1.45;
                     addBass(audio, bassAt, midiHz(midi), bassLength,
-                            0.38 * spec.bassWeight, uniform(modulationRng, -0.08, 0.08), width, slide);
+                            0.40 * spec.bassWeight,
+                            uniform(modulationRng, -0.08, 0.08), width, slide);
                     audio.midiNotes.push_back({bassAt,
                         static_cast<std::size_t>(std::max(1.0, bassLength * p.sampleRate)),
                         midi, 92, 5u, MidiPart::Bass});
+                }
+
+                // On phrase turnarounds, anticipate the next chord with a short
+                // pickup rather than leaving a dead gap before the next bar.
+                if ((bar + 1) % 4 == 0 && density >= 0.45) {
+                    const std::size_t nextProgression =
+                        static_cast<std::size_t>(bar + 1) % progressionDegrees.size();
+                    const int nextRoot = intervals[progressionDegrees[nextProgression] %
+                                                   intervals.size()];
+                    const std::size_t pickupAt = static_cast<std::size_t>(
+                        bar * barFrames + 14 * stepFrames);
+                    const int pickupMidi = rootMidi - 12 + nextRoot + octave * 12;
+                    const double pickupLength = (60.0 / p.bpm) * 0.46;
+                    addBass(audio, pickupAt, midiHz(pickupMidi), pickupLength,
+                            0.24 * spec.bassWeight,
+                            uniform(modulationRng, -0.05, 0.05), width, 0.0);
+                    audio.eventFrames.push_back(pickupAt);
+                    audio.midiNotes.push_back({pickupAt,
+                        static_cast<std::size_t>(std::max(1.0, pickupLength * p.sampleRate)),
+                        pickupMidi, 68, 5u, MidiPart::Bass});
                 }
             }
         }
