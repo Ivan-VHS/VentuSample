@@ -80,7 +80,8 @@ jobs:
         if: matrix.language == 'reaper' && github.repository != 'Ivan-VHS/Reaper'
         with:
           repository: Ivan-VHS/Reaper
-          ref: main
+          # Pin to the reviewed Reaper lexer/audio compatibility fix.
+          ref: dd6065cf3ca2d478376a5301c99a600d27fe81d1
           path: _deps/Reaper
           persist-credentials: false
 
