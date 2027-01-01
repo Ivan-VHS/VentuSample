@@ -1,0 +1,89 @@
+{
+  "schema": "hope-you-rise.audio-events/v1",
+  "seed": 1213748785,
+  "sampleRate": 48000,
+  "sourceTickRateHz": 60,
+  "tailMilliseconds": 220,
+  "events": [
+    {
+      "sequence": 1,
+      "tick": 0,
+      "kind": "MatchStarted",
+      "player": 0,
+      "intensityPermille": 650,
+      "cueId": "hyr.match.start"
+    },
+    {
+      "sequence": 2,
+      "tick": 0,
+      "kind": "RoundStarted",
+      "player": 0,
+      "intensityPermille": 600,
+      "cueId": "hyr.round.start"
+    },
+    {
+      "sequence": 3,
+      "tick": 42,
+      "kind": "AttackStarted",
+      "player": 0,
+      "intensityPermille": 450,
+      "cueId": "hyr.attack.light"
+    },
+    {
+      "sequence": 4,
+      "tick": 47,
+      "kind": "HitConfirmed",
+      "player": 1,
+      "intensityPermille": 850,
+      "cueId": "hyr.hit.confirmed"
+    },
+    {
+      "sequence": 5,
+      "tick": 73,
+      "kind": "Dodge",
+      "player": 1,
+      "intensityPermille": 550,
+      "cueId": "hyr.defense.dodge"
+    },
+    {
+      "sequence": 6,
+      "tick": 104,
+      "kind": "AttackBlocked",
+      "player": 0,
+      "intensityPermille": 600,
+      "cueId": "hyr.guard.block"
+    },
+    {
+      "sequence": 7,
+      "tick": 136,
+      "kind": "CounterConfirmed",
+      "player": 1,
+      "intensityPermille": 950,
+      "cueId": "hyr.counter.confirmed"
+    },
+    {
+      "sequence": 8,
+      "tick": 190,
+      "kind": "SpecialStarted",
+      "player": 1,
+      "intensityPermille": 900,
+      "cueId": "hyr.special.charge"
+    },
+    {
+      "sequence": 9,
+      "tick": 215,
+      "kind": "Knockout",
+      "player": 0,
+      "intensityPermille": 1000,
+      "cueId": "hyr.fighter.knockout"
+    },
+    {
+      "sequence": 10,
+      "tick": 250,
+      "kind": "MatchFinished",
+      "player": 1,
+      "intensityPermille": 800,
+      "cueId": "hyr.match.finished"
+    }
+  ]
+}

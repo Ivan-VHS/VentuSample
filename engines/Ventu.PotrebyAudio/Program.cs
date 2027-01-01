@@ -37,6 +37,49 @@ internal sealed class CombatAudioEvent
     public string Combo { get; init; } = "COMBO_NONE";
 }
 
+internal enum HopeYouRiseCueKind
+{
+    MatchStarted,
+    RoundStarted,
+    AttackStarted,
+    HitConfirmed,
+    AttackBlocked,
+    CounterConfirmed,
+    Dodge,
+    Backstep,
+    Slide,
+    Jump,
+    SpecialStarted,
+    Knockout,
+    MatchFinished
+}
+
+internal sealed class HopeYouRiseAudioRequest
+{
+    public const string SchemaName = "hope-you-rise.audio-events/v1";
+
+    public HopeYouRiseAudioRequest() { }
+
+    public string Schema { get; init; } = SchemaName;
+    public uint Seed { get; init; } = 0x48595231;
+    public int SampleRate { get; init; } = 48000;
+    public int SourceTickRateHz { get; init; } = 60;
+    public int TailMilliseconds { get; init; } = 220;
+    public List<HopeYouRiseAudioEvent> Events { get; init; } = [];
+}
+
+internal sealed class HopeYouRiseAudioEvent
+{
+    public HopeYouRiseAudioEvent() { }
+
+    public uint Sequence { get; init; }
+    public ulong Tick { get; init; }
+    public HopeYouRiseCueKind Kind { get; init; }
+    public int Player { get; init; }
+    public int IntensityPermille { get; init; } = 500;
+    public string CueId { get; init; } = "hyr.generic";
+}
+
 internal sealed record ScheduledTransient(
     ulong Frame,
     long SampleOffset,
@@ -96,30 +139,58 @@ internal static class Program
         try
         {
             using var input = File.OpenRead(requestPath);
-            var request = JsonSerializer.Deserialize<CombatAudioRequest>(input, JsonOptions)
-                ?? throw new ArgumentException("request JSON is empty");
-            Validate(request);
-
+            using var document = JsonDocument.Parse(input);
             var outputPath = outputIndex >= 0 && outputIndex + 1 < args.Length
                 ? Path.GetFullPath(args[outputIndex + 1])
                 : Path.ChangeExtension(requestPath, ".wav");
-            var transients = Schedule(request);
-            var samples = Render(request, transients);
-            Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
-            WriteWave(outputPath, request.SampleRate, samples);
 
-            var manifest = new AudioRenderManifest(
-                "PCM16-MONO-WAV", request.SampleRate, 1, 16, SourceFrameRate,
-                transients.Count,
-                "sampleOffset = round(sourceFrame * sampleRate / 60); frame-locked, no look-ahead",
-                transients.Select(item => item.Tag).ToArray());
-            var manifestPath = Path.ChangeExtension(outputPath, ".audio.json");
-            File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
+            if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                document.RootElement.TryGetProperty("schema", out var schemaElement))
+            {
+                if (!string.Equals(schemaElement.GetString(),
+                                   HopeYouRiseAudioRequest.SchemaName,
+                                   StringComparison.Ordinal))
+                {
+                    throw new ArgumentException("unsupported audio event schema");
+                }
+
+                var hopeRequest = document.RootElement.Deserialize<HopeYouRiseAudioRequest>(JsonOptions)
+                    ?? throw new ArgumentException("HopeYouRise request JSON is empty");
+                Validate(hopeRequest);
+                var hopeTransients = Schedule(hopeRequest);
+                var hopeSamples = Render(
+                    hopeRequest.Seed, hopeRequest.SampleRate,
+                    hopeRequest.TailMilliseconds, hopeTransients);
+                WriteRenderedAudio(
+                    outputPath, hopeRequest.SampleRate, hopeSamples,
+                    (ulong)hopeRequest.SourceTickRateHz, hopeTransients,
+                    $"sampleOffset = round(tick * sampleRate / {hopeRequest.SourceTickRateHz}); sequence-ordered, no look-ahead");
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    Status = "rendered",
+                    Game = "HopeYouRise",
+                    Schema = HopeYouRiseAudioRequest.SchemaName,
+                    Wave = outputPath,
+                    Manifest = Path.ChangeExtension(outputPath, ".audio.json"),
+                    Samples = hopeSamples.Length,
+                    Transients = hopeTransients.Count
+                }, JsonOptions));
+                return 0;
+            }
+
+            var request = document.RootElement.Deserialize<CombatAudioRequest>(JsonOptions)
+                ?? throw new ArgumentException("request JSON is empty");
+            Validate(request);
+            var transients = Schedule(request);
+            var samples = Render(request.Seed, request.SampleRate, request.TailMilliseconds, transients);
+            WriteRenderedAudio(
+                outputPath, request.SampleRate, samples, SourceFrameRate, transients,
+                "sampleOffset = round(sourceFrame * sampleRate / 60); frame-locked, no look-ahead");
             Console.WriteLine(JsonSerializer.Serialize(new
             {
                 Status = "rendered",
                 Wave = outputPath,
-                Manifest = manifestPath,
+                Manifest = Path.ChangeExtension(outputPath, ".audio.json"),
                 Samples = samples.Length,
                 Transients = transients.Count
             }, JsonOptions));
@@ -168,6 +239,90 @@ internal static class Program
             throw new ArgumentException("event timeline cannot exceed 120 seconds");
     }
 
+    private static void Validate(HopeYouRiseAudioRequest request)
+    {
+        if (!string.Equals(request.Schema, HopeYouRiseAudioRequest.SchemaName, StringComparison.Ordinal))
+            throw new ArgumentException("Schema must be hope-you-rise.audio-events/v1");
+        if (request.SampleRate is < 8000 or > 192000)
+            throw new ArgumentException("SampleRate must be between 8000 and 192000");
+        if (request.SourceTickRateHz is < 30 or > 240)
+            throw new ArgumentException("SourceTickRateHz must be between 30 and 240");
+        if (request.TailMilliseconds is < 20 or > 2000)
+            throw new ArgumentException("TailMilliseconds must be between 20 and 2000");
+        if (request.Events is null)
+            throw new ArgumentException("Events must be a non-null array");
+        if (request.Events.Count > 10_000)
+            throw new ArgumentException("Events cannot exceed 10000 entries");
+
+        var maximumTick = (ulong)(request.SourceTickRateHz * MaximumTimelineSeconds);
+        uint previousSequence = 0u;
+        ulong previousTick = 0u;
+        var first = true;
+        foreach (var item in request.Events)
+        {
+            if (item is null)
+                throw new ArgumentException("Events cannot contain null entries");
+            if (!Enum.IsDefined(item.Kind))
+                throw new ArgumentException("event kind is not supported");
+            if (item.Sequence == 0u || item.Sequence <= previousSequence)
+                throw new ArgumentException("event sequences must be positive and strictly increasing");
+            if (!first && item.Tick < previousTick)
+                throw new ArgumentException("event ticks must be non-decreasing");
+            if (item.Tick > maximumTick)
+                throw new ArgumentException("event timeline cannot exceed 120 seconds");
+            if (item.Player is < 0 or > 31)
+                throw new ArgumentException("Player must identify one of the 32 bounded fighter slots");
+            if (item.IntensityPermille is < 0 or > 1000)
+                throw new ArgumentException("IntensityPermille must be between 0 and 1000");
+            if (string.IsNullOrWhiteSpace(item.CueId) || item.CueId.Length > 64 ||
+                item.CueId.Any(character =>
+                    !((character >= 'a' && character <= 'z') ||
+                      (character >= 'A' && character <= 'Z') ||
+                      (character >= '0' && character <= '9') ||
+                      character is '.' or '_' or '-')))
+                throw new ArgumentException("CueId must be a 1-64 character ASCII cue identifier");
+
+            previousSequence = item.Sequence;
+            previousTick = item.Tick;
+            first = false;
+        }
+    }
+
+    private static List<ScheduledTransient> Schedule(HopeYouRiseAudioRequest request)
+    {
+        var result = new List<ScheduledTransient>(request.Events.Count);
+        foreach (var item in request.Events)
+        {
+            var sampleNumerator = checked((long)item.Tick * request.SampleRate);
+            var sampleOffset = (sampleNumerator + request.SourceTickRateHz / 2) /
+                              request.SourceTickRateHz;
+            var (tag, baseGain, duration) = item.Kind switch
+            {
+                HopeYouRiseCueKind.MatchStarted => ("MATCH_START", 0.52f, 190),
+                HopeYouRiseCueKind.RoundStarted => ("ROUND_START", 0.46f, 150),
+                HopeYouRiseCueKind.AttackStarted => ("ATTACK_SWING", 0.22f, 54),
+                HopeYouRiseCueKind.HitConfirmed => ("HIT_IMPACT", 0.88f, 86),
+                HopeYouRiseCueKind.AttackBlocked => ("GUARD_CLACK", 0.64f, 72),
+                HopeYouRiseCueKind.CounterConfirmed => ("COUNTER_IMPACT", 0.92f, 120),
+                HopeYouRiseCueKind.Dodge => ("DODGE_SWISH", 0.32f, 78),
+                HopeYouRiseCueKind.Backstep => ("BACKSTEP", 0.24f, 62),
+                HopeYouRiseCueKind.Slide => ("SLIDE", 0.34f, 88),
+                HopeYouRiseCueKind.Jump => ("JUMP", 0.26f, 105),
+                HopeYouRiseCueKind.SpecialStarted => ("SPECIAL_CHARGE", 0.58f, 220),
+                HopeYouRiseCueKind.Knockout => ("KNOCKOUT", 0.96f, 320),
+                HopeYouRiseCueKind.MatchFinished => ("MATCH_END", 0.72f, 360),
+                _ => throw new ArgumentOutOfRangeException(nameof(item.Kind))
+            };
+            var intensityScale = 0.45f + item.IntensityPermille / 1800f;
+            var gain = Math.Min(0.98f, baseGain * intensityScale);
+            result.Add(new ScheduledTransient(
+                item.Tick, sampleOffset,
+                $"{tag}_{item.CueId.ToUpperInvariant()}",
+                gain, duration, item.Player));
+        }
+        return result;
+    }
+
     private static List<ScheduledTransient> Schedule(CombatAudioRequest request)
     {
         var result = new List<ScheduledTransient>(request.Events.Count);
@@ -197,37 +352,50 @@ internal static class Program
     }
 
     private static short[] Render(
-        CombatAudioRequest request,
+        uint seed,
+        int sampleRate,
+        int tailMilliseconds,
         IReadOnlyList<ScheduledTransient> transients)
     {
         var lastOffset = transients.Count == 0 ? 0L : transients.Max(item => item.SampleOffset);
-        var longestTransientSamples = (long)request.SampleRate * 140L / 1000L;
-        var tailSamples = (long)request.SampleRate * request.TailMilliseconds / 1000L;
+        var longestDurationMilliseconds = transients.Count == 0
+            ? 0
+            : transients.Max(item => item.DurationMilliseconds);
+        var longestTransientSamples = (long)sampleRate * longestDurationMilliseconds / 1000L;
+        var tailSamples = (long)sampleRate * tailMilliseconds / 1000L;
         var sampleCountLong = checked(lastOffset + longestTransientSamples + tailSamples + 1L);
-        if (sampleCountLong > (long)request.SampleRate * MaximumOutputSeconds)
+        if (sampleCountLong > (long)sampleRate * MaximumOutputSeconds)
             throw new ArgumentException("rendered audio exceeds the 123-second output budget");
 
         var output = new float[checked((int)sampleCountLong)];
-        var random = request.Seed == 0 ? 0x6d2b79f5u : request.Seed;
+        var random = seed == 0 ? 0x6d2b79f5u : seed;
         foreach (var transient in transients)
         {
-            var length = Math.Max(1, request.SampleRate * transient.DurationMilliseconds / 1000);
-            var start = checked((int)transient.SampleOffset);
-            var end = Math.Min(output.Length, checked(start + length));
-            for (var sample = start; sample < end; sample++)
+            var length = Math.Max(1, sampleRate * transient.DurationMilliseconds / 1000);
+            var startSample = checked((int)transient.SampleOffset);
+            var endSample = Math.Min(output.Length, checked(startSample + length));
+            for (var sample = startSample; sample < endSample; sample++)
             {
                 random ^= random << 13;
                 random ^= random >> 17;
                 random ^= random << 5;
-                var local = sample - start;
-                var phase = (double)local / request.SampleRate;
-                var envelope = Math.Exp(-local / Math.Max(1.0, request.SampleRate * 0.012));
+                var local = sample - startSample;
+                var phase = (double)local / sampleRate;
+                var envelope = Math.Exp(-local / Math.Max(1.0, sampleRate * 0.012));
                 var frequency = transient.Tag.StartsWith("GUARD", StringComparison.Ordinal)
                     ? 1180.0
-                    : 82.0;
+                    : transient.Tag.StartsWith("SWING", StringComparison.Ordinal) ||
+                      transient.Tag.StartsWith("SWISH", StringComparison.Ordinal)
+                        ? 420.0
+                        : transient.Tag.StartsWith("SPECIAL", StringComparison.Ordinal)
+                            ? 260.0
+                            : 82.0;
                 var tonal = Math.Sin(2.0 * Math.PI * frequency * phase);
                 var noise = ((random & 0xffffu) / 32767.5) - 1.0;
-                var blend = transient.Tag.StartsWith("HIT", StringComparison.Ordinal) ? 0.68 : 0.42;
+                var blend = transient.Tag.StartsWith("HIT", StringComparison.Ordinal) ||
+                            transient.Tag.StartsWith("COUNTER", StringComparison.Ordinal)
+                    ? 0.68
+                    : 0.42;
                 output[sample] += (float)((tonal * blend + noise * (1.0 - blend)) *
                                           envelope * transient.Gain);
             }
@@ -241,6 +409,25 @@ internal static class Program
             pcm[index] = (short)Math.Round(limited * short.MaxValue);
         }
         return pcm;
+    }
+
+    private static void WriteRenderedAudio(
+        string outputPath,
+        int sampleRate,
+        short[] samples,
+        ulong sourceFrameRate,
+        IReadOnlyList<ScheduledTransient> transients,
+        string timingPolicy)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
+        WriteWave(outputPath, sampleRate, samples);
+
+        var manifest = new AudioRenderManifest(
+            "PCM16-MONO-WAV", sampleRate, 1, 16, sourceFrameRate,
+            transients.Count, timingPolicy,
+            transients.Select(item => item.Tag).ToArray());
+        var manifestPath = Path.ChangeExtension(outputPath, ".audio.json");
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
     }
 
     private static void WriteWave(string path, int sampleRate, short[] samples)
@@ -288,30 +475,100 @@ internal static class Program
         };
         Validate(request);
         var plan = Schedule(request);
-        var samples = Render(request, plan);
-        var repeatedSamples = Render(request, Schedule(request));
+        var samples = Render(request.Seed, request.SampleRate, request.TailMilliseconds, plan);
+        var repeatedSamples = Render(
+            request.Seed, request.SampleRate, request.TailMilliseconds, Schedule(request));
         if (plan.Count != 5 || plan[3].SampleOffset != request.SampleRate ||
             !plan[2].Tag.StartsWith("MICRO_TICK", StringComparison.Ordinal) ||
             !samples.SequenceEqual(repeatedSamples) || samples.Length <= request.SampleRate)
         {
-            Console.Error.WriteLine("VPA-TEST-FAIL: timing or deterministic render contract failed.");
+            Console.Error.WriteLine("VPA-TEST-FAIL: Potreby timing or deterministic render contract failed.");
             return 1;
         }
+
+        var hopeRequest = new HopeYouRiseAudioRequest
+        {
+            Seed = 5678u,
+            SampleRate = 48000,
+            SourceTickRateHz = 120,
+            Events =
+            [
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 1u, Tick = 0u, Kind = HopeYouRiseCueKind.MatchStarted,
+                    Player = 0, IntensityPermille = 600, CueId = "hyr.match.start"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 2u, Tick = 60u, Kind = HopeYouRiseCueKind.AttackStarted,
+                    Player = 0, IntensityPermille = 400, CueId = "hyr.attack.light"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 3u, Tick = 60u, Kind = HopeYouRiseCueKind.HitConfirmed,
+                    Player = 1, IntensityPermille = 900, CueId = "hyr.hit.confirmed"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 4u, Tick = 120u, Kind = HopeYouRiseCueKind.Knockout,
+                    Player = 1, IntensityPermille = 1000, CueId = "hyr.fighter.knockout"
+                }
+            ]
+        };
+        Validate(hopeRequest);
+        var hopePlan = Schedule(hopeRequest);
+        var hopeSamples = Render(
+            hopeRequest.Seed, hopeRequest.SampleRate, hopeRequest.TailMilliseconds, hopePlan);
+        var repeatedHopeSamples = Render(
+            hopeRequest.Seed, hopeRequest.SampleRate, hopeRequest.TailMilliseconds,
+            Schedule(hopeRequest));
+        if (hopePlan.Count != 4 || hopePlan[1].SampleOffset != 24000L ||
+            hopePlan[2].SampleOffset != 24000L || hopePlan[3].SampleOffset != 48000L ||
+            !hopePlan[2].Tag.StartsWith("HIT_IMPACT", StringComparison.Ordinal) ||
+            !hopePlan[3].Tag.StartsWith("KNOCKOUT", StringComparison.Ordinal) ||
+            !hopeSamples.SequenceEqual(repeatedHopeSamples) ||
+            hopeSamples.Length <= hopeRequest.SampleRate)
+        {
+            Console.Error.WriteLine("VPA-TEST-FAIL: HopeYouRise event timing or deterministic render contract failed.");
+            return 1;
+        }
+
+        var invalidHopeRequest = new HopeYouRiseAudioRequest
+        {
+            Events =
+            [
+                new HopeYouRiseAudioEvent { Sequence = 1u, Tick = 1u },
+                new HopeYouRiseAudioEvent { Sequence = 1u, Tick = 2u }
+            ]
+        };
+        try
+        {
+            Validate(invalidHopeRequest);
+            Console.Error.WriteLine("VPA-TEST-FAIL: duplicate HopeYouRise event sequence was accepted.");
+            return 1;
+        }
+        catch (ArgumentException)
+        {
+            // Duplicate sequence numbers must fail closed.
+        }
+
         Console.WriteLine("VENTU POTREBY AUDIO SELF-TEST: PASS");
+        Console.WriteLine("VENTU HOPE YOU RISE AUDIO SELF-TEST: PASS");
         return 0;
     }
 
     private static void PrintUsage()
     {
         Console.WriteLine("""
-            Ventu.PotrebyAudio — deterministic combat transient renderer
+            Ventu game-audio event renderer
 
             Usage:
-              Ventu.PotrebyAudio --request <combat-events.json> [--output <round.wav>]
+              Ventu.PotrebyAudio --request <events.json> [--output <render.wav>]
               Ventu.PotrebyAudio --self-test
 
-            Input events use a 60 Hz source frame clock. Output is PCM16 mono WAV
-            plus a .audio.json manifest. No live audio device is opened.
+            Accepts the legacy Potreby combat request and the versioned
+            hope-you-rise.audio-events/v1 schema. Output is PCM16 mono WAV
+            plus a .audio.json timing manifest. No live audio device is opened.
             """);
     }
 }
