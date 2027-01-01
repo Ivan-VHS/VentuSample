@@ -1,0 +1,41 @@
+# Reaper-side event contract for VentuSample audio.
+# This validates cue intent only; it does not generate audio or touch an endpoint.
+
+export craft rift_audio_integer_between(value, minimum, maximum) {
+    when kind(value) != "number" or value % 1 != 0 { yield false }
+    yield value >= minimum and value <= maximum
+}
+
+export craft rift_audio_cue_valid(cue) {
+    # [schema, sequence, tick, event, asset_id, gain_permille, pan_permille, priority]
+    when kind(cue) != "list" or size(cue) != 8 { yield false }
+    when cue[0] != "ventusample.game-cue.v1" or
+         not rift_audio_integer_between(cue[1], 1, 9007199254740991) or
+         not rift_audio_integer_between(cue[2], 0, 9007199254740991) or
+         not contains([
+             "parry-perfect", "parry-normal", "phase-shift",
+             "pulse-hit", "boss-strike", "boss-shielded", "overheat", "victory", "defeat"
+         ], cue[3]) or
+         not rift_audio_integer_between(cue[4], 1, 9007199254740991) or
+         not rift_audio_integer_between(cue[5], 0, 1000) or
+         not rift_audio_integer_between(cue[6], -1000, 1000) or
+         not rift_audio_integer_between(cue[7], 0, 3) { yield false }
+    yield true
+}
+
+export craft rift_audio_cue_batch_valid(cues, previous_sequence, previous_tick) {
+    when kind(cues) != "list" or size(cues) > 256 or
+         not rift_audio_integer_between(previous_sequence, 0, 9007199254740991) or
+         not rift_audio_integer_between(previous_tick, 0, 9007199254740991) {
+        yield false
+    }
+    vary last_sequence := previous_sequence
+    vary last_tick := previous_tick
+    each cue in cues {
+        when not rift_audio_cue_valid(cue) or
+             cue[1] <= last_sequence or cue[2] < last_tick { yield false }
+        change last_sequence := cue[1]
+        change last_tick := cue[2]
+    }
+    yield true
+}
