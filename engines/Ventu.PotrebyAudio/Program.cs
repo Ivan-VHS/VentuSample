@@ -352,37 +352,50 @@ internal static class Program
     }
 
     private static short[] Render(
-        CombatAudioRequest request,
+        uint seed,
+        int sampleRate,
+        int tailMilliseconds,
         IReadOnlyList<ScheduledTransient> transients)
     {
         var lastOffset = transients.Count == 0 ? 0L : transients.Max(item => item.SampleOffset);
-        var longestTransientSamples = (long)request.SampleRate * 140L / 1000L;
-        var tailSamples = (long)request.SampleRate * request.TailMilliseconds / 1000L;
+        var longestDurationMilliseconds = transients.Count == 0
+            ? 0
+            : transients.Max(item => item.DurationMilliseconds);
+        var longestTransientSamples = (long)sampleRate * longestDurationMilliseconds / 1000L;
+        var tailSamples = (long)sampleRate * tailMilliseconds / 1000L;
         var sampleCountLong = checked(lastOffset + longestTransientSamples + tailSamples + 1L);
-        if (sampleCountLong > (long)request.SampleRate * MaximumOutputSeconds)
+        if (sampleCountLong > (long)sampleRate * MaximumOutputSeconds)
             throw new ArgumentException("rendered audio exceeds the 123-second output budget");
 
         var output = new float[checked((int)sampleCountLong)];
-        var random = request.Seed == 0 ? 0x6d2b79f5u : request.Seed;
+        var random = seed == 0 ? 0x6d2b79f5u : seed;
         foreach (var transient in transients)
         {
-            var length = Math.Max(1, request.SampleRate * transient.DurationMilliseconds / 1000);
-            var start = checked((int)transient.SampleOffset);
-            var end = Math.Min(output.Length, checked(start + length));
-            for (var sample = start; sample < end; sample++)
+            var length = Math.Max(1, sampleRate * transient.DurationMilliseconds / 1000);
+            var startSample = checked((int)transient.SampleOffset);
+            var endSample = Math.Min(output.Length, checked(startSample + length));
+            for (var sample = startSample; sample < endSample; sample++)
             {
                 random ^= random << 13;
                 random ^= random >> 17;
                 random ^= random << 5;
-                var local = sample - start;
-                var phase = (double)local / request.SampleRate;
-                var envelope = Math.Exp(-local / Math.Max(1.0, request.SampleRate * 0.012));
+                var local = sample - startSample;
+                var phase = (double)local / sampleRate;
+                var envelope = Math.Exp(-local / Math.Max(1.0, sampleRate * 0.012));
                 var frequency = transient.Tag.StartsWith("GUARD", StringComparison.Ordinal)
                     ? 1180.0
-                    : 82.0;
+                    : transient.Tag.StartsWith("SWING", StringComparison.Ordinal) ||
+                      transient.Tag.StartsWith("SWISH", StringComparison.Ordinal)
+                        ? 420.0
+                        : transient.Tag.StartsWith("SPECIAL", StringComparison.Ordinal)
+                            ? 260.0
+                            : 82.0;
                 var tonal = Math.Sin(2.0 * Math.PI * frequency * phase);
                 var noise = ((random & 0xffffu) / 32767.5) - 1.0;
-                var blend = transient.Tag.StartsWith("HIT", StringComparison.Ordinal) ? 0.68 : 0.42;
+                var blend = transient.Tag.StartsWith("HIT", StringComparison.Ordinal) ||
+                            transient.Tag.StartsWith("COUNTER", StringComparison.Ordinal)
+                    ? 0.68
+                    : 0.42;
                 output[sample] += (float)((tonal * blend + noise * (1.0 - blend)) *
                                           envelope * transient.Gain);
             }
@@ -396,6 +409,25 @@ internal static class Program
             pcm[index] = (short)Math.Round(limited * short.MaxValue);
         }
         return pcm;
+    }
+
+    private static void WriteRenderedAudio(
+        string outputPath,
+        int sampleRate,
+        short[] samples,
+        ulong sourceFrameRate,
+        IReadOnlyList<ScheduledTransient> transients,
+        string timingPolicy)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(outputPath) ?? ".");
+        WriteWave(outputPath, sampleRate, samples);
+
+        var manifest = new AudioRenderManifest(
+            "PCM16-MONO-WAV", sampleRate, 1, 16, sourceFrameRate,
+            transients.Count, timingPolicy,
+            transients.Select(item => item.Tag).ToArray());
+        var manifestPath = Path.ChangeExtension(outputPath, ".audio.json");
+        File.WriteAllText(manifestPath, JsonSerializer.Serialize(manifest, JsonOptions));
     }
 
     private static void WriteWave(string path, int sampleRate, short[] samples)
