@@ -16,13 +16,15 @@ The format uses an eight-byte magic, a versioned little-endian header, a declare
 
 Saving writes a temporary sibling file and atomically replaces the destination (`rename` on POSIX and `MoveFileExW` on Windows). A failed write or replacement leaves the previous destination untouched.
 
+The Qt DAW controller reuses this same serializer for a 60-second recovery snapshot in the application's private data directory. Snapshot creation copies the project state on the UI thread, then performs serialization and atomic replacement on a worker thread. Recovery is offered only after the complete project file has passed validation and a temporary audio engine has prepared successfully. The recovery snapshot is removed after a successful manual save/open or clean application shutdown. Autosave is paused while recording so an incomplete take is not presented as a complete session.
+
 ## Processor-state boundary
 
 V1 does not serialize in-process native audio processor state. The save operation refuses projects containing track or master inserts rather than silently dropping effect settings. A later format revision may add stable processor identifiers, versioned state payloads, migrations and trusted plug-in restoration.
 
 ## Tests
 
-`ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption and the unsupported-processor guard. `ventusample-daw-offline-render` covers finite insert tails, comp-region rendering, mastered bounce and empty-project rejection.
+`ventusample-daw-project-store` covers a round-trip with shared audio assets, routing, alternate takes, comping, automation and master gain, plus checksum corruption, truncated payloads, invalid signatures, unsupported versions, trailing data, non-mutating failed loads and the unsupported-processor guard. `ventusample-daw-offline-render` covers finite insert tails, comp-region rendering, mastered bounce and empty-project rejection.
 
 ## Reaper operation policy
 
