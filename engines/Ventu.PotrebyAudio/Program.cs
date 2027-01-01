@@ -475,30 +475,100 @@ internal static class Program
         };
         Validate(request);
         var plan = Schedule(request);
-        var samples = Render(request, plan);
-        var repeatedSamples = Render(request, Schedule(request));
+        var samples = Render(request.Seed, request.SampleRate, request.TailMilliseconds, plan);
+        var repeatedSamples = Render(
+            request.Seed, request.SampleRate, request.TailMilliseconds, Schedule(request));
         if (plan.Count != 5 || plan[3].SampleOffset != request.SampleRate ||
             !plan[2].Tag.StartsWith("MICRO_TICK", StringComparison.Ordinal) ||
             !samples.SequenceEqual(repeatedSamples) || samples.Length <= request.SampleRate)
         {
-            Console.Error.WriteLine("VPA-TEST-FAIL: timing or deterministic render contract failed.");
+            Console.Error.WriteLine("VPA-TEST-FAIL: Potreby timing or deterministic render contract failed.");
             return 1;
         }
+
+        var hopeRequest = new HopeYouRiseAudioRequest
+        {
+            Seed = 5678u,
+            SampleRate = 48000,
+            SourceTickRateHz = 120,
+            Events =
+            [
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 1u, Tick = 0u, Kind = HopeYouRiseCueKind.MatchStarted,
+                    Player = 0, IntensityPermille = 600, CueId = "hyr.match.start"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 2u, Tick = 60u, Kind = HopeYouRiseCueKind.AttackStarted,
+                    Player = 0, IntensityPermille = 400, CueId = "hyr.attack.light"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 3u, Tick = 60u, Kind = HopeYouRiseCueKind.HitConfirmed,
+                    Player = 1, IntensityPermille = 900, CueId = "hyr.hit.confirmed"
+                },
+                new HopeYouRiseAudioEvent
+                {
+                    Sequence = 4u, Tick = 120u, Kind = HopeYouRiseCueKind.Knockout,
+                    Player = 1, IntensityPermille = 1000, CueId = "hyr.fighter.knockout"
+                }
+            ]
+        };
+        Validate(hopeRequest);
+        var hopePlan = Schedule(hopeRequest);
+        var hopeSamples = Render(
+            hopeRequest.Seed, hopeRequest.SampleRate, hopeRequest.TailMilliseconds, hopePlan);
+        var repeatedHopeSamples = Render(
+            hopeRequest.Seed, hopeRequest.SampleRate, hopeRequest.TailMilliseconds,
+            Schedule(hopeRequest));
+        if (hopePlan.Count != 4 || hopePlan[1].SampleOffset != 24000L ||
+            hopePlan[2].SampleOffset != 24000L || hopePlan[3].SampleOffset != 48000L ||
+            !hopePlan[2].Tag.StartsWith("HIT_IMPACT", StringComparison.Ordinal) ||
+            !hopePlan[3].Tag.StartsWith("KNOCKOUT", StringComparison.Ordinal) ||
+            !hopeSamples.SequenceEqual(repeatedHopeSamples) ||
+            hopeSamples.Length <= hopeRequest.SampleRate)
+        {
+            Console.Error.WriteLine("VPA-TEST-FAIL: HopeYouRise event timing or deterministic render contract failed.");
+            return 1;
+        }
+
+        var invalidHopeRequest = new HopeYouRiseAudioRequest
+        {
+            Events =
+            [
+                new HopeYouRiseAudioEvent { Sequence = 1u, Tick = 1u },
+                new HopeYouRiseAudioEvent { Sequence = 1u, Tick = 2u }
+            ]
+        };
+        try
+        {
+            Validate(invalidHopeRequest);
+            Console.Error.WriteLine("VPA-TEST-FAIL: duplicate HopeYouRise event sequence was accepted.");
+            return 1;
+        }
+        catch (ArgumentException)
+        {
+            // Duplicate sequence numbers must fail closed.
+        }
+
         Console.WriteLine("VENTU POTREBY AUDIO SELF-TEST: PASS");
+        Console.WriteLine("VENTU HOPE YOU RISE AUDIO SELF-TEST: PASS");
         return 0;
     }
 
     private static void PrintUsage()
     {
         Console.WriteLine("""
-            Ventu.PotrebyAudio — deterministic combat transient renderer
+            Ventu game-audio event renderer
 
             Usage:
-              Ventu.PotrebyAudio --request <combat-events.json> [--output <round.wav>]
+              Ventu.PotrebyAudio --request <events.json> [--output <render.wav>]
               Ventu.PotrebyAudio --self-test
 
-            Input events use a 60 Hz source frame clock. Output is PCM16 mono WAV
-            plus a .audio.json manifest. No live audio device is opened.
+            Accepts the legacy Potreby combat request and the versioned
+            hope-you-rise.audio-events/v1 schema. Output is PCM16 mono WAV
+            plus a .audio.json timing manifest. No live audio device is opened.
             """);
     }
 }
