@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        src/include:
+        include:
           - os: ubuntu-24.04
             qt_host: linux
             qt_arch: gcc_64
@@ -57,7 +57,7 @@ jobs:
           host: ${{ matrix.qt_host }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
-          src/modules: qtmultimedia
+          modules: qtmultimedia
           install-deps: true
           cache: true
 
