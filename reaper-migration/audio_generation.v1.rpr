@@ -1,0 +1,67 @@
+# VentuSample — Reaper-owned creative job contract.
+export make GENERATION_SCHEMA := "ventusample.generation-request.v1"
+export make RESULT_SCHEMA := "ventusample.render-receipt.v1"
+make ALLOWED_OUTPUTS := ["wav", "midi", "sample-pack"]
+make PROFILE_NAMES := ["east-coast", "chipmunk-soul", "boom-bap", "trap", "custom"]
+
+export craft generation_request(profile, bpm, key, bars, seed, outputs, local_only) {
+    when not contains(PROFILE_NAMES, profile) { yield [false, [], "unknown-style-profile"] }
+    when kind(bpm) != "number" or bpm < 40 or bpm > 220 or bpm % 1 != 0 {
+        yield [false, [], "bpm-out-of-range"]
+    }
+    when kind(key) != "text" or size(trim(key)) < 1 or size(key) > 8 {
+        yield [false, [], "musical-key-invalid"]
+    }
+    when kind(bars) != "number" or bars < 1 or bars > 64 or bars % 1 != 0 {
+        yield [false, [], "bar-count-out-of-range"]
+    }
+    when kind(seed) != "number" or seed < 0 or seed > 2147483647 or seed % 1 != 0 {
+        yield [false, [], "seed-invalid"]
+    }
+    when kind(outputs) != "list" or size(outputs) < 1 or size(outputs) > 3 {
+        yield [false, [], "output-list-invalid"]
+    }
+    each output in outputs {
+        when not contains(ALLOWED_OUTPUTS, output) { yield [false, [], "output-format-not-supported"] }
+    }
+    when local_only != true { yield [false, [], "source-audio-must-remain-local"] }
+    yield [true, [
+        GENERATION_SCHEMA, profile, bpm, key, bars, seed,
+        outputs, true, "native-dsp-owner"
+    ], "ready-for-native-render"]
+}
+
+export craft render_receipt(request, receipt) {
+    when kind(request) != "list" or size(request) != 9 or request[0] != GENERATION_SCHEMA {
+        yield [false, [], "generation-request-invalid"]
+    }
+    when kind(receipt) != "list" or size(receipt) != 6 or receipt[0] != RESULT_SCHEMA {
+        yield [false, [], "render-receipt-invalid"]
+    }
+    when receipt[1] != request[5] or receipt[2] != request[6] {
+        yield [false, [], "receipt-seed-or-output-mismatch"]
+    }
+    when kind(receipt[3]) != "text" or size(receipt[3]) == 0 or
+         kind(receipt[4]) != "number" or receipt[4] < 0 or
+         kind(receipt[5]) != "text" {
+        yield [false, [], "receipt-provenance-invalid"]
+    }
+    yield [true, [RESULT_SCHEMA, receipt[1], receipt[2], receipt[3], receipt[4], receipt[5]], "ok"]
+}
+
+export craft host_render_request(request, local_session) {
+    when kind(request) != "list" or size(request) != 9 or request[0] != GENERATION_SCHEMA {
+        yield [false, [], "invalid-request"]
+    }
+    when request[7] != true or local_session != true {
+        yield [false, [], "local-audio-session-required"]
+    }
+    yield [true, [
+        "reaper.web.host-action.v1",
+        "ventusample.render.generate",
+        "ventusample.dsp.render",
+        false,
+        request,
+        "cpp20-c11-audio-engine"
+    ], "ok"]
+}
