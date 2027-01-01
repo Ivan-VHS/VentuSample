@@ -1,4 +1,5 @@
 #include "vst3_host.hpp"
+#include "native_module_path.hpp"
 
 #include "public.sdk/source/vst/hosting/hostclasses.h"
 #include "public.sdk/source/vst/hosting/module.h"
@@ -338,6 +339,15 @@ std::vector<Vst3PluginDescriptor> Vst3AudioInsert::scanModules(
     std::vector<Vst3PluginDescriptor> result;
     for (const auto& path : modulePaths) {
         std::string moduleError;
+        if (!isSupportedNativeModulePath(path)) {
+            error += path.string() + ": unsupported native module extension (use .vst3, .dll, .so or .dylib)\n";
+            continue;
+        }
+        std::error_code pathError;
+        if (!std::filesystem::exists(path, pathError) || pathError) {
+            error += path.string() + ": module path does not exist or is inaccessible\n";
+            continue;
+        }
         auto module = VST3::Hosting::Module::create(path.string(), moduleError);
         if (!module) {
             if (!moduleError.empty()) error += path.string() + ": " + moduleError + "\n";
@@ -360,6 +370,15 @@ std::vector<Vst3PluginDescriptor> Vst3AudioInsert::scanModules(
 
 std::shared_ptr<Vst3AudioInsert> Vst3AudioInsert::load(
     const std::filesystem::path& modulePath, const std::string& classId, std::string& error) {
+    if (!isSupportedNativeModulePath(modulePath)) {
+        error = "unsupported native module extension (use .vst3, .dll, .so or .dylib)";
+        return {};
+    }
+    std::error_code pathError;
+    if (!std::filesystem::exists(modulePath, pathError) || pathError) {
+        error = "VST3 module path does not exist or is inaccessible";
+        return {};
+    }
     auto impl = std::make_unique<Impl>();
     if (!impl->open(modulePath, classId, error)) return {};
     return std::shared_ptr<Vst3AudioInsert>(new Vst3AudioInsert(std::move(impl)));
