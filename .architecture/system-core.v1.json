@@ -1,0 +1,156 @@
+{
+  "schema": "ivhs.system-core.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "product": "VentuSample",
+  "domain": "offline deterministic sample generation, DSP, workstation composition and pack delivery",
+  "runtime": "C++ native core and Qt desktop; offline processing is the product boundary",
+  "architecture": {
+    "entrypoint": "composition",
+    "modules": [
+      {
+        "id": "signal-core",
+        "kind": "domain-core",
+        "maturity": "implemented",
+        "sources": [
+          "src/ventucore/analog_input_stage.c",
+          "src/ventucore/analog_input_stage.h"
+        ],
+        "tests": [
+          "tests/test_ventu_kernel.cpp"
+        ],
+        "depends": [],
+        "owns": "PCM representation and offline signal-processing primitives."
+      },
+      {
+        "id": "generation-pipeline",
+        "kind": "domain-service",
+        "maturity": "partial",
+        "sources": [
+          "automation/reaper/pack_parameter_core.rpr",
+          "automation/reaper/pack_metrics_v1_core.rpr"
+        ],
+        "tests": [
+          "automation/reaper/render_quality_metrics_tests.rpr"
+        ],
+        "depends": [
+          "signal-core"
+        ],
+        "owns": "Procedural generation, parameter admission and pack quality metrics."
+      },
+      {
+        "id": "workstation-facade",
+        "kind": "application-service",
+        "maturity": "implemented",
+        "sources": [
+          "src/ventu_kernel.cpp",
+          "src/ventu_kernel.hpp"
+        ],
+        "tests": [
+          "tests/test_ventu_kernel.cpp"
+        ],
+        "depends": [
+          "signal-core",
+          "generation-pipeline"
+        ],
+        "owns": "Unified commands, cancellation, progress and bounded observer events."
+      },
+      {
+        "id": "delivery-integrity",
+        "kind": "delivery-core",
+        "maturity": "partial",
+        "sources": [
+          "distribution/industry-delivery-standard-2026.v1.json"
+        ],
+        "tests": [
+          "tests/test_industry_delivery_standard_2026.py"
+        ],
+        "depends": [
+          "generation-pipeline"
+        ],
+        "owns": "Pack metadata, checksums and offline delivery evidence."
+      },
+      {
+        "id": "composition",
+        "kind": "composition",
+        "maturity": "implemented",
+        "sources": [
+          "src/ventu_kernel.cpp"
+        ],
+        "tests": [
+          "tests/test_ventu_kernel.cpp"
+        ],
+        "depends": [
+          "workstation-facade",
+          "delivery-integrity"
+        ],
+        "owns": "Single offline product execution root."
+      }
+    ],
+    "lifecycle": {
+      "initial": "cold",
+      "states": [
+        "cold",
+        "validating",
+        "ready",
+        "degraded",
+        "stopping",
+        "stopped",
+        "failed"
+      ],
+      "transitions": {
+        "cold": [
+          "validating",
+          "failed"
+        ],
+        "validating": [
+          "ready",
+          "degraded",
+          "failed"
+        ],
+        "ready": [
+          "degraded",
+          "stopping",
+          "failed"
+        ],
+        "degraded": [
+          "ready",
+          "stopping",
+          "failed"
+        ],
+        "failed": [
+          "validating",
+          "stopping"
+        ],
+        "stopping": [
+          "stopped"
+        ],
+        "stopped": []
+      },
+      "readiness_rule": "ready is emitted only after every required dependency has completed its own initialization and verification"
+    }
+  },
+  "invariants": [
+    "Rendering is deterministic for a fixed input, parameter set, seed and supported backend.",
+    "The active DSP implementation remains canonical until an alternative passes numerical and output parity.",
+    "The kernel control plane reports bounded progress and failure; it does not replace DSP algorithms.",
+    "No implicit live audio device, capture, VST/AU hosting or driver operation is introduced."
+  ],
+  "boundaries": [
+    "The composition root orchestrates owned modules; it does not duplicate their domain algorithms.",
+    "Cross-repository capabilities are consumed through versioned contracts and explicit adapters, never shared mutable state.",
+    "A declared capability is not evidence of execution, hardware access, safety, or production readiness."
+  ],
+  "migration": {
+    "supersedes": [
+      "docs/ARCHITECTURAL_CONSOLIDATION_100_V1.md",
+      ".vhs/architecture-consolidation-100.v1.json"
+    ],
+    "policy": "The architecture graph is the active source of subsystem ownership and dependency truth. Legacy numeric registers remain historical evidence only; they are not runtime backlogs, completion scores, or independent authorities."
+  },
+  "verification": {
+    "validator": "tools/validate_system_core.py",
+    "command": "python tools/validate_system_core.py",
+    "ci_status": "pending"
+  }
+}
