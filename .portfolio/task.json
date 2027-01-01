@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-engine-consolidation",
+  "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the semantic game-audio cue handoff from committed simulation events to VentuSample-owned asset mapping, DSP, offline rendering and device output; keep audio runtime outside HYR.",
+  "contribution": "Define the semantic audio-cue and editor audio-dock handoff for HopeYouRise while keeping all sample assets, DSP, mixing, device callbacks and offline rendering exclusively in VentuSample.",
   "deliverables": [
-    "docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md"
+    "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md",
+    "docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md"
   ],
-  "evidence": "The semantic cue dock handoff and Zig extension boundary are documented in this repository. The accompanying VentuSample delivery work is tracked in PR #762: native budget-planner library/UI, CTest coverage, DSP sound-truth linkage, live-humanizer catalog validation and Windows build repairs. Cross-repository Zig implementation, the full CI matrix and final package verification remain pending.",
+  "evidence": "The semantic cue dock handoff and Zig extension boundary are delivered as versioned documents in this repository. PR #762 adds a native C++20 budget-planner library and Qt workflow, CTest coverage, DSP sound-truth linkage, validated live-humanizer descriptors, and fixes for source/header mismatches uncovered by the Windows native build. Cross-repository Zig implementation, complete cross-platform CI, release packaging and final end-to-end verification remain pending.",
   "status": "implemented"
 }
