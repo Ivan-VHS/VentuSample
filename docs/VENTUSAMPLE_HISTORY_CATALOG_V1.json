@@ -1,0 +1,211 @@
+{
+  "$schema": "./VENTUSAMPLE_HISTORY_CATALOG_V1.schema.json",
+  "schema": "ventusample.history-catalog.v1",
+  "recorded_at": "2026-12-30",
+  "source_coverage": {
+    "sources": [
+      "accessible retained conversation summary and user memories",
+      "VentuSample main branch source tree and module documentation as inspected on 2026-12-30"
+    ],
+    "limitations": [
+      "This is not a complete transcript export.",
+      "The retained summary confirms a detailed V7-V14 second-wave roadmap but does not preserve all original stage prose; the companion roadmap is an explicitly reconstructed planning map."
+    ]
+  },
+  "product": {
+    "name": "VentuSample",
+    "owner": "Ivan-VHS",
+    "purpose": "Native hip-hop sample generation and local/offline music-production workstation.",
+    "execution_model": "deterministic local-first audio processing and rendering",
+    "audio_ownership_rule": "VentuSample is the first-party owner of audio DSP, sample generation, synthesis, rendering and sound-pack creation."
+  },
+  "creative_direction": {
+    "primary": [
+      "East Coast hip-hop",
+      "boom bap",
+      "trap",
+      "heavyweight trap"
+    ],
+    "adjacent": [
+      "Dipset / Neo-Dipset vocabulary",
+      "chipmunk-soul textures",
+      "boom-trap revival",
+      "modern bounce",
+      "Dirty South",
+      "UK grime",
+      "drill",
+      "cinematic hip-hop"
+    ],
+    "regional_extensions": [
+      "Philly-influenced pocket and cadence",
+      "Russian-language Philly-trap concepts",
+      "Ukrainian references",
+      "rights-cleared Soviet-era archival material"
+    ],
+    "tempo_anchors_bpm": [
+      86,
+      93,
+      117,
+      140,
+      147,
+      150,
+      155,
+      159,
+      166,
+      168
+    ],
+    "production_principles": [
+      "Deliberate pitched and chopped source phrases with MPC-oriented sequencing.",
+      "Controlled low-end weight, transient definition and harmonic density.",
+      "Boom-bap swing combined with selected modern trap and grime rhythmic displacement.",
+      "Cinematic and gospel/orchestral colour used with arrangement restraint.",
+      "Cohesive packs with traceable source settings, seeds and export evidence."
+    ],
+    "rights_rule": "Use original, public-domain or properly licensed material; provenance and licence status are supplied facts, never inferred by the application."
+  },
+  "execution_invariants": [
+    "Identical supported inputs, source material, parameters and seed should reproduce the same result within the documented implementation boundary.",
+    "Imported source audio is read-only; derived outputs use new destinations.",
+    "Pack creation must not silently overwrite an existing destination.",
+    "Audio analysis, synthesis and rendering remain local/offline unless a separately reviewed capability changes that boundary.",
+    "Technical scores are not artistic-quality guarantees.",
+    "Reaper may validate or advise; VentuSample owns audio buffers, DSP and render execution.",
+    "Catalog-only concepts are not executable processors until source and tests prove implementation.",
+    "First-party audio modules are consolidated in VentuSample, not copied into sibling repositories."
+  ],
+  "workstreams": [
+    {
+      "id": "core-generator",
+      "status": "implemented",
+      "evidence": [
+        "README.md",
+        "src/generator.cpp",
+        "src/pack_manifest.cpp"
+      ],
+      "next_focus": "Preserve deterministic seeds and generator/preset compatibility while connecting session provenance."
+    },
+    {
+      "id": "crate-sample-intelligence",
+      "status": "implemented",
+      "evidence": [
+        "docs/SAMPLE_INTELLIGENCE_MPC_WORKBENCH.md",
+        "src/sample_workbench.cpp",
+        "tests/test_sample_workbench.cpp"
+      ],
+      "next_focus": "Golden-corpus calibration and persistence integration; keep the legacy four-slice path compatible."
+    },
+    {
+      "id": "creative-pack-foundry",
+      "status": "implemented",
+      "evidence": [
+        "docs/CREATIVE_REFERENCE_SOUNDPACKS_V1.md",
+        "src/creative_pack.cpp",
+        "tests/test_creative_pack.cpp"
+      ],
+      "next_focus": "Unify manifest, file integrity and human pack-cohesion review."
+    },
+    {
+      "id": "cineforge",
+      "status": "implemented",
+      "evidence": [
+        "docs/CINEFORGE.md",
+        "src/cineforge.cpp",
+        "tests/test_cineforge.cpp"
+      ],
+      "next_focus": "Keep generated synthesis layers distinct from source-separated stems and retain offline execution claims."
+    },
+    {
+      "id": "procedural-synthesis",
+      "status": "partial",
+      "evidence": [
+        "docs/engineering/next10/ventusample-procedural-synthesis-core-2026-12-21.md",
+        "src/procedural_synthesis.cpp",
+        "tests/test_procedural_synthesis.cpp"
+      ],
+      "next_focus": "Golden vectors, broader instrument composition and repeatable offline performance measurements."
+    },
+    {
+      "id": "sample-quality-and-generation-intelligence",
+      "status": "implemented",
+      "evidence": [
+        "docs/SAMPLE_QUALITY_GATE.md",
+        "docs/GENERATION_INTELLIGENCE_AND_QUALITY_LOOP_V1.md",
+        "docs/VENTU_QUALITY_DIRECTOR_V1.md",
+        "src/sample_quality.cpp"
+      ],
+      "next_focus": "Reference-corpus calibration and listening evidence; do not imply a connected production neural model."
+    },
+    {
+      "id": "creative-session",
+      "status": "partial",
+      "evidence": [
+        "docs/VENTUSAMPLE_CREATIVE_SESSION_V1.md",
+        "src/creative_session.cpp",
+        "tests/test_creative_session.cpp"
+      ],
+      "next_focus": "Capture actual UI operations, autosave/recovery and session-to-pack linkage."
+    },
+    {
+      "id": "offline-session-studio",
+      "status": "partial",
+      "evidence": [
+        "docs/VENTU_DAW_STUDIO_V1.md",
+        "src/daw_studio_dialog.cpp",
+        "tests/test_daw_engine.cpp"
+      ],
+      "next_focus": "Advanced tempo/meter UI, waveform and clip editing, portable asset collection; retain offline boundary."
+    },
+    {
+      "id": "ventu-audio-script",
+      "status": "implemented",
+      "evidence": [
+        "docs/VENTU_AUDIO_SCRIPT_V1.md",
+        "src/audio_script.cpp",
+        "tests/test_audio_script.cpp"
+      ],
+      "next_focus": "Keep grammar, diagnostics, native processor catalogue and execution contract in sync."
+    },
+    {
+      "id": "reaper-backend-binding",
+      "status": "implemented",
+      "evidence": [
+        "docs/REAPER_BACKEND_BINDING_V1.md",
+        "src/reaper_expression.cpp"
+      ],
+      "next_focus": "Keep typed orchestration separate from audio processing and require evidence for every cross-repository adapter."
+    },
+    {
+      "id": "production-concept-catalogue",
+      "status": "catalogue-mixed",
+      "evidence": [
+        "docs/PRODUCTION_CONCEPTS_133.md",
+        "src/production_concept_catalog.cpp"
+      ],
+      "next_focus": "Preserve implemented/partial/catalogue-only distinctions; implement only prioritized, fully specified processors."
+    },
+    {
+      "id": "native-experience-and-release",
+      "status": "partial",
+      "evidence": [
+        "docs/uiux/VENTUSAMPLE_VISUAL_SYSTEM_2027.md",
+        "docs/VENTUSAMPLE_LOBSTER_NOIR_THEME_V1.md",
+        ".github/workflows/release.yml"
+      ],
+      "next_focus": "Per-release cross-platform builds, UI smoke/accessibility evidence and documentation-to-CI traceability."
+    }
+  ],
+  "roadmap": {
+    "document": "docs/VENTUSAMPLE_V7_V14_ROADMAP_V1.md",
+    "versions": [
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14"
+    ],
+    "interpretation": "reconstructed planning map, not verbatim historical transcript"
+  }
+}

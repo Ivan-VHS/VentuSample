@@ -1,5 +1,12 @@
 # VentuSample documentation
 
+## Historical continuity
+
+- [Historical work archive and product canon](VENTUSAMPLE_HISTORY_AND_PRODUCT_CANON_V1.md) — recovered creative direction, product ownership, implementation map and engineering invariants.
+- [V7–V14 second-wave closure roadmap](VENTUSAMPLE_V7_V14_ROADMAP_V1.md) — reconstructed eight-stage plan with current evidence, open gaps and acceptance checks.
+- [Machine-readable history catalog](VENTUSAMPLE_HISTORY_CATALOG_V1.json) — workstream status and source evidence, checked by the repository validator.
+
+
 ## Controlled architecture
 
 - [Controlled Implosion Standard v1](CONTROLLED_IMPLOSION_V1.md) — deterministic session and offline-rendering convergence.
