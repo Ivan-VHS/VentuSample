@@ -195,3 +195,44 @@ int pl_audio_analyze_spectrum(
     *stats = result;
     return 0;
 }
+
+int pl_audio_spectral_flatness(
+    const double *magnitudes,
+    size_t bin_count,
+    double *out_flatness
+) {
+    const double epsilon = 1.0e-12;
+    double logarithmic_sum = 0.0;
+    double arithmetic_sum = 0.0;
+    double result;
+
+    if (magnitudes == NULL || out_flatness == NULL || bin_count == 0u) {
+        return -1;
+    }
+
+    for (size_t index = 0u; index < bin_count; ++index) {
+        const double magnitude = magnitudes[index];
+        if (!isfinite(magnitude) || magnitude < 0.0) {
+            return -1;
+        }
+        logarithmic_sum += log(magnitude + epsilon);
+        arithmetic_sum += magnitude;
+    }
+
+    if (!isfinite(logarithmic_sum) || !isfinite(arithmetic_sum)) {
+        return -1;
+    }
+    if (arithmetic_sum == 0.0) {
+        result = 0.0;
+    } else {
+        const double geometric_mean = exp(logarithmic_sum / (double)bin_count);
+        const double arithmetic_mean = arithmetic_sum / (double)bin_count;
+        result = geometric_mean / arithmetic_mean;
+    }
+    if (!isfinite(result) || result < 0.0 || result > 1.0 + 1.0e-9) {
+        return -1;
+    }
+
+    *out_flatness = result > 1.0 ? 1.0 : result;
+    return 0;
+}
