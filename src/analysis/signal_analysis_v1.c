@@ -1,5 +1,9 @@
 #include "signal_analysis_v1.h"
 
+#ifdef VENTUSAMPLE_USE_ZIG_RMS_ABI
+#include "ivhs_ventusample_zig.h"
+#endif
+
 #include <stddef.h>
 #include <math.h>
 #include <stddef.h>
@@ -25,7 +29,9 @@ int32_t ventusample_audio_analyze_v1(
     double square_left = 0.0;
     double square_right = 0.0;
     double cross_lr = 0.0;
+#ifndef VENTUSAMPLE_USE_ZIG_RMS_ABI
     double square_total = 0.0;
+#endif
     double square_mid = 0.0;
     double square_side = 0.0;
     double square_low = 0.0;
@@ -72,12 +78,16 @@ int32_t ventusample_audio_analyze_v1(
 
         sum_left += left;
         square_left += left * left;
+#ifndef VENTUSAMPLE_USE_ZIG_RMS_ABI
         square_total += left * left;
+#endif
         if (audio->channels == 2u) {
             sum_right += right;
             square_right += right * right;
             cross_lr += left * right;
+#ifndef VENTUSAMPLE_USE_ZIG_RMS_ABI
             square_total += right * right;
+#endif
         }
 
         mid = audio->channels == 2u ? (left + right) * 0.5 : left;
@@ -112,7 +122,15 @@ int32_t ventusample_audio_analyze_v1(
     result.sample_rate = audio->sample_rate;
     result.channels = audio->channels;
     result.peak = peak;
+#ifdef VENTUSAMPLE_USE_ZIG_RMS_ABI
+    if (ivhs_ventusample_rms_f64(
+            audio->samples, (size_t)sample_count, &result.rms
+        ) != 0u) {
+        return VENTUSAMPLE_AUDIO_DSP_INVALID_ARGUMENT;
+    }
+#else
     result.rms = sqrt(square_total / (double)sample_count);
+#endif
     result.left_rms = sqrt(square_left / (double)audio->frames);
     result.right_rms = audio->channels == 2u
         ? sqrt(square_right / (double)audio->frames) : 0.0;
