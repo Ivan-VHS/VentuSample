@@ -1,0 +1,169 @@
+{
+  "schema": "reaper.portfolio-peer-bridge.v1",
+  "version": "1.0.0",
+  "peer": {
+    "id": "ventusample",
+    "repository": "Ivan-VHS/VentuSample",
+    "role": "Deterministic offline music and sample generation, production orchestration and DSP.",
+    "language_surfaces": [
+      "C++20",
+      "C11 DSP",
+      "Reaper control contract"
+    ]
+  },
+  "reaper": {
+    "repository": "Ivan-VHS/Reaper",
+    "entrypoint_header": "include/reaper/ecosystem_provider.h",
+    "entrypoint_symbol": "rpr_ecosystem_invoke",
+    "capability_dispatch_symbol": "rpr_ecosystem_invoke_capability",
+    "abi_version": 1,
+    "module_host_header": "include/reaper/ecosystem_module_host.h",
+    "module_load_symbol": "rpr_ecosystem_provider_module_load_v1",
+    "module_release_symbol": "rpr_ecosystem_module_host_release_v1",
+    "module_integrity": "absolute module path plus SHA-256 pin; pin is not publisher authentication or sandboxing",
+    "initializer_signature": "ReaperEcosystemStatus(void *host_context, ReaperEcosystemProviderDescriptorV1 *out_descriptor)"
+  },
+  "provider": {
+    "primary_capability": "ventusample.audio",
+    "registration_symbol_required": "rpr_ventusample_provider_v1",
+    "registration": "explicit-startup-after-hash-and-owner-validation",
+    "status": "contract-only",
+    "runtime_registered": false,
+    "exports": [
+      {
+        "id": "audio.profile.validate",
+        "summary": "Validate a seeded offline-generation profile.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "audio.beat.generate.offline",
+        "summary": "Generate an offline beat or loop using the owning engine.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "audio.sample_pack.build",
+        "summary": "Build deterministic sample-pack outputs and metadata.",
+        "maturity": "contract-to-implement"
+      },
+      {
+        "id": "audio.render.verify",
+        "summary": "Verify output format and render evidence.",
+        "maturity": "contract-to-implement"
+      }
+    ],
+    "allowed_effects": [
+      "filesystem.read",
+      "filesystem.write"
+    ],
+    "module_initializer": "rpr_ventusample_provider_v1",
+    "sdk_header": "include/reaper/ecosystem_provider.h",
+    "required_owner_check": true,
+    "required_capability_ownership": true
+  },
+  "imports_through_reaper": [
+    {
+      "dependency": "Reaper project orchestration, typed results and provider ABI",
+      "route": "Reaper provider registry",
+      "availability": "requires-provider-registration"
+    },
+    {
+      "dependency": "Pytyliki bounded compute profile when explicitly selected",
+      "route": "Reaper provider registry",
+      "availability": "requires-provider-registration"
+    }
+  ],
+  "peer_routes": [
+    {
+      "repository_id": "pytyliki",
+      "capability": "pytyliki.profile",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "oplague",
+      "capability": "oplague.inspect",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "dak",
+      "capability": "dak.system",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "kaskad",
+      "capability": "kaskad.research",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "sam",
+      "capability": "sam.delivery",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "kungen",
+      "capability": "kungen.knowledge",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "potreby",
+      "capability": "potreby.game",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "dind",
+      "capability": "dind.production",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "noi",
+      "capability": "noi.media",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "builder-upt",
+      "capability": "builder.build",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    },
+    {
+      "repository_id": "hope-you-rise",
+      "capability": "hope-you-rise.engine",
+      "route": "Reaper:rpr_ecosystem_invoke",
+      "required_state": "registered-or-verified",
+      "required_by_default": false
+    }
+  ],
+  "ownership_boundary": "All audio authoring, DSP, mixing, mastering and playback stay in VentuSample. Reaper must not enter real-time audio callbacks; no audio engine is duplicated in other repositories.",
+  "security": {
+    "default_effect_grants": [],
+    "effects_are_per_invocation": true,
+    "unregistered_provider": "deny",
+    "unknown_abi": "deny",
+    "native_provider_isolation": "in-process trusted code; this ABI is not a sandbox"
+  },
+  "promotion_gates": [
+    "implement the exported provider callback against Reaper ABI v1",
+    "add owner-side positive, negative and malformed-input tests",
+    "enforce declared effects and bounded request/response sizes",
+    "verify target ABI and deterministic behavior",
+    "pass pair-level Reaper-to-provider runtime CI before setting maturity to verified"
+  ]
+}
