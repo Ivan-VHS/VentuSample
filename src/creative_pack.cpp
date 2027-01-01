@@ -555,6 +555,21 @@ bool writeManifest(const CreativePackSettings& settings,
              << "  \"pack_name\": \"" << jsonEscape(settings.packName) << "\",\n"
              << "  \"asset_domain\": \"" << domainName(settings.domain) << "\",\n"
              << "  \"generation_mode\": \"" << modeName(settings.mode) << "\",\n"
+             << "  \"backend\": \"deterministic-procedural\",\n"
+             << "  \"prompt_conditioning\": \"structured-recipe\",\n"
+             << "  \"positive_prompt\": \"" << jsonEscape(result.positivePrompt) << "\",\n"
+             << "  \"negative_prompt\": \"" << jsonEscape(result.negativePrompt) << "\",\n"
+             << "  \"prompt_recipe\": {"
+             << "\"concept\": \"" << jsonEscape(settings.promptRecipe.concept) << "\","
+             << "\"mood\": \"" << jsonEscape(settings.promptRecipe.mood) << "\","
+             << "\"sample_texture\": \"" << jsonEscape(settings.promptRecipe.sampleTexture) << "\","
+             << "\"drum_feel\": \"" << jsonEscape(settings.promptRecipe.drumFeel) << "\","
+             << "\"bass_character\": \"" << jsonEscape(settings.promptRecipe.bassCharacter) << "\","
+             << "\"arrangement\": \"" << jsonEscape(settings.promptRecipe.arrangement) << "\","
+             << "\"energy_percent\": " << settings.promptRecipe.energyPercent << ","
+             << "\"swing_percent\": " << settings.promptRecipe.swingAmountPercent << ","
+             << "\"grit_percent\": " << settings.promptRecipe.gritPercent << ","
+             << "\"punch_percent\": " << settings.promptRecipe.punchPercent << "},\n"
              << "  \"seed\": " << result.seed << ",\n"
              << "  \"automatic_best_mode\": " << (result.automaticBestMode ? "true" : "false") << ",\n"
              << "  \"automatic_release\": {\n"
@@ -877,10 +892,22 @@ bool generateCreativePack(const CreativePackSettings& settings,
     const auto stemsDirectory = result.packDirectory / "Stems";
     const auto oneShotsDirectory = result.packDirectory / "OneShots";
     const auto soundEffectsDirectory = result.packDirectory / "SoundFX";
-    if (!makeDirectory(musicDirectory, result.error) ||
-        !makeDirectory(stemsDirectory, result.error) ||
-        !makeDirectory(oneShotsDirectory, result.error) ||
-        !makeDirectory(soundEffectsDirectory, result.error)) return false;
+    const auto promptsDirectory = result.packDirectory / "Prompts";
+    if (!makeDirectory(musicDirectory, result.error) || !makeDirectory(stemsDirectory, result.error) ||
+        !makeDirectory(oneShotsDirectory, result.error) || !makeDirectory(soundEffectsDirectory, result.error) ||
+        !makeDirectory(promptsDirectory, result.error)) return false;
+    const auto positivePromptPath = promptsDirectory / "positive_prompt.txt";
+    const auto negativePromptPath = promptsDirectory / "negative_prompt.txt";
+    {
+        std::ofstream positiveFile(positivePromptPath, std::ios::binary | std::ios::trunc);
+        std::ofstream negativeFile(negativePromptPath, std::ios::binary | std::ios::trunc);
+        if (!positiveFile || !negativeFile) { result.error = "Не удалось создать файлы prompt-рецепта."; return false; }
+        positiveFile << result.positivePrompt << static_cast<char>(10);
+        negativeFile << result.negativePrompt << static_cast<char>(10);
+        if (!positiveFile.good() || !negativeFile.good()) { result.error = "Ошибка записи файлов prompt-рецепта."; return false; }
+    }
+    result.files.push_back(positivePromptPath);
+    result.files.push_back(negativePromptPath);
 
     std::size_t exportOrdinal = 0u;
     for (int variation = 0; variation < settings.musicVariations && settings.includeMusic; ++variation) {

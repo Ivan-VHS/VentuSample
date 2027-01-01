@@ -2,6 +2,7 @@
 
 #include "cineforge.hpp"
 #include "generator.hpp"
+#include "creative_prompt.hpp"
 #include "reference_analysis.hpp"
 
 #include <cstddef>
@@ -37,6 +38,9 @@ struct CreativePackSettings {
     CineForgeDomain domain{CineForgeDomain::Game};
     CreativePackMode mode{CreativePackMode::Parameters};
     Parameters music{};
+    CreativePromptRecipe promptRecipe{};
+    std::string positivePrompt;
+    std::string negativePrompt;
     std::uint32_t seed{0u};
     int musicVariations{4};
     bool includeMusic{true};
@@ -102,6 +106,8 @@ struct CreativePackResult {
     ReferenceAnalysis reference;
     bool referenceAnalyzed{false};
     std::uint32_t seed{0u};
+    std::string positivePrompt;
+    std::string negativePrompt;
     std::string error;
 };
 

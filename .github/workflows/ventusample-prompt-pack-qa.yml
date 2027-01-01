@@ -1,0 +1,87 @@
+name: VentuSample Prompt Pack QA
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - "CMakeLists.txt"
+      - "src/creative_prompt.*"
+      - "src/creative_pack.*"
+      - "src/creative_pack_dialog.*"
+      - "src/generator.*"
+      - "src/mainwindow.cpp"
+      - "tests/test_creative_prompt.cpp"
+      - "tests/test_creative_pack.cpp"
+      - ".github/workflows/ventusample-prompt-pack-qa.yml"
+  push:
+    branches:
+      - main
+      - feature/prompt-pack-beat-studio-20261230
+    paths:
+      - "CMakeLists.txt"
+      - "src/creative_prompt.*"
+      - "src/creative_pack.*"
+      - "src/creative_pack_dialog.*"
+      - "src/generator.*"
+      - "src/mainwindow.cpp"
+      - "tests/test_creative_prompt.cpp"
+      - "tests/test_creative_pack.cpp"
+      - ".github/workflows/ventusample-prompt-pack-qa.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-prompt-pack-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-qt-build:
+    name: Native Qt build and prompt/pack tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Qt 6 desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes qt6-base-dev qt6-multimedia-dev imagemagick xdotool xvfb
+
+      - name: Configure the native desktop build
+        run: cmake --preset desktop-release -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+
+      - name: Build VentuSample and the new regression targets
+        run: |
+          cmake --build --preset desktop-release --target VentuSample ventusample_creative_prompt_tests ventusample_creative_pack_tests --parallel 2
+
+      - name: Run prompt and full-pack integration tests
+        run: ctest --preset desktop-release -R "ventusample-creative-(prompt|pack)" --output-on-failure
+
+      - name: Capture the built native Creative Pack dialog
+        run: |
+          mkdir -p artifacts
+          xvfb-run -a -s "-screen 0 1600x1200x24" bash -lc '
+            ./build/desktop-release/VentuSample --creative-pack-studio-preview &
+            app_pid=$!
+            trap "kill "$app_pid" 2>/dev/null || true" EXIT
+            window_id=""
+            for attempt in $(seq 1 15); do
+              window_id=$(xdotool search --onlyvisible --name "Creative Pack Foundry" 2>/dev/null | head -n 1 || true)
+              if [ -n "$window_id" ]; then break; fi
+              sleep 1
+            done
+            test -n "$window_id"
+            sleep 2
+            import -window "$window_id" artifacts/VentuSample-Prompt-Pack-Beat-Studio.png
+          '
+
+      - name: Upload native Qt screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: ventusample-prompt-pack-studio-screen
+          path: artifacts/VentuSample-Prompt-Pack-Beat-Studio.png
+          if-no-files-found: error
+          retention-days: 7

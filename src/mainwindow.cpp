@@ -598,7 +598,7 @@ void MainWindow::buildUi() {
         CineForgeDialog dialog(this);
         dialog.exec();
     });
-    extensionsMenu->addAction("Creative Pack Foundry — Game / OS / App…", this, [this] {
+    extensionsMenu->addAction("Prompt / Pack / Beat Studio…", this, [this] {
         CreativePackDialog dialog(this);
         dialog.exec();
     });
