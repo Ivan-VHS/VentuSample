@@ -33,7 +33,7 @@
       "duration_seconds": 197.232,
       "source_bit_rate_bps": 195878,
       "context": [
-        "Factory Yard"
+        "Factory Yard matches"
       ]
     },
     {
@@ -45,7 +45,7 @@
       "duration_seconds": 181.632,
       "source_bit_rate_bps": 196581,
       "context": [
-        "Harbor Crane"
+        "Harbor Crane matches"
       ]
     },
     {
@@ -57,11 +57,10 @@
       "duration_seconds": 156.84,
       "source_bit_rate_bps": 190589,
       "context": [
-        "Title",
-        "Training",
-        "Gallery",
-        "Arcade Hall",
-        "Neon Dock"
+        "Training matches",
+        "Arcade Hall matches",
+        "Neon Dock matches",
+        "other non-final fallback fights"
       ]
     },
     {
@@ -73,8 +72,8 @@
       "duration_seconds": 190.44,
       "source_bit_rate_bps": 193516,
       "context": [
-        "Night Bridge",
-        "Tower Rooftop"
+        "Night Bridge matches",
+        "Tower Rooftop matches"
       ]
     },
     {
@@ -86,8 +85,8 @@
       "duration_seconds": 173.232,
       "source_bit_rate_bps": 194802,
       "context": [
-        "Underground Ring",
-        "16-Bit Rooftop"
+        "Underground Ring matches",
+        "16-Bit Rooftop matches"
       ]
     },
     {
@@ -99,8 +98,7 @@
       "duration_seconds": 177.48,
       "source_bit_rate_bps": 195433,
       "context": [
-        "Metro Depot",
-        "Arcade campaign finale"
+        "Metro Depot final Arcade match only"
       ]
     }
   ],
@@ -130,5 +128,10 @@
     "manifest": "manifest.json",
     "game_import_mode": "local-user-import",
     "public_release_payload": "excluded-pending-rights-clearance"
+  },
+  "playback_contract": {
+    "playback_scope": "active-Fight-screen-only",
+    "menu_and_result_screens_silent": true,
+    "stop_on_match_exit": true
   }
 }
