@@ -379,7 +379,7 @@ add_library(ventusample_reaper_provider SHARED
     ../src/reaper_provider.c
     ../src/reaper_provider.h
 )
-target_include_directories(ventusample_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+target_include_directories(ventusample_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../src ${CMAKE_CURRENT_SOURCE_DIR}/../sdk/reaper/include)
 target_link_libraries(ventusample_reaper_provider PRIVATE ventusample_signal_analysis)
 target_compile_definitions(ventusample_reaper_provider PRIVATE VENTUSAMPLE_REAPER_PROVIDER_BUILD=1)
 set_target_properties(ventusample_reaper_provider PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
