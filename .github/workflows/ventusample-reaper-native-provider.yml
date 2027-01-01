@@ -1,0 +1,39 @@
+name: VentuSample Reaper Native Provider
+
+on:
+  pull_request:
+    paths:
+      - "scripts/CMakeLists.txt"
+      - "src/analysis/**"
+      - "src/reaper-ports/v1/native_provider.rpr"
+      - "src/reaper-ports/v1/native_provider.h"
+      - ".github/workflows/ventusample-reaper-native-provider.yml"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/CMakeLists.txt"
+      - "src/analysis/**"
+      - "src/reaper-ports/v1/native_provider.rpr"
+      - "src/reaper-ports/v1/native_provider.h"
+      - ".github/workflows/ventusample-reaper-native-provider.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider:
+    name: C11 native signal ABI
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure native build
+        run: cmake -S scripts -B build/reaper-provider -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DCMAKE_BUILD_TYPE=Release
+      - name: Build provider
+        run: cmake --build build/reaper-provider --config Release --parallel 2 --target ventusample_reaper_provider ventusample_reaper_provider_tests
+      - name: Verify ABI and native DSP
+        run: ctest --test-dir build/reaper-provider --build-config Release --output-on-failure -R '^ventusample-reaper-provider-abi-v1$'
