@@ -15,6 +15,7 @@
 
 - **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
 - **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Game audio runtime:** [C11 provider ABI](include/ventusample/game_audio.h) · [runtime contract](docs/GAME_AUDIO_RUNTIME_V1.md) · [tests](tests/test_game_audio.c)
 - **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
 - **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
 - **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/README.md](site/README.md)
@@ -40,6 +41,12 @@ The portable C++20 project graph also supports pre/post-fader sends, gain/pan au
 V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The current desktop UI does not yet provide project save/load and crash recovery, undo/redo, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts or high-quality sample-rate conversion.
 
 DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
+
+## Game audio runtime
+
+VentuSample is the single implementation owner for portfolio game-audio voice mixing. The standalone C11 provider exposes a bounded, caller-owned API for up to 64 voices, 8 buses, a 256-command SPSC queue and render blocks up to 2,048 frames. Its callback renders preallocated float PCM without heap allocation, blocking locks, filesystem access or device I/O.
+
+Gameplay projects such as HopeYouRise own only cue intent and event policy. A trusted host resolves approved cue IDs to immutable decoded PCM buffers and owns physical audio-device lifecycle. The game provider is separate from the DAW arrangement graph, while remaining in the same audio product and quality pipeline.
 
 ## What the generator produces
 
