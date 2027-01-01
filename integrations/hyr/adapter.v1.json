@@ -1,0 +1,40 @@
+{
+  "schema": "hope-you-rise.ecosystem-adapter.v1",
+  "version": 1,
+  "product": "HopeYouRise",
+  "repository": "Ivan-VHS/VentuSample",
+  "role": "offline-audio-asset-authoring-and-approved-pcm-handoff",
+  "status": "contract-only",
+  "capabilities": [
+    "offline-sound-effect-authoring",
+    "music-and-sample-generation",
+    "pcm-asset-export",
+    "audio-provenance-metadata"
+  ],
+  "consumes": [
+    "Game audio briefs",
+    "Sample rate, channel count and PCM format requirements",
+    "Explicitly approved export requests"
+  ],
+  "produces": [
+    "Versioned PCM audio assets",
+    "Asset metadata and provenance sidecars"
+  ],
+  "authority_boundary": {
+    "world_authority": "none",
+    "can_mutate_hyr_world": false,
+    "can_execute_model_output": false,
+    "device_access": "explicit-user-session",
+    "network_access": false
+  },
+  "implementation": [
+    "src/ai/audio_production_ai.cpp",
+    "src/ai/audio_production_ai.hpp",
+    "integrations/dind/audio-handoff.v1.json",
+    "tests/test_audio_production_ai.cpp"
+  ],
+  "verification": [
+    "Run VentuSample audio production AI tests",
+    "Verify exported PCM assets and sidecar metadata before packaging"
+  ]
+}
