@@ -19,3 +19,9 @@ HYR remains audio-free. VentuSample may use Zig for bounded native DSP kernels, 
 ## Verification
 
 Any Zig DSP kernel requires reference vectors, boundary-size tests, clipping/overflow tests, deterministic render hashes and a target-specific performance measurement. This contract does not claim that an audio kernel has been ported in this task.
+
+## Combat-event cue handoff
+
+The expanded HYR combat primitive can emit immutable event records for confirmed hit, guard/block, clash and KO outcomes. A consuming game may map those committed events to stable semantic cue IDs such as `combat.hit.confirmed`, `combat.block.confirmed`, `combat.clash.confirmed` and `round.fighter.ko`.
+
+The cue event must carry the authoritative simulation tick, source/target fighter IDs and sequence. VentuSample still owns cue-to-asset mapping, synthesis/DSP, mixing, offline rendering and device output. Do not place an audio mixer or device callback inside the HYR C17 runtime; missing cues and queue overflow must never block or mutate simulation.
