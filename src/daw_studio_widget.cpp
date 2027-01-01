@@ -24,10 +24,12 @@
 #include <QSlider>
 #include <QSpinBox>
 #include <QSignalBlocker>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QTreeWidget>
 #include <QUuid>
 #include <QVBoxLayout>
+#include <QDebug>
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -68,11 +70,21 @@ DawStudioWidget::DawStudioWidget(QWidget* parent)
         if (!recording_ && engine_.isPlaying() && engine_.positionFrames() >= projectLengthFrames())
             stopTransport();
     });
-    createTrack();
+
+    initializeRecovery();
+    const bool recovered = restoreRecoverySession();
+    if (!recovered) createTrack();
     rebuildEngine();
+
+    recoveryTimer_ = new QTimer(this);
+    recoveryTimer_->setInterval(60000);
+    connect(recoveryTimer_, &QTimer::timeout, this, [this] { saveRecoverySnapshot(); });
+    recoveryTimer_->start();
 }
 DawStudioWidget::~DawStudioWidget() {
-    transportTimer_->stop();
+    if (recoveryTimer_) recoveryTimer_->stop();
+    clearRecoverySnapshot();
+    if (transportTimer_) transportTimer_->stop();
     audioDevice_.stopAll();
     engine_.stop();
     engine_.release();
@@ -742,6 +754,106 @@ void DawStudioWidget::finishRecording() {
         QStringLiteral("The preallocated v1 capture limit was reached; the captured part was retained."));
     updateTransportDisplay();
 }
+void DawStudioWidget::initializeRecovery() {
+    const QString root = QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
+    if (root.isEmpty()) return;
+    const QString recoveryDirectory = root + QStringLiteral("/Recovery");
+    std::error_code error;
+    std::filesystem::create_directories(pathFromQString(recoveryDirectory), error);
+    if (error) {
+        qWarning().noquote() << QStringLiteral("Ventu recovery directory is unavailable: %1")
+            .arg(QString::fromStdString(error.message()));
+        return;
+    }
+    recoveryPath_ = pathFromQString(recoveryDirectory + QStringLiteral("/autosave.ventu"));
+}
+
+bool DawStudioWidget::restoreRecoverySession() {
+    if (recoveryPath_.empty()) return false;
+    std::error_code fileError;
+    if (!std::filesystem::is_regular_file(recoveryPath_, fileError) || fileError) return false;
+
+    const auto answer = QMessageBox::question(
+        this,
+        QStringLiteral("Recover previous session?"),
+        QStringLiteral("Ventu found an autosaved session from an unclean shutdown. "
+                       "Restore the recovered project?"),
+        QMessageBox::Yes | QMessageBox::No,
+        QMessageBox::Yes);
+    if (answer != QMessageBox::Yes) {
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    Project recovered;
+    std::string error;
+    if (!loadProjectFromFile(recoveryPath_, recovered, error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Recovery file is invalid"),
+            QStringLiteral("The last recovery snapshot could not be opened:\n%1")
+                .arg(QString::fromStdString(error)));
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    AudioEngine probe;
+    if (!probe.prepare(recovered, kBlockFrames, &error)) {
+        QMessageBox::warning(
+            this, QStringLiteral("Recovery session is unavailable"),
+            QStringLiteral("The recovered project passed file validation but could not "
+                           "prepare its audio graph:\n%1")
+                .arg(QString::fromStdString(error)));
+        clearRecoverySnapshot();
+        return false;
+    }
+
+    project_ = std::move(recovered);
+    cursorFrame_ = 0u;
+    selectedTrackId_ = project_.tracks.empty() ? 0u : project_.tracks.front().id;
+    selectedClipId_.clear();
+    selectedTakeIndex_ = 0u;
+    nextTrackId_ = 1u;
+    for (const auto& track : project_.tracks) {
+        if (track.id >= nextTrackId_) {
+            nextTrackId_ = track.id == std::numeric_limits<TrackId>::max()
+                ? track.id : track.id + 1u;
+        }
+    }
+    return true;
+}
+
+void DawStudioWidget::saveRecoverySnapshot() {
+    if (recoveryPath_.empty() || recording_ || rebuilding_) return;
+    if (recoverySaveInFlight_.load(std::memory_order_acquire)) return;
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+
+    project_.masterGainDb = static_cast<float>(masterGainSlider_->value()) / 10.0f;
+    Project snapshot = project_;
+    const auto destination = recoveryPath_;
+    recoverySaveInFlight_.store(true, std::memory_order_release);
+    recoveryWorker_ = std::thread(
+        [this, snapshot = std::move(snapshot), destination]() mutable {
+            std::string error;
+            if (!saveProjectToFile(snapshot, destination, error)) {
+                qWarning().noquote() << QStringLiteral("Ventu recovery snapshot was not written: %1")
+                    .arg(QString::fromStdString(error));
+            }
+            recoverySaveInFlight_.store(false, std::memory_order_release);
+        });
+}
+
+void DawStudioWidget::clearRecoverySnapshot() {
+    if (recoveryWorker_.joinable()) recoveryWorker_.join();
+    recoverySaveInFlight_.store(false, std::memory_order_release);
+    if (recoveryPath_.empty()) return;
+    std::error_code error;
+    std::filesystem::remove(recoveryPath_, error);
+    if (error) {
+        qWarning().noquote() << QStringLiteral("Ventu recovery snapshot could not be removed: %1")
+            .arg(QString::fromStdString(error.message()));
+    }
+}
+
 void DawStudioWidget::saveSession() {
     if (recording_ || engine_.isPlaying()) stopTransport();
     const auto file = QFileDialog::getSaveFileName(
@@ -763,6 +875,7 @@ void DawStudioWidget::saveSession() {
     QMessageBox::information(this, QStringLiteral("Project saved"),
         QStringLiteral("The DAW session and embedded source audio were saved to:\n%1")
             .arg(QFileInfo(destination).fileName()));
+    clearRecoverySnapshot();
 }
 
 void DawStudioWidget::openSession() {
@@ -790,6 +903,7 @@ void DawStudioWidget::openSession() {
         return;
     }
 
+    clearRecoverySnapshot();
     audioDevice_.stopAll();
     engine_.stop();
     engine_.release();
