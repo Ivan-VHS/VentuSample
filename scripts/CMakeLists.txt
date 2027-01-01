@@ -535,6 +535,9 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/locale_controller.cpp
+            src/locale_controller.hpp
+            src/i18n_catalog.qrc
             src/music_style_catalog_dialog.cpp
             src/music_style_catalog_dialog.hpp
             src/music_style_catalog.qrc
