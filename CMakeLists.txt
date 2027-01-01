@@ -66,6 +66,8 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 # The budget planner is a shared native domain library used by the Qt dialog
 # and its portable CTest target. Declare it exactly once at the repository root.
 add_subdirectory(modules/budget-planner)
@@ -494,7 +496,7 @@ if(VENTU_BUILD_DESKTOP)
                 src/daw_studio_widget.cpp
                 src/daw_studio_widget.hpp
             )
-            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia)
+            target_link_libraries(VentuSample PRIVATE Qt6::Multimedia Threads::Threads)
             target_compile_definitions(VentuSample PRIVATE VENTU_HAS_DAW_STUDIO=1)
             if(VENTU_BUILD_VST3_HOST)
                 target_compile_definitions(VentuSample PRIVATE VENTU_BUILD_VST3_HOST=1)
