@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
+<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample music workstation concept board" width="100%"></p>
+<p align="center"><sub>Visual concept reference — see the feature and implementation notes below for current status.</sub></p>
+
 VentuSample 将可复现的采样生成器与持续完善的原生 DAW 工作流整合在一起。可移植引擎包含 C11 DSP 组件和 C++20 多轨工程图；桌面应用基于 Qt 6。项目关注本地音乐制作、可重复生成、可检查的采样包元数据以及明确的音频设备选择。
 
 ## 音乐制作能力
