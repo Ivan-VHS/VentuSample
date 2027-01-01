@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.axiom-verifier.v1.schema.json",
+  "title": "VentuSample Axiom Verifier Report v1",
+  "description": "Machine-readable post-export audio quality report. Values represent measurements and profile-specific policy findings; they do not establish third-party platform certification.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile",
+    "valid",
+    "compliant",
+    "measurement_basis",
+    "true_peak_dbtp",
+    "true_peak_ceiling_dbtp",
+    "integrated_lufs",
+    "target_integrated_lufs",
+    "loudness_tolerance_lu",
+    "dynamic_range",
+    "phase",
+    "spectrum",
+    "findings",
+    "message"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.axiom-verifier.v1"
+    },
+    "profile": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "valid": {
+      "type": "boolean"
+    },
+    "compliant": {
+      "type": "boolean"
+    },
+    "measurement_basis": {
+      "type": "string",
+      "minLength": 1
+    },
+    "true_peak_dbtp": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -240,
+      "maximum": 1000
+    },
+    "true_peak_ceiling_dbtp": {
+      "type": "number",
+      "minimum": -24,
+      "maximum": 0
+    },
+    "integrated_lufs": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -120,
+      "maximum": 1000
+    },
+    "target_integrated_lufs": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": -70,
+      "maximum": 0
+    },
+    "loudness_tolerance_lu": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 24
+    },
+    "dynamic_range": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "crest_db",
+        "attack_to_body_ratio",
+        "clipping_ratio"
+      ],
+      "properties": {
+        "crest_db": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "attack_to_body_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "clipping_ratio": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "phase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "applicable",
+        "minimum_correlation",
+        "mean_correlation",
+        "maximum_correlation",
+        "anti_phase_windows"
+      ],
+      "properties": {
+        "applicable": {
+          "type": "boolean"
+        },
+        "minimum_correlation": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "mean_correlation": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "maximum_correlation": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -1,
+          "maximum": 1
+        },
+        "anti_phase_windows": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "spectrum": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valid",
+        "centroid_hz",
+        "flatness",
+        "band_energy_ratio"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "centroid_hz": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "flatness": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "band_energy_ratio": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "items": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "severity",
+          "dimension",
+          "message",
+          "recommendation"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "Info",
+              "Warning",
+              "Error"
+            ]
+          },
+          "dimension": {
+            "type": "string",
+            "minLength": 1
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "recommendation": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}

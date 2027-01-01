@@ -426,6 +426,16 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.outputRms = outputMetrics.rms;
     report.outputDcOffset = outputMetrics.dcOffset;
     report.outputTruePeakDbtp = toDb(outputTruePeak);
+    if (options.normalizeIntegratedLoudness) {
+        AudioBuffer measuredOutput;
+        measuredOutput.sampleRate = audio.sampleRate;
+        measuredOutput.channels = audio.channels;
+        measuredOutput.samples = processed;
+        const auto outputLoudness = analyzeIntegratedLoudness(measuredOutput);
+        if (outputLoudness.valid)
+            report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
+
     report.maxGainReductionDb = toDb(1.0 / std::max(minimumGain * safetyGain, kMinDbLinear));
     if (options.normalizeIntegratedLoudness && report.inputIntegratedLufs.has_value()) {
         AudioBuffer outputLoudnessStage;

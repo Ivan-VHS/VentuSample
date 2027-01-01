@@ -46,6 +46,10 @@ struct MasteringReport {
     double outputRms{0.0};
     double inputDcOffset{0.0};
     double outputDcOffset{0.0};
+    std::optional<double> inputIntegratedLufs;
+    std::optional<double> outputIntegratedLufs;
+    double appliedLoudnessGainDb{0.0};
+    bool loudnessNormalizationSkipped{false};
     double maxGainReductionDb{0.0};
     std::optional<double> inputIntegratedLufs;
     std::optional<double> outputIntegratedLufs;

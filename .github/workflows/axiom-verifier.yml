@@ -1,0 +1,77 @@
+name: Axiom Verifier Conformance
+
+on:
+  push:
+    branches: ["**"]
+    paths:
+      - ".github/workflows/axiom-verifier.yml"
+      - "CMakeLists.txt"
+      - "src/axiom_verifier.*"
+      - "src/audio_loudness.*"
+      - "src/stereo_phase.*"
+      - "src/sample_quality.*"
+      - "src/mastering.*"
+      - "src/generator.*"
+      - "tests/test_axiom_verifier.cpp"
+      - "tests/test_audio_loudness.cpp"
+      - "tests/validate_axiom_report.py"
+      - "schemas/ventusample.axiom-verifier.v1.schema.json"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/axiom-verifier.yml"
+      - "CMakeLists.txt"
+      - "src/axiom_verifier.*"
+      - "src/audio_loudness.*"
+      - "src/stereo_phase.*"
+      - "src/sample_quality.*"
+      - "src/mastering.*"
+      - "src/generator.*"
+      - "tests/test_axiom_verifier.cpp"
+      - "tests/test_audio_loudness.cpp"
+      - "schemas/ventusample.axiom-verifier.v1.schema.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: axiom-verifier-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-conformance:
+    name: Build native DSP and run Axiom regression suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7.0.1
+
+      - name: Configure native test build
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DVENTU_BUILD_DESKTOP=OFF
+          -DVENTU_BUILD_TESTS=ON
+          -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+
+      - name: Build Axiom and dependent regression targets
+        run: >
+          cmake --build build
+          --target
+          ventusample_axiom_verifier_tests
+          ventusample_audio_loudness_tests
+          ventusample_mastering_tests
+          --parallel 2
+
+      - name: Run loudness, mastering and Axiom tests
+        run: >
+          ctest --test-dir build
+          --output-on-failure
+          -R "ventusample-(axiom-verifier-v1|audio-integrated-loudness|mastering)"
+
+      - name: Validate the emitted Axiom report against JSON Schema
+        run: |
+          python -m pip install --disable-pip-version-check jsonschema
+          python tests/validate_axiom_report.py build/ventusample_axiom_verifier_tests
+

@@ -99,3 +99,37 @@ A repository-wide quality claim requires a repository-wide check. A changed-file
 ## 8. VentuSample-specific application
 
 Apply this standard to the offline audio/DSP engine, project and preset handling, render orchestration, import/export, waveform display and UI. Preserve the manifest-declared C++20 DSP domain exception until a Reaper/Pytyliki replacement has passed numerical, audio and output-parity gates. Validate sample-rate conversion, channel mapping, bit depth, frame counts, buffer boundaries, clipping, DC offset, aliasing, latency, timing, phase and deterministic render behavior against exact fixtures and stated tolerances. For waveform and screenshot evidence, verify scale, legibility, clipping, contrast and correspondence with the rendered media. Distinguish a UI preview from the final exported signal.
+## 9. Axiom Verifier: post-export audio release gate
+
+`AxiomVerifier::adjudicate()` is the canonical, read-only quality gate for generated WAV assets. The implementation reuses the existing loudness, stereo-phase, sample-quality and mastering measurements rather than maintaining a parallel DSP implementation.
+
+### 9.1 Profiles and policy
+
+| Profile | Intended asset | Integrated LUFS | True-peak ceiling |
+|---|---|---:|---:|
+| `OneShot` | Short single-hit sample | Not required | 0 dBTP default |
+| `Loop` | Musical loop | Not required | 0 dBTP default |
+| `BeatMaster` | Full beat / long render | Not required | -1 dBTP |
+| `SpotifyStreamingMaster` | Explicit streaming delivery | -14 LUFS ± 1.5 LU | -1 dBTP |
+| `Custom` | Profile-owned delivery contract | Only when configured | Profile-owned |
+
+The -14 LUFS target is a selectable Spotify-style normalization profile, not a universal streaming specification. The -1 dBTP ceiling is a conservative internal delivery ceiling, not a certification from Spotify, Apple Music, Tidal or another distributor. Short one-shots are not rejected because integrated loudness is unavailable. The report serializes unavailable measurements as JSON `null`.
+
+### 9.2 Measurement contract
+
+- **Integrated loudness:** uses the existing K-weighted, gated loudness analyzer. The measurement uses 400 ms blocks with 75% overlap and absolute/relative gating. A target is enforced only when the selected profile explicitly requires it.
+- **True peak:** uses VentuSample's existing 8x windowed-sinc inter-sample peak estimator after reopening the written WAV. This is an internal estimator; do not describe it as an independently certified ITU-R BS.1770 Annex 2 reference implementation until the official conformance vectors have been run and recorded.
+- **Stereo phase:** evaluates correlation by windows and checks measured mono fold-down energy loss. A fixed positive correlation floor (for example, +0.7) is not a universal quality requirement. Mono assets report phase as not applicable rather than receiving a fabricated score.
+- **Spectrum:** records five broad energy bands (sub, low, mid, upper-mid and air). Profile-specific bounds are optional. These broad bands do not claim to detect every narrow resonance or prove the absence of spectral masking.
+- **Dynamics:** reports crest factor, attack-to-body ratio and clipping ratio. Crest factor is not EBU Loudness Range (LRA); no genre-independent DR >= 6 dB rule is imposed.
+- **Release evidence:** generation writes the WAV, reopens it through the native loader, and evaluates the reopened PCM. A failed file removes the partial pack. The versioned JSON report is embedded in each asset record in the pack manifest.
+
+### 9.3 Machine contract and regression evidence
+
+The report contract is `schemas/ventusample.axiom-verifier.v1.schema.json`. Stable finding codes identify profile, loudness, true-peak, phase, spectrum and signal-quality failures. The CMake target `ventusample_axiom_verifier_tests` covers short assets, explicit LUFS policy, anti-phase mono cancellation, excessive peak, invalid samples, profile validation and JSON output.
+
+The `Axiom Verifier Conformance` workflow configures the native CMake build, compiles Axiom and dependent loudness/mastering targets, and runs their focused CTest suite. A green result proves only the revision and runner configuration exercised by that workflow; it does not establish third-party streaming certification or end-to-end AAC/OGG transcode compliance.
+
+### 9.4 Release rule
+
+Axiom is a read-only release gate. It does not silently rewrite samples or claim that a passing signal is artistically correct. Any corrective gain, limiter or mastering action must occur before export, remain controlled by the selected profile, and be followed by a fresh post-export verification.

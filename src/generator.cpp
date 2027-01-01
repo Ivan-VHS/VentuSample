@@ -1,4 +1,5 @@
 #include "generator.hpp"
+#include "axiom_verifier.hpp"
 #include "production_resampler.hpp"
 #include "poly_blep_oscillator.hpp"
 #include "audio_loudness.hpp"
@@ -785,6 +786,9 @@ std::string validate(const Parameters& p) {
         return "Target peak должен находиться в диапазоне от -36 до 0 dBFS.";
     if (!p.studioMaximumQualityEnabled && p.normalizePeak && p.normalizeIntegratedLoudness)
         return "Выбери один режим нормализации: пиковый уровень или интегральную громкость LUFS.";
+    if (p.normalizeIntegratedLoudness &&
+        (p.masteringNormalizeIntegratedLoudness || p.studioMaximumQualityEnabled))
+        return "Интегральная нормализация должна выполняться только на одной стадии: mastering или WAV export.";
     if (p.normalizeIntegratedLoudness &&
         (!std::isfinite(p.targetIntegratedLufs) ||
          p.targetIntegratedLufs < -36.0 || p.targetIntegratedLufs > 0.0 ||
@@ -1629,17 +1633,6 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->normalized = options.normalizePeak && !normalizationSkipped &&
             std::abs(gain - 1.0) > 1.0e-12;
         metadata->normalizationSkipped = normalizationSkipped;
-        metadata->loudnessNormalizationApplied = loudnessNormalizationApplied;
-        metadata->loudnessNormalizationSkipped = loudnessNormalizationSkipped;
-        metadata->loudnessCeilingLimited = loudnessCeilingLimited;
-        metadata->loudnessMeasurementAvailable = loudnessMeasurementAvailable;
-        metadata->requestedIntegratedLufs = options.targetIntegratedLufs;
-        metadata->inputIntegratedLufs = inputIntegratedLufs;
-        metadata->outputIntegratedLufs = outputIntegratedLufs;
-        metadata->loudnessGainDb = loudnessGainDb;
-        metadata->loudnessInputTruePeakDbtp = loudnessInputTruePeakDbtp;
-        metadata->loudnessOutputTruePeakDbtp = loudnessOutputTruePeakDbtp;
-        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
         metadata->loudnessNormalizationRequested = options.normalizeIntegratedLoudness;
         metadata->loudnessNormalizationApplied = loudnessNormalizationApplied;
         metadata->loudnessMaximumGainLimited = loudnessMaximumGainLimited;
@@ -1647,13 +1640,15 @@ bool writeWave(const std::filesystem::path& path, const AudioBuffer& audio, std:
         metadata->hasInputIntegratedLufs = inputLoudness.integratedLufs.has_value();
         metadata->hasOutputIntegratedLufs = outputLoudness.integratedLufs.has_value();
         if (inputLoudness.integratedLufs.has_value())
-            metadata->inputIntegratedLufs = *inputLoudness.integratedLufs;
+            metadata->exportInputIntegratedLufs = *inputLoudness.integratedLufs;
         if (outputLoudness.integratedLufs.has_value())
-            metadata->outputIntegratedLufs = *outputLoudness.integratedLufs;
+            metadata->exportOutputIntegratedLufs = *outputLoudness.integratedLufs;
         metadata->requestedLoudnessGainDb = requestedLoudnessGainDb;
         metadata->loudnessGainDb = appliedGainDb;
         metadata->truePeakGuardReductionDb = truePeakGuardReductionDb;
         metadata->truePeakCeilingDbtp = options.truePeakCeilingDbtp;
+        metadata->ditherSeed = options.tpdfDither ? options.ditherSeed : 0u;
+        metadata->ditherApplied = options.tpdfDither;
     }
     return true;
 }
@@ -1872,6 +1867,24 @@ static BatchResult generatePackImpl(
         result.cadence.clear();
         result.cancelled = true;
         result.error.clear();
+    };
+    const auto discardFailedPack = [&](const std::filesystem::path& currentPath,
+                                       std::string failure) {
+        std::error_code cleanupError;
+        if (!currentPath.empty()) std::filesystem::remove(currentPath, cleanupError);
+        cleanupError.clear();
+        for (const auto& file : result.files) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        for (const auto& file : result.midiFiles) {
+            std::filesystem::remove(file, cleanupError);
+            cleanupError.clear();
+        }
+        result.files.clear();
+        result.midiFiles.clear();
+        result.cadence.clear();
+        result.error = std::move(failure);
     };
     const auto reportCompletedFile = [&]() {
         ++result.completedFiles;
@@ -2132,10 +2145,11 @@ static BatchResult generatePackImpl(
     }
     manifest << "  \"measurement_basis\": \""
              << ((mastering.enabled || p.normalizePeak) ? "sample_domain_and_interpolated_true_peak" : "sample_domain") << "\",\n";
-    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-5\",\n";
+    manifest << "  \"loudness_standard\": \"ITU-R BS.1770-6 Annex 1 (implementation target; conformance vectors pending)\",\n";
+    manifest << "  \"axiom_verifier\": {\"schema\": \"ventusample.axiom-verifier.v1\", \"release_gate\": \"post-export-reopen\", \"true_peak_method\": \"VentuSample 8x windowed-sinc estimate\"},\n";
     if (p.studioMaximumQualityEnabled) {
         manifest << "  \"production_quality_profile\": {\"id\": \"ventu.maximum-studio-quality.v1\", \"enabled\": true"
-                 << ", \"target_integrated_lufs\": -11.0, \"maximum_loudness_gain_db\": 9.0"
+                 << ", \"target_integrated_lufs\": -14.0, \"maximum_loudness_gain_db\": 9.0"
                  << ", \"true_peak_ceiling_dbtp\": -1.0, \"true_peak_oversampling\": 8"
                  << ", \"sample_format\": \"pcm24\", \"tpdf_dither\": true"
                  << ", \"quality_audit\": \"automatic-remediation-and-remeasurement\", \"release_gate\": \"pass-or-blocked\", \"human_review\": false, \"deterministic\": true},\n";
@@ -2187,7 +2201,6 @@ static BatchResult generatePackImpl(
              << ", \"saturation_percent\": " << p.saturationPercent << ", \"stereo_percent\": " << p.stereoPercent
              << ", \"high_pass_hz\": " << p.highPassHz << ", \"low_pass_hz\": " << p.lowPassHz
              << ", \"snare_offset_ms\": " << p.snareOffsetMs << ", \"bus_compression_ratio\": " << p.busCompressionRatio
-             << ", \"export_sample_format\": \"" << exportFormatName << "\""
              << ", \"triplet_rolls\": " << (p.tripletRolls ? "true" : "false")
              << ", \"micro_humanize\": " << (p.microHumanize ? "true" : "false")
              << ", \"vinyl_dust\": " << (p.vinylDust ? "true" : "false")
@@ -2297,7 +2310,7 @@ static BatchResult generatePackImpl(
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << (stats.interSamplePeakEstimate > 1.0e-12 ? 20.0 * std::log10(stats.interSamplePeakEstimate) : -240.0);
                 manifest << ", \"integrated_lufs\": ";
-                if (loudness.integratedLufs.has_value())
+                if (axiomReport.integratedLufs.has_value())
                     manifest << *loudness.integratedLufs;
                 else
                     manifest << "null";
@@ -2358,7 +2371,9 @@ static BatchResult generatePackImpl(
                     manifest << "\"" << jsonEscape(stochasticReport.routes[route]) << "\"";
                 }
                 manifest << "], \"musical_key\": " << (pitchedHit ? "\"" + std::string(noteNames[static_cast<std::size_t>(p.rootNote)]) + "\"" : "null")
-                         << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") << "}";
+                         << ", \"scale\": null, \"mode_family\": " << (pitchedHit ? "\"pitched_note\"" : "null") ;
+                appendSignalQuality(manifest, axiomReport.signal);
+                manifest << ", \"axiom_verification\": " << serializeAxiomReport(axiomReport) << "}";
                 reportCompletedFile();
             }
         } else {
@@ -2399,7 +2414,7 @@ static BatchResult generatePackImpl(
                          << "\", \"bit_depth\": " << sampleBitDepth
                          << ", \"true_peak_dbtp\": " << (stats.interSamplePeakEstimate > 1.0e-12 ? 20.0 * std::log10(stats.interSamplePeakEstimate) : -240.0);
             manifest << ", \"integrated_lufs\": ";
-            if (loudness.integratedLufs.has_value())
+            if (axiomReport.integratedLufs.has_value())
                 manifest << *loudness.integratedLufs;
             else
                 manifest << "null";
@@ -2463,7 +2478,9 @@ static BatchResult generatePackImpl(
             }
             manifest << "], \"musical_key\": " << (tonalTarget ? "\"" + jsonEscape(selectedKeyLabel) + "\"" : "null")
                      << ", \"scale\": " << (tonalTarget ? "\"" + jsonEscape(toString(p.scale)) + "\"" : "null")
-                     << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") << "}";
+                     << ", \"mode_family\": " << (tonalTarget ? "\"" + modeFamily(p.scale) + "\"" : "null") ;
+            appendSignalQuality(manifest, axiomReport.signal);
+                manifest << ", \"axiom_verification\": " << serializeAxiomReport(axiomReport) << "}";
             reportCompletedFile();
         }
     }
