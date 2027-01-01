@@ -166,6 +166,22 @@ int main() {
     require(versionTarget.name == "survive-version",
             "unsupported version must not mutate the active project");
 
+    const auto badMagicPath = temporaryPath("-magic.ventu");
+    std::filesystem::copy_file(path, badMagicPath,
+        std::filesystem::copy_options::overwrite_existing);
+    {
+        std::fstream file(badMagicPath, std::ios::binary | std::ios::in | std::ios::out);
+        require(static_cast<bool>(file), "magic fixture should open");
+        file.put('X');
+        require(static_cast<bool>(file), "invalid magic should be written");
+    }
+    Project magicTarget;
+    magicTarget.name = "survive-magic";
+    require(!loadProjectFromFile(badMagicPath, magicTarget, error),
+            "foreign file signatures must be rejected");
+    require(magicTarget.name == "survive-magic",
+            "invalid file signature must not mutate the active project");
+
     const auto trailingPath = temporaryPath("-trailing.ventu");
     std::filesystem::copy_file(path, trailingPath,
         std::filesystem::copy_options::overwrite_existing);
@@ -187,6 +203,10 @@ int main() {
     require(!saveProjectToFile(pluginProject, path, error)
             && error.find("does not yet persist plug-in state") != std::string::npos,
             "unsupported processor state must be reported instead of silently discarded");
+    Project afterRejectedSave;
+    require(loadProjectFromFile(path, afterRejectedSave, error)
+            && afterRejectedSave.name == source.name,
+            "a rejected save must leave the previous valid project file intact");
 
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
@@ -194,6 +214,7 @@ int main() {
     std::filesystem::remove(truncatedPath, ignored);
     std::filesystem::remove(versionPath, ignored);
     std::filesystem::remove(trailingPath, ignored);
+    std::filesystem::remove(badMagicPath, ignored);
     std::cout << "Ventu DAW project store tests passed.\n";
     return 0;
 }
