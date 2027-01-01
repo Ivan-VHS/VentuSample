@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.industry-assurance.v1.schema.json",
+  "title": "VentuSample Industry Assurance Report v1",
+  "description": "Machine-readable technical conformance evidence for one declared audio delivery profile. This report is not a third-party certification or a rights clearance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "profile_id",
+    "policy_version",
+    "technical_disposition",
+    "distribution_disposition",
+    "rights_status",
+    "rights_note",
+    "verification_method",
+    "summary",
+    "assets",
+    "automatic_best_mode",
+    "human_approval_required",
+    "automatic_release_eligible",
+    "automatic_release_disposition",
+    "external_source_inputs",
+    "policy_reasons"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.industry-assurance.v1"
+    },
+    "profile_id": {
+      "enum": [
+        "sample_pack_production_2026",
+        "studio_intermediate_2026",
+        "broadcast_programme_2026",
+        "platform_master_2026",
+        "archive_master_2026"
+      ]
+    },
+    "policy_version": {
+      "const": 1
+    },
+    "technical_disposition": {
+      "enum": [
+        "conformant",
+        "not_certified"
+      ]
+    },
+    "distribution_disposition": {
+      "enum": [
+        "ready_for_automatic_distribution",
+        "blocked_unverified_external_source",
+        "rejected"
+      ]
+    },
+    "rights_status": {
+      "enum": [
+        "generated_only",
+        "blocked_unverified_external_source"
+      ]
+    },
+    "rights_note": {
+      "type": "string",
+      "maxLength": 1024
+    },
+    "verification_method": {
+      "type": "array",
+      "minItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "wav_probe",
+          "full_decode_readback",
+          "sample_quality_gate",
+          "sha256_file"
+        ]
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audio_assets_total",
+        "post_export_verified_assets",
+        "failed_assets",
+        "sha256_failures",
+        "minimum_technical_score",
+        "maximum_true_peak_estimate_dbtp",
+        "true_peak_ceiling_dbtp",
+        "format_profile_pass",
+        "native_quality_pass",
+        "automatically_repaired_assets",
+        "automatic_release_eligible"
+      ],
+      "properties": {
+        "audio_assets_total": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "post_export_verified_assets": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "failed_assets": {
+          "const": 0
+        },
+        "sha256_failures": {
+          "const": 0
+        },
+        "minimum_technical_score": {
+          "type": "integer",
+          "minimum": 75,
+          "maximum": 100
+        },
+        "maximum_true_peak_estimate_dbtp": {
+          "type": "number",
+          "minimum": -120,
+          "maximum": -1
+        },
+        "true_peak_ceiling_dbtp": {
+          "const": -1
+        },
+        "format_profile_pass": {
+          "const": true
+        },
+        "native_quality_pass": {
+          "const": true
+        },
+        "automatically_repaired_assets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4096
+        },
+        "automatic_release_eligible": {
+          "type": "boolean"
+        }
+      }
+    },
+    "assets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4096,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sha256",
+          "file_bytes",
+          "sample_rate_hz",
+          "channels",
+          "frames",
+          "sample_format",
+          "bit_depth",
+          "technical_score",
+          "grade",
+          "sample_peak_dbfs",
+          "true_peak_estimate_dbtp",
+          "rms_dbfs",
+          "dc_offset",
+          "automatic_repairs"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$)).+\\.wav$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "file_bytes": {
+            "type": "integer",
+            "minimum": 44
+          },
+          "sample_rate_hz": {
+            "enum": [
+              44100,
+              48000,
+              96000
+            ]
+          },
+          "channels": {
+            "enum": [
+              1,
+              2
+            ]
+          },
+          "frames": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "sample_format": {
+            "const": "pcm24"
+          },
+          "bit_depth": {
+            "const": 24
+          },
+          "technical_score": {
+            "type": "integer",
+            "minimum": 75,
+            "maximum": 100
+          },
+          "grade": {
+            "enum": [
+              "Usable",
+              "Strong",
+              "Excellent"
+            ]
+          },
+          "sample_peak_dbfs": {
+            "type": "number",
+            "minimum": -120,
+            "maximum": 0
+          },
+          "true_peak_estimate_dbtp": {
+            "description": "VentuSample's internal inter-sample estimate. It is not represented as an externally accredited true-peak measurement.",
+            "type": "number",
+            "minimum": -120,
+            "maximum": -1
+          },
+          "rms_dbfs": {
+            "type": "number",
+            "minimum": -120,
+            "maximum": 0
+          },
+          "dc_offset": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.005
+          },
+          "automatic_repairs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "remove_dc_offset",
+                "linked_true_peak_limiter_8x"
+              ]
+            }
+          }
+        }
+      }
+    },
+    "automatic_best_mode": {
+      "type": "boolean",
+      "const": true
+    },
+    "human_approval_required": {
+      "const": false
+    },
+    "automatic_release_eligible": {
+      "type": "boolean"
+    },
+    "automatic_release_disposition": {
+      "enum": [
+        "eligible_generated_only_policy",
+        "blocked_unverified_external_source"
+      ]
+    },
+    "external_source_inputs": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4096
+    },
+    "policy_reasons": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "external_audio_sample_input",
+          "external_instrument_recipe_input",
+          "external_reference_audio_input"
+        ]
+      }
+    }
+  }
+}

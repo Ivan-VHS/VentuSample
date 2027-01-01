@@ -515,6 +515,7 @@ if(VENTU_BUILD_DESKTOP)
         )
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
+            ventusample_content_factory
             ventusample_utka_master_suite
             ventusample_budget_planner
             Qt6::Widgets
@@ -956,6 +957,10 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_sample_quality_tests tests/test_sample_quality.cpp)
     target_link_libraries(ventusample_sample_quality_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-quality-gate COMMAND ventusample_sample_quality_tests)
+
+    add_executable(ventusample_content_factory_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_content_factory_tests PRIVATE ventusample_content_factory)
+    add_test(NAME ventusample-content-factory COMMAND ventusample_content_factory_tests)
 
     add_executable(ventusample_generation_intelligence_tests
         tests/test_generation_intelligence.cpp)

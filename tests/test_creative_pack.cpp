@@ -84,8 +84,10 @@ void testReferenceKeyEstimation() {
 }
 
 void testCompleteApplicationPack() {
-    const auto root = std::filesystem::temp_directory_path() /
-        "ventusample-creative-pack-tests";
+    const auto root = fixtureRoot != nullptr && *fixtureRoot != '\0'
+    const auto root = fixtureRoot != nullptr && *fixtureRoot != '\\0'
+        ? std::filesystem::path(fixtureRoot)
+        : std::filesystem::temp_directory_path() / "ventusample-creative-pack-tests";
     std::error_code cleanupError;
     std::filesystem::remove_all(root, cleanupError);
     std::filesystem::create_directories(root, cleanupError);
@@ -129,6 +131,13 @@ void testCompleteApplicationPack() {
             "reference-driven complete application pack should generate");
     require(result.success && result.referenceAnalyzed,
             "successful reference pack should include its analysis receipt");
+    require(result.audioQuality.postExportAuditPassed,
+            "every exported WAV must pass read-back quality and integrity verification");
+    require(result.audioQuality.postExportVerifiedAssets > 0u &&
+            result.audioQuality.postExportVerifiedAssets == result.audioQuality.postExportAssets.size(),
+            "post-export evidence must cover every discovered WAV asset");
+    require(result.audioQuality.postExportVerifiedAssets >= result.audioQuality.auditedAssets,
+            "post-export scan must cover at least the natively pre-audited generator assets");
     require(std::filesystem::exists(result.manifestPath),
             "creative pack manifest should exist");
     require(result.files.size() >= 70u,
@@ -171,6 +180,20 @@ void testCompleteApplicationPack() {
             "manifest should record domain and reference provenance");
     require(manifest.find("wav_pcm24_stereo") != std::string::npos,
             "Creative Pack manifest should declare PCM24 stereo");
+    require(manifest.find("ventusample.industry-assurance.v1") != std::string::npos &&
+            manifest.find("full_decode_readback") != std::string::npos &&
+            manifest.find("sha256") != std::string::npos,
+            "industry assurance must contain read-back and SHA-256 evidence");
+    require(!result.automaticReleaseEligible &&
+            result.automaticReleaseDisposition == "blocked_unverified_external_source",
+            "a reference-driven pack must remain blocked from automatic distribution");
+    require(manifest.find("\"human_approval_required\": false") != std::string::npos &&
+            manifest.find("blocked_unverified_external_source") != std::string::npos &&
+            manifest.find("generated_only") == std::string::npos,
+            "automatic policy must block external sources without creating a human-review queue");
+    require(manifest.find("automatic_repairs") != std::string::npos &&
+            manifest.find("automatically_repaired_assets") != std::string::npos,
+            "the manifest must retain automatic repair evidence");
     require(manifest.find("\"living_enhancement\": true") != std::string::npos,
             "Creative Pack manifest should record Living Audio Enhancement");
     require(manifest.find("\"true_peak_mastering\": true") != std::string::npos,
@@ -181,7 +204,35 @@ void testCompleteApplicationPack() {
     ventu::CreativePackResult collision;
     require(!ventu::generateCreativePack(settings, collision),
             "existing pack folders must never be overwritten");
-    std::filesystem::remove_all(root, cleanupError);
+    if (std::getenv("VENTU_KEEP_GENERATED_PACK") == nullptr)
+        std::filesystem::remove_all(root, cleanupError);
+}
+
+void testAutomaticSourcePolicyIsFailClosed() {
+    ventu::Parameters generated;
+    const auto generatedPolicy =
+        ventu::evaluateCreativePackSourcePolicy(generated);
+    require(generatedPolicy.eligible && generatedPolicy.externalSourceInputs == 0u,
+            "built-in procedural generation should qualify for automatic delivery");
+
+    ventu::Parameters externalSample;
+    externalSample.sourceSamplePath = "licensed-or-user-sample.wav";
+    const auto samplePolicy =
+        ventu::evaluateCreativePackSourcePolicy(externalSample);
+    require(!samplePolicy.eligible && samplePolicy.externalSourceInputs == 1u,
+            "external sample sources without machine-verifiable rights must be blocked automatically");
+
+    ventu::Parameters externalInstrument;
+    externalInstrument.proceduralInstrumentPath = "custom-instrument.vti";
+    const auto instrumentPolicy =
+        ventu::evaluateCreativePackSourcePolicy(externalInstrument);
+    require(!instrumentPolicy.eligible && instrumentPolicy.externalSourceInputs == 1u,
+            "external instrument recipes must not silently enter automatic distribution");
+
+    const auto referencePolicy =
+        ventu::evaluateCreativePackSourcePolicy(generated, "reference.wav");
+    require(!referencePolicy.eligible && referencePolicy.externalSourceInputs == 1u,
+            "reference-audio provenance must be blocked without a machine-verifiable license");
 }
 
 void testOperatingSystemSoundBank() {
@@ -218,6 +269,42 @@ void testOperatingSystemSoundBank() {
     }
     require(foundStartup && foundDeviceConnect,
             "OS palette should contain startup and device lifecycle sounds");
+    require(result.automaticReleaseEligible &&
+            result.automaticReleaseDisposition == "eligible_generated_only_policy",
+            "built-in procedural OS cues should be eligible for automatic delivery");
+    require(result.audioQuality.postExportAuditPassed,
+            "CineForge outputs must pass post-export verification before publication");
+    for (const auto& file : result.files) {
+        require(file.string().find(".staging") == std::string::npos,
+                "published pack paths must never point into staging directories");
+    }
+    std::filesystem::remove_all(root, cleanupError);
+}
+
+void testFailedPackIsNeverPublished() {
+    const auto root = std::filesystem::temp_directory_path() /
+        "ventusample-automatic-staging-failure";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    std::filesystem::create_directories(root, cleanupError);
+    require(!cleanupError, "staging failure test root should be created");
+
+    ventu::CreativePackSettings settings;
+    settings.packName = "Intentionally Empty";
+    settings.seed = 151515u;
+    settings.musicVariations = 1;
+    settings.includeMusic = false;
+    settings.includeStems = false;
+    settings.includeMidi = false;
+    settings.includeOneShots = false;
+    settings.includeCineForge = false;
+    settings.outputDirectory = root;
+
+    ventu::CreativePackResult result;
+    require(!ventu::generateCreativePack(settings, result),
+            "an empty package must fail technical assurance");
+    require(std::filesystem::is_empty(root),
+            "failed generation must remove staging and leave no published partial folder");
     std::filesystem::remove_all(root, cleanupError);
 }
 
@@ -235,7 +322,7 @@ void testSeededRandomMode() {
     settings.mode = ventu::CreativePackMode::Random;
     settings.seed = 8675309u;
     settings.musicVariations = 1;
-    settings.music.sampleRate = 22050;
+    settings.music.sampleRate = 22050; // best mode promotes legacy rate to 48 kHz.
     settings.music.lowPassHz = 10000;
     settings.includeStems = false;
     settings.includeMidi = false;
@@ -252,6 +339,8 @@ void testSeededRandomMode() {
             "the same random seed should be reusable in a separate output directory");
     require(first.seed == second.seed && !first.files.empty() && !second.files.empty(),
             "seeded random packs should retain their selected seed");
+    require(first.automaticReleaseEligible && second.automaticReleaseEligible,
+            "built-in seeded generation should be eligible without external source review");
     require(readFile(first.files.front()) == readFile(second.files.front()),
             "identical random seeds should produce byte-identical music renders");
     std::filesystem::remove_all(root, cleanupError);
@@ -263,7 +352,9 @@ int main() {
     testReferenceAnalysis();
     testReferenceKeyEstimation();
     testCompleteApplicationPack();
+    testAutomaticSourcePolicyIsFailClosed();
     testOperatingSystemSoundBank();
+    testFailedPackIsNeverPublished();
     testSeededRandomMode();
     std::cout << "VentuSample creative reference pack tests passed.\n";
     return 0;
