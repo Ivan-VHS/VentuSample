@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/apple-digital-masters-readiness.v1.schema.json",
+  "title": "VentuSample Apple Digital Masters Readiness Report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "status",
+    "technical_delivery_ready",
+    "ventu_mix_review_complete",
+    "aac_roundtrip_checked",
+    "apple_devices_checked",
+    "integrated_lufs_in_recommended_band",
+    "integrated_lufs_is_advisory",
+    "apple_studio_approval_recorded",
+    "separate_adaptive_master_recorded",
+    "apple_adm_certified",
+    "certification_authority",
+    "diagnostic"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.apple-digital-masters-readiness.v1"
+    },
+    "status": {
+      "enum": [
+        "blocked_invalid_report",
+        "blocked_delivery",
+        "needs_human_mix_review",
+        "needs_aac_or_device_roundtrip",
+        "ready_for_apple_review_not_certified",
+        "external_approval_recorded_pending_apple_confirmation"
+      ]
+    },
+    "technical_delivery_ready": {
+      "type": "boolean"
+    },
+    "ventu_mix_review_complete": {
+      "type": "boolean"
+    },
+    "aac_roundtrip_checked": {
+      "type": "boolean"
+    },
+    "apple_devices_checked": {
+      "type": "boolean"
+    },
+    "integrated_lufs_in_recommended_band": {
+      "type": "boolean"
+    },
+    "integrated_lufs_is_advisory": {
+      "const": true
+    },
+    "apple_studio_approval_recorded": {
+      "type": "boolean"
+    },
+    "separate_adaptive_master_recorded": {
+      "type": "boolean"
+    },
+    "apple_adm_certified": {
+      "const": false
+    },
+    "certification_authority": {
+      "const": "Apple"
+    },
+    "diagnostic": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

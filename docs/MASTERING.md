@@ -45,6 +45,11 @@ mastering.releaseMs = 80.0;
 mastering.oversampling = 8;
 mastering.saturationDrive = 1.6;
 mastering.saturationMix = 0.15;
+mastering.normalizeIntegratedLoudness = true; // opt-in only
+mastering.targetIntegratedLufs = -16.0; // user-selected target, not Apple certification
+mastering.maxLoudnessGainDb = 9.0;
+mastering.maxIntegratedGainDb = 9.0;
+mastering.maxIntegratedCutDb = 24.0;
 
 const auto result = ventu::generatePack(parameters, outputFolder, nullptr, mastering);
 ~~~
@@ -69,10 +74,10 @@ All processors reject non-finite input. Living enhancement is processed in bound
 
 ## Evidence and limits
 
-The pack manifest records the output encoding, seed domains, gated integrated LUFS where the render is long enough, sample peak, RMS, crest, stereo measurements and mastering gain/true-peak evidence. The true-peak estimator is a documented windowed-sinc estimate; it is not represented as an ITU-R BS.1770 true-peak certification. Integrated LUFS is reported, not targeted, and the system does not claim EBU R128 programme compliance.
+The pack manifest records the output encoding, seed domains, gated integrated LUFS where the render is long enough, sample peak, RMS, crest, stereo measurements and mastering gain/true-peak evidence. The true-peak estimator is a documented windowed-sinc estimate; it is not represented as an ITU-R BS.1770 true-peak certification. Integrated LUFS is reported on valid full-length material even when normalization is disabled. Optional integrated-LUFS normalization is explicitly opt-in through `MasteringOptions::normalizeIntegratedLoudness`; it is bounded by `maxLoudnessGainDb`, `maxIntegratedGainDb` and `maxIntegratedCutDb`. The default target of −16 LUFS is a user preference, not an Apple requirement or certification claim. Short one-shots and gated silence retain an unavailable measurement rather than receiving a fabricated value. This does not claim EBU R128 programme compliance.
 
 PCM quantization and dither occur after the floating-point processing chain. The reported true-peak target is calculated before final integer quantization; the final quantized file can differ by less than the quantizer step. The separate direct `writeWave()` API remains backward-compatible and defaults to PCM16.
 
 ## Explicitly not included
 
-This mastering slice records gated integrated LUFS (BS.1770-5) in the pack manifest after the mastering pass. The ADAA stage is a restrained harmonic shaper, not a substitute for multiband compression, dynamic EQ, reference matching or loudness-range control. First-order ADAA reduces aliasing; it is not a claim of mathematically alias-free nonlinear processing. LUFS targeting/normalization, loudness-range gating and noise shaping remain outside this mastering stage. The separate mastering report carries the interpolated true-peak estimate. TPDF dither remains a final integer-PCM quantization step and is never applied to Float32 export.
+This mastering slice records gated integrated LUFS (BS.1770-5) in the pack manifest after the mastering pass. The ADAA stage is a restrained harmonic shaper, not a substitute for multiband compression, dynamic EQ, reference matching or loudness-range control. First-order ADAA reduces aliasing; it is not a claim of mathematically alias-free nonlinear processing. Loudness-range gating and noise shaping remain outside this mastering stage. Integrated loudness targeting is available only when explicitly enabled; it is not silently applied to existing calls. The separate mastering report carries the interpolated true-peak estimate. TPDF dither remains a final integer-PCM quantization step and is never applied to Float32 export.

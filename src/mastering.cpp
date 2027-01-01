@@ -305,6 +305,9 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         report.outputSamplePeak = inputMetrics.samplePeak;
         report.outputRms = inputMetrics.rms;
         report.outputDcOffset = inputMetrics.dcOffset;
+        const auto bypassLoudness = analyzeIntegratedLoudness(audio);
+        report.inputIntegratedLufs = bypassLoudness.integratedLufs;
+        report.outputIntegratedLufs = bypassLoudness.integratedLufs;
         report.inputTruePeakDbtp = toDb(measureTruePeak(
             audio.samples, frames, channels, options.oversampling));
         report.outputTruePeakDbtp = report.inputTruePeakDbtp;
@@ -318,6 +321,12 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     applyHighPass(processed, frames, channels, audio.sampleRate, options.highPassHz);
 
     double loudnessGainDb = 0.0;
+    AudioBuffer loudnessStage;
+    loudnessStage.sampleRate = audio.sampleRate;
+    loudnessStage.channels = audio.channels;
+    loudnessStage.samples = std::move(processed);
+    const auto inputLoudness = analyzeIntegratedLoudness(loudnessStage);
+    report.inputIntegratedLufs = inputLoudness.integratedLufs;
     if (options.normalizeIntegratedLoudness) {
         AudioBuffer loudnessStage;
         loudnessStage.sampleRate = audio.sampleRate;
@@ -336,8 +345,8 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
             // Short one-shots and gated silence are intentionally not LUFS-normalized.
             report.loudnessNormalizationSkipped = true;
         }
-        processed = std::move(loudnessStage.samples);
     }
+    processed = std::move(loudnessStage.samples);
     report.appliedLoudnessGainDb = loudnessGainDb;
     const double inputGain = std::pow(
         10.0, (options.inputGainDb + loudnessGainDb) / 20.0);
