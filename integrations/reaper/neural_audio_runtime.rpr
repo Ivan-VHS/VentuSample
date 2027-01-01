@@ -2,6 +2,7 @@
 # Neural work is offline and isolated from the real-time audio callback.
 # This module creates auditable work orders; DSP and inference execute in
 # VentuSample's worker/backend implementation.
+import "./neural_audio_acceleration.rpr" as acceleration
 
 make AUDIO_TASK_SCHEMA := "ventusample.neural-audio-task.v1"
 make AUDIO_RECEIPT_SCHEMA := "ventusample.neural-audio-receipt.v1"
@@ -33,6 +34,16 @@ export craft audio_task_admission(task, worker_policy) {
     when worker_policy[0] != true { yield ["REJECT", "VENTU-NN-0203", "offline worker is unavailable"] }
     when task[8] > worker_policy[1] { yield ["DEFER", "VENTU-NN-0204", "model memory budget exceeded"] }
     yield ["ALLOW_OFFLINE", task[1], task[6], "worker-thread", "no-callback", "no-upload"]
+}
+
+
+# Vendor-neutral offline accelerator admission. Device selection is policy;
+# trusted host adapters still own driver calls and buffer lifetime.
+export craft audio_accelerator_admission(task, device, worker_policy) {
+    when not audio_task_valid(task) {
+        yield ["REJECT", "VENTU-NN-0301", "invalid offline neural task"]
+    }
+    yield acceleration["audio_accelerator_admission"](task, device, worker_policy)
 }
 
 export craft audio_receipt_valid(receipt, task) {
