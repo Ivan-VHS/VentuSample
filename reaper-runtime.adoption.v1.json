@@ -1,0 +1,64 @@
+{
+  "schema": "ivhs.reaper.runtime-consumer.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "runtime_authority": {
+    "name": "Reaper",
+    "mandatory": true,
+    "entrypoint": "Reaper Polyglot Fabric",
+    "source_of_truth": "https://github.com/Ivan-VHS/Reaper/blob/main/language/reaper-required-runtime-formats.v1.json",
+    "fallback": "forbidden"
+  },
+  "project_role": {
+    "id": "reproducible-audio-production-host",
+    "responsibility": "Owns the native C++20/C11 audio, sample generation and render pipeline. Reaper is the mandatory workflow language runtime and policy authority; low-level DSP providers remain native and real-time callback paths stay bounded."
+  },
+  "format_routes": {
+    ".ptl": {
+      "adapter": "pytyliki",
+      "profile": "pytyliki-c11",
+      "purpose": "Offline numeric/DSP support kernels, sample analysis and bounded batch processing.",
+      "execution_boundary": "C11 provider only; no allocation, filesystem, locks or unbounded work in real-time callbacks; Reaper admission precedes integration."
+    },
+    ".opl": {
+      "adapter": "opl",
+      "profile": "opl-v1-readonly",
+      "purpose": "Read-only inspection of sample-pack manifests, render receipts and asset metadata.",
+      "execution_boundary": "No audio mutation or renderer execution; explicit report outputs only."
+    },
+    ".ka": {
+      "adapter": "reaper",
+      "profile": "ka",
+      "purpose": "Ukrainian Reaper authoring surface for production plans, validation and pack orchestration.",
+      "execution_boundary": "Reaper owns workflow semantics; DSP/render execution remains in native host modules."
+    },
+    ".gdr": {
+      "adapter": "godra",
+      "profile": "godra-0.1",
+      "purpose": "Mathematical signal, transform and model sketches with explicit proof obligations.",
+      "execution_boundary": "Syntax validation only until verified Reaper IR lowering; numerical tests are not proofs."
+    },
+    ".most": {
+      "adapter": "reaper",
+      "profile": "most-ru",
+      "purpose": "Russian Reaper authoring surface for production plans and metadata automation.",
+      "execution_boundary": "Same canonical Reaper IR/runtime as KA."
+    }
+  },
+  "host_boundary": {
+    "native_provider_is_not_semantic_authority": true,
+    "explicit_capability_grants": true,
+    "source_digest_binding_required": true,
+    "unsupported_constructs": "stable-diagnostic",
+    "unknown_formats": "reject",
+    "runtime_fallback": "none",
+    "realtime_callback_ffi_default": "denied",
+    "offline_jobs_must_be_bounded": true
+  },
+  "release_gates": [
+    "Native DSP/render work remains outside Reaper interpreter hot paths.",
+    "PTL workers pass explicit memory, deadline and capability admission before execution.",
+    "Pack/render provenance binds source, configuration and output digests.",
+    "All five formats pass the shared Reaper conformance corpus."
+  ]
+}
