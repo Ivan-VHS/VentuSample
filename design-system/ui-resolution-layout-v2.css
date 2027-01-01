@@ -1,0 +1,76 @@
+/* Shared opt-in geometry helpers; product palettes remain independently owned. */
+:root {
+  --ui-base-unit: 4px;
+  --ui-control-height: 44px;
+  --ui-workspace-gutter: clamp(16px, 2vw, 56px);
+  --ui-workspace-gap: clamp(12px, 1.25vw, 24px);
+  --ui-workspace-max-width: 2560px;
+  --ui-workspace-max-height: 1440px;
+  --ui-surface-radius: 16px;
+}
+
+.ui-16x9-workspace {
+  width: min(96vw, var(--ui-workspace-max-width));
+  max-height: min(92dvh, var(--ui-workspace-max-height));
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  min-height: 0;
+  margin-inline: auto;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.ui-workspace-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--ui-workspace-gap);
+  min-width: 0;
+  min-height: 0;
+}
+
+.ui-workspace-scroll {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.ui-modal-surface {
+  width: min(96vw, 1280px);
+  max-height: min(92dvh, 1024px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--ui-surface-radius);
+  box-sizing: border-box;
+}
+
+.ui-control-target {
+  min-height: var(--ui-control-height);
+  min-width: 44px;
+}
+
+@media (max-width: 1023px) {
+  .ui-workspace-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+  .ui-16x9-workspace {
+    width: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    overflow: visible;
+  }
+  .ui-workspace-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+}
+
+@media (max-width: 479px) {
+  :root {
+    --ui-workspace-gutter: 16px;
+    --ui-workspace-gap: 12px;
+  }
+}

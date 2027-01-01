@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VentuSample UI geometry proof</title>
+  <link rel="stylesheet" href="../../design-system/ui-resolution-layout-v2.css">
+  <style>
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+    body { background: #101815; color: #f2eee4; font: 16px/1.5 system-ui, sans-serif; }
+    .frame { width: 100vw; height: 100vh; padding: 32px; }
+    .ui-16x9-workspace { width: 100%; height: 100%; max-height: none; background: #19231f; border: 1px solid #42534a; border-radius: 24px; padding: 28px; }
+    .topbar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #42534a; margin-bottom: 24px; }
+    .ui-workspace-grid { height: calc(100% - 88px); }
+    .panel { padding: 24px; background: #222e28; border: 1px solid #42534a; border-radius: 16px; }
+    .panel h2 { margin: 0 0 16px; font-size: 22px; }
+    .panel p { color: #c3d0c7; }
+    .wave { height: 180px; border-radius: 12px; background: repeating-linear-gradient(90deg, #8db39a 0 3px, transparent 3px 12px); opacity: .8; margin-top: 18px; }
+    .ui-control-target { display: inline-flex; align-items: center; padding: 0 18px; border: 1px solid #9bc2a7; border-radius: 12px; color: #101815; background: #c4d9c6; font-weight: 650; }
+    @media (max-width: 767px) {
+      html, body { height: auto; min-height: 100%; overflow: auto; }
+      .frame { height: auto; min-height: 100vh; padding: 16px; }
+      .ui-16x9-workspace { height: auto; padding: 16px; }
+      .ui-workspace-grid { height: auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <section class="ui-16x9-workspace">
+      <header class="topbar"><strong>VENTUSAMPLE / CREATIVE WORKSPACE</strong><button class="ui-control-target">Export Pack</button></header>
+      <div class="ui-workspace-grid">
+        <aside class="panel" style="grid-column: span 3"><h2>Generation</h2><p>Style, tempo, source and deterministic seed controls.</p><button class="ui-control-target">Generate</button></aside>
+        <section class="panel ui-workspace-scroll" style="grid-column: span 6"><h2>Arrangement &amp; waveform</h2><p>Scrollable editor area; controls remain reachable.</p><div class="wave"></div></section>
+        <aside class="panel ui-workspace-scroll" style="grid-column: span 3"><h2>Sample library</h2><p>History, packs, tags and render evidence.</p></aside>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
