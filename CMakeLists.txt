@@ -66,6 +66,10 @@ set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
+# The budget planner is a shared native domain library used by the Qt dialog
+# and its portable CTest target. Declare it exactly once at the repository root.
+add_subdirectory(modules/budget-planner)
+
 if(REAPER_SOURCE_DIR)
     if(NOT EXISTS "${REAPER_SOURCE_DIR}/CMakeLists.txt")
         message(FATAL_ERROR "REAPER_SOURCE_DIR must point to a Reaper source checkout")
