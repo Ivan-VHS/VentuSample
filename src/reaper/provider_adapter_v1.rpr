@@ -1,0 +1,38 @@
+# Reaper local provider adapter v1: VentuSample offline audio engine adapter
+# Reaper owns routing and admission; VentuSample retains domain and native execution ownership.
+import "../integrations/reaper/audio_orchestrator.rpr" as native
+
+export craft provider_descriptor() {
+    yield {
+        "schema": "vhs.local-provider.v1",
+        "provider_id": "ventusample",
+        "repository": "Ivan-VHS/VentuSample",
+        "adapter_abi": "reaper-polyglot-adapter.v1",
+        "transport": "reaper-provider-framed-json.v1",
+        "qualification_status": "pending_native_execution",
+        "operations": [{"id":"audio.profile-admit","function_id":"audio_profile_admission","argument_count":1,"effect":"audio.profile.inspect","capability":"audio.policy"},{"id":"audio.callback-policy","function_id":"callback_policy","argument_count":1,"effect":"audio.callback.validate","capability":"audio.policy"},{"id":"audio.offline-render-request","function_id":"offline_render_request","argument_count":4,"effect":"audio.render.request","capability":"audio.render"},{"id":"audio.render-pipeline-plan","function_id":"render_pipeline_plan","argument_count":4,"effect":"audio.render.plan","capability":"audio.render"}]
+    }
+}
+
+export craft provider_call(operation, args) {
+    when kind(operation) != "text" or kind(args) != "list" {
+        yield ["ERR", "VENTUSAMPLE_PROVIDER_INVALID_ARGUMENTS"]
+    }
+    when operation == "audio.profile-admit" {
+        when size(args) != 1 { yield ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["audio_profile_admission"](args[0])
+    }
+    when operation == "audio.callback-policy" {
+        when size(args) != 1 { yield ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["callback_policy"](args[0])
+    }
+    when operation == "audio.offline-render-request" {
+        when size(args) != 4 { yield ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["offline_render_request"](args[0], args[1], args[2], args[3])
+    }
+    when operation == "audio.render-pipeline-plan" {
+        when size(args) != 4 { yield ["ERR", "VENTUSAMPLE_PROVIDER_ARGUMENT_COUNT"] }
+        yield native["render_pipeline_plan"](args[0], args[1], args[2], args[3])
+    }
+    yield ["ERR", "VENTUSAMPLE_PROVIDER_UNKNOWN_OPERATION"]
+}
