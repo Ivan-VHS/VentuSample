@@ -38,3 +38,11 @@ These are shared patterns, not a mandate to make every product use the same scre
 Run the native Qt/C++ test suite and visual checks with the workstation host.
 A token file or concept document is not evidence that a control is implemented;
 the control must be connected to its native model and covered by tests.
+
+## Ivan-VHS portfolio binding
+
+This repository's product-specific authoring and interface profile is recorded in [ivan-vhs-project-profile.v1.json](ivan-vhs-project-profile.v1.json). It binds the shared Ivan-VHS visual and engineering grammar to this product's own runtime stack, domain vocabulary, accessibility rules and maturity boundaries.
+
+The registered product palette remains authoritative. When present, [product-palette.v2.json](product-palette.v2.json) is the source of product surface and accent values. Shared signal yellow is a semantic cue, not a replacement accent. Do not recolor diagnostics, proofs, telemetry, waveforms or source media.
+
+This file is an integration contract, not evidence that every legacy screen has been migrated. Production adoption requires a native adapter, owning-module tests and host verification.

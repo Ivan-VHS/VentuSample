@@ -1,0 +1,79 @@
+{
+  "schema": "ivan-vhs.product-profile.v1",
+  "version": 1,
+  "identity": {
+    "brand": "Ivan-VHS",
+    "product_id": "ventusample",
+    "product_name": "VentuSample Studio",
+    "domain": "audio-production-and-sample-engine"
+  },
+  "purpose": "Native hip-hop sample and music workstation for deterministic generation, slicing, arrangement, DSP, mixing and export.",
+  "runtime_stack": [
+    "C++ native audio engine",
+    "Qt desktop workbench",
+    "Offline DSP and sample generation",
+    "WAV / MIDI / project package contracts"
+  ],
+  "visual_contract": {
+    "structure_dark": "#100E19",
+    "editorial_light": "#F7F5FC",
+    "signal_yellow": "#FFE600",
+    "product_accent": "#A994FF",
+    "material": [
+      "layered surfaces",
+      "glass edge highlights",
+      "controlled translucency",
+      "tactile controls where physically meaningful"
+    ],
+    "layout": [
+      "4px/8px spacing rhythm",
+      "clear information hierarchy",
+      "high-density work areas",
+      "visible focus and keyboard navigation"
+    ],
+    "accessibility": {
+      "body_text_contrast_minimum": "4.5:1",
+      "focus_visible": true,
+      "color_never_only_signal": true,
+      "reduced_motion": true
+    },
+    "motion_ms": {
+      "micro": [
+        80,
+        140
+      ],
+      "panel": [
+        160,
+        240
+      ],
+      "context": [
+        260,
+        380
+      ]
+    },
+    "rules": [
+      "Use the product's existing product-palette.v2.json as the canonical source for accent and surfaces.",
+      "Use signal yellow only for the shared Ivan-VHS focus/action semantic where the product system allows it.",
+      "Never repaint diagnostic, waveform, measurement or evidence data as brand chrome."
+    ]
+  },
+  "product_focus": [
+    "Crate → Chop → Pocket → Drum → Loop → Arrangement → Mix → Print",
+    "Hardware-aware controls, pads, meters and waveform",
+    "Stable project packages and stems",
+    "Deterministic random seeds and reproducible rendering",
+    "Audio quality, loudness and cancellation contracts"
+  ],
+  "non_negotiable_boundaries": [
+    "Audio modules remain owned by VentuSample",
+    "Never recolor waveforms or meter evidence as decoration",
+    "Keep real-time audio paths allocation-safe and bounded",
+    "Do not claim DSP or device support until measured on target hosts"
+  ],
+  "implementation": {
+    "architecture": "Integrate existing subsystems and contracts before adding components. Preserve module boundaries and use adapters only where toolkits differ.",
+    "application_ui": "Native framework owned by the repository. HTML/CSS/JavaScript are not application-runtime UI; browser page content may be rendered by the selected browser engine.",
+    "tests": "Add regression tests at the owning module boundary; distinguish unit, integration, host and hardware evidence.",
+    "portability": "Keep optional platform and vendor accelerators optional; disclose unavailable providers."
+  }
+}
