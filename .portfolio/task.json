@@ -1,11 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-reaper-runtime-expansion-v2",
+  "task_id": "2027-01-01-duck-zero-na-portfolio-gate",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the semantic event-to-audio cue boundary for expanded HYR runtime events while preserving VentuSample as the exclusive owner of samples, music/SFX authoring, offline DSP and mastering.",
+  "contribution": "Publish a machine-readable audio capability ownership contract that reserves sample creation, DSP, synthesis, routing and rendering to VentuSample while allowing other repositories only versioned presentation or transport adapters.",
   "deliverables": [
-    "docs/HYR_RUNTIME_V2_GAME_EVENT_AUDIO_BOUNDARY.md"
+    "schemas/audio-capability-ownership.v1.schema.json"
   ],
-  "evidence": "GitHub commit 7bc490c34dc473ab3420be32b62536554cb46112 adds the semantic event/audio boundary. No audio DSP or sample assets are duplicated into HYR by this task.",
+  "evidence": "Artifact commit ca793c7db033e3fc44a81c73eac885d4948a4518 on feat/2027-01-01-duck-zero-na-portfolio-gate; Draft 2020-12 schema validation command executed: python3 -c \"import json; from jsonschema import Draft202012Validator; s=json.load(open('schemas/audio-capability-ownership.v1.schema.json', encoding='utf-8')); Draft202012Validator.check_schema(s)\"; local schema structure and declared invariants checked.",
+  "verification": {
+    "source_commit": "ca793c7db033e3fc44a81c73eac885d4948a4518",
+    "branch": "feat/2027-01-01-duck-zero-na-portfolio-gate",
+    "checks": [
+      {
+        "name": "JSON Schema Draft 2020-12 validation",
+        "command": "python3 -c \"import json; from jsonschema import Draft202012Validator; s=json.load(open('schemas/audio-capability-ownership.v1.schema.json', encoding='utf-8')); Draft202012Validator.check_schema(s)\"",
+        "result": "passed"
+      }
+    ],
+    "portfolio_gate": "pending"
+  },
   "status": "implemented"
 }
