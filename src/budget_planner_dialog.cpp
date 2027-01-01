@@ -32,6 +32,16 @@ public:
         setModal(true);
         resize(520, 500);
         setMinimumWidth(440);
+        setStyleSheet(QStringLiteral(
+            "QDialog{background:#0B0B0B;color:#F5F5F5;}"
+            "QLabel{color:#F5F5F5;}"
+            "QSpinBox,QComboBox{background:#151515;color:#FFFFFF;"
+            "border:1px solid #D6B94A;border-radius:5px;padding:5px;}"
+            "QSpinBox:focus,QComboBox:focus{border:1px solid #FFE17A;}"
+            "QPushButton{background:#151515;color:#FFFFFF;"
+            "border:1px solid #D6B94A;border-radius:5px;padding:7px 14px;}"
+            "QPushButton:hover{background:#29230F;border-color:#FFE17A;}"
+        ));
 
         auto* root = new QVBoxLayout(this);
         auto* intro = new QLabel(
@@ -137,11 +147,11 @@ private:
         remaining_->setText(QStringLiteral("%1 грн").arg(plan_.remainingUah));
         if (plan_.withinBudget) {
             status_->setText(QStringLiteral("В пределах бюджета"));
-            status_->setStyleSheet(QStringLiteral("color: #26834a; font-weight: 600;"));
+            status_->setStyleSheet(QStringLiteral("color: #F5F5F5; font-weight: 600;"));
         } else {
             status_->setText(QStringLiteral("Превышение бюджета: %1 грн")
                                  .arg(-plan_.remainingUah));
-            status_->setStyleSheet(QStringLiteral("color: #b54735; font-weight: 600;"));
+            status_->setStyleSheet(QStringLiteral("color: #FFE17A; font-weight: 600;"));
         }
     }
 
