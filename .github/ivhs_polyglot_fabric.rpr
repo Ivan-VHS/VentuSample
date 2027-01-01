@@ -35,7 +35,10 @@ craft discover() {
             }
         }
     }
-    make lanes := "[{'language': name, 'runner': RUNNER.get(name, 'ubuntu-latest')} for name in sorted(found)]"
+    vary lanes := []
+    each name in sorted(found) {
+        change lanes := push(lanes, {"language": name, "runner": RUNNER.get(name, "ubuntu-latest")})
+    }
     yield {"include": lanes, "unhandled": sorted(pending)}
 }
 
