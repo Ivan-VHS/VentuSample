@@ -1,0 +1,213 @@
+{
+  "schema": "reaper.web.source-inventory.v1",
+  "version": "1.0.0",
+  "repository": "Ivan-VHS/VentuSample",
+  "default_branch": "main",
+  "repository_role": "Local audio generation, DSP and sample-pack studio",
+  "canonical_language": "Reaper",
+  "canonical_source_extension": ".rpr",
+  "source_extensions": [
+    ".html",
+    ".htm",
+    ".css",
+    ".js",
+    ".mjs",
+    ".webmanifest"
+  ],
+  "source_counts": {
+    "html": 6,
+    "htm": 0,
+    "css": 2,
+    "js": 0,
+    "mjs": 10,
+    "webmanifest": 0,
+    "total": 18
+  },
+  "sources": [
+    {
+      "path": ".github/scripts/browser-visual-regression.mjs",
+      "kind": "javascript",
+      "blob_sha": "bc95a0b853db2967b9dac65d301d37c309555e3e",
+      "target_path": "reaper-migration/sources/.github/scripts/browser-visual-regression.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": ".github/scripts/pno-independent-review.mjs",
+      "kind": "javascript",
+      "blob_sha": "c97c7c9ccc6f819e3f22c9590c63350338e43ed8",
+      "target_path": "reaper-migration/sources/.github/scripts/pno-independent-review.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": ".github/scripts/pno-independent-review.test.mjs",
+      "kind": "javascript",
+      "blob_sha": "0148651a639a42d2fb5b35cd5821b49b8e9b7825",
+      "target_path": "reaper-migration/sources/.github/scripts/pno-independent-review.test.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": "control-center/index.html",
+      "kind": "html",
+      "blob_sha": "d145a16c5cb58a2a23ffebe964391e986e1849f9",
+      "target_path": "reaper-migration/sources/control-center/index.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "design-system/ui-resolution-layout-v2.css",
+      "kind": "css",
+      "blob_sha": "b0291472f55329db71523f67c68df2d5eff0a714",
+      "target_path": "reaper-migration/sources/design-system/ui-resolution-layout-v2.css.rpr",
+      "status": "inventory",
+      "scope": "design-system",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/alternatives.html",
+      "kind": "html",
+      "blob_sha": "653e07a9ce16c5772f2a72db6ff5ebe38c68a2f5",
+      "target_path": "reaper-migration/sources/product-site/guides/alternatives.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/enterprise-evaluation.html",
+      "kind": "html",
+      "blob_sha": "d4b92e25510efe2665b5de758c8e0edca56f8f0e",
+      "target_path": "reaper-migration/sources/product-site/guides/enterprise-evaluation.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/guides/quick-start.html",
+      "kind": "html",
+      "blob_sha": "6409e05807f224c06eab146dca4a84673adc4a61",
+      "target_path": "reaper-migration/sources/product-site/guides/quick-start.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/index.html",
+      "kind": "html",
+      "blob_sha": "53f90101bba4cb00c736b3c8b5a03d85aaaef459",
+      "target_path": "reaper-migration/sources/product-site/index.html.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "product-site/site.css",
+      "kind": "css",
+      "blob_sha": "35198bdca1763b49fb8c62690e657b570a0c48e3",
+      "target_path": "reaper-migration/sources/product-site/site.css.rpr",
+      "status": "inventory",
+      "scope": "site",
+      "legacy_retained": true
+    },
+    {
+      "path": "tests/ivan-vhs-ecosystem-mesh-peer.test.mjs",
+      "kind": "javascript",
+      "blob_sha": "1e9e12bd81bb70df7a4e256768c728f5a842d604",
+      "target_path": "reaper-migration/sources/tests/ivan-vhs-ecosystem-mesh-peer.test.mjs.rpr",
+      "status": "inventory",
+      "scope": "test",
+      "legacy_retained": true
+    },
+    {
+      "path": "tests/project-ladder.test.mjs",
+      "kind": "javascript",
+      "blob_sha": "3671d8fe2bb701dc375be0df4fe8812371bc7bc4",
+      "target_path": "reaper-migration/sources/tests/project-ladder.test.mjs.rpr",
+      "status": "inventory",
+      "scope": "test",
+      "legacy_retained": true
+    },
+    {
+      "path": "tests/visual/layout-proof.html",
+      "kind": "html",
+      "blob_sha": "cd240f5e9b8a30498816f80d589beb69f188219c",
+      "target_path": "reaper-migration/sources/tests/visual/layout-proof.html.rpr",
+      "status": "inventory",
+      "scope": "test",
+      "legacy_retained": true
+    },
+    {
+      "path": "tools/check_i18n.mjs",
+      "kind": "javascript",
+      "blob_sha": "f96d41462eba45db5bce17c3a1e6fc14538679a5",
+      "target_path": "reaper-migration/sources/tools/check_i18n.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": "tools/validate_continuity_doctrine.mjs",
+      "kind": "javascript",
+      "blob_sha": "6d9bc68137ff687f96461cb44e1b5e9d0f1eb0e3",
+      "target_path": "reaper-migration/sources/tools/validate_continuity_doctrine.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": "tools/validate_gui_neuro_profile.mjs",
+      "kind": "javascript",
+      "blob_sha": "5459ee8dc636b9d06129411499f6f389c97e8d05",
+      "target_path": "reaper-migration/sources/tools/validate_gui_neuro_profile.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": "tools/validate_ivan_vhs_mesh_peer.mjs",
+      "kind": "javascript",
+      "blob_sha": "1af88eec30fa7d4399788ccb19f82c5ce7cc9358",
+      "target_path": "reaper-migration/sources/tools/validate_ivan_vhs_mesh_peer.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    },
+    {
+      "path": "tools/validate_project_ladder.mjs",
+      "kind": "javascript",
+      "blob_sha": "e06d211693b9f912ecdeeacf61e0808b3cb637b9",
+      "target_path": "reaper-migration/sources/tools/validate_project_ladder.mjs.rpr",
+      "status": "inventory",
+      "scope": "tooling",
+      "legacy_retained": true
+    }
+  ],
+  "policy": {
+    "status": "inventory_only",
+    "old_sources_must_remain_until_parity_verified": true,
+    "target_paths_are_reserved_not_yet_materialized": true,
+    "required_retirement_evidence": [
+      "source_inventory",
+      "parse",
+      "typed_ui_ir",
+      "behavior_parity",
+      "renderer_parity",
+      "interaction_parity",
+      "accessibility_parity",
+      "capability_audit",
+      "differential_tests",
+      "target_build",
+      "rollback"
+    ]
+  },
+  "audit": {
+    "method": "GitHub recursive git tree",
+    "tree_sha": "ec4328170561ec0536b82b7f3363fba5e7adafc5",
+    "interpretation": "Includes screens, styles, JS/MJS, tests, tools, archives and vendored integrations; not a count of active UI screens."
+  }
+}

@@ -1,0 +1,27 @@
+import "../reaper-migration/audio_generation.v1.rpr" as audio
+
+make request := audio["generation_request"](
+    "east-coast", 93, "F minor", 4, 20270101, ["wav", "midi"], true
+)
+assert(request[0], "bounded local audio generation request validates")
+assert(not audio["generation_request"]("unknown", 93, "F", 4, 1, ["wav"], true)[0], "unknown profiles are rejected")
+assert(not audio["generation_request"]("trap", 240, "F", 4, 1, ["wav"], true)[0], "BPM above the bound is rejected")
+assert(not audio["generation_request"]("trap", 93, "F", 4, 1, ["mp3"], true)[0], "unsupported output formats are rejected")
+assert(not audio["generation_request"]("trap", 93, "F", 4, 1, ["wav"], false)[0], "non-local source audio is rejected")
+
+make receipt := audio["render_receipt"](request[1], [
+    "ventusample.render-receipt.v1", 20270101, ["wav", "midi"],
+    "render:local:001", 1832, "seeded native render completed"
+])
+assert(receipt[0], "render receipt matches seed and outputs")
+make mismatch := audio["render_receipt"](request[1], [
+    "ventusample.render-receipt.v1", 9, ["wav"],
+    "render:local:002", 1200, "mismatch"
+])
+assert(not mismatch[0], "receipt from a different seed is rejected")
+
+make action := audio["host_render_request"](request[1], true)
+assert(action[0] and action[1][0] == "reaper.web.host-action.v1", "DSP execution remains a native host action")
+assert(not audio["host_render_request"](request[1], false)[0], "render request requires local session")
+
+emit "VentuSample Reaper audio checks passed"
