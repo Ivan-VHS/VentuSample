@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/portfolio-integration-contract.v1.schema.json",
+  "title": "VentuSample deterministic audio render evidence",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "repository",
+    "source_revision",
+    "generation_seed",
+    "profile_id",
+    "bpm",
+    "sample_rate",
+    "channels",
+    "assets",
+    "render",
+    "evidence_digest"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "ventusample.audio-render-evidence/v1"
+    },
+    "repository": {
+      "const": "Ivan-VHS/VentuSample"
+    },
+    "source_revision": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    },
+    "generation_seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "profile_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "bpm": {
+      "type": "number",
+      "minimum": 30,
+      "maximum": 300
+    },
+    "sample_rate": {
+      "enum": [
+        22050,
+        44100,
+        48000,
+        88200,
+        96000,
+        192000
+      ]
+    },
+    "channels": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kind",
+          "sha256",
+          "license_status"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "loop",
+              "one_shot",
+              "stem",
+              "mix",
+              "midi",
+              "preset"
+            ]
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{40,64}$"
+          },
+          "source_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "license_status": {
+            "enum": [
+              "verified",
+              "user_owned",
+              "unknown",
+              "blocked"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "render": {
+      "type": "object",
+      "required": [
+        "duration_ms",
+        "peak_dbfs",
+        "output_sha256"
+      ],
+      "properties": {
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "peak_dbfs": {
+          "type": "number",
+          "maximum": 0
+        },
+        "integrated_lufs": {
+          "type": "number"
+        },
+        "output_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{40,64}$"
+        },
+        "deterministic": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "evidence_digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{40,64}$"
+    }
+  }
+}
