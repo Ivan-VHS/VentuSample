@@ -1,0 +1,56 @@
+{
+  "schema": "ivan-vhs.reaper-participant.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/VentuSample",
+  "repository_id": "ventusample",
+  "coordinator": "Ivan-VHS/Reaper",
+  "coordinator_entrypoint": "reaper/portfolio_gateway.rpr",
+  "portfolio_registry": "ecosystem/portfolio.v1.json",
+  "protocol": "ivan-vhs.reaper-peer.v1",
+  "adapter_entrypoint": "integrations/reaper/adapter.rpr",
+  "conformance_entrypoint": "integrations/reaper/tests/adapter_conformance.rpr",
+  "role": "Exclusive audio authoring, DSP, beat generation and sample-pack workstation",
+  "domain_authority": "This repository remains the authoritative owner of its domain implementation and data.",
+  "state": "contract-only",
+  "discovery_mode": "metadata-only",
+  "execution_enabled": false,
+  "default_effects": "deny",
+  "capabilities": [
+    {
+      "operation": "audio.beat.generate",
+      "summary": "Generate a deterministic beat from profile, tempo, key, groove and seed.",
+      "provider": "cpp20-dsp",
+      "required_effects": [
+        "audio.compute",
+        "filesystem.write"
+      ]
+    },
+    {
+      "operation": "audio.pack.build",
+      "summary": "Build a cohesive, versioned sample pack.",
+      "provider": "cpp20-dsp",
+      "required_effects": [
+        "audio.compute",
+        "filesystem.write"
+      ]
+    },
+    {
+      "operation": "audio.render.offline",
+      "summary": "Render a bounded offline audio job.",
+      "provider": "cpp20-dsp",
+      "required_effects": [
+        "audio.compute",
+        "filesystem.write"
+      ]
+    },
+    {
+      "operation": "audio.analysis.run",
+      "summary": "Analyze audio and return structured evidence.",
+      "provider": "cpp20-dsp",
+      "required_effects": [
+        "filesystem.read",
+        "audio.compute"
+      ]
+    }
+  ]
+}

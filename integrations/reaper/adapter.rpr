@@ -1,0 +1,51 @@
+# Reaper peer adapter v1 — VentuSample
+# This module is the local, Reaper-native contract endpoint.
+# Native/domain execution remains owned by VentuSample; this adapter is deliberately fail-closed
+# until a real provider binding and local conformance evidence are qualified.
+
+export make PEER_ID := "ventusample"
+export make PEER_REPOSITORY := "Ivan-VHS/VentuSample"
+export make PEER_PROTOCOL := "ivan-vhs.reaper-peer.v1"
+export make PEER_STATE := "contract-only"
+export make PEER_EXECUTION_ENABLED := false
+export make PEER_DOMAIN := "Exclusive audio authoring, DSP, beat generation and sample-pack workstation"
+
+# Capability: [operation, summary, provider, required_effects]
+export craft peer_capabilities() {
+    yield [["audio.beat.generate","Generate a deterministic beat from profile, tempo, key, groove and seed.","cpp20-dsp",["audio.compute","filesystem.write"]],["audio.pack.build","Build a cohesive, versioned sample pack.","cpp20-dsp",["audio.compute","filesystem.write"]],["audio.render.offline","Render a bounded offline audio job.","cpp20-dsp",["audio.compute","filesystem.write"]],["audio.analysis.run","Analyze audio and return structured evidence.","cpp20-dsp",["filesystem.read","audio.compute"]]]
+}
+
+export craft peer_capability_find(operation) {
+    each capability in peer_capabilities() {
+        when capability[0] == operation {
+            yield capability
+        }
+    }
+    yield nothing
+}
+
+export craft peer_admission(operation, granted_effects) {
+    make capability := peer_capability_find(operation)
+    when capability == nothing {
+        yield ["rejected", "RPR-PEER-0001", "operation is not declared by this repository"]
+    }
+    make missing := []
+    each effect in capability[3] {
+        when effect not in granted_effects {
+            change missing := push(missing, effect)
+        }
+    }
+    when size(missing) > 0 {
+        yield ["blocked", "RPR-PEER-0002", missing]
+    }
+    when PEER_STATE != "qualified" {
+        yield ["blocked", "RPR-PEER-0003", "provider binding and conformance are not qualified"]
+    }
+    yield ["plan_only", "RPR-PEER-0004", operation, capability[2], false]
+}
+
+assert(size(peer_capabilities()) == 4, "peer capabilities must match the published participant manifest")
+assert(PEER_EXECUTION_ENABLED == false, "unqualified provider must never execute")
+assert(peer_admission("audio.beat.generate", [])[0] == "blocked" or peer_admission("audio.beat.generate", [])[0] == "plan_only", "declared capability must fail closed or remain plan-only")
+assert(peer_admission("unknown.operation", [])[0] == "rejected", "undeclared capability must be rejected")
+emit "REAPER_PEER_ADAPTER_VENTUSAMPLE_V1:CONTRACT_ONLY"
