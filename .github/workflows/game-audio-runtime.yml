@@ -10,7 +10,6 @@ on:
       - 'src/game_audio.c'
       - 'tests/test_game_audio.c'
       - 'tests/test_game_audio_cpp_abi.cpp'
-      - 'tests/test_game_audio_cpp_abi.cpp'
       - '.github/workflows/game-audio-runtime.yml'
   pull_request:
     paths:
@@ -42,4 +41,4 @@ jobs:
       - name: Build the provider and its deterministic tests
         run: cmake --build build/game-audio --target ventusample_game_audio_runtime_tests ventusample_game_audio_cpp_abi_tests --parallel 2
       - name: Run the dedicated CTest contracts
-        run: ctest --test-dir build/game-audio -R '^(ventusample-game-audio-runtime|ventusample-game-audio-cpp-abi) --output-on-failure
+        run: ctest --test-dir build/game-audio -R '^(ventusample-game-audio-runtime|ventusample-game-audio-cpp-abi)$' --output-on-failure
