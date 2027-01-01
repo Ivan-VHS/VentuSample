@@ -1,0 +1,33 @@
+{
+  "schema": "ventusample.hyr-vfx-audio-cue-map",
+  "version": 1,
+  "ownership": "VentuSample owns all audio generation, playback and sample assets. HopeYouRise emits visual event receipts only.",
+  "transport": "host-side semantic event mapping",
+  "cues": [
+    {
+      "event": "vfx.particles.emitted",
+      "audio_cue_id": "vfx.particles.spawn",
+      "state": "catalogue_only",
+      "suggested_behavior": "short transient layer; rate-limited by the host"
+    },
+    {
+      "event": "vfx.particles.expired",
+      "audio_cue_id": "vfx.particles.fade",
+      "state": "catalogue_only",
+      "suggested_behavior": "optional subtle tail; disabled for high-volume particle expiry"
+    },
+    {
+      "event": "vfx.particles.dropped",
+      "audio_cue_id": "vfx.particles.capacity-warning",
+      "state": "catalogue_only",
+      "suggested_behavior": "editor/diagnostic feedback only; never spam gameplay audio"
+    }
+  ],
+  "constraints": {
+    "no_audio_code_in_hyr": true,
+    "no_audio_callback_owned_by_hyr": true,
+    "no_implicit_playback": true,
+    "deterministic_event_receipt_required": true,
+    "host_controls_mix_and_rate_limits": true
+  }
+}
