@@ -6,7 +6,9 @@ on:
       - "scripts/CMakeLists.txt"
       - "src/analysis/**"
       - "src/reaper-ports/v1/native_provider.rpr"
-      - "src/reaper-ports/v1/native_provider.h"
+      - "src/reaper_provider.c"
+      - "src/reaper_provider.h"
+      - "tests/test_reaper_provider.c"
       - ".github/workflows/ventusample-reaper-native-provider.yml"
   push:
     branches: [main]
