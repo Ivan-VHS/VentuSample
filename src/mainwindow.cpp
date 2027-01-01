@@ -2280,15 +2280,6 @@ void MainWindow::applyLocale() {
         QStringLiteral("ventu.window.title"),
         QStringLiteral("VentuSample — генератор битов и sample packs")));
 
-    for (QMenu* menu : menuBar()->findChildren<QMenu*>()) {
-        const QString source = menu->property("ventu-i18n-source").isValid()
-            ? menu->property("ventu-i18n-source").toString()
-            : menu->title();
-        if (!menu->property("ventu-i18n-source").isValid())
-            menu->setProperty("ventu-i18n-source", source);
-        menu->setTitle(translated(source));
-    }
-
     for (QAction* action : menuBar()->findChildren<QAction*>()) {
         const QString source = action->property("ventu-i18n-source").isValid()
             ? action->property("ventu-i18n-source").toString()
@@ -2296,6 +2287,15 @@ void MainWindow::applyLocale() {
         if (!action->property("ventu-i18n-source").isValid())
             action->setProperty("ventu-i18n-source", source);
         action->setText(translated(source));
+    }
+
+    for (QMenu* menu : menuBar()->findChildren<QMenu*>()) {
+        const QString source = menu->property("ventu-i18n-source").isValid()
+            ? menu->property("ventu-i18n-source").toString()
+            : menu->title();
+        if (!menu->property("ventu-i18n-source").isValid())
+            menu->setProperty("ventu-i18n-source", source);
+        menu->setTitle(translated(source));
     }
 
     const auto applyText = [&translated](QWidget* widget) {
