@@ -1,10 +1,11 @@
 <!-- VentuSample README · Українська · top-tier repository identity v1 -->
 <!-- VentuSample / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/brand/readme-cover-2027.svg" alt="VentuSample editorial identity cover" width="100%" />
 <h1>VentuSample — генератор хіп-хоп бітів і паків семплів</h1>
 <p><strong>Створюйте завершені біти. Формуйте цілісні паки семплів. Зберігайте відтворюваність кожного рендера.</strong></p>
 <p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<img src="docs/readme-assets/identity-hero.svg" alt="VentuSample product identity banner" width="100%" />
 </div>
 
 ## Огляд
@@ -292,6 +293,9 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 
 </details>
 
+
 ---
 
-> 声有其源，节奏有其序。
+> “节奏有度，变化有源，声音自成章。”
+
+<sub>本项目箴言</sub>
