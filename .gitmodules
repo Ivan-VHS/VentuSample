@@ -1,0 +1,4 @@
+[submodule "src/ecosystem/Reaper"]
+	path = src/ecosystem/Reaper
+	url = https://github.com/Ivan-VHS/Reaper.git
+
