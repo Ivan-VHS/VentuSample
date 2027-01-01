@@ -239,6 +239,90 @@ internal static class Program
             throw new ArgumentException("event timeline cannot exceed 120 seconds");
     }
 
+    private static void Validate(HopeYouRiseAudioRequest request)
+    {
+        if (!string.Equals(request.Schema, HopeYouRiseAudioRequest.SchemaName, StringComparison.Ordinal))
+            throw new ArgumentException("Schema must be hope-you-rise.audio-events/v1");
+        if (request.SampleRate is < 8000 or > 192000)
+            throw new ArgumentException("SampleRate must be between 8000 and 192000");
+        if (request.SourceTickRateHz is < 30 or > 240)
+            throw new ArgumentException("SourceTickRateHz must be between 30 and 240");
+        if (request.TailMilliseconds is < 20 or > 2000)
+            throw new ArgumentException("TailMilliseconds must be between 20 and 2000");
+        if (request.Events is null)
+            throw new ArgumentException("Events must be a non-null array");
+        if (request.Events.Count > 10_000)
+            throw new ArgumentException("Events cannot exceed 10000 entries");
+
+        var maximumTick = (ulong)(request.SourceTickRateHz * MaximumTimelineSeconds);
+        uint previousSequence = 0u;
+        ulong previousTick = 0u;
+        var first = true;
+        foreach (var item in request.Events)
+        {
+            if (item is null)
+                throw new ArgumentException("Events cannot contain null entries");
+            if (!Enum.IsDefined(item.Kind))
+                throw new ArgumentException("event kind is not supported");
+            if (item.Sequence == 0u || item.Sequence <= previousSequence)
+                throw new ArgumentException("event sequences must be positive and strictly increasing");
+            if (!first && item.Tick < previousTick)
+                throw new ArgumentException("event ticks must be non-decreasing");
+            if (item.Tick > maximumTick)
+                throw new ArgumentException("event timeline cannot exceed 120 seconds");
+            if (item.Player is < 0 or > 31)
+                throw new ArgumentException("Player must identify one of the 32 bounded fighter slots");
+            if (item.IntensityPermille is < 0 or > 1000)
+                throw new ArgumentException("IntensityPermille must be between 0 and 1000");
+            if (string.IsNullOrWhiteSpace(item.CueId) || item.CueId.Length > 64 ||
+                item.CueId.Any(character =>
+                    !((character >= 'a' && character <= 'z') ||
+                      (character >= 'A' && character <= 'Z') ||
+                      (character >= '0' && character <= '9') ||
+                      character is '.' or '_' or '-')))
+                throw new ArgumentException("CueId must be a 1-64 character ASCII cue identifier");
+
+            previousSequence = item.Sequence;
+            previousTick = item.Tick;
+            first = false;
+        }
+    }
+
+    private static List<ScheduledTransient> Schedule(HopeYouRiseAudioRequest request)
+    {
+        var result = new List<ScheduledTransient>(request.Events.Count);
+        foreach (var item in request.Events)
+        {
+            var sampleNumerator = checked((long)item.Tick * request.SampleRate);
+            var sampleOffset = (sampleNumerator + request.SourceTickRateHz / 2) /
+                              request.SourceTickRateHz;
+            var (tag, baseGain, duration) = item.Kind switch
+            {
+                HopeYouRiseCueKind.MatchStarted => ("MATCH_START", 0.52f, 190),
+                HopeYouRiseCueKind.RoundStarted => ("ROUND_START", 0.46f, 150),
+                HopeYouRiseCueKind.AttackStarted => ("ATTACK_SWING", 0.22f, 54),
+                HopeYouRiseCueKind.HitConfirmed => ("HIT_IMPACT", 0.88f, 86),
+                HopeYouRiseCueKind.AttackBlocked => ("GUARD_CLACK", 0.64f, 72),
+                HopeYouRiseCueKind.CounterConfirmed => ("COUNTER_IMPACT", 0.92f, 120),
+                HopeYouRiseCueKind.Dodge => ("DODGE_SWISH", 0.32f, 78),
+                HopeYouRiseCueKind.Backstep => ("BACKSTEP", 0.24f, 62),
+                HopeYouRiseCueKind.Slide => ("SLIDE", 0.34f, 88),
+                HopeYouRiseCueKind.Jump => ("JUMP", 0.26f, 105),
+                HopeYouRiseCueKind.SpecialStarted => ("SPECIAL_CHARGE", 0.58f, 220),
+                HopeYouRiseCueKind.Knockout => ("KNOCKOUT", 0.96f, 320),
+                HopeYouRiseCueKind.MatchFinished => ("MATCH_END", 0.72f, 360),
+                _ => throw new ArgumentOutOfRangeException(nameof(item.Kind))
+            };
+            var intensityScale = 0.45f + item.IntensityPermille / 1800f;
+            var gain = Math.Min(0.98f, baseGain * intensityScale);
+            result.Add(new ScheduledTransient(
+                item.Tick, sampleOffset,
+                $"{tag}_{item.CueId.ToUpperInvariant()}",
+                gain, duration, item.Player));
+        }
+        return result;
+    }
+
     private static List<ScheduledTransient> Schedule(CombatAudioRequest request)
     {
         var result = new List<ScheduledTransient>(request.Events.Count);
