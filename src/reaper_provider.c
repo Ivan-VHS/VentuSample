@@ -85,3 +85,56 @@ int64_t ventusample_reaper_sine_metric_v1(
     free(samples);
     return result;
 }
+
+
+#include "reaper/provider_sdk_v1.h"
+
+static ReaperTypedStatus ventusample_sine_metric_handler(
+    void *context, const ReaperTypedValue *arguments, size_t count, ReaperTypedValue *result
+) {
+    (void)context;
+    if (arguments == NULL || result == NULL || count != 4U ||
+        arguments[0].kind != REAPER_TYPED_U64 ||
+        arguments[1].kind != REAPER_TYPED_U64 ||
+        arguments[2].kind != REAPER_TYPED_U64 ||
+        arguments[3].kind != REAPER_TYPED_U64 ||
+        arguments[0].as.u64 > UINT32_MAX ||
+        arguments[1].as.u64 > UINT32_MAX ||
+        arguments[2].as.u64 > UINT32_MAX ||
+        arguments[3].as.u64 > UINT32_MAX)
+        return REAPER_TYPED_INVALID_ARGUMENT;
+    const int64_t metric = ventusample_reaper_sine_metric_v1(
+        (uint32_t)arguments[0].as.u64, (uint32_t)arguments[1].as.u64,
+        (uint32_t)arguments[2].as.u64, (uint32_t)arguments[3].as.u64);
+    if (metric < 0) return REAPER_TYPED_HANDLER_ERROR;
+    result->kind = REAPER_TYPED_I64;
+    result->flags = 0U;
+    result->as.i64 = metric;
+    return REAPER_TYPED_OK;
+}
+
+int32_t reaper_provider_register_v1(const ReaperProviderHostV1 *host) {
+    static const ReaperTypedArgumentSpec args[] = {
+        {.kind = REAPER_TYPED_U64}, {.kind = REAPER_TYPED_U64},
+        {.kind = REAPER_TYPED_U64}, {.kind = REAPER_TYPED_U64}
+    };
+    static const ReaperTypedOperationSpec operation = {
+        .domain = "dsp", .name = "sine_metric",
+        .abi_major = 1U, .abi_minor = 0U, .required_capabilities = 0U,
+        .arguments = args, .argument_count = 4U,
+        .result = {.kind = REAPER_TYPED_I64},
+        .handler = ventusample_sine_metric_handler, .context = NULL
+    };
+    static const ReaperProviderExportV1 provider_export = {
+        .struct_size = (uint32_t)sizeof(ReaperProviderExportV1),
+        .contract_suffix = "dsp.sine_metric",
+        .domain = "dsp", .name = "sine_metric",
+        .abi_major = 1U, .abi_minor = 0U, .effects = 0U,
+        .operation = &operation
+    };
+    if (host == NULL || host->struct_size < (uint32_t)sizeof(*host) ||
+        host->abi_version != REAPER_PROVIDER_SDK_ABI_VERSION ||
+        host->identity == NULL || host->register_export == NULL)
+        return REAPER_PROVIDER_SDK_ABI_MISMATCH;
+    return host->register_export(host->context, &provider_export);
+}
