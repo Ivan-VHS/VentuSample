@@ -18,21 +18,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET_PATTERN = re.compile(
-    r"^\\s*add_(?:library|executable|custom_target)\\s*\\(\\s*([A-Za-z0-9_.+-]+)",
+    r"^\s*add_(?:library|executable|custom_target)\s*\(\s*([A-Za-z0-9_.+-]+)",
     re.MULTILINE,
 )
 ENUM_PATTERN = re.compile(
-    r"^\\s*enum\\s+class\\s+([A-Za-z_]\\w*)\\b",
+    r"^\s*enum\s+class\s+([A-Za-z_]\w*)\b",
     re.MULTILINE,
 )
 STRUCT_PATTERN = re.compile(
-    r"^struct\\s+([A-Za-z_]\\w*)\\s*\\{(.*?)^\\};",
+    r"^struct\s+([A-Za-z_]\w*)\s*\{(.*?)^\};",
     re.MULTILINE | re.DOTALL,
 )
 FIELD_PATTERN = re.compile(
-    r"^\\s*(?:const\\s+)?[A-Za-z_]\\w*(?:::\\w+)*(?:\\s*<[^;{}]+>)?"
-    r"(?:\\s*[*&])?\\s+([A-Za-z_]\\w*)\\s*"
-    r"(?:\\{[^{}]*\\}|=\\s*[^;{}]+)?\\s*;\\s*$",
+    r"^\s*(?:const\s+)?[A-Za-z_]\w*(?:::\w+)*(?:\s*<[^;{}]+>)?"
+    r"(?:\s*[*&])?\s+([A-Za-z_]\w*)\s*"
+    r"(?:\{[^{}]*\}|=\s*[^;{}]+)?\s*;\s*$",
     re.MULTILINE,
 )
 
@@ -84,7 +84,7 @@ def inspect() -> list[str]:
 def main() -> int:
     errors = inspect()
     if errors:
-        print("\\n".join(errors), file=sys.stderr)
+        print("\n".join(errors), file=sys.stderr)
         return 1
     print("Source integrity passed: CMake targets and generator declarations are unique.")
     return 0
