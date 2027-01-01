@@ -1,39 +1,53 @@
-# Product System
+# VentuSample Product System
 
-## Product identity and main application
+**VentuSample exists to generate hip-hop beats and sample packs.** These are the product's two primary creative workflows and the only destinations that should dominate the desktop shell.
 
-**VentuSample** is the ecosystem's sole owner of audio production, sample generation, music analysis, DSP, routing and rendering. **VentuSample Workstation** is its single project centre.
+## Primary workflows
 
-## Complete audio stack
+| Workflow | Primary result | Current native generator target |
+|---|---|---|
+| **Beat Generator** | A complete, repeatable beat that can be auditioned, refined and printed | Full Loop |
+| **Sample Pack Builder** | An organized, cohesive collection of one-shots with a versioned manifest | One-Shot Kit |
+
+Melody, drums and bass are layer-focused Beat Generator targets. Source import, chopping, sound design, DSP, quality analysis, playback, MIDI and export are shared supporting stages. They should strengthen the beat or pack rather than create new competing product centres.
+
+## Shared production system
+
+Both workflows use the same existing C++20/C11 generator, seed derivation, audio rendering, quality analysis and export contracts. The primary route is:
 
 ```text
-VentuSample Workstation — projects, arrangement, sound design, export
-  ├─ Crate Browser / Project Manager
-  ├─ Chop Desk — slicing and sample mapping
-  ├─ Pocket Editor — groove, timing and patterns
-  ├─ Tone Lab — sampler, synthesis and modulation
-  ├─ Route Graph — buses, effects and routing
-  ├─ Meter Room — analysis and diagnostics
-  ├─ Playback Deck — local file queue, transport, output selection and sample audition
-  └─ Print Queue — deterministic render and export
-Application services — sessions, presets, assets, undo/history and render
-Audio frameworks — Qt Multimedia local playback adapter; sample clock, event scheduler, plugin and routing APIs
-DSP core — voices, envelopes, filters, saturation, modulation and meters
-Platform layer — audio devices, filesystem and desktop UI
-Data layer — project graph, source fingerprints, presets and render receipts
-Helper tools — batch renderer, pack validator, waveform inspector, converter
+Creative intent → profile and groove → deterministic render
+  → audition and compare → refine → WAV / manifest / optional MIDI
 ```
 
-## Real-time and data rules
+Keep the workflows distinct at the user-facing outcome level, but reuse the same implementation wherever their processing stages overlap. Do not introduce a second audio-generation engine.
 
-The Playback Deck is a desktop-only local file preview surface backed by Qt Multimedia and the user's selected system output. It does not route playback through the offline renderer or mutate generated assets. Offline rendering remains deterministic and independent. No live-input capture or in-process real-time DSP callback is claimed; any future callback must have its own non-blocking, allocation-free and bounded control contract. Receipts record offline render sources, graph state, seed, parameters, versions and output hashes.
+## Product surface hierarchy
 
-## Visual and completion system
+1. **Primary workspace:** Паки и биты — opens by default.
+2. **Primary actions:** BEAT GENERATOR and SAMPLE PACK BUILDER.
+3. **Adjacent result surface:** generated files, manifest and audition.
+4. **Supporting workspaces:** Аранжировка and DSP и эффекты.
+5. **Auxiliary extensions:** application/game/system sound packs and advanced experiments.
 
-Use Ivan-VHS black / white / yellow as the product shell palette while preserving semantic waveform and spectral colors. Keep editing surfaces precise, dense and accessible. DSP features require numerical and boundary tests plus real-time safety review. Exports require independently verifiable receipts. No other repository may host a competing audio/DSP engine.
+DAW, arrangement, plug-in hosting, audio-device tools and analysis remain reachable. They must not outrank beat or pack creation in the title, header, default workspace, primary navigation or release description.
 
-## Application access and writable projects
+## Canonical policy and evidence
 
-VentuSample Workstation is a **read/write application**. Users MUST be able to create, edit and save projects, arrangements, sample maps, patterns, instrument/effect presets, routing graphs and export/render jobs. Project state, undo/history and generated media are application-owned writable resources. Real-time audio callbacks remain free of filesystem/network I/O and blocking operations; project saving and asset management run on the control/UI side. A real-time safety boundary does not make the Workstation read-only.
+- [Product direction and acceptance contract](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md) — normative product hierarchy and release acceptance.
+- [Machine-readable product policy](product-core/product-direction.v1.json) — stable IDs, primary targets, shared pipeline and navigation constraints.
+- [Feature matrix](docs/FEATURES.md) — implementation status and boundaries.
+- [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE.md) — producer-facing beatmaking workflow.
+- [Ventu DAW Studio v1](docs/VENTU_DAW_STUDIO_V1.md) — secondary arrangement capability and its explicit limits.
 
-Normative access rule: [Universal Application Access Policy v1](https://github.com/Ivan-VHS/DAK/blob/main/docs/APPLICATION_ACCESS_POLICY_V1.md) applies to this product and every application across the Ivan-VHS ecosystem. Every application must have meaningful writable application-owned state; `read-only` is operation-level only.
+The CTest gate `ventusample-product-direction` checks that the primary workflow names, targets, UI entry points and localized README positioning remain aligned.
+
+## Output and engineering rules
+
+- Primary rendering is local and offline.
+- Seed and generation parameters are explicit and reproducible.
+- The pack manifest describes the actual files and format written by the renderer.
+- Source audio remains user-controlled and is never silently overwritten or uploaded.
+- Existing output folders are not silently replaced.
+- Offline rendering remains separate from preview playback.
+- A feature claim requires implementation evidence from source, schema, fixtures or tests; a concept screen or document is not proof of shipped behaviour.

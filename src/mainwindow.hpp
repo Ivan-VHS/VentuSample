@@ -88,6 +88,7 @@ private:
     void exportMidi();
     void analyzeWavSource();
     void startGeneration();
+    QString generationActionLabel() const;
     void startFullSongGeneration();
     void chooseMusicStyleForFullSong();
     void setBusy(bool busy);

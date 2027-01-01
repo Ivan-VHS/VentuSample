@@ -1,0 +1,62 @@
+{
+  "schema": "ventusample.product-direction.v1",
+  "version": 1,
+  "product": "VentuSample",
+  "mission": "Generate cohesive hip-hop beats and sample packs through one local, deterministic creative workflow.",
+  "primary_workflows": [
+    {
+      "id": "beat_generation",
+      "name": "Beat Generator",
+      "ui_action": "BEAT GENERATOR",
+      "generator_target": "Full Loop",
+      "required_steps": ["configure_profile", "configure_groove", "generate_variations", "audition", "refine", "export"],
+      "outputs": ["stereo_wav", "versioned_manifest", "optional_midi"]
+    },
+    {
+      "id": "sample_pack_generation",
+      "name": "Sample Pack Builder",
+      "ui_action": "SAMPLE PACK BUILDER",
+      "generator_target": "One-Shot Kit",
+      "required_steps": ["configure_profile", "configure_sound", "generate_variations", "inspect_collection", "audition", "export"],
+      "outputs": ["organized_wav_collection", "versioned_manifest"]
+    }
+  ],
+  "shared_pipeline": [
+    "creative_intent",
+    "style_and_musical_parameters",
+    "deterministic_seeded_render",
+    "local_audition",
+    "quality_inspection",
+    "refinement",
+    "versioned_export"
+  ],
+  "supporting_capabilities": [
+    "source_import_and_chopping",
+    "rhythm_and_musical_time",
+    "offline_dsp_and_texture",
+    "quality_analysis",
+    "playback",
+    "midi_export",
+    "multitrack_arrangement",
+    "optional_plugin_hosting"
+  ],
+  "auxiliary_workflows": [
+    "application_game_and_system_sound_packs",
+    "advanced_audio_experiments"
+  ],
+  "navigation_policy": {
+    "default_workspace": "Паки и биты",
+    "primary_actions": ["BEAT GENERATOR", "SAMPLE PACK BUILDER"],
+    "results_position": 1,
+    "supporting_workspaces": ["Аранжировка", "DSP и эффекты"],
+    "secondary_tools_must_not_displace_primary_actions": true
+  },
+  "engineering_policy": {
+    "shared_generator": true,
+    "local_primary_rendering": true,
+    "explicit_seed_and_parameters": true,
+    "no_competing_generation_engine": true,
+    "no_silent_source_overwrite": true,
+    "manifest_must_match_rendered_assets": true
+  }
+}

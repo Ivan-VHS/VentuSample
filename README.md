@@ -1,17 +1,26 @@
-# VentuSample: Native Hip-Hop Sample and Music Workstation
+# VentuSample — Hip-Hop Beat & Sample Pack Generator
 
-> **Shared style canon:** [Ivan-VHS / Infernal Systems](IVAN_VHS_STYLE_MANIFESTO.md) · [AI context](SYSTEM_CONTEXT.prompt)
+**Create complete beats. Build cohesive sample packs. Keep every render reproducible.**
 
+VentuSample is a native desktop production tool with two primary jobs:
 
-**Windows release trust:** tag builds can Authenticode-sign the application and setup installer before publication, retaining GitHub provenance attestations. See [release trust guidance](docs/RELEASE_TRUST.md); this does not bypass SmartScreen or antivirus scanning.
+1. **Beat Generator** — create full hip-hop loops from a musical profile, BPM, key, groove, sound character and seed. Explore deterministic variations, audition the results and print the selected beat.
+2. **Sample Pack Builder** — generate organized one-shot collections and reusable source material with consistent sound, filenames, WAV exports and a versioned manifest.
 
-![Ivan-VHS](assets/ivan-vhs-brand.svg)
+Everything in the application exists to make one of those two outcomes faster, better or easier to verify. Arrangement, chopping, sound design, DSP, analysis, MIDI, mastering and playback are supporting capabilities — not competing product destinations.
 
-> **Project Atlas:** [Native Markdown architecture map](PROJECT_ATLAS.md) · [Native Qt Control Center guide](CONTROL_CENTER.md)
+## The main creative flow
 
+```text
+Choose a direction
+  → select a hip-hop profile, tempo, key and groove
+  → generate a beat or sample-pack variation
+  → audition and compare takes
+  → refine the pocket, source, texture and balance
+  → export WAV + MIDI (when applicable) + pack manifest
+```
 
-**Deterministic sample creation and multitrack audio production.**
-[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+The shared C++20/C11 engine renders locally and uses explicit seeds and parameters for repeatable output. The pack generator records the settings and output files in versioned metadata. Source audio is treated as user-provided material and is not silently overwritten or uploaded.
 
 - **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
 - **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
@@ -22,25 +31,24 @@
 - **Tooling + governance:** [.github/](.github/) · [automation/](automation/) · [scripts/](scripts/) · [tools/](tools/) · [cmake/](cmake/) · [.architecture/](.architecture/) · [.vhs/](.vhs/)
 ## Ventu DAW v1
 
-The VentuSample Studio home screen follows a three-column 16:9 workstation composition: Neural Prompt & Timbre Lab on the left, Arrangement / Multi-Track plus Spectral Waveform in the centre, and the generated Sample Library / Generation History on the right. The top transport row provides Studio Home / Live DAW / DSP Rack navigation; a five-item workspace bar switches the Profile, Rhythm, Process, Chop / Source and Render / Print parameter pages. The creative brief is informational; explicit parameters continue to control deterministic rendering.
+### Beat Generator
 
-The Ventu DAW tab adds a device-connected multitrack workflow to the existing generator:
+Build a complete loop or work on its musical layers:
 
-- Create audio tracks and buses; import bounded PCM16 WAV audio as timeline clips.
-- Keep alternate takes on a clip and choose which take is active.
-- Play the arrangement through the selected output device. Select input/output devices explicitly.
-- Arm an audio track and capture a new take from the selected input. Recording starts only when the user activates the transport.
-- Control channel gain, pan, mute, solo, record arm and output-bus routing; adjust master gain and observe peak/RMS meters.
-- Print the shared project mix to PCM16 WAV through Ventu's linked true-peak offline mastering path.
-- Optionally insert native VST3 audio effects and edit their normalized parameters when the official Steinberg SDK host is enabled.
+- Full Loop, Melody, Drums and Bass targets.
+- Fourteen procedural hip-hop and adjacent style profiles.
+- BPM, key, scale, bars, swing, snare placement, triplet rolls and micro-humanization.
+- Seeded variations for side-by-side creative decisions.
+- Offline texture, filtering, saturation, stereo and bus processing.
+- WAV print and optional MIDI sidecar export.
 
-The portable C++20 project graph also supports pre/post-fader sends, gain/pan automation lanes, ordered track/master insert chains and processor latency/tail reporting. The first desktop mixer exposes the basic channel controls; send and automation editors remain future UI work.
+### Sample Pack Builder
 
-### V1 boundaries
+Create a collection rather than a single render:
 
 V1 is a real, limited DAW foundation, not a claim of feature parity with established workstations. The desktop UI supports explicit versioned `.ventu` project save/load with embedded source audio, track and bus routing, takes, comp regions, automation and master gain. A 60-second recovery snapshot is written off the UI thread when recording is stopped; at the next launch Ventu validates the snapshot and prepares its audio graph before offering recovery. The snapshot is retained across shutdown until the user explicitly restores or dismisses it, or successfully saves/opens another project. Autosave pauses during recording and does not silently discard unsupported processor state. Undo/redo in the main multitrack arrangement, waveform rendering/editing, clip drag/trim/fades, grid/snap, loop/punch regions, MIDI playback/recording/instruments, a piano roll, send/automation lane editors, native VST3 editor embedding, plug-in state persistence, automatic plug-in delay compensation, sidechain/multi-bus plug-in layouts and high-quality sample-rate conversion remain future work. To prevent silent loss, V1 refuses to save a project while native audio processors are inserted; their versioned state contract is not yet implemented.
 
-DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
+The product roadmap prioritizes cohesion across the pack: useful coverage, consistent loudness and tone, clean file organization, sensible variation and a trustworthy manifest.
 
 ## Budget planner v1
 
@@ -56,48 +64,31 @@ The planner is a local allocation helper, not a bank integration, accounting led
 
 ## What the generator produces
 
-The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
+The existing CRATE workflow supplies the shared production language for source selection, chopping, pocket, drums, loops, texture and print. The sample workbench, offline DSP rack, quality analysis, MIDI export, playback and arrangement tools support the two primary workflows.
 
-![VENTUSAMPLE — visual concept board](docs/uiux/concept-board.svg)
+The multitrack DAW and optional plug-in hosting remain secondary tools. They do not define the home screen, the primary navigation or the release promise. See [Ventu DAW Studio v1](docs/VENTU_DAW_STUDIO_V1.md) for its explicit implementation boundaries.
 
-> **Visual concept:** [Open board](docs/uiux/concept-board.svg) · [Refresh specification](docs/uiux/CONCEPT_REFRESH_2026.md) · [16:9 native workstation specification](docs/uiux/NEURAL_WORKSTATION_16X9.md). The SVG is a concept reference; consult the new specification for the current native implementation status.
+Application/game/OS sound-pack creation through Creative Pack Foundry is an auxiliary workflow, not the main Sample Pack Builder.
 
-**Visual atlas:** [Identity Profile](docs/visual-atlas/IDENTITY.md) · [Repository Atlas (SVG)](docs/visual-atlas/atlas.svg) · [Tooling Map (SVG)](docs/visual-atlas/TOOLING.svg).
+## Product contract and implementation
 
+- [Product direction: Beat + Pack first](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md)
+- [Product system](PRODUCT_SYSTEM.md)
+- [Feature matrix and implementation boundaries](docs/FEATURES.md)
+- [CRATE production workflow](docs/CRATE_PRODUCTION_SUITE.md)
+- [Pack schema v3](schemas/ventusample.pack.v3.schema.json)
+- [Architecture map](PROJECT_ATLAS.md)
 
-> **Experience system:** [IVHS Design System 2027](https://github.com/Ivan-VHS/Reaper/blob/chore/ivhs-experience-system-2026-12/docs/IVHS_DESIGN_SYSTEM_2027.md) · [Local product profile](docs/IVHS_EXPERIENCE_PROFILE.md)
-
-![Ivan-VHS brand standard](assets/ivan-vhs-brand.svg)
-
-The canonical portfolio lockup follows the **Ivan-VHS brand standard**. Product identity, interoperability references and third-party notices remain distinct.
-
-> Portfolio map: [Ivan-VHS project portfolio](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVAN_VHS_PORTFOLIO_INDEX.md).
-> **Unified experience:** [IVHS Unified Experience 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVHS_UNIFIED_EXPERIENCE_2027.md)
-
-> **Design convergence:** [IVHS Visual Convergence 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PORTFOLIO_DESIGN_CONVERGENCE_2027.md) · [Product naming](https://github.com/Ivan-VHS/Reaper/blob/main/docs/PRODUCT_NAMING_STANDARD.md)
-
-> **Shared experience system:** [IVHS Modern Editorial 2027](https://github.com/Ivan-VHS/Reaper/blob/main/docs/IVHS_MODERN_EDITORIAL_2027.md).
-
-VentuSample is a desktop audio workstation for arranging, recording, mixing and mastering audio, alongside its deterministic sample generator. Its portable engine combines C11 DSP components with a C++20 multitrack graph. The Qt 6 desktop application uses Qt Multimedia for explicit audio-device input/output; native VST3 effect hosting is optional and uses the official Steinberg SDK.
-
-## Features
-
-- Native desktop interface built with Qt 6 Widgets.
-- C++20 and C11 core for procedural generation, sample handling and offline DSP.
-- Seeded, reproducible stereo patterns across 14 hip-hop and adjacent style profiles.
-- WAV import for PCM16, PCM24 and IEEE Float32 sources, with selectable 4/8/16/32 cuts per bar and semitone resampling.
-- PCM16 WAV export with peak and RMS metadata.
-- Pack manifests, bounded asset inspection and deterministic metadata comparison.
-- Optional local C# music engine for arrangement and full-song rendering when the .NET 10 SDK is available.
+The product contract is recorded in [product-core/product-direction.v1.json](product-core/product-direction.v1.json) and checked by the `ventusample-product-direction` test. Product claims must stay aligned with code, schemas, fixtures and tests; a screen or document alone does not count as implementation evidence.
 
 ## Technology and requirements
 
 - CMake 3.21 or newer.
 - C++20 and C11 toolchains.
-- Qt 6 Widgets for the native desktop interface.
-- .NET 10 SDK for the optional C# composition and rendering engine.
+- Qt 6 Widgets for the native desktop application.
+- Optional .NET 10 SDK for the additional full-song composition engine.
 
-The CMake project can keep the native core buildable when the optional .NET SDK is unavailable. Neural model weights are not bundled; the music engine uses its documented procedural backend.
+Neural model weights are not bundled. The primary beat and pack generation path is local and procedural; optional components must not be required for its core build.
 
 ## Build and test
 
@@ -107,9 +98,9 @@ The native Qt desktop is built and tested on Linux and Windows by [VentuSample N
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-~~~
+```
 
-The desktop target is enabled when a compatible Qt 6 installation is available. CMake reports when the optional .NET music engine is skipped.
+The native core remains buildable without optional .NET components. The Qt desktop target is enabled when a compatible Qt 6 installation is available.
 
 ## 2026 automated quality and delivery gate
 

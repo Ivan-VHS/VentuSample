@@ -1,49 +1,37 @@
 # Feature matrix
 
-| Feature | Contract | Status / boundary |
-|---|---|---|
-| Generator | loops, melody, drums, bass, one-shot kits; deterministic profile/seed | Implemented; offline render |
-| Profiles | 14 procedural styles incl. Billionaire Golden Era | Implemented |
-| Source/chop | bounded PCM16 WAV import, four slices, semitone resampling ±12 | Implemented in generator |
-| Variation/timing | fixed/derived seeds, phrase turns every four bars, swing and humanization | Implemented |
-| Offline DSP | filters, saturation, linked stereo compression, stochastic effect graphs | Implemented |
-| Pack export | PCM16 WAV + manifest v2; v1 compatibility | Implemented |
-| Analysis | peak, RMS, crest, integrated LUFS, mastering true-peak/gain-reduction report | Implemented offline |
-| DAW project graph | up to 64 tracks, audio clips, takes, transport, buses, sends, automation and insert chains | Native C++20 engine |
-| DAW arrangement UI | track/bus list, clip/take hierarchy, active-take selection and WAV import | Qt DAW tab; no waveform editing or project persistence yet |
-| DAW playback | Qt Multimedia device selection and block rendering through QAudioSink | Implemented in desktop adapter; mono/stereo Float32 or Int16 at session rate; not hard-real-time certified |
-| DAW recording | QAudioSource input to an armed audio track; preallocated stereo capture finalized as a take | Implemented in desktop adapter; bounded to 20 million frames per capture |
-| DAW mixer | track gain/pan/mute/solo, record arm, bus output routing, master gain, peak/RMS meter | Basic UI implemented; engine API also supports pre/post sends and gain/pan automation |
-| VST3 effect hosting | official Steinberg SDK scan/load, mono/stereo Float32 audio processing and normalized parameter updates | Optional build; one main audio bus; no instruments, embedded editor, persistent state, sidechain or automatic PDC |
-| Mastering / print | shared offline mix graph, linked true-peak mastering and PCM16 WAV bounce | Implemented; DAW print currently uses a fixed starting preset |
-| MIDI | deterministic generator-side MIDI sidecar export | Implemented for generator; DAW MIDI playback/instrument hosting/piano roll not implemented |
-| Project persistence | portable session file, asset relinking, autosave and recovery | Planned |
-| QMR-20 | 20 quality × cohesion × rhythm controls and regression gates | Implemented |
+VentuSample has two primary product workflows. The table below separates the core generation promise from the tools that support it.
 
-Integrated LUFS is reported for outputs at least 400 ms long. The opt-in offline mastering pass does not apply a programme-loudness target or claim EBU R128 programme compliance. See [Offline mastering](MASTERING.md).
+| Priority | Feature | Contract | Status / boundary |
+|---|---|---|---|
+| **Primary** | Beat Generator | Full hip-hop loop with profile, BPM, key/scale, groove, phrase length and sound character | Implemented deterministic offline render; four layer/full-loop targets |
+| **Primary** | Sample Pack Builder | Multi-variation One-Shot Kit with WAV files and versioned manifest | Implemented in the shared generator; pack cohesion improvements remain a core roadmap priority |
+| **Shared core** | Profiles and variations | 14 procedural styles; explicit seed and variation index | Implemented |
+| **Shared core** | Rhythm and pocket | BPM 60–190, swing, snare offset, triplet rolls and micro-humanization | Implemented |
+| **Shared core** | Source / chop | Bounded WAV import, four generator slices, semitone resampling; separate Sample Workbench supports richer chop maps | Implemented with stated bounds |
+| **Shared core** | Offline DSP and sound character | Filtering, saturation, linked stereo compression and deterministic effect routing | Implemented; offline |
+| **Shared core** | Render and export | WAV export, pack manifest v1/v2/v3 compatibility and optional MIDI sidecar | Implemented; output claims must match the selected schema and renderer |
+| **Shared core** | Quality analysis | Peak, RMS, crest, spectrum and render diagnostics | Implemented offline; metrics are not rights or genre certification |
+| **Supporting** | Playback | Local file audition through Qt Multimedia | Implemented desktop adapter; separate from offline rendering |
+| **Supporting** | DAW project graph | Tracks, clips, takes, buses, sends, automation and insert chains | Native C++20 engine |
+| **Supporting** | DAW arrangement UI | Track/bus list, clip/take hierarchy and WAV import | Secondary Qt workspace; see DAW implementation boundaries |
+| **Supporting** | VST3 effect hosting | Optional official Steinberg SDK host | Optional build; not needed for beat or pack generation |
+| **Supporting** | Mastering / print | Offline mastering and output protection | Shared output stage; no unsupported loudness-certification claims |
+| **Auxiliary** | Creative Pack Foundry | Specialized application/game/system sound packs | Extension workflow; not the main Sample Pack Builder |
+| **Auxiliary** | DSP rack, plug-in catalog and experiments | Advanced sound-design utilities | Supporting tools, not primary navigation |
 
-The CRATE workflow remains the deterministic sample-generation room inside Ventu. The DAW tab adds multitrack arrangement, device playback/recording, mixing and master print.
+## Product-level acceptance
 
-## Stochastic Router
+- The application opens on **Паки и биты**.
+- Beat Generator and Sample Pack Builder are the only two primary header actions.
+- Selecting Beat Generator routes to the full-loop target; selecting Sample Pack Builder routes to One-Shot Kit.
+- The main render button and confirmation dialog reflect the selected target.
+- Results sit directly after the generator workspace.
+- DAW/arrangement, DSP/effects and specialized pack tools remain reachable without displacing the two main workflows.
+- Both primary workflows use the existing deterministic generation path and manifest contract.
 
-- 8 weighted DSP effects, each independently selectable in the pool.
-- Serial, parallel and hybrid graphs; file, bar and generator-onset triggers.
-- Deterministic routing by seed and variation; manifest v2 route summaries.
-- Wet ≤65%, feedback ≤72%, 5–20 ms fades, bounded RMS compensation and −0.3 dBFS sample-peak protection.
-- Integrated into offline WAV export and exposed as the 19th built-in plugin.
+## Technical boundaries
 
-## Automatic Sound Completion
+The primary generation path is offline and local. The optional .NET full-song engine, Qt audio-device adapters and optional VST3 hosting are not prerequisites for generating beats or packs. Do not describe live recording, live monitoring, plug-in isolation, rights clearance or loudness certification unless the corresponding implementation and tests prove those claims.
 
-- Deterministic signal-gap analysis with tonal balance, low-end stereo, crest, DC, clipping and true-peak evidence.
-- Curated auto-selection from existing Quantum Audio modules; separate mastering finalizer.
-- Source-bound plans, proposal revalidation and all-or-nothing offline application.
-- Qt WAV workflow for profile selection, chain preview and separate-file export.
-- No arbitrary extension loading or objective “perfect-sound” claim.
-
-## Quantum Audio Engine
-
-- 133 named audio DSP modules across five scientific/conceptual families.
-- 21 reusable C++ DSP kernels with individual module IDs and parameter defaults.
-- Ordered offline WAV processing chain with per-module Amount, Tone, Rate and Wet/Dry controls.
-- Local chain and module-control persistence, signal scope and PCM16 WAV export.
-- Independent native test target exercises every catalogue entry and invalid-input guards.
+The [CRATE production workflow](CRATE_PRODUCTION_SUITE_RU.md) describes the shared producer route. The [Ventu DAW Studio v1](VENTU_DAW_STUDIO_V1.md) document describes the secondary arrangement workspace.

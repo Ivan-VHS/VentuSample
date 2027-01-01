@@ -128,7 +128,7 @@ QStringList styleNames() {
             "Atlanta Trap", "UK Drill", "UK Grime", "Memphis", "Jazz Rap", "G-Funk",
             "Boom Trap", "Cripple Trill", "Billionaire Golden Era"};
 }
-QStringList targetNames() { return {"Полный луп", "Мелодия", "Ударные", "Бас", "One-shot kit"}; }
+QStringList targetNames() { return {"Бит · полный луп", "Мелодия", "Ударные", "Бас", "Sample pack · One-shot kit"}; }
 QStringList scaleNames() { return {"Natural Minor", "Harmonic Minor", "Dorian", "Phrygian", "Major", "Minor Pentatonic"}; }
 QStringList samplerNames() { return {"Clean", "MPC 2500", "MPC 3000XL", "MPC 5000"}; }
 QStringList timbreNames() { return {"Keys", "Bell", "Pluck", "Organ", "Brass", "Strings", "Procedural (VTI)"}; }
@@ -201,7 +201,7 @@ void applyMaterialPalette(QWidget* root,
 }
 
 MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
-    setWindowTitle("VentuSample — рабочая станция аудиопаков");
+    setWindowTitle("VentuSample — генератор битов и sample packs");
     setMinimumSize(960, 540);
     if (const QScreen* screen = QApplication::primaryScreen()) {
         const QRect available = screen->availableGeometry();
@@ -339,7 +339,7 @@ void MainWindow::showMusicStyleCatalog() {
 }
 
 void MainWindow::buildUi() {
-    auto* dawMenu = menuBar()->addMenu("DAW / Аранжировка");
+    auto* dawMenu = menuBar()->addMenu("Дополнительные инструменты");
     dawMenu->addAction("Открыть Ventu DAW", this, [this] {
         if (tabs_ && dawTabIndex_ >= 0) {
             tabs_->setCurrentIndex(dawTabIndex_);
@@ -626,7 +626,7 @@ void MainWindow::buildUi() {
         QMessageBox::about(
             this,
             "VentuSample",
-            "VentuSample — рабочая среда генерации sample packs, MIDI-экспорта и локальной аудиообработки.");
+            "VentuSample — рабочая среда генерации битов и sample packs с локальным WAV/MIDI-экспортом.");
     });
 
     auto* central = new ventu::ui_materials::MaterialChassis(this);
@@ -660,35 +660,27 @@ void MainWindow::buildUi() {
     auto* title = new QLabel("VENTUSAMPLE");
     title->setFont(QFont(brandFont, 18, QFont::DemiBold));
     title->setObjectName("brandTitle");
-    auto* subtitle = new QLabel("SAMPLE GENERATION  /  MULTITRACK DAW  /  MIX + MASTER");
+    auto* subtitle = new QLabel("SAMPLE PACKS  /  BEAT GENERATION  /  CREATIVE PRINT");
     subtitle->setObjectName("brandSubtitle");
     brand->addWidget(title);
-    brand->addWidget(brandSubtitle_);
+    brand->addWidget(subtitle);
     header->addLayout(brand);
     header->addStretch();
-    auto* homeButton = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("STUDIO HOME"), central);
-    auto* liveDawButton = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("LIVE DAW"), central);
-    auto* dspRackButton = new ventu::ui_materials::MaterialButton(
-        QStringLiteral("DSP RACK"), central);
-    for (auto* button : {homeButton, liveDawButton, dspRackButton}) {
+    auto* beatModeButton = new ventu::ui_materials::MaterialButton(
+        QStringLiteral("BEAT GENERATOR"), central);
+    auto* packModeButton = new ventu::ui_materials::MaterialButton(
+        QStringLiteral("SAMPLE PACK BUILDER"), central);
+    beatModeButton->setAccessibleName(QStringLiteral("Перейти к генерации бита"));
+    packModeButton->setAccessibleName(QStringLiteral("Перейти к сборке sample pack"));
+    beatModeButton->setToolTip(QStringLiteral("Полный битовый луп с детерминированными вариациями."));
+    packModeButton->setToolTip(QStringLiteral("Набор one-shot-сэмплов с WAV и manifest."));
+    for (auto* button : {beatModeButton, packModeButton}) {
         button->setObjectName(QStringLiteral("studioHeaderAction"));
         button->setMinimumHeight(36);
         button->setMaximumHeight(40);
     }
-    header->addWidget(homeButton);
-    header->addWidget(liveDawButton);
-    header->addWidget(dspRackButton);
-    connect(homeButton, &QPushButton::clicked, this, [this] {
-        if (tabs_) tabs_->setCurrentIndex(0);
-    });
-    connect(liveDawButton, &QPushButton::clicked, this, [this] {
-        if (tabs_ && dawTabIndex_ >= 0) tabs_->setCurrentIndex(dawTabIndex_);
-    });
-    connect(dspRackButton, &QPushButton::clicked, this, [this] {
-        if (tabs_ && workstationTabIndex_ >= 0) tabs_->setCurrentIndex(workstationTabIndex_);
-    });
+    header->addWidget(beatModeButton);
+    header->addWidget(packModeButton);
     themeBox_ = new QComboBox();
     themeBox_->addItem("Mora · чёрный / золотой", "mora");
     themeBox_->addItem("MOSSCORE · лес / лайм", "moss");
@@ -711,10 +703,10 @@ void MainWindow::buildUi() {
 
     auto* hero = new QHBoxLayout();
     auto* heroText = new QVBoxLayout();
-    auto* heroTitle = new QLabel("Собери собственный звук.");
+    auto* heroTitle = new QLabel("Биты и sample packs — в центре VentuSample.");
     heroTitle->setFont(QFont(sectionFont, 18, QFont::DemiBold));
     heroTitle->setObjectName("heroTitle");
-    auto* heroSub = new QLabel("Создавайте лупы, мелодии, ударные паттерны, басовые партии и наборы одиночных сэмплов по точным параметрам.");
+    auto* heroSub = new QLabel("Создавай цельные хип-хоп-биты или собирай собственные sample packs. Выбирай стиль, BPM, грув, тембр и seed, сравнивай вариации и экспортируй готовый материал.");
     heroSub->setObjectName("heroSubtitle");
     heroSub->setWordWrap(true);
     heroText->addWidget(heroTitle);
@@ -752,6 +744,14 @@ void MainWindow::buildUi() {
     musicalGrid->setVerticalSpacing(10);
     styleBox_ = new QComboBox(); addChoice(styleBox_, styleNames(), 1, "Стиль генерации");
     targetBox_ = new QComboBox(); addChoice(targetBox_, targetNames(), 0, "Тип создаваемого материала");
+    connect(beatModeButton, &QPushButton::clicked, this, [this] {
+        if (targetBox_) targetBox_->setCurrentIndex(0);
+        if (tabs_) tabs_->setCurrentIndex(0);
+    });
+    connect(packModeButton, &QPushButton::clicked, this, [this] {
+        if (targetBox_) targetBox_->setCurrentIndex(4);
+        if (tabs_) tabs_->setCurrentIndex(0);
+    });
     keyBox_ = new QComboBox(); addChoice(keyBox_, keyNames(), 0, "Тональность");
     scaleBox_ = new QComboBox(); addChoice(scaleBox_, scaleNames(), 0, "Музыкальный лад");
     samplerBox_ = new QComboBox(); addChoice(samplerBox_, samplerNames(), 2, "Профиль семплера");
@@ -1124,7 +1124,12 @@ void MainWindow::buildUi() {
         "Создать полноценный 48-тактовый инструментальный бит с отдельными стемами");
     exportCardLayout->addWidget(compositionButton_);
     auto* actionRow = new QHBoxLayout();
-    generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
+    generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ БИТ");
+    generateButton_->setText(generationActionLabel());
+    connect(targetBox_, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this](int) {
+        if (generateButton_ && (!cancelButton_ || !cancelButton_->isEnabled()))
+            generateButton_->setText(generationActionLabel());
+    });
     generateButton_->setObjectName("primaryButton");
     generateButton_->setMinimumHeight(48);
     cancelButton_ = new ventu::ui_materials::MaterialButton("Отменить");
@@ -1140,11 +1145,11 @@ void MainWindow::buildUi() {
     progress_->setRange(0, 100);
     progress_->setValue(0);
     progress_->setTextVisible(false);
-    progress_->setAccessibleName("Ход генерации аудиопака");
+    progress_->setAccessibleName("Ход генерации бита или sample pack");
     progress_->setAccessibleDescription("Показывает число завершённых WAV-экспортов относительно запланированного количества.");
     progress_->setFixedHeight(8);
     exportCardLayout->addWidget(progress_);
-    statusLabel_ = new QLabel("Готов к генерации · локальная обработка · без сетевых запросов");
+    statusLabel_ = new QLabel("Готов к созданию битов и sample packs · локальная генерация");
     statusLabel_->setAccessibleName("Состояние генератора");
     statusLabel_->setObjectName("mutedText");
     exportCardLayout->addWidget(statusLabel_);
@@ -1154,12 +1159,12 @@ void MainWindow::buildUi() {
     studioScroll->setWidgetResizable(true);
     studioScroll->setFrameShape(QFrame::NoFrame);
     studioScroll->setWidget(studio);
-    tabs->addTab(studioScroll, "Генератор");
+    tabs->addTab(studioScroll, "Паки и биты");
 #ifdef VENTU_HAS_DAW_STUDIO
-    dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Ventu DAW");
+    dawTabIndex_ = tabs->addTab(new ventu::daw::DawStudioWidget(tabs), "Аранжировка");
 #endif
     workstationTabIndex_ = tabs->addTab(
-        new AudioWorkstationDialog(tabs), "Плагины · 332");
+        new AudioWorkstationDialog(tabs), "DSP и эффекты");
     tabs->setTabToolTip(workstationTabIndex_,
         "Quantum Audio 133 · Audio Suite 66 · Live Humanizer 133");
 
@@ -1175,7 +1180,9 @@ void MainWindow::buildUi() {
     log_->setMaximumBlockCount(1000);
     log_->setPlaceholderText("Журнал генерации и диагностики…");
     outputLayout->addWidget(log_, 1);
-    tabs->addTab(outputTab, "Результаты и журнал");
+    tabs->insertTab(1, outputTab, "Паки и результаты");
+    if (dawTabIndex_ >= 1) ++dawTabIndex_;
+    if (workstationTabIndex_ >= 1) ++workstationTabIndex_;
     connect(filesList_, &QListWidget::itemDoubleClicked, this, [this](QListWidgetItem* item) {
         const QString path = item->data(Qt::UserRole).toString();
         if (path.isEmpty()) return;
@@ -1197,8 +1204,8 @@ void MainWindow::buildUi() {
     auto* about = new QWidget();
     auto* aboutLayout = new QVBoxLayout(about);
     auto* aboutText = new QLabel(
-        "<h2>VentuSample — локальная звуковая рабочая станция</h2>"
-        "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
+        "<h2>VentuSample — генератор битов и sample packs</h2>"
+        "<p>Два главных сценария продукта — создание цельных хип-хоп-битов и сборка sample packs с воспроизводимыми seed-вариациями."
         " Все вычисления выполняются локально, WAV по умолчанию экспортируется в PCM24 с выбором PCM16 или Float32.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
         "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Full Beat Composer — полноценные инструментальные аранжировки, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
@@ -3103,6 +3110,18 @@ void MainWindow::switchPresetSlots() {
     }
 }
 
+QString MainWindow::generationActionLabel() const {
+    if (!targetBox_) return QStringLiteral("СОЗДАТЬ БИТ");
+    switch (targetBox_->currentIndex()) {
+    case 0: return QStringLiteral("СОЗДАТЬ БИТ");
+    case 1: return QStringLiteral("СОЗДАТЬ МЕЛОДИЮ");
+    case 2: return QStringLiteral("СОЗДАТЬ DRUM LOOP");
+    case 3: return QStringLiteral("СОЗДАТЬ BASS LOOP");
+    case 4: return QStringLiteral("СОБРАТЬ SAMPLE PACK");
+    default: return QStringLiteral("СОЗДАТЬ МАТЕРИАЛ");
+    }
+}
+
 void MainWindow::setBusy(bool busy) {
     generateButton_->setEnabled(!busy);
     if (compositionButton_) {
@@ -3111,7 +3130,7 @@ void MainWindow::setBusy(bool busy) {
             ? "СОЗДАЁТСЯ ПОЛНОЦЕННЫЙ БИТ…"
             : "СОЗДАТЬ ПОЛНОЦЕННЫЙ БИТ · 48 ТАКТОВ");
     }
-    generateButton_->setText(busy ? "СОЗДАНИЕ НАБОРА СЭМПЛОВ…" : "СОЗДАТЬ SAMPLE PACK");
+    generateButton_->setText(busy ? "ГЕНЕРАЦИЯ…" : generationActionLabel());
     cancelButton_->setEnabled(busy && !cancelRequested_.load(std::memory_order_relaxed));
     if (busy) {
         statusLabel_->setText("Рендеринг выполняется в рабочем потоке. Прогресс отражает готовые WAV-файлы.");
@@ -3446,7 +3465,7 @@ void MainWindow::startGeneration() {
             "\\n\\nПеред экспортом Quality Autopilot проверит до %1 вариантов и подберёт параметры.")
             .arg(static_cast<qulonglong>(intelligenceOptions.candidateCount));
     }
-    const auto reply = QMessageBox::question(this, "Создать набор сэмплов",
+    const auto reply = QMessageBox::question(this, generationActionLabel(),
         confirmation, QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
     if (reply != QMessageBox::Yes) return;
 
