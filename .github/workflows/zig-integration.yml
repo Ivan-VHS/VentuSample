@@ -19,7 +19,7 @@ permissions:
   contents: read
 
 jobs:
-  src/zig:
+  zig_integration:
     name: Zig 0.17.1 / format, tests, config/archive
     runs-on: ubuntu-latest
     steps:
@@ -29,16 +29,16 @@ jobs:
           version: 0.17.1
       - name: Format
         working-directory: src/zig
-        run: src/zig fmt --check build.zig src/root.zig
+        run: zig fmt --check build.zig src/root.zig
       - name: Unit tests
         working-directory: src/zig
-        run: src/zig build test --summary all
+        run: zig build test --summary all
       - name: Build static library
         working-directory: src/zig
-        run: src/zig build --summary all
+        run: zig build --summary all
       - name: Configure the C11 DSP host with Zig enabled
-        run: scripts/cmake -S . -B build-zig -DVENTU_ENABLE_ZIG_RMS_ABI=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+        run: cmake -S . -B build-zig -DVENTU_ENABLE_ZIG_RMS_ABI=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
       - name: Build DSP C ABI integration test
-        run: scripts/cmake --build build-zig --target ventusample-zig-abi-tests --parallel 2
+        run: cmake --build build-zig --target ventusample-zig-abi-tests --parallel 2
       - name: Run DSP C ABI integration test
         run: ctest --test-dir build-zig -R ventusample-zig-dsp-c-abi --output-on-failure
