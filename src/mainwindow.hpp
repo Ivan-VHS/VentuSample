@@ -1,6 +1,7 @@
 #pragma once
 
 #include "generator.hpp"
+#include "ventu_kernel.hpp"
 #include "music_reference.hpp"
 #include "composition_rework.hpp"
 #include "plugin_manager.hpp"
@@ -86,6 +87,8 @@ private:
     void chooseMusicStyleForFullSong();
     void setBusy(bool busy);
     void appendLog(const QString& message);
+    static void consumeKernelFeedback(
+        void* context, const ventu::kernel::FeedbackEvent& event) noexcept;
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
                    const QString& accessibleName = {});
     QSlider* addSliderRow(class QGridLayout* grid, int row, const QString& label,

@@ -81,6 +81,7 @@
 #include <fstream>
 #include <sstream>
 #include <system_error>
+#include <utility>
 
 namespace {
 
@@ -2865,6 +2866,61 @@ void MainWindow::chooseMusicStyleForFullSong() {
     appendLog(status);
 }
 
+void MainWindow::consumeKernelFeedback(
+    void* context, const ventu::kernel::FeedbackEvent& event) noexcept {
+    auto* window = static_cast<MainWindow*>(context);
+    if (window == nullptr || event.module == ventu::kernel::Module::Application) return;
+
+    try {
+        const auto copy = event;
+        QMetaObject::invokeMethod(window, [window, copy] {
+            if (window->log_ == nullptr) return;
+
+            QString module;
+            switch (copy.module) {
+            case ventu::kernel::Module::Application: module = "application"; break;
+            case ventu::kernel::Module::Session: module = "session"; break;
+            case ventu::kernel::Module::Source: module = "source"; break;
+            case ventu::kernel::Module::Chop: module = "chop"; break;
+            case ventu::kernel::Module::Pocket: module = "pocket"; break;
+            case ventu::kernel::Module::Tone: module = "tone"; break;
+            case ventu::kernel::Module::Routing: module = "routing"; break;
+            case ventu::kernel::Module::Generator: module = "generator"; break;
+            case ventu::kernel::Module::Workstation: module = "workstation"; break;
+            case ventu::kernel::Module::Mastering: module = "mastering"; break;
+            case ventu::kernel::Module::Analysis: module = "analysis"; break;
+            case ventu::kernel::Module::Export: module = "export"; break;
+            case ventu::kernel::Module::Reaper: module = "reaper"; break;
+            case ventu::kernel::Module::Diagnostics: module = "diagnostics"; break;
+            }
+
+            QString kind;
+            switch (copy.kind) {
+            case ventu::kernel::EventKind::Started: kind = "started"; break;
+            case ventu::kernel::EventKind::Progress: kind = "progress"; break;
+            case ventu::kernel::EventKind::Completed: kind = "completed"; break;
+            case ventu::kernel::EventKind::Failed: kind = "failed"; break;
+            case ventu::kernel::EventKind::Warning: kind = "warning"; break;
+            case ventu::kernel::EventKind::Measurement: kind = "measurement"; break;
+            }
+
+            const QString detail = QString::fromUtf8(copy.detail.data());
+            const QString line = QString("[VentuKernel · %1 · %2] %3")
+                .arg(module)
+                .arg(kind)
+                .arg(detail);
+            window->log_->appendPlainText(line);
+            if (window->statusLabel_ &&
+                (copy.kind == ventu::kernel::EventKind::Completed ||
+                 copy.kind == ventu::kernel::EventKind::Failed)) {
+                window->statusLabel_->setText(line.left(220));
+            }
+        }, Qt::QueuedConnection);
+    } catch (...) {
+        // Feedback must never unwind through a worker or UI observer boundary.
+    }
+}
+
 void MainWindow::startFullSongGeneration() {
     if (fullSongStyle_.isEmpty()) {
         chooseMusicStyleForFullSong();
@@ -3102,8 +3158,12 @@ void MainWindow::startGeneration() {
                     }
                 }
                 if (!result.cancelled && result.error.empty()) {
-                    result = ventu::generatePack(
-                        exportParameters, pathFromQString(canonical), &cancelRequested_,
+                    ventu::FacadeRequest facadeRequest;
+                    facadeRequest.operation = ventu::FacadeOperation::GeneratePack;
+                    facadeRequest.parameters = &exportParameters;
+                    facadeRequest.outputDirectory = pathFromQString(canonical);
+                    facadeRequest.cancelRequested = &cancelRequested_;
+                    facadeRequest.progress =
                         [this](std::size_t completed, std::size_t total) {
                         QMetaObject::invokeMethod(this, [this, completed, total] {
                             if (progress_) {

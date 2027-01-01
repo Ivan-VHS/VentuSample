@@ -367,6 +367,10 @@ add_library(ventusample_core STATIC
     src/procedural_instrument.cpp
     src/procedural_instrument.hpp
     src/reaper_expression.cpp
+    src/facade.cpp
+    src/facade.hpp
+    src/ventu_kernel.cpp
+    src/ventu_kernel.hpp
     src/midi_export.cpp
     src/audio_loudness.cpp
     src/audio_loudness.hpp
@@ -925,6 +929,14 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_audio_workstation_tests tests/test_audio_workstation.cpp)
     target_link_libraries(ventusample_audio_workstation_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-workstation-332 COMMAND ventusample_audio_workstation_tests)
+
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-unified-facade COMMAND ventusample_facade_tests)
+
+    add_executable(ventusample_kernel_tests tests/test_ventu_kernel.cpp)
+    target_link_libraries(ventusample_kernel_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-feedback-kernel COMMAND ventusample_kernel_tests)
 
     add_executable(ventusample_audio_production_ai_tests
         tests/test_audio_production_ai.cpp)
