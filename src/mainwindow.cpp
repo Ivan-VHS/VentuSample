@@ -748,9 +748,6 @@ void MainWindow::buildUi() {
     tpdfDitherCheck_->setToolTip("Опциональный детерминированный шум квантования. Seed записывается в manifest.");
     midiExportCheck_ = new ventu::ui_materials::MaterialToggle("Экспортировать MIDI-события вместе с WAV");
     midiExportCheck_->setToolTip("Создаёт стандартный MIDI-файл из тех же детерминированных нот и ударных событий, что использовались при генерации аудио.");
-    masteringCheck_ = new ventu::ui_materials::MaterialToggle("Linked True-Peak Master · 8× oversampling");
-    masteringCheck_->setChecked(true);
-    masteringCheck_->setToolTip("Стереосвязанный lookahead-limiter с 8× windowed-sinc true-peak-контролем и потолком −1 dBTP. Фильтр НЧ не включается автоматически.");
     normalizePeakCheck_ = new ventu::ui_materials::MaterialToggle("Нормализовать пиковый уровень при экспорте");
     targetPeakSpin_ = new QDoubleSpinBox();
     targetPeakSpin_->setRange(-24.0, -0.3);
@@ -1004,6 +1001,18 @@ void MainWindow::buildUi() {
     exportFormatRow->addWidget(exportFormatLabel);
     exportFormatRow->addWidget(exportFormatBox_, 1);
     exportCardLayout->addLayout(exportFormatRow);
+    maximumQualityCheck_ = new ventu::ui_materials::MaterialToggle(
+        "MAXIMUM STUDIO QUALITY · полный офлайн-мастеринг и контроль сигнала");
+    maximumQualityCheck_->setChecked(true);
+    maximumQualityCheck_->setAccessibleName("Максимальное качество студийного рендера");
+    maximumQualityCheck_->setToolTip(
+        "Фиксированный профиль: 4× Living Enhancer без добавления шума, анализ BS.1770-5, "
+        "LUFS target −11 с ограничением +9/−12 dB, 8× true-peak ceiling −1 dBTP, "
+        "PCM24 с детерминированным TPDF и read-only Sample Quality Gate. "
+        "Короткие one-shot файлы пропускают LUFS-нормализацию, но сохраняют защиту пиков.");
+    exportCardLayout->addWidget(maximumQualityCheck_);
+    QObject::connect(maximumQualityCheck_, &QCheckBox::toggled,
+                     this, [this](bool) { updateQualityModeControls(); });
     QObject::connect(exportFormatBox_, QOverload<int>::of(&QComboBox::currentIndexChanged),
         this, [this](int) {
             const bool integerPcm = exportFormatBox_->currentData().toInt() !=
@@ -1778,6 +1787,7 @@ void MainWindow::loadSettings() {
     tpdfDitherCheck_->setChecked(settings.value("tpdf_dither", true).toBool());
     midiExportCheck_->setChecked(settings.value("export_midi", false).toBool());
     masteringCheck_->setChecked(settings.value("mastering_enabled", false).toBool());
+    maximumQualityCheck_->setChecked(settings.value("studio_maximum_quality", true).toBool());
     livingEnhancementCheck_->setChecked(settings.value("living_enabled", false).toBool());
     livingWarmthSlider_->setValue(settings.value("living_warmth", 35).toInt());
     livingTransientPunchSlider_->setValue(settings.value("living_transient_punch", 25).toInt());
@@ -1858,6 +1868,44 @@ void MainWindow::loadSettings() {
     }
     interfaceFontSize_ = ventu::ui_ux::clampFontSize(savedFontSize);
     settings.endGroup();
+    updateQualityModeControls();
+}
+
+void MainWindow::updateQualityModeControls() {
+    if (!maximumQualityCheck_) return;
+    const bool maximumQuality = maximumQualityCheck_->isChecked();
+    const int floatIndex = exportFormatBox_->findData(
+        static_cast<int>(ventu::WavSampleFormat::Float32));
+    const int pcm24Index = exportFormatBox_->findData(
+        static_cast<int>(ventu::WavSampleFormat::Pcm24));
+
+    if (maximumQuality) {
+        if (pcm24Index >= 0) exportFormatBox_->setCurrentIndex(pcm24Index);
+        tpdfDitherCheck_->setChecked(true);
+    }
+    exportFormatBox_->setEnabled(!maximumQuality);
+    normalizePeakCheck_->setEnabled(!maximumQuality);
+    normalizeIntegratedLoudnessCheck_->setEnabled(!maximumQuality);
+    targetPeakSpin_->setEnabled(!maximumQuality && normalizePeakCheck_->isChecked());
+    const bool manualLoudness = !maximumQuality &&
+        normalizeIntegratedLoudnessCheck_->isChecked();
+    targetIntegratedLufsSpin_->setEnabled(manualLoudness);
+    maxLoudnessGainSpin_->setEnabled(manualLoudness);
+    truePeakCeilingSpin_->setEnabled(manualLoudness);
+    masteringCheck_->setEnabled(!maximumQuality);
+    livingEnhancementCheck_->setEnabled(!maximumQuality);
+    const bool manualEnhancement = !maximumQuality &&
+        livingEnhancementCheck_->isChecked();
+    livingWarmthSlider_->setEnabled(manualEnhancement);
+    livingTransientPunchSlider_->setEnabled(manualEnhancement);
+    livingStereoWidthSlider_->setEnabled(manualEnhancement);
+    livingDeHarshSlider_->setEnabled(manualEnhancement);
+    const bool integerPcm = exportFormatBox_->currentData().toInt() !=
+        static_cast<int>(ventu::WavSampleFormat::Float32);
+    tpdfDitherCheck_->setEnabled(!maximumQuality && integerPcm);
+    if (!maximumQuality && floatIndex >= 0 &&
+        exportFormatBox_->currentIndex() == floatIndex)
+        tpdfDitherCheck_->setChecked(false);
 }
 
 void MainWindow::saveSettings() {
@@ -1892,6 +1940,7 @@ void MainWindow::saveSettings() {
     settings.setValue("export_format", exportFormatBox_->currentData().toInt());
     settings.setValue("export_midi", midiExportCheck_->isChecked());
     settings.setValue("mastering_enabled", masteringCheck_->isChecked());
+    settings.setValue("studio_maximum_quality", maximumQualityCheck_->isChecked());
     settings.setValue("living_enabled", livingEnhancementCheck_->isChecked());
     settings.setValue("living_warmth", livingWarmthSlider_->value());
     settings.setValue("living_transient_punch", livingTransientPunchSlider_->value());
@@ -2502,6 +2551,7 @@ void MainWindow::applyParameters(const ventu::Parameters& p) {
     sourcePitchSpin_->setValue(p.sourcePitchSemitones);
     sourceChopGridBox_->setCurrentIndex(p.sourceChopSteps == 8 ? 1
         : p.sourceChopSteps == 16 ? 2 : p.sourceChopSteps == 32 ? 3 : 0);
+    updateQualityModeControls();
     updateBeatSync();
 }
 

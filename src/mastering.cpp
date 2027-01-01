@@ -411,6 +411,16 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
         }
     }
 
+    if (options.normalizeIntegratedLoudness &&
+        report.inputIntegratedLufs.has_value()) {
+        AudioBuffer outputLoudnessStage;
+        outputLoudnessStage.sampleRate = audio.sampleRate;
+        outputLoudnessStage.channels = audio.channels;
+        outputLoudnessStage.samples = processed;
+        const auto outputLoudness = analyzeIntegratedLoudness(outputLoudnessStage);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
+
     const auto outputMetrics = measureSignal(processed, frames, channels);
     report.outputSamplePeak = outputMetrics.samplePeak;
     report.outputRms = outputMetrics.rms;

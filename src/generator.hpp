@@ -69,6 +69,7 @@ struct Parameters {
     bool normalizeIntegratedLoudness{false};
     double targetIntegratedLufs{-14.0};
     double maxLoudnessGainDb{12.0};
+    double maxLoudnessCutDb{12.0};
     double truePeakCeilingDbtp{-1.0};
     bool tripletRolls{true};
     bool microHumanize{true};
@@ -81,6 +82,7 @@ struct Parameters {
     bool strictGenreContract{false};
     bool masteringEnabled{true};
     bool masteringNormalizeIntegratedLoudness{false};
+    bool studioMaximumQualityEnabled{false};
     double masteringTargetIntegratedLufs{-14.0};
     double masteringMaxLoudnessGainDb{9.0};
     bool livingEnhancementEnabled{true};
@@ -137,6 +139,7 @@ struct WavExportOptions {
     bool normalizeIntegratedLoudness{false};
     double targetIntegratedLufs{-14.0};
     double maxLoudnessGainDb{12.0};
+    double maxLoudnessCutDb{12.0};
     double truePeakCeilingDbtp{-1.0};
 };
 
@@ -176,6 +179,7 @@ struct WavExportMetadata {
     double targetIntegratedLufs{-14.0};
     double inputIntegratedLufs{-120.0};
     double outputIntegratedLufs{-120.0};
+    double requestedLoudnessGainDb{0.0};
     double loudnessGainDb{0.0};
     double requestedLoudnessGainDb{0.0};
     double appliedLoudnessGainDb{0.0};

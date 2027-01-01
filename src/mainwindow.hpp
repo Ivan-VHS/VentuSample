@@ -59,6 +59,7 @@ private:
     void showControlCenter();
     void loadSettings();
     void saveSettings();
+    void updateQualityModeControls();
     void applyTheme();
     void showMotionSettings();
     void showCommandPalette();
@@ -124,6 +125,7 @@ private:
     QCheckBox* masteringCheck_{};
     QCheckBox* midiExportCheck_{};
     QCheckBox* normalizePeakCheck_{};
+    QCheckBox* maximumQualityCheck_{};
     QCheckBox* generationIntelligenceCheck_{};
     QComboBox* generationIntentBox_{};
     QSpinBox* generationCandidateCountSpin_{};
