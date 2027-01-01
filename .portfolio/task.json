@@ -1,13 +1,14 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-hyr-cinematic-render-graph-v1",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the audio-endpoint producer/consumer boundary for DAK Anthem while keeping audio DSP, routing implementation, real-time buffers and media generation exclusively in VentuSample.",
+  "contribution": "Define presentation-only audio/beat cue events while keeping DSP, samples, real-time audio buffers and device output exclusively in VentuSample; repair the missing Reaper submodule URL for CI checkout.",
   "deliverables": [
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.md",
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.schema.json",
+    "config/schemas/hyr-audiovisual-cue.v1.schema.json",
+    "docs/HYR_AUDIOVISUAL_CUE_BOUNDARY_V1.md",
+    ".gitmodules",
     ".portfolio/task.json"
   ],
-  "evidence": "Audio endpoint contract committed to main: document 5e9de2f1b9371d267cb2bfcfb9109ca33e2201c9 and schema e5476867118b44ed2a71f79962be774f7b37a8d9. No physical audio endpoint was exercised.",
+  "evidence": "Added event/cue schema and ownership boundary. Added the verified Reaper submodule URL after the prior checkout failed on an unconfigured gitlink. No live audio-to-render adapter is claimed; CI rerun pending.",
   "status": "implemented"
 }
