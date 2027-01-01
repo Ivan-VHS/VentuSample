@@ -597,6 +597,11 @@ if(VENTU_BUILD_TESTS)
         ventusample_budget_planner
     )
     target_compile_features(ventusample_budget_planner_tests PRIVATE cxx_std_20)
+    if(MSVC)
+        target_compile_options(ventusample_budget_planner_tests PRIVATE /UNDEBUG)
+    else()
+        target_compile_options(ventusample_budget_planner_tests PRIVATE -UNDEBUG)
+    endif()
     add_test(NAME ventusample-budget-planner
         COMMAND ventusample_budget_planner_tests
     )
