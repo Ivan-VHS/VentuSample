@@ -471,6 +471,7 @@ if(VENTU_BUILD_DESKTOP)
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
             ventusample_utka_master_suite
+            ventusample_budget_planner
             Qt6::Widgets
         )
         if(TARGET ventusample_csharp_music_engine)
@@ -588,6 +589,18 @@ endif()
 
 if(VENTU_BUILD_TESTS)
     enable_testing()
+
+    add_executable(ventusample_budget_planner_tests
+        tests/test_budget_planner.cpp
+    )
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE
+        ventusample_budget_planner
+    )
+    target_compile_features(ventusample_budget_planner_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-budget-planner
+        COMMAND ventusample_budget_planner_tests
+    )
+
 
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
