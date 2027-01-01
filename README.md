@@ -15,6 +15,7 @@
 
 - **Engine:** [src/](src/) · [engines/](engines/) · [native/](native/) · [native-autofill/](native-autofill/)
 - **Workstation:** [studio/](studio/) · [ui/](ui/) · [control-center/](control-center/) · [mobile/](mobile/) · [mini-apps/](mini-apps/)
+- **Game audio runtime:** [C11 provider ABI](include/ventusample/game_audio.h) · [runtime contract](docs/GAME_AUDIO_RUNTIME_V1.md) · [tests](tests/test_game_audio.c)
 - **Audio resources:** [assets/](assets/) · [presets/](presets/) · [config/](config/) · [vocabulary/](vocabulary/) · [data/](data/)
 - **Contracts + QA:** [schemas/](schemas/) · [integrations/](integrations/) · [tests/](tests/) · [examples/](examples/)
 - **Docs + design:** [docs/](docs/) · [design-system/](design-system/) · [site/README.md](site/README.md)

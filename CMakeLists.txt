@@ -304,7 +304,7 @@ else()
     target_compile_options(ventusample_game_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
-foreach(target ventusample_musical_time ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
+foreach(target ventusample_musical_time ventusample_spatial_audio ventusample_occasion_planner ventusample_atomic_quantum ventusample_careguard ventusample_audio_telemetry ventusample_stochastic_router ventusample_audio_evidence)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4 /permissive- /EHsc)
     else()
@@ -949,3 +949,71 @@ if(VENTU_BUILD_TESTS)
         COMMAND ventusample_cue_timeline_tests)
 endif()
 
+# Single portfolio-owned, allocation-free game-audio voice provider.
+add_library(ventusample_game_audio_runtime STATIC
+    src/game_audio.c
+    include/ventusample/game_audio.h
+)
+target_include_directories(ventusample_game_audio_runtime PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+set_target_properties(ventusample_game_audio_runtime PROPERTIES
+    C_STANDARD 11
+    C_STANDARD_REQUIRED ON
+    C_EXTENSIONS OFF
+)
+if(MSVC)
+    target_compile_options(ventusample_game_audio_runtime PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_game_audio_runtime PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow
+    )
+    if(UNIX)
+        target_link_libraries(ventusample_game_audio_runtime PUBLIC m)
+    endif()
+endif()
+
+if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_game_audio_runtime_tests
+        tests/test_game_audio.c
+    )
+    target_link_libraries(ventusample_game_audio_runtime_tests PRIVATE
+        ventusample_game_audio_runtime
+    )
+    if(MSVC)
+        target_compile_options(ventusample_game_audio_runtime_tests PRIVATE /W4 /UNDEBUG)
+    else()
+        target_compile_options(ventusample_game_audio_runtime_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -UNDEBUG
+        )
+    endif()
+    add_test(NAME ventusample-game-audio-runtime
+        COMMAND ventusample_game_audio_runtime_tests
+    )
+
+    add_executable(ventusample_game_audio_cpp_abi_tests
+        tests/test_game_audio_cpp_abi.cpp
+    )
+    target_link_libraries(ventusample_game_audio_cpp_abi_tests PRIVATE
+        ventusample_game_audio_runtime
+    )
+    target_compile_features(ventusample_game_audio_cpp_abi_tests PRIVATE cxx_std_20)
+    if(MSVC)
+        target_compile_options(ventusample_game_audio_cpp_abi_tests PRIVATE /W4 /UNDEBUG /permissive-)
+    else()
+        target_compile_options(ventusample_game_audio_cpp_abi_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -UNDEBUG
+        )
+    endif()
+    add_test(NAME ventusample-game-audio-cpp-abi
+        COMMAND ventusample_game_audio_cpp_abi_tests
+    )
+endif()
+
+include(GNUInstallDirs)
+install(TARGETS ventusample_game_audio_runtime
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+)
+install(FILES include/ventusample/game_audio.h
+    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/ventusample
+)
