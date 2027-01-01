@@ -113,7 +113,7 @@ int main(int argc, char** argv) {
                                    static_cast<const QWidget*>(combo),
                                    static_cast<const QWidget*>(slider),
                                    static_cast<const QWidget*>(spin)}) {
-        assert(control->minimumHeight() >= 44);
+        assert(control->minimumHeight() >= 48);
         assert(control->focusPolicy() == Qt::StrongFocus);
     }
     return 0;
