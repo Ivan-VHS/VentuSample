@@ -65,13 +65,17 @@ inline QString conceptStyleSheet(const mora::ui::Palette& colors) {
             border-top: 1px solid %3;
         }
         QFrame#shellNavigation, QFrame#shellInspector {
-            background: %5;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:1 %2);
             border: 1px solid %3;
+            border-top-color: %7;
             border-radius: 14px;
         }
         QFrame#studioCommandBar {
-            background: %5;
+            background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                stop:0 %5, stop:1 %2);
             border: 1px solid %3;
+            border-top-color: %7;
             border-radius: 11px;
         }
         QLabel#brandTitle {
