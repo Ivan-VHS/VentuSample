@@ -1,10 +1,11 @@
 <!-- VentuSample README · 简体中文 · top-tier repository identity v1 -->
 <!-- VentuSample / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/brand/readme-cover-2027.svg" alt="VentuSample editorial identity cover" width="100%" />
 <h1>VentuSample — Hip-Hop 节拍与采样包生成器</h1>
 <p><strong>制作完整节拍，构建风格统一的采样包，让每次渲染都可复现。</strong></p>
 <p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<img src="docs/readme-assets/identity-hero.svg" alt="VentuSample product identity banner" width="100%" />
 </div>
 
 ## 项目概览
@@ -645,6 +646,9 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 
 </details>
 
+
 ---
 
-> 声有其源，节奏有其序。
+> “节奏有度，变化有源，声音自成章。”
+
+<sub>本项目箴言</sub>
