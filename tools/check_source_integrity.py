@@ -54,8 +54,14 @@ def inspect() -> list[str]:
     if not header_path.is_file():
         return ["VNT-API-0003: src/generator.hpp is missing."]
 
-    cmake = cmake_path.read_text(encoding="utf-8")
-    targets = [match.group(1) for match in TARGET_PATTERN.finditer(cmake)]
+    cmake_paths = [cmake_path, *sorted((ROOT / "modules").glob("*/CMakeLists.txt"))]
+    targets: list[str] = []
+    for path in cmake_paths:
+        if path.is_file():
+            targets.extend(
+                match.group(1)
+                for match in TARGET_PATTERN.finditer(path.read_text(encoding="utf-8"))
+            )
     for name, count in sorted(duplicates(targets).items()):
         errors.append(
             f"VNT-BLD-0001: CMake target '{name}' is declared {count} times; "
