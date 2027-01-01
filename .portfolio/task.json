@@ -1,13 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-rift-warden-reaper-dak",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the audio-endpoint producer/consumer boundary for DAK Anthem while keeping audio DSP, routing implementation, real-time buffers and media generation exclusively in VentuSample.",
+  "contribution": "Add a Reaper-side bounded audio cue envelope for Rift Warden parry, phase, Pulse Vault, boss, overheat and finale events while keeping all DSP, sample, mixer, realtime buffer and device output implementation exclusively in VentuSample.",
   "deliverables": [
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.md",
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.schema.json",
-    ".portfolio/task.json"
+    "policy/rift_warden/audio_cues.rpr",
+    "tests/rift_warden_audio_cues.rpr",
+    "docs/RIFT_WARDEN_AUDIO_HANDOFF_V1.md",
+    ".portfolio/task.json",
+    ".gitmodules"
   ],
-  "evidence": "Audio endpoint contract committed to main: document 5e9de2f1b9371d267cb2bfcfb9109ca33e2201c9 and schema e5476867118b44ed2a71f79962be774f7b37a8d9. No physical audio endpoint was exercised.",
+  "evidence": "Reaper cue-intent contract, ordering fixture and audio ownership document are committed on feat/rift-warden-reaper-2027-01-01. No audio synthesis, DSP backend, endpoint access or physical audio test was added; Reaper VM execution is pending. Restored missing root .gitmodules mappings for existing Reaper submodule gitlinks. The referenced commit IDs were verified in their canonical repositories; this repairs source checkout metadata only and does not count as an engine build or runtime test.",
   "status": "implemented"
 }

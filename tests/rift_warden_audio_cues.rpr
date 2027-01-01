@@ -1,0 +1,16 @@
+import "../policy/rift_warden/audio_cues.rpr" as audio
+
+make cues := [
+    ["ventusample.game-cue.v1", 1, 45, "parry-perfect", 10, 900, 0, 3],
+    ["ventusample.game-cue.v1", 2, 81, "pulse-hit", 11, 1000, 0, 3],
+    ["ventusample.game-cue.v1", 3, 90, "boss-shielded", 12, 700, 150, 2]
+]
+assert(audio["rift_audio_cue_valid"](cues[0]), "perfect-parry event is valid")
+assert(audio["rift_audio_cue_batch_valid"](cues, 0, 0), "ordered cue stream is valid")
+assert(not audio["rift_audio_cue_batch_valid"]([cues[1], cues[0]], 0, 0),
+    "cue sequence regression is rejected")
+assert(not audio["rift_audio_cue_valid"](["ventusample.game-cue.v1", 4, 100, "raw-device-command", 12, 700, 0, 1]),
+    "audio policy rejects unregistered operations")
+assert(not audio["rift_audio_cue_valid"](["ventusample.game-cue.v1", 4, 100, "victory", 12, 1200, 0, 1]),
+    "out-of-range gain is rejected")
+emit "RIFT_WARDEN_VENTUSAMPLE_AUDIO_CUES:PASS"
