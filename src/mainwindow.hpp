@@ -8,6 +8,7 @@
 #include "preset_store.hpp"
 #include "ui_motion.hpp"
 #include "system_unifier.hpp"
+#include "locale_controller.hpp"
 
 #ifdef VENTU_HAS_MULTIMEDIA
 #include "audio_player_widget.hpp"
@@ -66,6 +67,7 @@ private:
     void saveSettings();
     void updateQualityModeControls();
     void applyTheme();
+    void applyLocale();
     void showMotionSettings();
     void showCommandPalette();
     void showPlugins(const QString& selected = {});
@@ -166,6 +168,8 @@ private:
     ventu::SystemUnifier systemUnifier_{};
     std::uint64_t systemFeedbackSubscription_{0};
     QComboBox* themeBox_{};
+    QComboBox* localeBox_{};
+    std::optional<ventu::LocaleController> localeController_;
     QLineEdit* outputPath_{};
     QLineEdit* sourceSamplePath_{};
     QLineEdit* proceduralInstrumentPath_{};
