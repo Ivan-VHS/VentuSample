@@ -535,6 +535,9 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/locale_controller.cpp
+            src/locale_controller.hpp
+            src/i18n_catalog.qrc
             src/music_style_catalog_dialog.cpp
             src/music_style_catalog_dialog.hpp
             src/music_style_catalog.qrc
@@ -609,6 +612,16 @@ if(VENTU_BUILD_DESKTOP)
         endif()
 
         if(VENTU_BUILD_TESTS)
+            add_executable(ventusample_locale_tests
+                tests/test_locale_controller.cpp
+                src/locale_controller.cpp
+                src/locale_controller.hpp
+                src/i18n_catalog.qrc
+            )
+            target_link_libraries(ventusample_locale_tests PRIVATE Qt6::Core)
+            target_include_directories(ventusample_locale_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+            add_test(NAME ventusample_locale_tests COMMAND ventusample_locale_tests)
+
             add_executable(ventusample_preset_tests
                 tests/test_preset_store.cpp
                 src/preset_store.cpp

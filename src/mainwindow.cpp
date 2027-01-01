@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "locale_controller.hpp"
 #include "music_style_catalog_dialog.hpp"
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
@@ -226,6 +227,7 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent) {
     }
 
     applyTheme();
+    applyLocale();
 }
 
 MainWindow::~MainWindow() {
@@ -691,6 +693,15 @@ void MainWindow::buildUi() {
     themeBox_->setAccessibleName("Цветовая схема");
     themeBox_->setMinimumHeight(40);
     header->addWidget(themeBox_, 0, Qt::AlignVCenter);
+
+    localeBox_ = new QComboBox();
+    localeBox_->setObjectName(QStringLiteral("localeSelector"));
+    localeBox_->setAccessibleName(QStringLiteral("Language"));
+    localeBox_->setMinimumHeight(40);
+    for (const QString& tag : ventu::LocaleController::supportedTags()) {
+        localeBox_->addItem(ventu::LocaleController::languageName(tag), tag);
+    }
+    header->addWidget(localeBox_, 0, Qt::AlignVCenter);
     beatIndicator_ = new QLabel("● BPM SYNC");
     beatIndicator_->setObjectName("beatIndicator");
     beatIndicator_->setVisible(false);
@@ -1463,6 +1474,8 @@ void MainWindow::buildUi() {
     });
     connect(themeBox_, qOverload<int>(&QComboBox::currentIndexChanged), this,
             [this](int) { applyTheme(); saveSettings(); });
+    connect(localeBox_, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            [this](int) { applyLocale(); saveSettings(); });
     connect(swingSlider_, &QSlider::valueChanged, this, [this](int) { saveSettings(); });
 
     const auto bindShortcut = [this](const QKeySequence& sequence, const auto& action) {
@@ -1884,6 +1897,15 @@ void MainWindow::showCommandPalette() {
 
 void MainWindow::loadSettings() {
     QSettings settings;
+    settings.beginGroup("ui");
+    const QString savedLocale = ventu::LocaleController::normalizeTag(
+        settings.value("locale", QLocale::system().bcp47Name()).toString());
+    settings.endGroup();
+    if (localeBox_) {
+        const QSignalBlocker localeLoadGuard(localeBox_);
+        const int localeIndex = localeBox_->findData(savedLocale);
+        localeBox_->setCurrentIndex(localeIndex >= 0 ? localeIndex : localeBox_->findData(QStringLiteral("en")));
+    }
     settings.beginGroup("generator");
     setCombo(styleBox_, settings.value("style", "East Coast").toString());
     setCombo(targetBox_, settings.value("target", "Полный луп").toString());
@@ -2115,6 +2137,7 @@ void MainWindow::saveSettings() {
     settings.beginGroup("ui");
     settings.setValue("font_size", interfaceFontSize_);
     settings.setValue("font_scale_version", 3);
+    if (localeBox_) settings.setValue("locale", localeBox_->currentData().toString());
     settings.endGroup();
     settings.sync();
 }
@@ -2204,6 +2227,122 @@ void MainWindow::updateBeatSync() {
     const int beatMs = 60000 / std::max(1, bpmSpin_->value());
     beatTimer_->setInterval(std::clamp(beatMs, 250, 1000));
     if (!beatTimer_->isActive()) beatTimer_->start();
+}
+
+void MainWindow::applyLocale() {
+    if (!localeBox_) return;
+
+    const QString requested = localeBox_->currentData().toString();
+    localeController_.emplace(ventu::LocaleController::fromEnvironment(requested));
+    const auto& controller = *localeController_;
+    QLocale::setDefault(controller.locale());
+    setLayoutDirection(controller.direction());
+
+    const QHash<QString, QString> messageIds{
+        {QStringLiteral("Дополнительные инструменты"), QStringLiteral("ventu.menu.tools")},
+        {QStringLiteral("Музыкальные стили"), QStringLiteral("ventu.menu.styles")},
+        {QStringLiteral("Файл"), QStringLiteral("ventu.menu.file")},
+        {QStringLiteral("Пресеты"), QStringLiteral("ventu.menu.presets")},
+        {QStringLiteral("Изменить"), QStringLiteral("ventu.menu.edit")},
+        {QStringLiteral("Анализ"), QStringLiteral("ventu.menu.analysis")},
+        {QStringLiteral("Вид"), QStringLiteral("ventu.menu.view")},
+        {QStringLiteral("Вид и навигация"), QStringLiteral("ventu.menu.view")},
+        {QStringLiteral("Плагины"), QStringLiteral("ventu.menu.plugins")},
+        {QStringLiteral("Расширения"), QStringLiteral("ventu.menu.extensions")},
+        {QStringLiteral("Устройства и ввод-вывод"), QStringLiteral("ventu.menu.io")},
+        {QStringLiteral("Справка и система"), QStringLiteral("ventu.menu.help")},
+        {QStringLiteral("Открыть Ventu DAW"), QStringLiteral("ventu.action.openDaw")},
+        {QStringLiteral("Открыть Ventu Live DAW · UTKA Master Suite 5…"), QStringLiteral("ventu.action.openLiveDaw")},
+        {QStringLiteral("Открыть трёхуровневый каталог…"), QStringLiteral("ventu.action.openStyleCatalog")},
+        {QStringLiteral("Выбрать папку экспорта…"), QStringLiteral("ventu.action.exportFolder")},
+        {QStringLiteral("Сохранить Creative Session…"), QStringLiteral("ventu.action.saveSession")},
+        {QStringLiteral("Восстановить Creative Session…"), QStringLiteral("ventu.action.restoreSession")},
+        {QStringLiteral("Экспортировать MIDI…"), QStringLiteral("ventu.action.exportMidi")},
+        {QStringLiteral("Анализировать WAV-источник…"), QStringLiteral("ventu.action.analyzeWav")},
+        {QStringLiteral("Планировщик бюджета…"), QStringLiteral("ventu.action.budgetPlanner")},
+        {QStringLiteral("Загрузить пресет…"), QStringLiteral("ventu.action.loadPreset")},
+        {QStringLiteral("Сохранить пресет…"), QStringLiteral("ventu.action.savePreset")},
+        {QStringLiteral("Сохранить текущие параметры в слот A"), QStringLiteral("ventu.action.slotA")},
+        {QStringLiteral("Сохранить текущие параметры в слот B"), QStringLiteral("ventu.action.slotB")},
+        {QStringLiteral("Переключить слоты A / B"), QStringLiteral("ventu.action.switchSlots")},
+        {QStringLiteral("BEAT GENERATOR"), QStringLiteral("ventu.header.beatGenerator")},
+        {QStringLiteral("SAMPLE PACK BUILDER"), QStringLiteral("ventu.header.samplePackBuilder")},
+        {QStringLiteral("Биты и sample packs — в центре VentuSample."), QStringLiteral("ventu.hero.title")},
+        {QStringLiteral("Создавайте цельные хип-хоп-биты или собирайте собственные sample packs. Выбирайте стиль, BPM, грув, тембр и seed, сравнивайте вариации и экспортируйте готовый материал."), QStringLiteral("ventu.hero.subtitle")}
+    };
+
+    const auto translated = [&controller, &messageIds](const QString& source) {
+        const QString messageId = messageIds.value(source);
+        return messageId.isEmpty() ? source : controller.translate(messageId, source);
+    };
+
+    setWindowTitle(controller.translate(
+        QStringLiteral("ventu.window.title"),
+        QStringLiteral("VentuSample — генератор битов и sample packs")));
+
+    for (QAction* action : menuBar()->findChildren<QAction*>()) {
+        const QString source = action->property("ventu-i18n-source").isValid()
+            ? action->property("ventu-i18n-source").toString()
+            : action->text();
+        if (!action->property("ventu-i18n-source").isValid())
+            action->setProperty("ventu-i18n-source", source);
+        action->setText(translated(source));
+    }
+
+    for (QMenu* menu : menuBar()->findChildren<QMenu*>()) {
+        const QString source = menu->property("ventu-i18n-source").isValid()
+            ? menu->property("ventu-i18n-source").toString()
+            : menu->title();
+        if (!menu->property("ventu-i18n-source").isValid())
+            menu->setProperty("ventu-i18n-source", source);
+        menu->setTitle(translated(source));
+    }
+
+    const auto applyText = [&translated](QWidget* widget) {
+        const bool hasSource = widget->property("ventu-i18n-source").isValid();
+        QString original = hasSource
+            ? widget->property("ventu-i18n-source").toString()
+            : QString{};
+        if (!hasSource) {
+            if (auto* label = qobject_cast<QLabel*>(widget)) original = label->text();
+            else if (auto* button = qobject_cast<QAbstractButton*>(widget)) original = button->text();
+            else if (auto* group = qobject_cast<QGroupBox*>(widget)) original = group->title();
+            if (!original.isEmpty()) widget->setProperty("ventu-i18n-source", original);
+        }
+        if (!original.isEmpty()) {
+            const QString result = translated(original);
+            if (auto* label = qobject_cast<QLabel*>(widget)) label->setText(result);
+            else if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setText(result);
+            else if (auto* group = qobject_cast<QGroupBox*>(widget)) group->setTitle(result);
+        }
+
+        if (auto* combo = qobject_cast<QComboBox*>(widget)) {
+            constexpr int sourceRole = Qt::UserRole + 100;
+            const QSignalBlocker guard(combo);
+            for (int index = 0; index < combo->count(); ++index) {
+                QString itemSource = combo->itemData(index, sourceRole).toString();
+                if (itemSource.isEmpty()) {
+                    itemSource = combo->itemText(index);
+                    combo->setItemData(index, itemSource, sourceRole);
+                }
+                combo->setItemText(index, translated(itemSource));
+            }
+        }
+    };
+
+    for (QWidget* widget : findChildren<QWidget*>()) {
+        if (widget == localeBox_) continue;
+        applyText(widget);
+    }
+
+    if (localeBox_) {
+        localeBox_->setToolTip(controller.translate(
+            QStringLiteral("ventu.language.label"), QStringLiteral("Language")));
+    }
+    if (themeBox_) {
+        themeBox_->setToolTip(controller.translate(
+            QStringLiteral("ventu.theme.label"), QStringLiteral("Color scheme")));
+    }
 }
 
 void MainWindow::applyTheme() {

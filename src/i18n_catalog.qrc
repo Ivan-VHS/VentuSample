@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/ventusample">
+    <file alias="i18n/catalogs.v1.json">../i18n/catalogs.v1.json</file>
+  </qresource>
+</RCC>
