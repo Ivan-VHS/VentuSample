@@ -2,6 +2,7 @@
 
 #include <ventusample/budget_planner.hpp>
 
+#include <QByteArray>
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
