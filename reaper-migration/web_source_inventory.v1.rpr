@@ -1,0 +1,33 @@
+# Reaper source inventory for VentuSample. Inventory only; no conversion or parity is claimed.
+make REAPER_WEB_SOURCE_INVENTORY_SCHEMA := "reaper.web.source-inventory.v1"
+make REAPER_WEB_SOURCE_RECORD_SCHEMA := "reaper.web.source-record.v1"
+make REPOSITORY_FULL_NAME := "Ivan-VHS/VentuSample"
+make REPOSITORY_ROLE := "Local audio generation, DSP and sample-pack studio"
+make SOURCE_RECORDS := [
+    ["reaper.web.source-record.v1", ".github/scripts/browser-visual-regression.mjs", "javascript", "bc95a0b853db2967b9dac65d301d37c309555e3e", "reaper-migration/sources/.github/scripts/browser-visual-regression.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", ".github/scripts/pno-independent-review.mjs", "javascript", "c97c7c9ccc6f819e3f22c9590c63350338e43ed8", "reaper-migration/sources/.github/scripts/pno-independent-review.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", ".github/scripts/pno-independent-review.test.mjs", "javascript", "0148651a639a42d2fb5b35cd5821b49b8e9b7825", "reaper-migration/sources/.github/scripts/pno-independent-review.test.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "control-center/index.html", "html", "d145a16c5cb58a2a23ffebe964391e986e1849f9", "reaper-migration/sources/control-center/index.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "design-system/ui-resolution-layout-v2.css", "css", "b0291472f55329db71523f67c68df2d5eff0a714", "reaper-migration/sources/design-system/ui-resolution-layout-v2.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/alternatives.html", "html", "653e07a9ce16c5772f2a72db6ff5ebe38c68a2f5", "reaper-migration/sources/product-site/guides/alternatives.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/enterprise-evaluation.html", "html", "d4b92e25510efe2665b5de758c8e0edca56f8f0e", "reaper-migration/sources/product-site/guides/enterprise-evaluation.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/guides/quick-start.html", "html", "6409e05807f224c06eab146dca4a84673adc4a61", "reaper-migration/sources/product-site/guides/quick-start.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/index.html", "html", "53f90101bba4cb00c736b3c8b5a03d85aaaef459", "reaper-migration/sources/product-site/index.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "product-site/site.css", "css", "35198bdca1763b49fb8c62690e657b570a0c48e3", "reaper-migration/sources/product-site/site.css.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tests/ivan-vhs-ecosystem-mesh-peer.test.mjs", "javascript", "1e9e12bd81bb70df7a4e256768c728f5a842d604", "reaper-migration/sources/tests/ivan-vhs-ecosystem-mesh-peer.test.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tests/project-ladder.test.mjs", "javascript", "3671d8fe2bb701dc375be0df4fe8812371bc7bc4", "reaper-migration/sources/tests/project-ladder.test.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tests/visual/layout-proof.html", "html", "cd240f5e9b8a30498816f80d589beb69f188219c", "reaper-migration/sources/tests/visual/layout-proof.html.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tools/check_i18n.mjs", "javascript", "f96d41462eba45db5bce17c3a1e6fc14538679a5", "reaper-migration/sources/tools/check_i18n.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tools/validate_continuity_doctrine.mjs", "javascript", "6d9bc68137ff687f96461cb44e1b5e9d0f1eb0e3", "reaper-migration/sources/tools/validate_continuity_doctrine.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tools/validate_gui_neuro_profile.mjs", "javascript", "5459ee8dc636b9d06129411499f6f389c97e8d05", "reaper-migration/sources/tools/validate_gui_neuro_profile.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tools/validate_ivan_vhs_mesh_peer.mjs", "javascript", "1af88eec30fa7d4399788ccb19f82c5ce7cc9358", "reaper-migration/sources/tools/validate_ivan_vhs_mesh_peer.mjs.rpr", "inventory", []],
+    ["reaper.web.source-record.v1", "tools/validate_project_ladder.mjs", "javascript", "e06d211693b9f912ecdeeacf61e0808b3cb637b9", "reaper-migration/sources/tools/validate_project_ladder.mjs.rpr", "inventory", []]
+]
+
+export craft inspect_web_source_inventory() {
+    yield [REAPER_WEB_SOURCE_INVENTORY_SCHEMA, REPOSITORY_FULL_NAME, REPOSITORY_ROLE, SOURCE_RECORDS]
+}
+
+export craft web_source_count() {
+    yield size(SOURCE_RECORDS)
+}
