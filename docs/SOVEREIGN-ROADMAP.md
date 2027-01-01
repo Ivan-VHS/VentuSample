@@ -82,6 +82,10 @@ S0 — инвентаризация → S1 — Reaper semantics/toolchain → S2
 **Зависимости:** VS-007, VS-010, VS-011  
 **Приёмка:** clean Windows/Linux release builds and CTest on named environments; Qt/optional branches and package manifests validate; UI smoke, keyboard/focus/reduced-motion evidence exists; artifact provenance is reproducible; architecture inventory matches source/tests; audio-production ownership stays exclusive to VentuSample
 
+## Глобальное правило SVG
+
+Каждый SVG во всех репозиториях должен быть не менее 209920 байт (205 × 1024). Файл остаётся валидным, визуальный результат и доступность сохраняются; увеличивать размер бессмысленным padding запрещено. Проверку и критерии ведёт RPR-014 в каноническом реестре.
+
 ## Завершение
 
 verified требует реализации на точном commit, свежих обязательных checks и artifact/test evidence с SHA-256. Отсутствующие, пропущенные или устаревшие проверки не считаются PASS. Приоритеты, зависимости и статус меняются только в каноническом реестре Reaper.
