@@ -5,6 +5,7 @@
 #include "audio_loudness.hpp"
 #include "mastering.hpp"
 #include "sample_quality.hpp"
+#include "sample_delivery_gate.hpp"
 #include "living_audio_enhancer.hpp"
 #include "living_instrument_forge.hpp"
 #include "procedural_instrument.hpp"
@@ -1995,8 +1996,13 @@ static BatchResult generatePackImpl(
     const std::string packPrefix = basePrefix + (tonalTarget ? "_" + musicalKeyFileTag(p.rootNote, p.scale) : "");
     const std::string selectedKeyLabel = musicalKeyLabel(p.rootNote, p.scale);
     const auto manifestPath = outputDirectory / "ventusample_manifest.json";
-    if (std::filesystem::exists(manifestPath, ec) || ec) {
-        result.error = "В выбранной папке уже есть ventusample_manifest.json или невозможно проверить содержимое. Выбери пустую папку экспорта.";
+    const auto releaseManifestPath = outputDirectory / "ventusample.pack.json";
+    const auto deliveryReceiptPath =
+        outputDirectory / "ventusample.delivery-receipt.v1.json";
+    if (std::filesystem::exists(manifestPath, ec) || ec ||
+        std::filesystem::exists(releaseManifestPath, ec) || ec ||
+        std::filesystem::exists(deliveryReceiptPath, ec) || ec) {
+        result.error = "The output folder already contains a VentuSample manifest or delivery receipt, or its contents cannot be inspected. Choose an empty export folder.";
         return result;
     }
     // Preflight every destination before writing the first WAV. A collision in a
@@ -2576,6 +2582,126 @@ static BatchResult generatePackImpl(
     json << manifest.str();
     json.flush();
     if (!json.good()) { result.error = "Ошибка записи manifest.json."; return result; }
+
+    // The release audit runs on the final bytes, after every WAV and MIDI file
+    // and the legacy generator manifest have been written successfully.
+    pack::PackIdentity identity;
+    identity.packId = "ventu-" + slug(packPrefix);
+    identity.title = packPrefix;
+    identity.creator = "VentuSample";
+    identity.version = "1.0.0";
+    identity.seed = static_cast<std::uint64_t>(
+        static_cast<std::uint32_t>(p.seed));
+    identity.sampleRate = static_cast<std::uint32_t>(p.sampleRate);
+    identity.bpm = static_cast<std::uint16_t>(p.bpm);
+    identity.bars = static_cast<std::uint8_t>(p.bars);
+
+    const bool externalSourceContributed =
+        p.target != Target::OneShotKit && sourcePtr != nullptr &&
+        p.sourceMixPercent > 0;
+    const auto applyRights = [externalSourceContributed](pack::RightsRecord& rights) {
+        rights.status = externalSourceContributed
+            ? pack::RightsStatus::Unknown : pack::RightsStatus::Original;
+        rights.redistributionAllowed = !externalSourceContributed;
+        rights.derivativeAllowed = !externalSourceContributed;
+    };
+
+    std::vector<pack::AssetRecord> descriptors;
+    descriptors.reserve(result.files.size() + result.midiFiles.size());
+    std::size_t assetOrdinal = 0u;
+    for (const auto& path : result.files) {
+        const auto probe = audio::probeWav(path);
+        if (!probe) {
+            result.deliveryError = std::string("Final WAV inspection failed: ") +
+                audio::wavProbeCodeName(probe.code) + " — " + probe.message;
+            return result;
+        }
+
+        pack::AssetRecord asset;
+        asset.assetId = "audio-" + std::to_string(++assetOrdinal);
+        asset.relativePath = path.filename().generic_string();
+        asset.kind = p.target == Target::OneShotKit
+            ? pack::AssetKind::OneShot
+            : (p.target == Target::Drums ? pack::AssetKind::Stem
+                                         : pack::AssetKind::Loop);
+        asset.frames = probe.info.totalFrames;
+        asset.sampleRate = probe.info.sampleRate;
+        asset.channels = probe.info.channels;
+        asset.bitDepth = static_cast<std::uint8_t>(probe.info.bitsPerSample);
+        asset.seed = deriveSeed(static_cast<std::uint32_t>(p.seed),
+                                static_cast<int>(assetOrdinal - 1u),
+                                SeedDomain::Pattern);
+        applyRights(asset.rights);
+        descriptors.push_back(std::move(asset));
+    }
+
+    for (const auto& path : result.midiFiles) {
+        pack::AssetRecord asset;
+        asset.assetId = "midi-" + std::to_string(++assetOrdinal);
+        asset.relativePath = path.filename().generic_string();
+        asset.kind = pack::AssetKind::Midi;
+        asset.seed = static_cast<std::uint64_t>(
+            static_cast<std::uint32_t>(p.seed));
+        applyRights(asset.rights);
+        descriptors.push_back(std::move(asset));
+    }
+
+    pack::Manifest releaseManifest;
+    pack::ValidationReport manifestValidation;
+    std::string deliveryError;
+    if (!pack::buildManifest(outputDirectory, identity, descriptors,
+                             releaseManifest, manifestValidation, deliveryError)) {
+        result.deliveryError = deliveryError.empty()
+            ? "The release manifest could not be built from the final generated files."
+            : deliveryError;
+        return result;
+    }
+    if (!pack::writeManifest(outputDirectory, releaseManifest, deliveryError)) {
+        result.deliveryError = deliveryError.empty()
+            ? "The release manifest could not be written."
+            : deliveryError;
+        return result;
+    }
+
+    const auto deliveryPolicy = delivery::productionSamplePack2026();
+    result.deliveryProfileId = deliveryPolicy.profileId;
+    const auto deliveryReport = delivery::inspectPack(
+        outputDirectory, releaseManifest, deliveryPolicy);
+    result.deliveryChecked = true;
+    result.deliveryPassed = deliveryReport.passed;
+    result.deliveryManifestPath = releaseManifestPath;
+    result.deliveryReceiptPath = deliveryReceiptPath;
+
+    if (!delivery::writeReceipt(outputDirectory, deliveryReport, deliveryError)) {
+        result.deliveryPassed = false;
+        result.deliveryError = deliveryError.empty()
+            ? "The delivery evidence receipt could not be written."
+            : deliveryError;
+        return result;
+    }
+
+    if (!deliveryReport.passed) {
+        const auto blockingCount = static_cast<std::size_t>(std::count_if(
+            deliveryReport.findings.begin(), deliveryReport.findings.end(),
+            [](const delivery::Finding& finding) {
+                return finding.blocksRelease;
+            })) + [&deliveryReport]() {
+                std::size_t count = 0u;
+                for (const auto& asset : deliveryReport.assets) {
+                    count += static_cast<std::size_t>(std::count_if(
+                        asset.findings.begin(), asset.findings.end(),
+                        [](const delivery::Finding& finding) {
+                            return finding.blocksRelease;
+                        }));
+                }
+                return count;
+            }();
+        result.deliveryError =
+            "Industry Delivery Assurance 2026 rejected this export (" +
+            std::to_string(blockingCount) +
+            " blocking finding(s)). Review the delivery receipt before distribution.";
+    }
+
     return result;
 }
 

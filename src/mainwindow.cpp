@@ -3192,11 +3192,20 @@ void MainWindow::startGeneration() {
             for (const auto& file : result.files) files.push_back(pathToQString(file));
             for (const auto& file : result.midiFiles) midiFiles.push_back(pathToQString(file));
             const QString error = QString::fromUtf8(result.error.c_str());
+            const QString deliveryError = QString::fromUtf8(result.deliveryError.c_str());
+            const QString deliveryProfile = QString::fromUtf8(result.deliveryProfileId.c_str());
+            const QString deliveryManifest = pathToQString(result.deliveryManifestPath);
+            const QString deliveryReceipt = pathToQString(result.deliveryReceiptPath);
+            const bool deliveryChecked = result.deliveryChecked;
+            const bool deliveryPassed = result.deliveryPassed;
             const auto cadence = result.cadence;
             const bool cancelled = result.cancelled;
             const auto completedFiles = result.completedFiles;
             const auto totalFiles = result.totalFiles;
-            QMetaObject::invokeMethod(this, [this, files, midiFiles, error, p, cadence,
+            QMetaObject::invokeMethod(this, [this, files, midiFiles, error,
+                                             deliveryError, deliveryProfile,
+                                             deliveryManifest, deliveryReceipt,
+                                             deliveryChecked, deliveryPassed, p, cadence,
                                              cancelled, completedFiles, totalFiles] {
             if (worker_.joinable()) worker_.join();
             setBusy(false);
@@ -3235,6 +3244,16 @@ void MainWindow::startGeneration() {
             const QString manifest = QDir(lastOutputDirectory_).filePath("ventusample_manifest.json");
             auto* manifestItem = new QListWidgetItem(QFileInfo(manifest).fileName(), filesList_);
             manifestItem->setData(Qt::UserRole, manifest);
+            if (!deliveryManifest.isEmpty() && QFileInfo::exists(deliveryManifest)) {
+                auto* releaseManifestItem =
+                    new QListWidgetItem(QFileInfo(deliveryManifest).fileName(), filesList_);
+                releaseManifestItem->setData(Qt::UserRole, deliveryManifest);
+            }
+            if (!deliveryReceipt.isEmpty() && QFileInfo::exists(deliveryReceipt)) {
+                auto* receiptItem =
+                    new QListWidgetItem(QFileInfo(deliveryReceipt).fileName(), filesList_);
+                receiptItem->setData(Qt::UserRole, deliveryReceipt);
+            }
             double cadenceTotal = 0.0;
             int cadenceCount = 0;
             for (const auto& report : cadence) {
@@ -3255,7 +3274,28 @@ void MainWindow::startGeneration() {
                 .arg(keyBox_->currentText(), q(ventu::toString(p.scale))).arg(p.seed).arg(cadenceLabel).arg(formatLabel));
             appendLog(QString("QMR CADENCE  %1 analyzed loop exports · %2")
                 .arg(cadenceCount).arg(cadenceLabel));
-            statusLabel_->setText(QString("Готово · %1 WAV и %2 MIDI сохранено локально.")
+            if (deliveryChecked && deliveryPassed) {
+                statusLabel_->setText(QString("Production release ready · %1 WAV + %2 MIDI · %3")
+                    .arg(files.size()).arg(midiFiles.size()).arg(deliveryProfile));
+                appendLog(QString("DELIVERY PASS  %1 · receipt: %2")
+                    .arg(deliveryProfile, deliveryReceipt));
+            } else {
+                const QString reason = deliveryError.isEmpty()
+                    ? QStringLiteral("The final-file audit did not complete.")
+                    : deliveryError;
+                statusLabel_->setText(QString("Generated · NOT RELEASE-READY · %1")
+                    .arg(deliveryProfile.isEmpty()
+                        ? QStringLiteral("delivery audit incomplete") : deliveryProfile));
+                appendLog("DELIVERY REJECT  " + reason);
+                if (!deliveryReceipt.isEmpty()) {
+                    appendLog("DELIVERY EVIDENCE  " + deliveryReceipt);
+                }
+                QMessageBox::warning(
+                    this, "Пакет не допущен к production-поставке",
+                    reason + (deliveryReceipt.isEmpty()
+                        ? QString() : QString("\n\nОтчёт: %1").arg(deliveryReceipt)));
+            }
+            appendLog(QString("DONE  %1 WAV + %2 MIDI + legacy manifest + release manifest + delivery receipt")
                 .arg(files.size()).arg(midiFiles.size()));
             appendLog(QString("DONE  %1 WAV + %2 MIDI + ventusample_manifest.json")
                 .arg(files.size()).arg(midiFiles.size()));

@@ -453,6 +453,11 @@ MasteringReport masterAudio(AudioBuffer& audio, const MasteringOptions& options)
     report.saturationApplied = options.saturationMix > 0.0;
     report.saturationDrive = report.saturationApplied ? options.saturationDrive : 0.0;
     report.saturationMix = report.saturationApplied ? options.saturationMix : 0.0;
+    if (options.normalizeIntegratedLoudness) {
+        const auto outputLoudness = analyzeIntegratedLoudness(audio);
+        report.outputIntegratedLufs = outputLoudness.integratedLufs;
+    }
+
     report.valid = true;
     report.processed = true;
     report.message = "ok";

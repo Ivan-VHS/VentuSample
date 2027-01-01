@@ -238,8 +238,17 @@ struct BatchResult {
     std::size_t completedFiles{0};
     std::size_t totalFiles{0};
     bool cancelled{false};
+    bool deliveryChecked{false};
+    bool deliveryPassed{false};
+    std::filesystem::path deliveryManifestPath;
+    std::filesystem::path deliveryReceiptPath;
+    std::string deliveryProfileId;
+    std::string deliveryError;
     std::string error;
     explicit operator bool() const noexcept { return error.empty() && !cancelled && !files.empty(); }
+    bool releaseEligible() const noexcept {
+        return static_cast<bool>(*this) && deliveryChecked && deliveryPassed;
+    }
 };
 
 std::string toString(Style value);

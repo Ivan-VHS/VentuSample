@@ -432,6 +432,35 @@ void testSourceChopsUseBandLimitedResampling() {
             "windowed-sinc resampling should strongly suppress source energy above the output Nyquist limit");
 }
 
+void testIndustryDeliveryGateRunsOnGeneratedProductionPack() {
+    const auto directory = std::filesystem::temp_directory_path()
+        / "ventusample-industry-delivery-pack";
+    std::error_code ec;
+    std::filesystem::remove_all(directory, ec);
+
+    ventu::Parameters parameters;
+    parameters.sampleRate = 48000;
+    parameters.bars = 1;
+    parameters.variations = 1;
+    parameters.seed = 20261230;
+    parameters.exportSampleFormat = ventu::WavSampleFormat::Pcm24;
+    parameters.tpdfDither = true;
+
+    const auto generated = ventu::generatePack(parameters, directory);
+    require(static_cast<bool>(generated),
+            "production-profile sample pack should finish generation");
+    require(generated.deliveryChecked,
+            "production-profile output should be inspected after the final WAV render");
+    require(generated.deliveryPassed && generated.releaseEligible(),
+            "default 48 kHz PCM24 generated pack should pass the 2026 release profile");
+    require(std::filesystem::is_regular_file(generated.deliveryManifestPath),
+            "the release manifest should be written after the final export");
+    require(std::filesystem::is_regular_file(generated.deliveryReceiptPath),
+            "the passing release receipt should be written after the final export");
+
+    std::filesystem::remove_all(directory, ec);
+}
+
 void testWaveAndPackExport() {
     const auto temp = std::filesystem::temp_directory_path() / "ventusample-tests";
     std::error_code ec;
@@ -604,6 +633,13 @@ void testWaveAndPackExport() {
             "PCM24 exports should declare manifest v3 and the matching audio format");
     require(pcm24Manifest.find("\"dither\": \"tpdf\"") != std::string::npos,
             "PCM24 pack metadata should record TPDF dither");
+    require(pcm24Pack.deliveryChecked,
+            "every completed pack should be audited against the production delivery profile");
+    require(!pcm24Pack.releaseEligible(),
+            "22.05 kHz preview exports must not be admitted as production sample packs");
+    require(std::filesystem::is_regular_file(pcm24Pack.deliveryManifestPath) &&
+            std::filesystem::is_regular_file(pcm24Pack.deliveryReceiptPath),
+            "the generated pack should contain a machine-readable manifest and delivery receipt");
 
     auto float32Parameters = p;
     float32Parameters.variations = 1;
@@ -1090,6 +1126,7 @@ void testBatchCancellationRemovesOnlyCurrentPackOutputs() {
 }
 
 int main() {
+    testIndustryDeliveryGateRunsOnGeneratedProductionPack();
     testValidation();
     testLivingInstrumentForgeFeedsTheMainRenderer();
     testSourceChopsUseBandLimitedResampling();

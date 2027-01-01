@@ -394,6 +394,12 @@ add_library(ventusample_core STATIC
     src/genre_contract.hpp
     src/creative_identity_catalog.hpp
     src/generator.hpp
+    src/wav_probe.cpp
+    src/wav_probe.hpp
+    src/pack_manifest.cpp
+    src/pack_manifest.hpp
+    src/sample_delivery_gate.cpp
+    src/sample_delivery_gate.hpp
     src/plugin_manager.cpp
     src/plugin_manager.hpp
     src/builtin_plugins.cpp
