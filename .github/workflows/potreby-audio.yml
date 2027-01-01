@@ -1,4 +1,4 @@
-name: Potreby combat audio
+name: Potreby and HopeYouRise offline audio
 
 on:
   push:
@@ -28,9 +28,9 @@ jobs:
           dotnet-version: "10.0.x"
       - name: Build renderer
         run: dotnet build engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release
-      - name: Run deterministic self-test
+      - name: Run deterministic compatibility and HopeYouRise self-tests
         run: dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- --self-test
-      - name: Render checked-in combat fixture
+      - name: Render and verify Potreby fixture
         run: |
           dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
             --request engines/Ventu.PotrebyAudio/examples/potreby-combat-events.json \
@@ -53,4 +53,31 @@ jobs:
           assert manifest["Format"] == "PCM16-MONO-WAV"
           assert manifest["SourceFrameRate"] == 60
           print("POTREBY WAV CONTRACT: PASS")
+          PY
+      - name: Render and verify HopeYouRise fixture
+        run: |
+          dotnet run --no-build --project engines/Ventu.PotrebyAudio/Ventu.PotrebyAudio.csproj --configuration Release -- \
+            --request engines/Ventu.PotrebyAudio/examples/hope-you-rise-events.json \
+            --output "$RUNNER_TEMP/hope-you-rise-match.wav"
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import wave
+
+          wave_path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "hope-you-rise-match.wav"
+          manifest_path = wave_path.with_suffix(".audio.json")
+          assert wave_path.is_file() and wave_path.stat().st_size > 44
+          with wave.open(str(wave_path), "rb") as stream:
+              assert stream.getnchannels() == 1
+              assert stream.getsampwidth() == 2
+              assert stream.getframerate() == 48000
+              assert stream.getnframes() > 0
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          assert manifest["Format"] == "PCM16-MONO-WAV"
+          assert manifest["SourceFrameRate"] == 60
+          assert manifest["EventCount"] == 10
+          assert any(tag.startswith("HIT_IMPACT") for tag in manifest["Tags"])
+          assert any(tag.startswith("KNOCKOUT") for tag in manifest["Tags"])
+          print("HOPE YOU RISE WAV CONTRACT: PASS")
           PY
