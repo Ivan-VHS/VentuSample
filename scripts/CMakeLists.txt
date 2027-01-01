@@ -373,6 +373,22 @@ else()
     target_compile_options(ventusample_signal_analysis PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
+# Stable C ABI for Reaper; the provider delegates to the existing C11 analysis library.
+set_target_properties(ventusample_signal_analysis PROPERTIES POSITION_INDEPENDENT_CODE ON)
+add_library(ventusample_reaper_provider SHARED
+    ../src/reaper_provider.c
+    ../src/reaper_provider.h
+)
+target_include_directories(ventusample_reaper_provider PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../src ${CMAKE_CURRENT_SOURCE_DIR}/../sdk/reaper/include)
+target_link_libraries(ventusample_reaper_provider PRIVATE ventusample_signal_analysis)
+target_compile_definitions(ventusample_reaper_provider PRIVATE VENTUSAMPLE_REAPER_PROVIDER_BUILD=1)
+set_target_properties(ventusample_reaper_provider PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
+if(MSVC)
+    target_compile_options(ventusample_reaper_provider PRIVATE /W4 /sdl)
+else()
+    target_compile_options(ventusample_reaper_provider PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
 add_library(ventucore_analog_input_stage STATIC
     src/ventucore/analog_input_stage.c
     src/ventucore/analog_input_stage.h
@@ -808,6 +824,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
+    add_executable(ventusample_reaper_provider_tests ../tests/test_reaper_provider.c)
+    target_link_libraries(ventusample_reaper_provider_tests PRIVATE ventusample_reaper_provider)
+    add_test(NAME ventusample-reaper-provider-abi-v1 COMMAND ventusample_reaper_provider_tests)
     add_executable(ventusample_signal_analysis_tests tests/analysis/test_signal_analysis_v1.c)
     target_link_libraries(ventusample_signal_analysis_tests PRIVATE ventusample_signal_analysis)
     add_test(NAME ventusample-signal-analysis-v1 COMMAND ventusample_signal_analysis_tests)
