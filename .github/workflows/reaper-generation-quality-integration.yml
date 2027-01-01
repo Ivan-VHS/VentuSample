@@ -12,6 +12,16 @@ on:
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
+      - "src/wav_probe.*"
+      - "tests/test_wav_probe.cpp"
+      - "CMakeLists.txt"
+      - "tools/ventusample_release_analyze.cpp"
+      - "tools/ventusample_release_scanner.py"
+      - "tools/emit_vra26_policy_input.py"
+      - "tools/create_vra26_fixture.py"
+      - "tests/test_industry_release_scanner.py"
+      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.cpp"
@@ -38,6 +48,16 @@ on:
       - "src/audio_workstation.*"
       - "src/audio_diagnostics.*"
       - "src/audio_loudness.*"
+      - "src/wav_probe.*"
+      - "tests/test_wav_probe.cpp"
+      - "CMakeLists.txt"
+      - "tools/ventusample_release_analyze.cpp"
+      - "tools/ventusample_release_scanner.py"
+      - "tools/emit_vra26_policy_input.py"
+      - "tools/create_vra26_fixture.py"
+      - "tests/test_industry_release_scanner.py"
+      - "schemas/ventusample.industry-release-manifest.v1.schema.json"
+      - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
       - "src/creative_pack.*"
       - "src/creative_pack_dialog.cpp"
@@ -76,6 +96,16 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Validate VRA-26 Python sources and JSON schemas
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/ventusample_release_scanner.py \
+            tools/emit_vra26_policy_input.py \
+            tools/create_vra26_fixture.py \
+            tests/test_industry_release_scanner.py
+          python -m json.tool schemas/ventusample.industry-release-manifest.v1.schema.json > /dev/null
+          python -m json.tool schemas/ventusample.industry-release-report.vra26.schema.json > /dev/null
       - name: Check the cross-repository Reaper adapter
         working-directory: _deps/Reaper
         run: python -m reaper --check ../../integrations/reaper/generation_quality_assistant_v1.rpr
