@@ -41,7 +41,7 @@ try {
   console.log(JSON.stringify({
     profile: "8k-uhd",
     viewport: { width: 2560, height: 1440 },
-    devicePixelRatio: window.devicePixelRatio,
+    devicePixelRatio: measurements.devicePixelRatio,
     screenshot: output,
     pixels: { width, height },
     workspace: measurements.workspace,
