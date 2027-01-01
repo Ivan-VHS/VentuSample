@@ -489,6 +489,7 @@ if(VENTU_BUILD_DESKTOP)
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
             ventusample_utka_master_suite
+            ventusample_budget_planner
             Qt6::Widgets
         )
         if(TARGET ventusample_csharp_music_engine)
