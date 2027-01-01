@@ -16,10 +16,10 @@ on:
       - "tests/test_wav_probe.cpp"
       - "CMakeLists.txt"
       - "tools/ventusample_release_analyze.cpp"
-      - "tools/ventusample_release_scanner.py"
-      - "tools/emit_vra26_policy_input.py"
-      - "tools/create_vra26_fixture.py"
-      - "tests/test_industry_release_scanner.py"
+      - "tools/ventusample_release_scanner.rpr"
+      - "tools/emit_vra26_policy_input.rpr"
+      - "tools/create_vra26_fixture.rpr"
+      - "tests/test_industry_release_scanner.rpr"
       - "schemas/ventusample.industry-release-manifest.v1.schema.json"
       - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
@@ -27,7 +27,7 @@ on:
       - "src/creative_pack_dialog.cpp"
       - "src/sample_quality.*"
       - "tests/test_sample_quality.cpp"
-      - "tools/validate_vsas_generated_pack.py"
+      - "tools/validate_vsas_generated_pack.rpr"
       - "src/cineforge.*"
       - "src/pack_manifest.*"
       - "src/wav_probe.*"
@@ -52,10 +52,10 @@ on:
       - "tests/test_wav_probe.cpp"
       - "CMakeLists.txt"
       - "tools/ventusample_release_analyze.cpp"
-      - "tools/ventusample_release_scanner.py"
-      - "tools/emit_vra26_policy_input.py"
-      - "tools/create_vra26_fixture.py"
-      - "tests/test_industry_release_scanner.py"
+      - "tools/ventusample_release_scanner.rpr"
+      - "tools/emit_vra26_policy_input.rpr"
+      - "tools/create_vra26_fixture.rpr"
+      - "tests/test_industry_release_scanner.rpr"
       - "schemas/ventusample.industry-release-manifest.v1.schema.json"
       - "schemas/ventusample.industry-release-report.vra26.schema.json"
       - "src/mastering.*"
@@ -63,7 +63,7 @@ on:
       - "src/creative_pack_dialog.cpp"
       - "src/sample_quality.*"
       - "tests/test_sample_quality.cpp"
-      - "tools/validate_vsas_generated_pack.py"
+      - "tools/validate_vsas_generated_pack.rpr"
       - "src/cineforge.*"
       - "src/pack_manifest.*"
       - "src/wav_probe.*"
@@ -92,18 +92,16 @@ jobs:
           repository: Ivan-VHS/Reaper
           ref: afbac05d019e9acff67ecb1da26f5db00882ffac
           path: _deps/Reaper
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate VRA-26 Python sources and JSON schemas
         run: |
           set -euo pipefail
           python -m py_compile \
-            tools/ventusample_release_scanner.py \
-            tools/emit_vra26_policy_input.py \
-            tools/create_vra26_fixture.py \
-            tests/test_industry_release_scanner.py
+            tools/ventusample_release_scanner.rpr \
+            tools/emit_vra26_policy_input.rpr \
+            tools/create_vra26_fixture.rpr \
+            tests/test_industry_release_scanner.rpr
           python -m json.tool schemas/ventusample.industry-release-manifest.v1.schema.json > /dev/null
           python -m json.tool schemas/ventusample.industry-release-report.vra26.schema.json > /dev/null
       - name: Check the cross-repository Reaper adapter
@@ -158,9 +156,9 @@ jobs:
       - name: Install independent JSON Schema validator
         run: python -m pip install jsonschema
       - name: Check VSAS validator syntax
-        run: python -m py_compile tools/validate_vsas_generated_pack.py
+        run: python -m py_compile tools/validate_vsas_generated_pack.rpr
       - name: Validate actual generated pack manifest and final WAV digests
         run: |
-          python tools/validate_vsas_generated_pack.py \
+          reaper-c tools/validate_vsas_generated_pack.rpr \
             --pack-root "${RUNNER_TEMP}/ventusample-vsas-fixture" \
             --schema schemas/ventusample.industry-assurance.v1.schema.json

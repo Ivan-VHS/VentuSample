@@ -8,7 +8,7 @@ on:
       - "src/facade.*"
       - "src/daw_engine.*"
       - "tests/test_facade.cpp"
-      - "scripts/validate_ventu_unifier.py"
+      - "scripts/validate_ventu_unifier.rpr"
       - "VENTU_UNIFIER.md"
       - "MODULAR_MONOLITH.md"
       - ".github/workflows/ventu-unifier.yml"
@@ -19,7 +19,7 @@ on:
       - "src/facade.*"
       - "src/daw_engine.*"
       - "tests/test_facade.cpp"
-      - "scripts/validate_ventu_unifier.py"
+      - "scripts/validate_ventu_unifier.rpr"
       - ".github/workflows/ventu-unifier.yml"
   workflow_dispatch:
 
@@ -34,12 +34,10 @@ jobs:
     steps:
       - name: Check out VentuSample
         uses: actions/checkout@v7
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Verify the native build graph
-        run: python scripts/validate_ventu_unifier.py
+        run: reaper-c scripts/validate_ventu_unifier.rpr
       - name: Configure the portable native application core
         run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DVENTU_BUILD_TESTS=ON
       - name: Build the unified façade integration test

@@ -14,7 +14,7 @@ on:
       - "src/generator.*"
       - "tests/test_axiom_verifier.cpp"
       - "tests/test_audio_loudness.cpp"
-      - "tests/validate_axiom_report.py"
+      - "tests/validate_axiom_report.rpr"
       - "schemas/ventusample.axiom-verifier.v1.schema.json"
   pull_request:
     branches: ["main"]
@@ -73,5 +73,5 @@ jobs:
       - name: Validate the emitted Axiom report against JSON Schema
         run: |
           python -m pip install --disable-pip-version-check jsonschema
-          python tests/validate_axiom_report.py build/ventusample_axiom_verifier_tests
+          reaper-c tests/validate_axiom_report.rpr build/ventusample_axiom_verifier_tests
 

@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - "reaper-ops/**"
-      - "tools/test_reaper_project_store.py"
+      - "tools/test_reaper_project_store.rpr"
       - ".github/workflows/reaper-project-store.yml"
   push:
     branches: [main]
     paths:
       - "reaper-ops/**"
-      - "tools/test_reaper_project_store.py"
+      - "tools/test_reaper_project_store.rpr"
       - ".github/workflows/reaper-project-store.yml"
   workflow_dispatch:
 
@@ -36,10 +36,8 @@ jobs:
           path: _deps/Reaper
           persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Execute Reaper project-store conformance fixture
-        run: python tools/test_reaper_project_store.py
+        run: reaper-c tools/test_reaper_project_store.rpr

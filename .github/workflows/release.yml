@@ -82,7 +82,7 @@ jobs:
 
       - name: Test release manifest generator
         shell: pwsh
-        run: python -m unittest discover -s tests -p "test_release_manifest.py" -v
+        run: python -m unittest discover -s tests -p "test_release_manifest.rpr" -v
 
       - name: Sign VentuSample application before packaging
         if: github.ref_type == 'tag'
@@ -119,7 +119,7 @@ jobs:
           RELEASE_VERSION: ${{ inputs.version || github.ref_name }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
-          python tools/create_release_manifest.py --package-dir package --version "$env:RELEASE_VERSION" --commit "$env:SOURCE_COMMIT" --platform windows-x64 --compiler "MSVC 2022" --qt-version "6.8.3"
+          reaper-c tools/create_release_manifest.rpr --package-dir package --version "$env:RELEASE_VERSION" --commit "$env:SOURCE_COMMIT" --platform windows-x64 --compiler "MSVC 2022" --qt-version "6.8.3"
           if ($LASTEXITCODE -ne 0) { throw "Release manifest generation failed." }
 
       - name: Install JSON Schema validator

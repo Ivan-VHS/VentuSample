@@ -46,10 +46,8 @@ jobs:
           ref: 15461861f2e27043936877edf705828d45e1efb3
           path: _deps/Reaper
 
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Install attestation schema validator
         run: python -m pip install --disable-pip-version-check jsonschema

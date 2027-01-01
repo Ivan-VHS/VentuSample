@@ -6,8 +6,8 @@ on:
     paths:
       - "automation-roadmap.v1.json"
       - "automation-roadmap.v1.schema.json"
-      - "scripts/validate_automation_roadmap.py"
-      - "tests/test_automation_roadmap.py"
+      - "scripts/validate_automation_roadmap.rpr"
+      - "tests/test_automation_roadmap.rpr"
       - "docs/AUTOMATION_ROADMAP.md"
       - ".github/workflows/automation-roadmap.yml"
   workflow_dispatch:
@@ -42,11 +42,9 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse --show-object-format)" = "sha256"
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Validate roadmap, schema, evidence and safety controls
-        run: python scripts/validate_automation_roadmap.py --strict
+        run: reaper-c scripts/validate_automation_roadmap.rpr --strict
       - name: Test roadmap lifecycle contract
         run: python -m unittest tests.test_automation_roadmap -v

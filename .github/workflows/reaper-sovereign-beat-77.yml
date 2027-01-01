@@ -50,10 +50,8 @@ jobs:
           ref: 987adf2f2932000659fb67c435902841a4cac1d6
           path: _deps/Reaper
           persist-credentials: false
-      - name: Set up Python
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
       - name: Check canonical policy, fixture and VentuSample adapter
         working-directory: _deps/Reaper
         run: |

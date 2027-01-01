@@ -6,8 +6,8 @@ on:
     paths:
       - "catalog/music-style-catalog.v1.json"
       - "schemas/music-style-catalog.v1.schema.json"
-      - "tools/validate_music_style_catalog.py"
-      - "tests/test_music_style_catalog.py"
+      - "tools/validate_music_style_catalog.rpr"
+      - "tests/test_music_style_catalog.rpr"
       - "src/music_style_catalog_dialog.*"
       - "src/music_style_catalog.qrc"
       - "CMakeLists.txt"
@@ -17,8 +17,8 @@ on:
     paths:
       - "catalog/music-style-catalog.v1.json"
       - "schemas/music-style-catalog.v1.schema.json"
-      - "tools/validate_music_style_catalog.py"
-      - "tests/test_music_style_catalog.py"
+      - "tools/validate_music_style_catalog.rpr"
+      - "tests/test_music_style_catalog.rpr"
       - "src/music_style_catalog_dialog.*"
       - "src/music_style_catalog.qrc"
       - "CMakeLists.txt"
@@ -37,18 +37,16 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Validate complete offline catalogue
-        run: python tools/validate_music_style_catalog.py
+        run: reaper-c tools/validate_music_style_catalog.rpr
 
       - name: Run catalogue integrity tests
         env:
           PYTHONPATH: ${{ github.workspace }}
-        run: python -m unittest discover -s tests -p test_music_style_catalog.py -v
+        run: python -m unittest discover -s tests -p test_music_style_catalog.rpr -v
 
   build-native-qt-browser:
     name: Compile native Qt desktop browser and run CTest checks

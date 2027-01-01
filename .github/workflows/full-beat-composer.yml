@@ -54,10 +54,8 @@ jobs:
           path: _deps/Reaper
           persist-credentials: false
 
-      - name: Set up Python for Reaper policy verification
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Use Reaper toolchain (Python retired)
+        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
 
       - name: Check and execute the Reaper-owned beat quality policy
         working-directory: _deps/Reaper
