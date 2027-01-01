@@ -1,13 +1,22 @@
 # VentuSample module boundary
 
-This directory is the reserved home for versioned, independently testable product modules.
+This directory contains the first admitted, compiled internal domain module:
+**budget-planner**.
 
-## Current status
+## Budget planner
 
-No installable module package is declared here yet. The presence of this directory satisfies the repository's documented structure; it is not evidence that a dynamic module loader or public plugin ABI is already implemented.
+A deterministic C++20 library for allocating a user-selected UAH limit across six categories. Its value-only API validates candidate state before committing a change. The native dialog keeps its values in memory for the current session; it does not use accounts, network services, or persistent financial profiles.
 
-## Admission requirements
+Build and test through the repository root:
 
-Before adding a module, define its versioned manifest, input/output schema, ownership and lifecycle contract. A module must not load executable content from untrusted archives, bypass package verification, or silently change audio-engine state. Keep DSP implementation in the established native audio engine unless a reviewed architecture decision explicitly changes that boundary.
+```sh
+cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_TESTS=ON
+cmake --build build --target ventusample_budget_planner_tests
+ctest --test-dir build -R ventusample-budget-planner --output-on-failure
+```
 
-Every module must include deterministic positive, negative and boundary tests, plus a reproducible test seed where randomized behavior is used. A module is not release-ready until the native/managed integration and packaging checks pass.
+## What this does not claim
+
+The module is a statically linked library, not a dynamic plugin package. No general-purpose module loader or public plugin ABI is implemented. A future module must define a versioned manifest, input/output schema, ownership and lifecycle contract before admission.
+
+Modules require deterministic positive, negative and boundary tests. Executable content from untrusted archives must never be loaded, and a module must not bypass package verification or silently mutate audio-engine state.
