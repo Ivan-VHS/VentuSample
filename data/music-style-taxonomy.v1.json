@@ -1,0 +1,273 @@
+{
+  "catalog_id": "ventusample.music-style-taxonomy",
+  "version": 1,
+  "generated_at": "2026-12-31",
+  "update_policy": "open_world_snapshot",
+  "description": "A three-column, editable, source-traceable index of music traditions, genres and named styles. It is not a closed list of every musical practice.",
+  "columns": [
+    "family",
+    "genre",
+    "style"
+  ],
+  "source_snapshot_count": 3,
+  "entry_count": 17,
+  "generator_profile_count": 14,
+  "sources": [
+    {
+      "name": "MusicBrainz Genre index",
+      "url": "https://musicbrainz.org/ws/2/genre/all?fmt=txt",
+      "retrieved_at": "2026-12-31",
+      "record_count": 3
+    },
+    {
+      "name": "VentuSample built-in generator profiles",
+      "repository": "Ivan-VHS/VentuSample",
+      "path": "src/generator.hpp and src/genre_contract.cpp",
+      "record_count": 14
+    }
+  ],
+  "generator_profiles": [
+    {
+      "profile_id": "boom_bap",
+      "label": "Boom Bap"
+    },
+    {
+      "profile_id": "east_coast",
+      "label": "East Coast"
+    },
+    {
+      "profile_id": "harlem_dip_trap",
+      "label": "Harlem Dip-Trap"
+    },
+    {
+      "profile_id": "g_unit",
+      "label": "G-Unit"
+    },
+    {
+      "profile_id": "modern_trap",
+      "label": "Modern Trap"
+    },
+    {
+      "profile_id": "atlanta_trap",
+      "label": "Atlanta Trap"
+    },
+    {
+      "profile_id": "uk_drill",
+      "label": "UK Drill"
+    },
+    {
+      "profile_id": "uk_grime",
+      "label": "UK Grime"
+    },
+    {
+      "profile_id": "memphis",
+      "label": "Memphis"
+    },
+    {
+      "profile_id": "jazz_rap",
+      "label": "Jazz Rap"
+    },
+    {
+      "profile_id": "g_funk",
+      "label": "G-Funk"
+    },
+    {
+      "profile_id": "boom_trap",
+      "label": "Boom Trap"
+    },
+    {
+      "profile_id": "cripple_trill",
+      "label": "Cripple Trill"
+    },
+    {
+      "profile_id": "billionaire_golden_era",
+      "label": "Billionaire Golden Era"
+    }
+  ],
+  "entries": [
+    {
+      "id": "mb-error-the-musicbrainz-web-server-is-currently-busy-please-try-again-later-23affdea",
+      "family": "Global & Regional Traditions",
+      "genre": "{\"error\": \"The MusicBrainz Web Server Is Currently Busy. Please Try Again Later.\"}",
+      "style": "{\"error\": \"The MusicBrainz Web Server Is Currently Busy. Please Try Again Later.\"}",
+      "source_genre_name": "{\"error\": \"The MusicBrainz web server is currently busy. Please try again later.\"}",
+      "source": "musicbrainz",
+      "classification_confidence": "low",
+      "support_status": "catalog_only"
+    },
+    {
+      "id": "mb-style-8e2a7297",
+      "family": "Global & Regional Traditions",
+      "genre": "```",
+      "style": "```",
+      "source_genre_name": "```",
+      "source": "musicbrainz",
+      "classification_confidence": "low",
+      "support_status": "catalog_only"
+    },
+    {
+      "id": "mb-json-d314c6e5",
+      "family": "Global & Regional Traditions",
+      "genre": "```json",
+      "style": "```json",
+      "source_genre_name": "```json",
+      "source": "musicbrainz",
+      "classification_confidence": "low",
+      "support_status": "catalog_only"
+    },
+    {
+      "id": "ventu-billionaire-golden-era-6c6cce7e",
+      "family": "Global & Regional Traditions",
+      "genre": "Billionaire Golden Era",
+      "style": "Billionaire Golden Era",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "billionaire_golden_era"
+    },
+    {
+      "id": "ventu-cripple-trill-f4c8e31e",
+      "family": "Global & Regional Traditions",
+      "genre": "Cripple Trill",
+      "style": "Cripple Trill",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "cripple_trill"
+    },
+    {
+      "id": "ventu-east-coast-8d7ab611",
+      "family": "Global & Regional Traditions",
+      "genre": "East Coast",
+      "style": "East Coast",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "east_coast"
+    },
+    {
+      "id": "ventu-g-unit-0c9564d1",
+      "family": "Global & Regional Traditions",
+      "genre": "G-Unit",
+      "style": "G-Unit",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "g_unit"
+    },
+    {
+      "id": "ventu-memphis-0186fa0a",
+      "family": "Global & Regional Traditions",
+      "genre": "Memphis",
+      "style": "Memphis",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "memphis"
+    },
+    {
+      "id": "ventu-boom-bap-78b875d6",
+      "family": "Hip-Hop & Rap",
+      "genre": "Boom Bap",
+      "style": "Boom Bap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "boom_bap"
+    },
+    {
+      "id": "ventu-uk-drill-72903a03",
+      "family": "Hip-Hop & Rap",
+      "genre": "Drill",
+      "style": "UK Drill",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "uk_drill"
+    },
+    {
+      "id": "ventu-g-funk-d74b2559",
+      "family": "Hip-Hop & Rap",
+      "genre": "Funk",
+      "style": "G-Funk",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "g_funk"
+    },
+    {
+      "id": "ventu-uk-grime-a007bdb8",
+      "family": "Hip-Hop & Rap",
+      "genre": "Grime",
+      "style": "UK Grime",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "uk_grime"
+    },
+    {
+      "id": "ventu-jazz-rap-bcc7568c",
+      "family": "Hip-Hop & Rap",
+      "genre": "Rap",
+      "style": "Jazz Rap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "jazz_rap"
+    },
+    {
+      "id": "ventu-atlanta-trap-181da516",
+      "family": "Hip-Hop & Rap",
+      "genre": "Trap",
+      "style": "Atlanta Trap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "atlanta_trap"
+    },
+    {
+      "id": "ventu-boom-trap-beb33798",
+      "family": "Hip-Hop & Rap",
+      "genre": "Trap",
+      "style": "Boom Trap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "boom_trap"
+    },
+    {
+      "id": "ventu-harlem-dip-trap-0de5b512",
+      "family": "Hip-Hop & Rap",
+      "genre": "Trap",
+      "style": "Harlem Dip-Trap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "harlem_dip_trap"
+    },
+    {
+      "id": "ventu-modern-trap-e60f5878",
+      "family": "Hip-Hop & Rap",
+      "genre": "Trap",
+      "style": "Modern Trap",
+      "source_genre_name": null,
+      "source": "ventusample_local",
+      "classification_confidence": "curated",
+      "support_status": "implemented",
+      "generator_profile_id": "modern_trap"
+    }
+  ]
+}

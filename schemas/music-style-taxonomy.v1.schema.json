@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/music-style-taxonomy.v1.schema.json",
+  "title": "VentuSample Open Music Style Taxonomy v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "catalog_id",
+    "version",
+    "generated_at",
+    "update_policy",
+    "description",
+    "columns",
+    "source_snapshot_count",
+    "entry_count",
+    "generator_profile_count",
+    "sources",
+    "generator_profiles",
+    "entries"
+  ],
+  "properties": {
+    "catalog_id": {
+      "const": "ventusample.music-style-taxonomy"
+    },
+    "version": {
+      "const": 1
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "update_policy": {
+      "const": "open_world_snapshot"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "columns": {
+      "const": [
+        "family",
+        "genre",
+        "style"
+      ]
+    },
+    "source_snapshot_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "entry_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "generator_profile_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "url",
+          "retrieved_at",
+          "record_count"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "retrieved_at": {
+            "type": "string",
+            "format": "date"
+          },
+          "record_count": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "generator_profiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "profile_id",
+          "label"
+        ],
+        "properties": {
+          "profile_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "family",
+          "genre",
+          "style",
+          "source_genre_name",
+          "source",
+          "classification_confidence",
+          "support_status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          },
+          "family": {
+            "type": "string",
+            "minLength": 1
+          },
+          "genre": {
+            "type": "string",
+            "minLength": 1
+          },
+          "style": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source_genre_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "enum": [
+              "musicbrainz",
+              "ventusample_local"
+            ]
+          },
+          "classification_confidence": {
+            "enum": [
+              "high",
+              "medium",
+              "low",
+              "curated"
+            ]
+          },
+          "support_status": {
+            "enum": [
+              "implemented",
+              "catalog_only"
+            ]
+          },
+          "generator_profile_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
