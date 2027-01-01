@@ -1,0 +1,105 @@
+{
+  "schema": "ivhs.sovereign-roadmap.binding.v1",
+  "roadmap_id": "ivhs.sovereign-roadmap",
+  "roadmap_version": "2027.1",
+  "canonical": {
+    "repository": "Ivan-VHS/Reaper",
+    "markdown": "SOVEREIGN-ROADMAP.md",
+    "machine_contract": "sovereign-roadmap.v1.json",
+    "url": "https://github.com/Ivan-VHS/Reaper/blob/main/sovereign-roadmap.v1.json"
+  },
+  "repository": {
+    "id": "ventusample",
+    "name": "VentuSample",
+    "full_name": "Ivan-VHS/VentuSample",
+    "role": "Sole audio-production, DSP, beat and sample-pack owner",
+    "focus": "Local-first deterministic hip-hop beat generation, audio DSP, cohesive sample packs, mastering and export.",
+    "first_work": "VS-001"
+  },
+  "constraints": [
+    "Keep audio production, DSP and DAW modules exclusively in VentuSample.",
+    "Use explicit seeds and versioned manifests for reproducible generation.",
+    "Bound PCM/WAV parsing and rendering; never silently overwrite source audio.",
+    "Keep creative workflows local-first and distinguish real-time audio from offline rendering."
+  ],
+  "phase_order": [
+    "S0",
+    "S1",
+    "S2",
+    "S3",
+    "S4",
+    "S5",
+    "S6"
+  ],
+  "task_source": "canonical.tasks filtered by owner == repository.id",
+  "tasks": [
+    {
+      "id": "VS-001",
+      "owner": "ventusample",
+      "phase": "S4",
+      "title": "Stabilize deterministic beat/sample generation profiles and pack manifests",
+      "dependencies": [],
+      "acceptance": "fixed-seed golden project and asset manifest fixtures",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "VS-002",
+      "owner": "ventusample",
+      "phase": "S4",
+      "title": "Verify bounded PCM/WAV processing and DSP correctness",
+      "dependencies": [
+        "VS-001"
+      ],
+      "acceptance": "numerical parity, clipping, malformed file, overflow and duration-limit tests",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "VS-003",
+      "owner": "ventusample",
+      "phase": "S4",
+      "title": "Complete cohesive pack generation, mastering/export and reproducible metadata",
+      "dependencies": [
+        "VS-001",
+        "VS-002"
+      ],
+      "acceptance": "same inputs and seeds reproduce declared outputs and provenance",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    },
+    {
+      "id": "VS-004",
+      "owner": "ventusample",
+      "phase": "S6",
+      "title": "Release offline production workstation and desktop workflow",
+      "dependencies": [
+        "VS-003",
+        "BUPT-003"
+      ],
+      "acceptance": "clean CMake builds, export smoke tests, persistence and platform limits",
+      "status": "planned",
+      "required_receipts": [
+        "source_commit",
+        "check_run",
+        "artifact_or_test_evidence"
+      ],
+      "risk": "medium"
+    }
+  ]
+}
