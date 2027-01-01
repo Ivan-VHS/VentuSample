@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "task_id": "2027-01-01-portfolio-roadmap-auto-realization",
+  "repository": "Ivan-VHS/VentuSample",
+  "contribution": "Define a VentuSample roadmap for deterministic generation, DSP/runtime reliability, cohesive packs, audio provenance and typed media/game consumer interfaces.",
+  "deliverables": [
+    "docs/PORTFOLIO_ROADMAP_2027.md",
+    ".portfolio/task.json"
+  ],
+  "evidence": "Roadmap committed on feat/portfolio-roadmap-auto-realization-2027-01-01 at 91d3ab698db9fea096a5a299632daed8b9ac3fe9. The task record is part of the same branch; local CI and remote main/global portfolio verification remain pending.",
+  "status": "implemented"
+}
