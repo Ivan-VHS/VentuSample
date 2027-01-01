@@ -1,0 +1,33 @@
+name: Reaper provider adapter conformance
+
+on:
+  pull_request:
+    paths: ["src/integrations/reaper/provider_dispatch.rpr", "src/integrations/reaper/tests/provider_dispatch_test.rpr", ".github/workflows/reaper-provider-adapter.yml"]
+  push:
+    branches: [main]
+    paths: ["src/integrations/reaper/provider_dispatch.rpr", "src/integrations/reaper/tests/provider_dispatch_test.rpr", ".github/workflows/reaper-provider-adapter.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: main
+          path: src/ecosystem/Reaper
+      - name: Install Reaper reference runtime
+        working-directory: src/ecosystem/Reaper
+        run: python -m pip install --no-deps -e .
+      - name: Check local provider dispatcher
+        working-directory: src/ecosystem/Reaper
+        run: python -m src.reaper --check "$GITHUB_WORKSPACE/src/integrations/reaper/provider_dispatch.rpr"
+      - name: Execute provider dispatch tests
+        working-directory: src/ecosystem/Reaper
+        run: python -m src.reaper "$GITHUB_WORKSPACE/src/integrations/reaper/tests/provider_dispatch_test.rpr"
