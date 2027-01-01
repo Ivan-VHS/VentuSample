@@ -36,8 +36,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Use Reaper toolchain (Python retired)
-        run: echo 'Python retired; toolchain bound to Ivan-VHS/Reaper (.rpr)'
+      - name: Set up native Reaper compiler
+        uses: Ivan-VHS/Reaper/.github/actions/setup-reaper@fix/native-reaper-ci-bootstrap-20270101
       - name: Install .NET 10 SDK for the optional offline music engine
         uses: actions/setup-dotnet@v5
         with:
@@ -54,9 +54,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          scripts/cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
       - name: Build desktop, DSP, domain libraries and optional .NET engine
-        run: scripts/cmake --build build --config Release --parallel 2
+        run: cmake --build build --config Release --parallel 2
       - name: Run src/native and generator tests
         run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
       - name: Smoke-test the Apple Silicon application bundle
