@@ -1,0 +1,17 @@
+# Reciprocal Reaper portfolio gateway tests for Ivan-VHS/VentuSample.
+import "../portfolio_gateway_v1.rpr" as gateway
+
+make profile := gateway["portfolio_gateway_profile_v1"]()
+assert(profile["schema"] == "reaper.peer-portfolio-gateway/v1", "peer gateway schema")
+assert(profile["repository_id"] == "ventusample", "stable peer identity")
+assert(profile["repository"] == "Ivan-VHS/VentuSample", "full repository identity")
+assert(profile["reaper_ingress"] == "reaper.portfolio-gateway/v1", "central Reaper ingress")
+assert(profile["domain_owner"] == "Ivan-VHS/VentuSample", "domain ownership stays local")
+assert(gateway["validate_portfolio_gateway_v1"]()[0], "peer operation catalogue validates")
+assert(gateway["operation_is_registered_v1"]("audio.session.validate"), "registered operation audio.session.validate")
+assert(gateway["operation_is_registered_v1"]("sample_pack.manifest.validate"), "registered operation sample_pack.manifest.validate")
+assert(gateway["operation_is_registered_v1"]("audio.dsp.render"), "registered operation audio.dsp.render")
+assert(not gateway["operation_is_registered_v1"]("host.shell.execute"), "unknown host effects are not exposed")
+assert(size(profile["native_boundaries"]) > 0, "native and domain boundaries remain explicit")
+assert(size(profile["denied_operations"]) > 0, "unsafe or provider-owned effects are explicitly denied")
+emit "REAPER_PEER_GATEWAY_VENTUSAMPLE_V1:PASS"
