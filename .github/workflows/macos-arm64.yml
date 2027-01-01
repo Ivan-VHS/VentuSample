@@ -1,0 +1,82 @@
+name: VentuSample Apple Silicon qualification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "engines/**"
+      - "modules/**"
+      - "tests/**"
+      - "schemas/**"
+      - ".github/workflows/macos-arm64.yml"
+  pull_request:
+    paths:
+      - "CMakeLists.txt"
+      - "src/**"
+      - "engines/**"
+      - "modules/**"
+      - "tests/**"
+      - "schemas/**"
+      - ".github/workflows/macos-arm64.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-macos-arm64-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: macOS arm64 / Qt 6 / .NET 10
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install .NET 10 SDK for the optional offline music engine
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "10.0.x"
+      - name: Install Qt 6.8.3 for Apple Silicon
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.3"
+          host: mac
+          target: desktop
+          arch: clang_64
+          cache: true
+      - name: Configure native C11/C++20 workstation
+        shell: bash
+        run: |
+          set -euo pipefail
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+      - name: Build desktop, DSP, domain libraries and optional .NET engine
+        run: cmake --build build --config Release --parallel 2
+      - name: Run native and generator tests
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+      - name: Smoke-test the Apple Silicon application bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          executable="build/VentuSample.app/Contents/MacOS/VentuSample"
+          test -x "$executable"
+          QT_QPA_PLATFORM=offscreen "$executable" --self-test
+          "$executable" --version
+      - name: Verify the bundled music engine architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          engine="build/music-engine/Ventu.MusicEngine"
+          if [[ -x "$engine" ]]; then
+            file "$engine" | grep -E 'arm64|arm64e'
+            "$engine" --version
+          else
+            echo "The optional .NET companion did not publish an executable."
+            exit 1
+          fi
