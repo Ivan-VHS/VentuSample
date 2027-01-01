@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-dak-anthem-mobile-os-platform",
+  "task_id": "2027-01-01-hyr-cinematic-render-graph-v1",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the audio-endpoint producer/consumer boundary for DAK Anthem while keeping audio DSP, routing implementation, real-time buffers and media generation exclusively in VentuSample.",
+  "contribution": "Define optional presentation-only audio/beat cue events that can drive visual modulation while keeping audio DSP, sample generation, real-time buffers and device output exclusively in VentuSample.",
   "deliverables": [
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.md",
-    "docs/DAK_ANTHEM_AUDIO_ENDPOINT_V1.schema.json",
+    "config/schemas/hyr-audiovisual-cue.v1.schema.json",
+    "docs/HYR_AUDIOVISUAL_CUE_BOUNDARY_V1.md",
     ".portfolio/task.json"
   ],
-  "evidence": "Audio endpoint contract committed to main: document 5e9de2f1b9371d267cb2bfcfb9109ca33e2201c9 and schema e5476867118b44ed2a71f79962be774f7b37a8d9. No physical audio endpoint was exercised.",
-  "status": "implemented"
+  "status": "implemented",
+  "evidence": "Added an event/cue schema and ownership boundary. No live audio-to-render adapter or audio buffer bridge is claimed; schema and integration tests remain pending."
 }
