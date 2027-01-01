@@ -41,6 +41,18 @@ V1 is a real, limited DAW foundation, not a claim of feature parity with establi
 
 DAW imports currently use the existing bounded PCM16 WAV loader and clips in one session must share a sample rate. The audio-device adapter preallocates fixed blocks and keeps file/UI work out of its QIODevice methods, but Qt and OS audio backends are not represented as hard-real-time certified. Plug-ins execute native code in-process; load only trusted modules.
 
+## Budget planner v1
+
+The native desktop app includes a lightweight budget-planning workspace under **File → Budget Planner**. It is backed by the portable `ventusample_budget_planner` C++20 library rather than UI-only calculations.
+
+- Six editable spending categories with an explicit total limit in UAH.
+- Seven built-in allocation scenarios, including weekly balance, groceries, transport, household, learning, leisure and reserve.
+- Live planned-total, remaining-balance and budget-usage calculations.
+- Over-budget states are surfaced immediately; invalid inputs and unknown scenarios do not overwrite the current allocation.
+- The module is covered by the `ventusample-budget-planner` CTest target.
+
+The planner is a local allocation helper, not a bank integration, accounting ledger, payment service or financial advice tool.
+
 ## What the generator produces
 
 The generator turns repeatable configurations into local audio files and versioned pack metadata. Under the same supported implementation, inputs and seed are intended to reproduce the same generated result.
