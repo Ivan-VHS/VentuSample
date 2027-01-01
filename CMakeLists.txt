@@ -106,6 +106,8 @@ add_library(ventusample_pytyliki_dsp STATIC
     src/compat/pytyliki-dsp/audio_genre.c
     src/compat/pytyliki-dsp/audio_genre.h
     src/compat/pytyliki-dsp/audio_loudness.c
+    src/compat/pytyliki-dsp/sound_truth.c
+    src/compat/pytyliki-dsp/sound_truth.h
 )
 target_include_directories(ventusample_pytyliki_dsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src/compat/pytyliki-dsp)
 set_target_properties(ventusample_pytyliki_dsp PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
