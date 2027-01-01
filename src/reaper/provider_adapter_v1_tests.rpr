@@ -1,0 +1,7 @@
+import "provider_adapter_v1.rpr" as adapter
+make profile := [48000, 2, "f32le", 256, 70, 30]
+assert(adapter["provider_call"]("audio.profile-admit", [profile]) == "admit-audio-profile-contract")
+make callback := [false, false, false, false, 64, 1000]
+assert(adapter["provider_call"]("audio.callback-policy", [callback]) == "admit-realtime-safe-callback")
+assert(adapter["provider_call"]("unknown.operation", []) == ["ERR", "VENTUSAMPLE_PROVIDER_UNKNOWN_OPERATION"])
+emit "VentuSample Reaper provider adapter tests: PASS"
