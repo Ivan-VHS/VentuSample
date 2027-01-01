@@ -646,9 +646,8 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 
 </details>
 
-
 ---
 
 > “节奏有度，变化有源，声音自成章。”
-
-<sub>本项目箴言</sub>
+>
+> 节奏有度，变化有源，声音自成篇章。
