@@ -7,8 +7,9 @@
     "policy/rift_warden/audio_cues.rpr",
     "tests/rift_warden_audio_cues.rpr",
     "docs/RIFT_WARDEN_AUDIO_HANDOFF_V1.md",
-    ".portfolio/task.json"
+    ".portfolio/task.json",
+    ".gitmodules"
   ],
-  "evidence": "Reaper cue-intent contract, ordering fixture and audio ownership document are committed on feat/rift-warden-reaper-2027-01-01. No audio synthesis, DSP backend, endpoint access or physical audio test was added; Reaper VM execution is pending.",
+  "evidence": "Reaper cue-intent contract, ordering fixture and audio ownership document are committed on feat/rift-warden-reaper-2027-01-01. No audio synthesis, DSP backend, endpoint access or physical audio test was added; Reaper VM execution is pending. Restored missing root .gitmodules mappings for existing Reaper submodule gitlinks. The referenced commit IDs were verified in their canonical repositories; this repairs source checkout metadata only and does not count as an engine build or runtime test.",
   "status": "implemented"
 }
