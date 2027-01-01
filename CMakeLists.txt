@@ -643,6 +643,10 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_musical_time_tests PRIVATE ventusample_musical_time)
     add_test(NAME ventusample-musical-time COMMAND ventusample_musical_time_tests)
 
+    add_executable(ventusample_budget_planner_tests tests/test_budget_planner.cpp)
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE ventusample_budget_planner)
+    add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_planner_tests)
+
     add_executable(ventusample_ui_material_tests tests/test_ui_materials.cpp)
     target_include_directories(ventusample_ui_material_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
     add_test(NAME ventusample-ui-material-contract COMMAND ventusample_ui_material_tests)
