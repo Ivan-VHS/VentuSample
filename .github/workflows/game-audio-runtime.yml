@@ -9,6 +9,7 @@ on:
       - 'include/ventusample/game_audio.h'
       - 'src/game_audio.c'
       - 'tests/test_game_audio.c'
+      - 'tests/test_game_audio_cpp_abi.cpp'
       - '.github/workflows/game-audio-runtime.yml'
   pull_request:
     paths:
@@ -37,6 +38,7 @@ jobs:
           -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
           -DCMAKE_DISABLE_FIND_PACKAGE_Python3=TRUE
       - name: Build the provider and its deterministic tests
-        run: cmake --build build/game-audio --target ventusample_game_audio_runtime_tests --parallel 2
+        run: cmake --build build/game-audio --target ventusample_game_audio_runtime_tests ventusample_game_audio_cpp_abi_tests --parallel 2
       - name: Run the dedicated CTest contract
-        run: ctest --test-dir build/game-audio -R '^ventusample-game-audio-runtime$' --output-on-failure
+        run: ctest --test-dir build/game-audio -R '^ventusample-game-audio-(runtime|cpp-abi) --output-on-failure
+ --output-on-failure
