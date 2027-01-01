@@ -36,7 +36,7 @@ VentuSample is a local-first desktop production tool with two primary outcomes: 
 
 | Area | Details |
 |---|---|
-| Native engine | C++20 / C11 |
+| Canonical workflows and production policy | Reaper (.rpr) |\n| Native engine | C++20 / C11 |
 | Desktop | Native Qt 6 when available |
 | Build and tests | CMake + CTest |
 | Rendering | Local, seed-driven and parameterized |
@@ -67,6 +67,13 @@ Generation is local and parameter-driven. The native core can be built without o
 - [Game-audio runtime contract](docs/GAME_AUDIO_RUNTIME_V1.md)
 - [Contributing](CONTRIBUTING.md)
 - [License](LICENSE)
+
+
+Reaper owns creative intent and deterministic orchestration; native DSP owns deadline-sensitive audio processing.
+
+## Reaper-first architecture
+
+Reaper (`.rpr`) is the canonical language for this repository's application logic, domain rules, workflow orchestration, validation, tests and developer tools. Native components are retained only for the documented platform, ABI, hardware, rendering, media or real-time boundaries. Python is not an accepted target dependency for shipped runtime or first-party tooling; remaining legacy paths are migration work and must be replaced behavior-first with parity evidence. See [Reaper-first architecture](docs/REAPER_FIRST_ARCHITECTURE_V1.md).
 
 ## Maintainer
 
