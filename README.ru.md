@@ -1,7 +1,7 @@
 <!-- VentuSample README · Русский · top-tier repository identity v1 -->
 <div align="center">
-<img src="assets/screenshots/ventusample-studio.png" alt="VentuSample native desktop studio screenshot" width="100%" />
-<img src="design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
+<img src="config/assets/screenshots/ventusample-studio.png" alt="VentuSample native desktop studio screenshot" width="100%" />
+<img src="docs/design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
 
 # VentuSample — генератор хип-хоп-битов и наборов сэмплов
 
@@ -56,11 +56,11 @@ Reaper отвечает за творческую логику, детермин
 ## Документация
 
 - [Ventu DAW Studio](docs/VENTU_DAW_STUDIO_V1.md)
-- [Product system](PRODUCT_SYSTEM.md)
+- [Product system](docs/PRODUCT_SYSTEM.md)
 - [Feature matrix](docs/FEATURES.md)
 - [Beat and sample-pack direction](docs/PRODUCT_DIRECTION_PACKS_BEATS_V1.md)
 - [Game-audio runtime contract](docs/GAME_AUDIO_RUNTIME_V1.md)
-- [Contributing](CONTRIBUTING.md)
+- [Contributing](docs/CONTRIBUTING.md)
 - [License](LICENSE)
 
 ## Сборка и тесты
@@ -73,7 +73,7 @@ ctest --test-dir build --output-on-failure
 
 ## Участие и лицензия
 
-Contributions should follow [CONTRIBUTING.md](CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
+Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing terms are in [LICENSE](LICENSE).
 
 ---
 
