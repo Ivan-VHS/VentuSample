@@ -4,6 +4,11 @@ project(VentuSample VERSION 0.2.0 LANGUAGES C CXX)
 option(VENTU_BUILD_DESKTOP "Build the native Qt desktop workstation when Qt 6 is available" ON)
 option(VENTU_BUILD_TESTS "Build deterministic generator tests" ON)
 option(VENTU_ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer on GCC/Clang" OFF)
+
+# Enable CTest before subdirectories register their own native module tests.
+if(VENTU_BUILD_TESTS)
+    enable_testing()
+endif()
 set(REAPER_SOURCE_DIR "" CACHE PATH "Optional local Reaper source tree for native expression integration")
 option(VENTU_BUILD_CSHARP_MUSIC_ENGINE "Build and bundle the local C# music generation engine when .NET 10 SDK is available" ON)
 
@@ -606,8 +611,6 @@ if(VENTU_ENABLE_SANITIZERS AND NOT MSVC)
 endif()
 
 if(VENTU_BUILD_TESTS)
-    enable_testing()
-
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
     )
