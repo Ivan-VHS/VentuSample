@@ -6,6 +6,6 @@
   "deliverables": [
     "docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md"
   ],
-  "evidence": "GitHub artifact commit 2f83331afef37a4c13c5c9627aa923eb9eff75d1 created docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
+  "evidence": "The semantic cue dock handoff and Zig extension boundary are documented in this repository. The accompanying VentuSample delivery work is tracked in PR #762: native budget-planner library/UI, CTest coverage, DSP sound-truth linkage, live-humanizer catalog validation and Windows build repairs. Cross-repository Zig implementation, the full CI matrix and final package verification remain pending.",
   "status": "implemented"
 }
