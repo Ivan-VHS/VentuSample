@@ -24,7 +24,7 @@
     "world_authority": "none",
     "can_mutate_hyr_world": false,
     "can_execute_model_output": false,
-    "device_access": "explicit-user-session",
+    "device_access": "none",
     "network_access": false
   },
   "implementation": [
