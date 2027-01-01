@@ -6,6 +6,8 @@
 
 namespace ventu::ui_ux {
 
+inline constexpr int minimumInteractiveTargetPx = 44;
+
 double contrastRatio(const QColor& foreground, const QColor& background);
 bool meetsTextContrast(const QColor& foreground, const QColor& background,
                        bool largeText = false);
