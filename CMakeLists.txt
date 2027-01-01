@@ -907,6 +907,10 @@ if(VENTU_BUILD_TESTS)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
     add_test(NAME ventusample-game-audio-pack COMMAND ventusample_game_audio_pack_tests)
 
+    add_executable(ventusample_creative_pack_tests tests/test_creative_pack.cpp)
+    target_link_libraries(ventusample_creative_pack_tests PRIVATE ventusample_creative_pack)
+    add_test(NAME ventusample-creative-pack-sovereign-77 COMMAND ventusample_creative_pack_tests)
+
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)

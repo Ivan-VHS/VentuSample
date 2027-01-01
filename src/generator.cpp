@@ -657,6 +657,30 @@ void addOneShot(AudioBuffer& audio, const Parameters& p, const std::string& name
         addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.025), 0.22, noiseRng, 0.0, 0.0, 0.025);
     } else if (name == "bass") addBass(audio, 0, midiHz(36 + p.rootNote), 0.72, 0.94, 0.0, 0.0, -2.0);
     else if (name == "pluck") addTone(audio, 0, midiHz(60 + p.rootNote), 0.82, 0.78, Timbre::Pluck, 0.0, 0.0, p.gritPercent / 100.0, noiseRng);
+    else if (name == "open_hat") addHat(audio, 0, 0.55, noiseRng, 0.0, 0.0, 0.28);
+    else if (name == "ride") addHat(audio, 0, 0.42, noiseRng, 0.0, 0.0, 0.82);
+    else if (name == "crash") {
+        addHat(audio, 0, 0.52, noiseRng, 0.0, 0.0, 0.92);
+        addPerc(audio, static_cast<std::size_t>(audio.sampleRate * 0.018),
+                0.18, pitchRng, noiseRng, 0.0, 0.0);
+    } else if (name == "tom") {
+        addTone(audio, 0, midiHz(43 + p.rootNote), 0.46, 0.82,
+                Timbre::Keys, 0.0, 0.0, 0.12, noiseRng);
+    } else if (name == "shaker") {
+        addHat(audio, 0, 0.48, noiseRng, 0.0, 0.0, 0.19);
+    } else if (name == "cowbell") {
+        addTone(audio, 0, midiHz(84 + p.rootNote), 0.38, 0.54,
+                Timbre::Bell, 0.0, 0.0, 0.08, noiseRng);
+        addTone(audio, 0, midiHz(91 + p.rootNote), 0.32, 0.28,
+                Timbre::Bell, 0.0, 0.0, 0.08, noiseRng);
+    } else if (name == "woodblock") {
+        addTone(audio, 0, midiHz(94 + p.rootNote), 0.16, 0.72,
+                Timbre::Pluck, 0.0, 0.0, 0.02, noiseRng);
+    } else if (name == "flam") {
+        addSnare(audio, 0, 0.58, noiseRng, 0.0, 0.0);
+        addSnare(audio, static_cast<std::size_t>(audio.sampleRate * 0.014),
+                 0.42, noiseRng, 0.0, 0.0);
+    }
     else if (name == "fx") {
         addTone(audio, 0, midiHz(72 + p.rootNote), 0.7, 0.5, Timbre::Bell, 0.0, 0.0, 0.1, noiseRng);
         addHat(audio, static_cast<std::size_t>(audio.sampleRate * 0.09), 0.22, noiseRng, 0.0, 0.0, 0.23);
@@ -2026,9 +2050,13 @@ static BatchResult generatePackImpl(
     ProgressCallback progress
 ) {
     BatchResult result;
+    if (!sovereignBeat77CatalogValid()) {
+        result.error = "Sovereign Beat 77 catalogue is incomplete or out of order.";
+        return result;
+    }
     if (const auto issue = validate(p); !issue.empty()) { result.error = issue; return result; }
     const std::size_t filesPerVariation =
-        p.target == Target::OneShotKit ? 8u : 1u;
+        p.target == Target::OneShotKit ? 16u : 1u;
     result.totalFiles = static_cast<std::size_t>(p.variations) * filesPerVariation;
     const auto cancellationRequested = [&]() noexcept {
         return cancelRequested != nullptr &&
@@ -2089,7 +2117,10 @@ static BatchResult generatePackImpl(
         if (loadedSourceSample.samples.empty()) { result.error = sourceError; return result; }
         sourcePtr = &loadedSourceSample;
     }
-    const std::array<const char*, 8> kitNames{"kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck"};
+    const std::array<const char*, 16> kitNames{
+        "kick", "snare", "hat", "clap", "rim", "perc", "bass", "pluck",
+        "open_hat", "ride", "crash", "tom", "shaker", "cowbell", "woodblock", "flam"
+    };
     const std::array<const char*, 12> noteNames{"C", "Csharp", "D", "Dsharp", "E", "F", "Fsharp", "G", "Gsharp", "A", "Asharp", "B"};
     const std::string basePrefix = "VentuSample_" + slug(toString(p.style)) + "_" + std::to_string(p.bpm) + "BPM";
     const bool tonalTarget = p.target != Target::Drums &&

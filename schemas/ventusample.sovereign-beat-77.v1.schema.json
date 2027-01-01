@@ -1,0 +1,1733 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.sovereign-beat-77.v1.schema.json",
+  "title": "VentuSample Sovereign Beat 77 coverage manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "coverage_count",
+    "coverage_policy",
+    "scope",
+    "complete",
+    "seed",
+    "sample_pack_adaptation",
+    "items"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.sovereign-beat-77.v1"
+    },
+    "coverage_count": {
+      "const": 77
+    },
+    "coverage_policy": {
+      "const": "all-elements-must-have-a-disposition"
+    },
+    "scope": {
+      "enum": [
+        "music_bearing_pack",
+        "non_music_soundbank"
+      ]
+    },
+    "complete": {
+      "type": "boolean"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295
+    },
+    "sample_pack_adaptation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "music",
+        "stems",
+        "midi",
+        "one_shots",
+        "sound_design",
+        "asset_roles"
+      ],
+      "properties": {
+        "music": {
+          "type": "boolean"
+        },
+        "stems": {
+          "type": "boolean"
+        },
+        "midi": {
+          "type": "boolean"
+        },
+        "one_shots": {
+          "type": "boolean"
+        },
+        "sound_design": {
+          "type": "boolean"
+        },
+        "asset_roles": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "Music/",
+              "Stems/",
+              "OneShots/",
+              "SoundFX/"
+            ]
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "minItems": 77,
+      "maxItems": 77,
+      "prefixItems": [
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 1
+                },
+                "key": {
+                  "const": "bpm_tempo"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 2
+                },
+                "key": {
+                  "const": "time_signature"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 3
+                },
+                "key": {
+                  "const": "key_tonality"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 4
+                },
+                "key": {
+                  "const": "grid_swing"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 5
+                },
+                "key": {
+                  "const": "quantization_level"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 6
+                },
+                "key": {
+                  "const": "bar_structure"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 7
+                },
+                "key": {
+                  "const": "phrase_length"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 8
+                },
+                "key": {
+                  "const": "dynamic_range"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 9
+                },
+                "key": {
+                  "const": "headroom"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 10
+                },
+                "key": {
+                  "const": "sample_rate"
+                },
+                "group": {
+                  "const": "foundation"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 11
+                },
+                "key": {
+                  "const": "kick_drum"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 12
+                },
+                "key": {
+                  "const": "snare_clap"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 13
+                },
+                "key": {
+                  "const": "closed_hats"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 14
+                },
+                "key": {
+                  "const": "open_hats"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 15
+                },
+                "key": {
+                  "const": "percussion_loop"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 16
+                },
+                "key": {
+                  "const": "ride_cymbal"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 17
+                },
+                "key": {
+                  "const": "crash_cymbal"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 18
+                },
+                "key": {
+                  "const": "tom_toms"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 19
+                },
+                "key": {
+                  "const": "shaker"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 20
+                },
+                "key": {
+                  "const": "cowbell_woodblock"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 21
+                },
+                "key": {
+                  "const": "ghost_notes"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 22
+                },
+                "key": {
+                  "const": "flams_rolls"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 23
+                },
+                "key": {
+                  "const": "sidechain_trigger"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 24
+                },
+                "key": {
+                  "const": "velocity_curve"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 25
+                },
+                "key": {
+                  "const": "humanization"
+                },
+                "group": {
+                  "const": "drums"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 26
+                },
+                "key": {
+                  "const": "bassline"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 27
+                },
+                "key": {
+                  "const": "sub_bass"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 28
+                },
+                "key": {
+                  "const": "chord_progression"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 29
+                },
+                "key": {
+                  "const": "pad_atmosphere"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 30
+                },
+                "key": {
+                  "const": "lead_synth"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 31
+                },
+                "key": {
+                  "const": "arpeggiator"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 32
+                },
+                "key": {
+                  "const": "pluck_stab"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 33
+                },
+                "key": {
+                  "const": "counter_melody"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 34
+                },
+                "key": {
+                  "const": "harmonic_layering"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 35
+                },
+                "key": {
+                  "const": "voicing"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 36
+                },
+                "key": {
+                  "const": "modulation_wheel"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 37
+                },
+                "key": {
+                  "const": "pitch_bend"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 38
+                },
+                "key": {
+                  "const": "glide_portamento"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 39
+                },
+                "key": {
+                  "const": "scale_selection"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 40
+                },
+                "key": {
+                  "const": "melodic_motif"
+                },
+                "group": {
+                  "const": "harmony"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 41
+                },
+                "key": {
+                  "const": "main_sample"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 42
+                },
+                "key": {
+                  "const": "one_shot"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 43
+                },
+                "key": {
+                  "const": "looped_sample"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 44
+                },
+                "key": {
+                  "const": "chop_slice"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 45
+                },
+                "key": {
+                  "const": "granular_texture"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 46
+                },
+                "key": {
+                  "const": "vinyl_crackle"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 47
+                },
+                "key": {
+                  "const": "tape_hiss"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 48
+                },
+                "key": {
+                  "const": "field_recording"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 49
+                },
+                "key": {
+                  "const": "foley"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 50
+                },
+                "key": {
+                  "const": "vocal_chops"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 51
+                },
+                "key": {
+                  "const": "adlibs"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 52
+                },
+                "key": {
+                  "const": "breath_air"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 53
+                },
+                "key": {
+                  "const": "reverse_cymbal"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 54
+                },
+                "key": {
+                  "const": "riser"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 55
+                },
+                "key": {
+                  "const": "downlifter"
+                },
+                "group": {
+                  "const": "texture"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 56
+                },
+                "key": {
+                  "const": "eq"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 57
+                },
+                "key": {
+                  "const": "compression"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 58
+                },
+                "key": {
+                  "const": "saturation_distortion"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 59
+                },
+                "key": {
+                  "const": "reverb"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 60
+                },
+                "key": {
+                  "const": "delay_echo"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 61
+                },
+                "key": {
+                  "const": "filter_lp_hp_bp"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 62
+                },
+                "key": {
+                  "const": "lfo"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 63
+                },
+                "key": {
+                  "const": "adsr_envelope"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 64
+                },
+                "key": {
+                  "const": "stereo_imaging"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 65
+                },
+                "key": {
+                  "const": "phase_alignment"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 66
+                },
+                "key": {
+                  "const": "transient_shaping"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 67
+                },
+                "key": {
+                  "const": "bitcrushing"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 68
+                },
+                "key": {
+                  "const": "glitch_stutter"
+                },
+                "group": {
+                  "const": "processing"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 69
+                },
+                "key": {
+                  "const": "intro"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 70
+                },
+                "key": {
+                  "const": "build_up"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 71
+                },
+                "key": {
+                  "const": "drop_hook"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 72
+                },
+                "key": {
+                  "const": "breakdown"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 73
+                },
+                "key": {
+                  "const": "outro"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 74
+                },
+                "key": {
+                  "const": "call_response"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 75
+                },
+                "key": {
+                  "const": "tension_release"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 76
+                },
+                "key": {
+                  "const": "ear_candy"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "allOf": [
+            {
+              "$ref": "#/$defs/item"
+            },
+            {
+              "properties": {
+                "id": {
+                  "const": 77
+                },
+                "key": {
+                  "const": "vibe_mood"
+                },
+                "group": {
+                  "const": "structure"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "items": false
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "key",
+        "group",
+        "realization",
+        "evidence",
+        "status",
+        "receipt",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 77
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "enum": [
+            "foundation",
+            "drums",
+            "harmony",
+            "texture",
+            "processing",
+            "structure"
+          ]
+        },
+        "realization": {
+          "enum": [
+            "parameter",
+            "arrangement",
+            "renderer",
+            "dsp",
+            "asset",
+            "source",
+            "automation",
+            "intent",
+            "source_or_synthesis"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "resolved",
+            "not_in_scope"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "receipt": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "scope": {
+            "const": "music_bearing_pack"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "complete": {
+            "const": true
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "scope": {
+            "const": "non_music_soundbank"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "complete": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}
