@@ -1,11 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-hyr-engine-consolidation",
+  "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define the semantic game-audio cue handoff from committed simulation events to VentuSample-owned asset mapping, DSP, offline rendering and device output; keep audio runtime outside HYR.",
+  "contribution": "Define optional native Zig DSP extension boundaries while preserving VentuSample as the exclusive owner of audio assets, DSP and device work.",
   "deliverables": [
-    "docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md"
+    "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md"
   ],
-  "evidence": "GitHub artifact commit 2f83331afef37a4c13c5c9627aa923eb9eff75d1 created docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
+  "evidence": "GitHub commit 8d2952837781b3bb886c76e3c0bbef5424d76706 adds docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md on the repository default branch. This repository-specific artifact is in place; cross-repository Zig CI and final package verification remain pending.",
   "status": "implemented"
 }
