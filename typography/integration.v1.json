@@ -26,8 +26,8 @@
   ],
   "repository_role": "Native audio application panels; use typography only in the UI layer and keep DSP/audio modules untouched.",
   "integration_guidance": "Use UI and mono roles for controls and meters; do not alter audio rendering or DSP ownership.",
-  "status": "BUILD_TIME_EMBEDDING_READY_CANONICAL_RELEASE_PENDING",
-  "font_binary_delivery": "workflow_downloads_and_commits_verified_release_after_publication",
+  "status": "PULL_REQUEST_EMBEDDING_READY_CANONICAL_RELEASE_PENDING",
+  "font_binary_delivery": "workflow_downloads_verifies_and_opens_reviewable_pr_after_canonical_release",
   "policy": [
     "Do not fabricate or rename font binaries.",
     "Do not claim a custom family is installed until its real binary and SHA-256 have been verified.",
