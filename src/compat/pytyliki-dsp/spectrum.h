@@ -42,4 +42,13 @@ int pl_audio_analyze_spectrum(
     pl_audio_spectrum_stats *stats
 );
 
+/* Return spectral flatness (geometric mean / arithmetic mean) for non-negative
+ * finite magnitudes. A silent spectrum returns 0.0. The output is not modified
+ * when validation fails. */
+int pl_audio_spectral_flatness(
+    const double *magnitudes,
+    size_t bin_count,
+    double *out_flatness
+);
+
 #endif
