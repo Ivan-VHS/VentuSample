@@ -60,3 +60,39 @@ Run `python growth/search_visibility_audit.py` from the repository root; pass `-
 5. Review first-render activation, repeat use and feedback monthly before increasing paid spend.
 
 **Primary conversion:** A producer follows a quick-start workflow, generates or imports a sample with documented settings, and exports a repeatable render.
+
+
+## 2027 market positioning, enterprise offer and competitive plan
+
+### Market position
+Position VentuSample as a **native hip-hop sample creation and production workstation built for repeatable sound design, fast chopping and a direct path from generated material to a multitrack session**. Do not compete on DAW feature count with mature full-scale workstations. Win a defined creator workflow: shape a seed/profile → generate or import source material → chop and arrange → mix/print → package a reusable result.
+
+**Primary buyers:** hip-hop beatmakers, sample designers, independent producers, sample-pack labels and small production teams. **Daily users:** beatmakers and audio editors who value fast iteration and repeatable source settings.
+
+### Competitive frame
+The broad comparison set includes Ableton Live and FL Studio, with MPC-style hardware/software workflows and dedicated sample-management tools as adjacent alternatives. FL Studio and Ableton already offer deep arrangement, instruments, effects and extensible creator ecosystems. VentuSample should not claim full DAW parity. Its differentiated wedge is the combination of seeded sample generation, focused style profiles, native audio processing, sample chopping and multitrack production in one product. References: [Ableton Live](https://www.ableton.com/en/live/what-is-live/), [FL Studio](https://www.image-line.com/fl-studio/features).
+
+### Commercial packaging
+- **Creator:** core generator, local sample workflow, basic editing and export.
+- **Studio:** complete currently shipped workstation features, advanced render/export workflows and supported plug-in options.
+- **Label / Team (future):** shared approved presets, pack manifests, versioned sample libraries, team review and licensing/rights records.
+- **Professional support:** onboarding, workflow consulting and priority issue handling for studios.
+
+Any paid edition must be mapped to real feature gates; do not place existing core functionality behind a label that implies it is absent from the public build unless a real licensing boundary is introduced.
+
+### SaaS fit and revenue model
+Keep VentuSample **desktop-first**. A subscription is not required to create or render audio. The strongest later recurring offer is an optional creator ecosystem: curated licensed content packs, shared team libraries, preset distribution and collaboration. A local perpetual/major-version license plus optional paid content or team services is a credible alternative to a forced SaaS subscription. Do not sell sample rights, provenance or royalty clearance without documented contributor agreements and rights verification.
+
+### SEO and conversion architecture
+Create a pillar page for hip-hop sample creation, supported by focused guides for seeded sample generation, sample chopping, pitch/resampling, WAV import/export, multitrack beat arrangement, offline mastering and VST3 workflow boundaries. Target phrases naturally: hip-hop sample generator, sample chopping workstation, beatmaking software, reproducible sample packs, multitrack hip-hop production, offline audio workstation. Use actual app screenshots and audio demonstrations, not concept art presented as a shipped UI. Conversion action: install → create the first sample → arrange/import a clip → print a WAV → share a feedback pack.
+
+### Market activity: first 90 days
+1. **Days 1–30:** publish a flagship beatmaking demo, a downloadable sample pack with explicit rights, and short walkthroughs for generation, chopping and render consistency.
+2. **Days 31–60:** launch a community beat challenge with a clearly licensed starter pack; invite a small group of producers to test the actual session workflow and report friction.
+3. **Days 61–90:** publish a producer workflow case study with consent, a release breakdown video and a content-pack pilot only after provenance/licensing checks are complete.
+
+### Growth scorecard
+Track install-to-first-sample conversion, first successful WAV export, time to first usable loop, repeat sessions, project completion, crash rate, support burden, pack download-to-use ratio and qualified creator feedback. Distinguish free content downloads from paid conversion.
+
+### Proof gates
+Document supported audio formats, sample-rate constraints, latency behavior, VST3 host status and real-time limitations. Never claim professional-grade hard-real-time behavior, full DAW parity, unrestricted commercial sample rights or neural generation unless the exact implementation and rights evidence support it.
