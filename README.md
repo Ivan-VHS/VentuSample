@@ -114,6 +114,10 @@ See [Industry Conformance 2026](docs/INDUSTRY_CONFORMANCE_2026.md) and the [PCM2
 
 VentuSample owns music production, sample generation, offline synthesis and audio rendering in this project family. Other applications can consume exported audio or machine-verified pack data without embedding a second production engine.
 
+## Music Style Atlas
+
+The [VentuSample Universal Music Style Atlas](docs/MUSIC_STYLE_ATLAS_V1.md) provides a complete three-column family → genre → style table. Its canonical, versioned registry is [vocabulary/music_style_atlas.v1.json](vocabulary/music_style_atlas.v1.json), validated against [the JSON Schema](schemas/music-style-atlas.v1.schema.json). Only the 14 explicitly mapped generator profiles are currently render-supported; all other rows are catalog vocabulary.
+
 ## Documentation
 
 - [Audio-domain ownership](docs/AUDIO_DOMAIN_OWNERSHIP.md) — VentuSample is the exclusive owner of audio creation, DSP, playback and native audio extensions.
