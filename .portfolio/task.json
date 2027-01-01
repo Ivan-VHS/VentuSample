@@ -1,14 +1,11 @@
 {
   "schema_version": 1,
-  "task_id": "2027-01-01-all-repositories-zero-na-rollout",
+  "task_id": "2027-01-01-hyr-engine-consolidation",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Translate each portfolio task into an audio-domain implementation, sample/DSP/render contract, deterministic media fixture or workstation integration owned only by VentuSample; keep audio production out of other repositories.",
+  "contribution": "Define the semantic game-audio cue handoff from committed simulation events to VentuSample-owned asset mapping, DSP, offline rendering and device output; keep audio runtime outside HYR.",
   "deliverables": [
-    "ALL_REPOSITORIES_EXECUTION_STANDARD.md",
-    "SYSTEM_CONTEXT.prompt",
-    ".portfolio/task.json",
-    ".github/workflows/portfolio-task.yml"
+    "docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md"
   ],
-  "evidence": "GitHub Contents API write/read verification; the local GitHub Action validates the task record, role-fit contribution and referenced deliverable paths on every pull request and push.",
+  "evidence": "GitHub artifact commit 2f83331afef37a4c13c5c9627aa923eb9eff75d1 created docs/HYR_GAME_AUDIO_CUE_HANDOFF_V1.md on the repository default branch; task manifest is updated separately. Local task CI and the global portfolio gate have not yet been observed.",
   "status": "implemented"
 }
