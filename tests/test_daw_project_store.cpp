@@ -135,6 +135,53 @@ int main() {
     require(preserved.name == "keep-me",
             "failed loads must not partially mutate the active project");
 
+    const auto truncatedPath = temporaryPath("-truncated.ventu");
+    std::filesystem::copy_file(path, truncatedPath,
+        std::filesystem::copy_options::overwrite_existing);
+    const auto originalSize = std::filesystem::file_size(truncatedPath);
+    require(originalSize > 1u, "saved project fixture must contain a payload");
+    std::filesystem::resize_file(truncatedPath, originalSize - 1u);
+    Project truncatedTarget;
+    truncatedTarget.name = "survive-truncation";
+    require(!loadProjectFromFile(truncatedPath, truncatedTarget, error),
+            "truncated project payload must be rejected");
+    require(truncatedTarget.name == "survive-truncation",
+            "truncated load must not mutate the active project");
+
+    const auto versionPath = temporaryPath("-version.ventu");
+    std::filesystem::copy_file(path, versionPath,
+        std::filesystem::copy_options::overwrite_existing);
+    {
+        std::fstream file(versionPath, std::ios::binary | std::ios::in | std::ios::out);
+        require(static_cast<bool>(file), "version fixture should open");
+        file.seekp(8, std::ios::beg); // Eight-byte magic, then the little-endian version.
+        const char unsupportedVersion[4]{2, 0, 0, 0};
+        file.write(unsupportedVersion, sizeof(unsupportedVersion));
+        require(static_cast<bool>(file), "unsupported version fixture should be written");
+    }
+    Project versionTarget;
+    versionTarget.name = "survive-version";
+    require(!loadProjectFromFile(versionPath, versionTarget, error),
+            "unsupported project versions must be rejected");
+    require(versionTarget.name == "survive-version",
+            "unsupported version must not mutate the active project");
+
+    const auto trailingPath = temporaryPath("-trailing.ventu");
+    std::filesystem::copy_file(path, trailingPath,
+        std::filesystem::copy_options::overwrite_existing);
+    {
+        std::ofstream file(trailingPath, std::ios::binary | std::ios::app);
+        require(static_cast<bool>(file), "trailing-data fixture should open");
+        file.put('x');
+        require(static_cast<bool>(file), "trailing-data fixture should be written");
+    }
+    Project trailingTarget;
+    trailingTarget.name = "survive-trailing";
+    require(!loadProjectFromFile(trailingPath, trailingTarget, error),
+            "unexpected trailing bytes must be rejected");
+    require(trailingTarget.name == "survive-trailing",
+            "trailing data must not mutate the active project");
+
     auto pluginProject = source;
     pluginProject.tracks[0].inserts.push_back(std::make_shared<TestProcessor>());
     require(!saveProjectToFile(pluginProject, path, error)
@@ -144,6 +191,9 @@ int main() {
     std::error_code ignored;
     std::filesystem::remove(path, ignored);
     std::filesystem::remove(corruptedPath, ignored);
+    std::filesystem::remove(truncatedPath, ignored);
+    std::filesystem::remove(versionPath, ignored);
+    std::filesystem::remove(trailingPath, ignored);
     std::cout << "Ventu DAW project store tests passed.\n";
     return 0;
 }
