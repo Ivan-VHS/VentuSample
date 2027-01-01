@@ -951,6 +951,24 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-game-audio-runtime
         COMMAND ventusample_game_audio_runtime_tests
     )
+
+    add_executable(ventusample_game_audio_cpp_abi_tests
+        tests/test_game_audio_cpp_abi.cpp
+    )
+    target_link_libraries(ventusample_game_audio_cpp_abi_tests PRIVATE
+        ventusample_game_audio_runtime
+    )
+    target_compile_features(ventusample_game_audio_cpp_abi_tests PRIVATE cxx_std_20)
+    if(MSVC)
+        target_compile_options(ventusample_game_audio_cpp_abi_tests PRIVATE /W4 /UNDEBUG /permissive-)
+    else()
+        target_compile_options(ventusample_game_audio_cpp_abi_tests PRIVATE
+            -Wall -Wextra -Wpedantic -Wconversion -Wshadow -UNDEBUG
+        )
+    endif()
+    add_test(NAME ventusample-game-audio-cpp-abi
+        COMMAND ventusample_game_audio_cpp_abi_tests
+    )
 endif()
 
 include(GNUInstallDirs)
