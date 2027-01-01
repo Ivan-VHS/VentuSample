@@ -6,7 +6,6 @@ namespace ventu {
 
 FacadeResponse execute(const FacadeRequest& request) {
     FacadeResponse response;
-    std::string error;
 
     switch (request.operation) {
     case FacadeOperation::ValidateParameters:

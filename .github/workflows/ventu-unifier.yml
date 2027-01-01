@@ -1,0 +1,48 @@
+name: Ventu unified application integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "src/facade.*"
+      - "src/daw_engine.*"
+      - "tests/test_facade.cpp"
+      - "scripts/validate_ventu_unifier.py"
+      - "VENTU_UNIFIER.md"
+      - "MODULAR_MONOLITH.md"
+      - ".github/workflows/ventu-unifier.yml"
+  push:
+    branches: [main]
+    paths:
+      - "CMakeLists.txt"
+      - "src/facade.*"
+      - "src/daw_engine.*"
+      - "tests/test_facade.cpp"
+      - "scripts/validate_ventu_unifier.py"
+      - ".github/workflows/ventu-unifier.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unified-core:
+    name: Verify the shared façade and canonical DAW owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Verify the native build graph
+        run: python scripts/validate_ventu_unifier.py
+      - name: Configure the portable native application core
+        run: cmake -S . -B build -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF -DVENTU_BUILD_TESTS=ON
+      - name: Build the unified façade integration test
+        run: cmake --build build --target ventusample_facade_tests --parallel 2
+      - name: Run the unified façade and wiring regression gates
+        run: ctest --test-dir build -R "ventusample-facade-integration|ventusample-unifier-wiring" --output-on-failure

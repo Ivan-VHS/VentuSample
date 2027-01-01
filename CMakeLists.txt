@@ -364,6 +364,8 @@ endif()
 add_library(ventusample_core STATIC
     src/clife.cpp
     src/generator.cpp
+    src/facade.cpp
+    src/facade.hpp
     src/music_reference.cpp
     src/music_reference.hpp
     src/procedural_instrument.cpp
@@ -712,6 +714,12 @@ if(VENTU_BUILD_TESTS)
         COMMAND ventusample_vnt_frontend_tests
     )
 
+    # Exercise the single command gateway across generation, analysis and DAW transport.
+    add_executable(ventusample_facade_tests tests/test_facade.cpp)
+    target_link_libraries(ventusample_facade_tests PRIVATE ventusample_core)
+    target_compile_features(ventusample_facade_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-facade-integration COMMAND ventusample_facade_tests)
+
     add_executable(ventusample_utka_master_suite_tests
         tests/test_utka_master_suite.cpp
     )
@@ -992,6 +1000,8 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-reaper-expression-bridge COMMAND ventusample_reaper_expression_tests)
     find_package(Python3 QUIET COMPONENTS Interpreter)
     if(Python3_Interpreter_FOUND)
+        add_test(NAME ventusample-unifier-wiring
+            COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/scripts/validate_ventu_unifier.py)
         add_test(NAME ventusample-contract COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_project_contract.py)
         add_test(NAME ventusample-plugin-federation COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_plugin_federation.py)
         add_test(NAME ventusample-manifest-fixture COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_generated_fixture.py)
