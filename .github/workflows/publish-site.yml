@@ -1,0 +1,111 @@
+name: VentuSample Control Center Pages
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "control-center/**"
+      - "design-system/ui-resolution-layout-v2.css"
+      - ".github/workflows/publish-site.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "control-center/**"
+      - "design-system/ui-resolution-layout-v2.css"
+      - ".github/workflows/publish-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Validate and package VentuSample Control Center
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Assemble the Control Center and shared layout contract
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s control-center/index.html
+          test -s design-system/ui-resolution-layout-v2.css
+          mkdir -p _site/control-center _site/design-system
+          cp -a control-center/. _site/control-center/
+          cp design-system/ui-resolution-layout-v2.css _site/design-system/
+          cat > _site/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0; url=./control-center/"><title>VentuSample Control Center</title></head>
+          <body><p><a href="./control-center/">Open VentuSample Control Center</a></p></body>
+          </html>
+          HTML
+          test -s _site/index.html
+          test -s _site/control-center/index.html
+          test -s _site/design-system/ui-resolution-layout-v2.css
+      - name: Verify local web references
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path("_site").resolve()
+          missing = []
+
+          class CheckAssets(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  for key, value in attrs:
+                      if key not in {"href", "src"} or not value:
+                          continue
+                      parsed = urlsplit(value)
+                      if parsed.scheme or parsed.netloc or not parsed.path:
+                          continue
+                      candidate = Path(unquote(parsed.path.lstrip("/"))) if parsed.path.startswith("/") else page.parent / unquote(parsed.path)
+                      target = candidate.resolve()
+                      if root not in target.parents and target != root:
+                          missing.append((value, "path escapes Pages root"))
+                      elif not target.exists():
+                          missing.append((value, "asset not found"))
+
+          for page in root.rglob("*.html"):
+              parser = CheckAssets()
+              parser.feed(page.read_text(encoding="utf-8"))
+          if missing:
+              raise SystemExit("Unresolved local references: " + repr(missing))
+          print("VentuSample Pages asset integrity: PASS")
+          PY
+      - name: Configure GitHub Pages
+        if: github.event_name != 'pull_request'
+        uses: actions/configure-pages@v6
+      - name: Upload Pages artifact
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy VentuSample Control Center
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Publish validated Control Center
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,51 @@
+name: VentuSample 8K visual regression
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "control-center/**"
+      - "design-system/ui-resolution-layout-v2.css"
+      - ".github/scripts/browser-visual-regression.mjs"
+      - ".github/workflows/ventusample-8k-visual-regression.yml"
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "control-center/**"
+      - "design-system/ui-resolution-layout-v2.css"
+      - ".github/scripts/browser-visual-regression.mjs"
+      - ".github/workflows/ventusample-8k-visual-regression.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ventusample-8k-visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Capture and verify physical 8K UHD output
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Render native 8K UHD viewport and inspect PNG dimensions
+        run: node .github/scripts/browser-visual-regression.mjs
+      - name: Upload physical 8K capture
+        uses: actions/upload-artifact@v7
+        with:
+          name: VentuSample-8K-UHD-visual-regression
+          path: artifacts/visual-regression/ventusample-8k-uhd.png
+          if-no-files-found: error
+          retention-days: 30
