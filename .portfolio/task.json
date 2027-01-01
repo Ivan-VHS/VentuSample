@@ -2,9 +2,10 @@
   "schema_version": 1,
   "task_id": "2027-01-01-hyr-zig-native-profile",
   "repository": "Ivan-VHS/VentuSample",
-  "contribution": "Define optional native Zig DSP extension boundaries while preserving VentuSample as the exclusive owner of audio assets, DSP and device work.",
+  "contribution": "Define the semantic audio-cue and editor audio-dock handoff for HopeYouRise while keeping all sample assets, DSP, mixing, device callbacks and offline rendering exclusively in VentuSample.",
   "deliverables": [
-    "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md"
+    "docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md",
+    "docs/HYR_EDITOR_AUDIO_CUE_DOCK_HANDOFF_V1.md"
   ],
   "evidence": "GitHub commit 8d2952837781b3bb886c76e3c0bbef5424d76706 adds docs/HYR_ZIG_AUDIO_EXTENSION_BOUNDARY_V1.md on the repository default branch. This repository-specific artifact is in place; cross-repository Zig CI and final package verification remain pending.",
   "status": "implemented"
