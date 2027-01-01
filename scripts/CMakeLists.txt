@@ -1216,6 +1216,8 @@ endif()
 add_library(ventusample_game_audio_runtime STATIC
     src/game_audio.c
     include/ventusample/game_audio.h
+    src/crown_four_theme.c
+    include/ventusample/crown_four_theme.h
 )
 target_include_directories(ventusample_game_audio_runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -1253,6 +1255,17 @@ if(VENTU_BUILD_TESTS)
     add_test(NAME ventusample-game-audio-runtime
         COMMAND ventusample_game_audio_runtime_tests
     )
+
+    add_executable(ventusample_crown_four_theme_tests
+        tests/test_crown_four_theme.c
+    )
+    target_link_libraries(ventusample_crown_four_theme_tests PRIVATE ventusample_game_audio_runtime)
+    if(MSVC)
+        target_compile_options(ventusample_crown_four_theme_tests PRIVATE /W4 /UNDEBUG)
+    else()
+        target_compile_options(ventusample_crown_four_theme_tests PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow -UNDEBUG)
+    endif()
+    add_test(NAME ventusample-crown-four-theme COMMAND ventusample_crown_four_theme_tests)
 
     add_executable(ventusample_game_audio_cpp_abi_tests
         tests/test_game_audio_cpp_abi.cpp

@@ -1,0 +1,73 @@
+{
+  "schema": "ventusample.crown-four-chiptune.v1",
+  "title": "CROWN//FOUR · Two-Bar Arcade Loop",
+  "composition": {
+    "tempo_bpm": 112,
+    "bars": 2,
+    "meter": "4/4",
+    "steps_per_bar": 16,
+    "sample_rate_hz": 22050,
+    "channels": 2,
+    "loop": true
+  },
+  "palette": [
+    "square_lead",
+    "triangle_bass",
+    "short_kick",
+    "noise_snare"
+  ],
+  "character_cues": {
+    "move_hz": 740,
+    "check_hz": 988,
+    "mate_hz": [
+      784,
+      1047
+    ],
+    "error_hz": 165
+  },
+  "limits": {
+    "maximum_peak": 0.28,
+    "third_party_samples": false,
+    "network_required": false,
+    "random_source": false
+  },
+  "note_sequence_hz": [
+    330,
+    392,
+    494,
+    392,
+    330,
+    294,
+    392,
+    440,
+    330,
+    392,
+    523,
+    494,
+    440,
+    392,
+    330,
+    294,
+    330,
+    392,
+    494,
+    587,
+    523,
+    494,
+    392,
+    330,
+    392,
+    440,
+    523,
+    659,
+    587,
+    523,
+    440,
+    392
+  ],
+  "provenance": {
+    "authoring": "Original deterministic procedural synthesis",
+    "engine": "VentuSample game-audio runtime",
+    "version": 1
+  }
+}
