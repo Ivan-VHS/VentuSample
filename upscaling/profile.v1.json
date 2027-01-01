@@ -1,0 +1,37 @@
+{
+  "schema": "vhs.upscaling.profile.v1",
+  "profile_id": "ventusample-visual-assets",
+  "project": "VentuSample",
+  "purpose": "Sample-pack covers, waveform previews, spectrogram exports and studio artwork.",
+  "integration": "CPU asset preprocessing",
+  "entrypoint": "tools/upscale_assets.py",
+  "default_scale": 2,
+  "default_method": "lanczos",
+  "max_scale": 4,
+  "max_dimension": 32768,
+  "max_output_pixels": 100000000,
+  "supported_methods": [
+    "nearest",
+    "bilinear",
+    "bicubic",
+    "lanczos"
+  ],
+  "supported_formats": [
+    "png",
+    "jpg",
+    "jpeg",
+    "webp",
+    "bmp",
+    "tif",
+    "tiff"
+  ],
+  "targets": [
+    "sample-pack covers",
+    "waveform previews",
+    "visualizer stills"
+  ],
+  "source_policy": "read-only",
+  "output_policy": "sidecar-or-explicit-output; atomic-write; no in-place replacement",
+  "ai_policy": "not-enabled-in-this-adapter",
+  "notes": "Only image-based artwork and previews are processed; audio sample rates and audio waveforms are not resampled by this tool."
+}
