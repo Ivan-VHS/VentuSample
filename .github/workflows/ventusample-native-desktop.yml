@@ -7,6 +7,7 @@ on:
       - "CMakeLists.txt"
       - "cmake/**"
       - "src/**"
+      - "modules/**"
       - "tests/**"
       - "schemas/**"
       - ".github/workflows/ventusample-native-desktop.yml"
@@ -49,10 +50,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install Qt 6.12
+      - name: Install Qt 6.8.3
         uses: jurplel/install-qt-action@v4
         with:
-          version: "6.12.0"
+          version: "6.8.3"
           host: ${{ matrix.qt_host }}
           target: desktop
           arch: ${{ matrix.qt_arch }}
