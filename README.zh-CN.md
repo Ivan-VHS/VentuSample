@@ -1,49 +1,56 @@
-# VentuSample：原生音乐与采样工作站
+# VentuSample — 原生嘻哈采样生成器与音频工作站
 
-**确定性采样创作与多轨音频制作。**
-[English](README.md) · [简体中文](README.zh-CN.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
+> 用于程序化采样创作、节拍制作、多轨录音、混音和离线渲染的桌面音乐制作环境。
 
-## 功能
+[English (US)](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · **简体中文**
 
-- 基于 Qt 6 Widgets 的原生桌面界面。
-- 使用 C++20 和 C11 实现的程序化生成、采样处理和离线 DSP 核心。
-- 面向 14 种嘻哈及相邻风格配置的可复现立体声节奏模式。
-- 导入 PCM16、PCM24 和 IEEE Float32 WAV，可将每小节切分为 4/8/16/32 段并按半音移调。
-- 导出带有 peak 和 RMS 元数据的 PCM16 WAV。
-- 采样包清单、受限资源检查和确定性元数据对比。
-- 如果安装了 .NET 10 SDK，可选用本地 C# 音乐引擎进行编曲和整曲渲染。
+VentuSample 将可复现的采样生成器与持续完善的原生 DAW 工作流整合在一起。可移植引擎包含 C11 DSP 组件和 C++20 多轨工程图；桌面应用基于 Qt 6。项目关注本地音乐制作、可重复生成、可检查的采样包元数据以及明确的音频设备选择。
 
-## 技术与环境要求
+## 音乐制作能力
 
-- CMake 3.21 或更高版本。
-- C++20 和 C11 工具链。
-- 原生桌面界面需要 Qt 6 Widgets。
-- 可选的 C# 编曲与渲染引擎需要 .NET 10 SDK。
+- **程序化采样生成：** 基于 seed 生成可复现的立体声模式，覆盖 14 种嘻哈及相关风格配置。
+- **采样工作流：** 导入受支持的 WAV 文件，选择每小节 4/8/16/32 个切片，并按半音进行移调重采样。
+- **音频导出：** 输出带有 peak 和 RMS 元数据的 PCM16 WAV。
+- **采样包完整性：** 版本化清单、有界资源检查和确定性元数据比较。
+- **Ventu DAW v1：** 创建音轨和总线、编排音频片段、管理备用 take、从指定输入录音并通过指定输出播放。
+- **混音与输出：** 调节 gain、pan、mute、solo、record-arm 和路由；通过离线母带处理链输出工程混音。
+- **可选效果与编曲：** 配置官方 Steinberg SDK 后可启用原生 VST3 托管；安装 .NET 10 后，可选本地 C# 引擎支持编曲和完整歌曲渲染。
 
-即使没有可选的 .NET SDK，也可以构建原生核心。仓库不包含神经网络权重；音乐引擎使用文档说明的程序化后端。
+## 技术栈与要求
+
+| 组件 | 要求 |
+|---|---|
+| 原生引擎 | C11 与 C++20 |
+| 构建系统 | CMake 3.21+ |
+| 桌面界面 | Qt 6 Widgets 与 Qt Multimedia |
+| 可选编曲引擎 | .NET 10 SDK |
+| 可选 VST3 托管 | 兼容的 Steinberg SDK 环境 |
+
+项目不附带神经网络模型权重。文档中的音乐引擎使用程序化后端；构建原生核心不需要可选的 .NET 组件。
 
 ## 构建与测试
 
-~~~bash
+```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_TESTS=ON
 cmake --build build --parallel
 ctest --test-dir build --output-on-failure
-~~~
+```
 
-安装了兼容 Qt 6 后才会启用原生桌面目标。如果缺少可选的 .NET SDK，CMake 会报告跳过该音乐引擎。
+安装兼容 Qt 6 后会启用桌面目标。若未启用可选 .NET 引擎，CMake 会给出提示。
 
-## 项目边界
+## 当前 DAW 的边界
 
-在这组项目中，VentuSample 负责音乐制作、采样生成、离线合成和音频渲染。其他应用可以使用导出的音频或经过审阅的采样包数据，而无需再嵌入另一套制作引擎。
+VentuSample 是一个真实但有明确范围的 DAW 基础，并不声称已达到成熟音频工作站的功能完整度。当前桌面界面尚未提供完整的工程保存与崩溃恢复、撤销/重做、波形编辑、片段拖动/裁切/淡入淡出、MIDI 乐器、钢琴卷帘、自动化与发送编辑器、插件状态持久化、自动插件延迟补偿或经过认证的硬实时音频。
+
+VST3 插件在进程内执行原生代码；只加载可信模块。音频输入和输出设备需要明确选择。
 
 ## 文档
 
-- [项目契约](docs/UNIFIED_PROJECT_CONTRACT.md)
-- [节奏与渲染一致性](docs/QUALITY_MONOLITH_RHYTHM.md)
-- [嘻哈预设示例](examples/hip-hop-presets/README.md)
-- [快速入门](GETTING_STARTED.md)
+- [架构与实现地图](ARCHITECTURE.md)
+- [Repository Atlas 生成器](tools/repository_atlas.py)
+- [视觉概念板](docs/uiux/concept-board.svg)
+- [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [许可证](LICENSE)
 
-## 参与和许可证
+## 搜索关键词
 
-请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md) 和 [LICENSE](LICENSE)。
+嘻哈采样生成器 · 节拍制作软件 · 程序化鼓组模式 · 原生音频工作站 · 多轨录音 · WAV 采样切片 · 离线音频渲染 · C++20 DSP · Qt 6 DAW · VST3 音频效果
