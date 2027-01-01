@@ -1,6 +1,5 @@
 <!-- VentuSample README · Русский · top-tier repository identity v1 -->
 <div align="center">
-<img src="config/assets/screenshots/ventusample-studio.png" alt="VentuSample native desktop studio screenshot" width="100%" />
 <img src="docs/design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
 
 # VentuSample — генератор хип-хоп-битов и наборов сэмплов
