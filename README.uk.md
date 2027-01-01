@@ -4,6 +4,9 @@
 
 [English (US)](README.md) · **Українська** · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
 
+<p align="center"><img src="docs/uiux/concept-board.svg" alt="VentuSample music workstation concept board" width="100%"></p>
+<p align="center"><sub>Visual concept reference — see the feature and implementation notes below for current status.</sub></p>
+
 VentuSample поєднує відтворюваний генератор семплів із розвитком нативного DAW-процесу. Переносний рушій використовує DSP-компоненти на C11 і граф багатодоріжкового проєкту на C++20; настільний застосунок побудований на Qt 6. Проєкт зосереджений на локальному створенні музики, повторюваній генерації, перевірюваних метаданих паків та явному виборі аудіопристроїв.
 
 ## Можливості створення музики
