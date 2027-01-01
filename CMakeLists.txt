@@ -461,6 +461,8 @@ if(VENTU_BUILD_DESKTOP)
             src/quantum_audio_lab.hpp
             src/budget_planner_dialog.cpp
             src/budget_planner_dialog.hpp
+            src/budget_planner_dialog.cpp
+            src/budget_planner_dialog.hpp
             src/cineforge_dialog.cpp
             src/cineforge_dialog.hpp
             src/stochastic_dialog.cpp
@@ -473,6 +475,7 @@ if(VENTU_BUILD_DESKTOP)
         target_link_libraries(VentuSample PRIVATE
             ventusample_core
             ventusample_utka_master_suite
+            ventusample_budget_planner
             Qt6::Widgets
         )
         if(TARGET ventusample_csharp_music_engine)
@@ -737,6 +740,9 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_tests tests/test_generator.cpp)
     target_link_libraries(ventusample_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-generator COMMAND ventusample_tests)
+    add_executable(ventusample_budget_planner_tests tests/test_budget_planner.cpp)
+    target_link_libraries(ventusample_budget_planner_tests PRIVATE ventusample_budget_planner)
+    add_test(NAME ventusample-budget-planner COMMAND ventusample_budget_planner_tests)
     add_executable(ventusample_production_resampler_tests tests/test_production_resampler.cpp)
     target_link_libraries(ventusample_production_resampler_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-production-resampler COMMAND ventusample_production_resampler_tests)
