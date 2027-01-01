@@ -1,0 +1,63 @@
+name: VentuSample source audio evidence
+
+on:
+  push:
+    branches: [main, "fix/**", "feat/**"]
+    paths:
+      - "src/audio_channel_map_v1.*"
+      - "tests/test_audio_channel_map_v1.cpp"
+      - "automation/reaper/source_audio_evidence*.rpr"
+      - "docs/SOURCE_AUDIO_EVIDENCE_V1.md"
+      - "CMakeLists.txt"
+      - ".github/workflows/source-audio-evidence.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/audio_channel_map_v1.*"
+      - "tests/test_audio_channel_map_v1.cpp"
+      - "automation/reaper/source_audio_evidence*.rpr"
+      - "docs/SOURCE_AUDIO_EVIDENCE_V1.md"
+      - "CMakeLists.txt"
+      - ".github/workflows/source-audio-evidence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out VentuSample
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out the canonical Reaper policy
+        uses: actions/checkout@v7
+        with:
+          repository: Ivan-VHS/Reaper
+          ref: 4312f344cf23be68ab71b126fbfb52e144c106a4
+          path: _deps/Reaper
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Check and execute the Reaper adapter
+        env:
+          PYTHONPATH: ${{ github.workspace }}/_deps/Reaper
+        run: |
+          set -euo pipefail
+          python -m reaper --check automation/reaper/source_audio_evidence_v1.rpr
+          python -m reaper --check automation/reaper/source_audio_evidence_tests_v1.rpr
+          python -m reaper automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-treewalk.txt
+          grep -qx "VENTUSAMPLE_SOURCE_AUDIO_EVIDENCE_ADAPTER_V1:PASS" source-evidence-treewalk.txt
+          python -m reaper --engine vm automation/reaper/source_audio_evidence_tests_v1.rpr | tee source-evidence-vm.txt
+          grep -qx "VENTUSAMPLE_SOURCE_AUDIO_EVIDENCE_ADAPTER_V1:PASS" source-evidence-vm.txt
+      - name: Configure the native evidence tests
+        run: cmake -S . -B build -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_DESKTOP=OFF -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+      - name: Build the source channel-map regression test
+        run: cmake --build build --target ventusample_audio_evidence_tests ventusample_audio_channel_map_v1_tests --parallel 2
+      - name: Run the source evidence regression tests
+        run: ctest --test-dir build -R "ventusample-audio-evidence-v1|ventusample-audio-channel-map-v1" --output-on-failure
