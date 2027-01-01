@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/catalog">
+        <file alias="music-style-catalog.v1.json">../catalog/music-style-catalog.v1.json</file>
+    </qresource>
+</RCC>

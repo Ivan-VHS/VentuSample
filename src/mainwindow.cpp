@@ -1,4 +1,5 @@
 #include "mainwindow.hpp"
+#include "music_style_catalog_dialog.hpp"
 #include "audio_script_dialog.hpp"
 #include "quantum_audio_lab.hpp"
 #include "ui_ux.hpp"
@@ -379,6 +380,8 @@ void MainWindow::buildUi() {
 
     auto* processMenu = menuBar()->addMenu("Процесс и выполнение");
     processMenu->addAction("Создать sample pack", this, &MainWindow::startGeneration);
+    processMenu->addAction("Выбрать музыкальный стиль (Family → Genre → Style)…",
+                           this, &MainWindow::chooseMusicStyleForFullSong);
     processMenu->addAction("Создать полноценную композицию (C# Music Engine)…",
                            this, &MainWindow::startFullSongGeneration);
 
@@ -2682,13 +2685,39 @@ void MainWindow::appendLog(const QString& message) {
     log_->appendPlainText(message);
 }
 
+void MainWindow::chooseMusicStyleForFullSong() {
+    QString selectedStyle;
+    QString supportDescription;
+    QString error;
+    if (!MusicStyleCatalogDialog::chooseStyle(
+            this, selectedStyle, supportDescription, error)) {
+        if (!error.isEmpty()) {
+            QMessageBox::warning(this, "Каталог музыкальных стилей", error);
+        }
+        return;
+    }
+
+    fullSongStyle_ = selectedStyle;
+    fullSongStyleSupport_ = supportDescription;
+    const QString status = QStringLiteral("Стиль композиции: %1 · %2")
+        .arg(fullSongStyle_, fullSongStyleSupport_);
+    if (statusLabel_) statusLabel_->setText(status);
+    appendLog(status);
+}
+
 void MainWindow::startFullSongGeneration() {
+    if (fullSongStyle_.isEmpty()) {
+        chooseMusicStyleForFullSong();
+        if (fullSongStyle_.isEmpty()) return;
+    }
+
     bool accepted = false;
+    const QString promptDefault = fullSongStyle_ +
+        ", cinematic production, expressive harmony, distinctive rhythm, "
+        "deep bass, detailed arrangement and cohesive textures.";
     const QString prompt = QInputDialog::getMultiLineText(
         this, "Ventu Music Engine", "Опиши полноценную композицию:",
-        "Cinematic modern trap, soulful minor-key harmony, heavyweight drums,\n"
-        "deep sub bass, expressive lead motifs, wide atmospheric textures.",
-        &accepted);
+        promptDefault, &accepted);
     if (!accepted || prompt.trimmed().isEmpty()) return;
 
     const QString lyrics = QInputDialog::getMultiLineText(
@@ -2726,7 +2755,7 @@ void MainWindow::startFullSongGeneration() {
     QJsonObject request{
         {"Prompt", prompt},
         {"Lyrics", lyrics},
-        {"Style", "auto"},
+        {"Style", fullSongStyle_},
         {"Mood", "auto"},
         {"Key", key.trimmed()},
         {"TempoBpm", bpm},

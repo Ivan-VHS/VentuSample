@@ -1,0 +1,80 @@
+name: Music Style Catalog
+
+on:
+  push:
+    branches: ["feat/**"]
+    paths:
+      - "catalog/music-style-catalog.v1.json"
+      - "schemas/music-style-catalog.v1.schema.json"
+      - "tools/validate_music_style_catalog.py"
+      - "tests/test_music_style_catalog.py"
+      - "src/music_style_catalog_dialog.*"
+      - "src/music_style_catalog.qrc"
+      - "CMakeLists.txt"
+      - ".github/workflows/music-style-catalog.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "catalog/music-style-catalog.v1.json"
+      - "schemas/music-style-catalog.v1.schema.json"
+      - "tools/validate_music_style_catalog.py"
+      - "tests/test_music_style_catalog.py"
+      - "src/music_style_catalog_dialog.*"
+      - "src/music_style_catalog.qrc"
+      - "CMakeLists.txt"
+      - ".github/workflows/music-style-catalog.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-music-style-catalog:
+    name: Validate all source snapshots and taxonomy links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate complete offline catalogue
+        run: python tools/validate_music_style_catalog.py
+
+      - name: Run catalogue integrity tests
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python -m unittest discover -s tests -p test_music_style_catalog.py -v
+
+  build-native-qt-browser:
+    name: Compile native Qt desktop browser and run CTest checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install native build and Qt dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake qt6-base-dev
+
+      - name: Configure desktop application
+        run: >-
+          cmake -S . -B build/qt
+          -DVENTU_BUILD_DESKTOP=ON
+          -DVENTU_BUILD_TESTS=ON
+          -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+          -DVENTU_BUILD_VST3_HOST=OFF
+          -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile VentuSample Qt application
+        run: cmake --build build/qt --target VentuSample --parallel 2
+
+      - name: Run music style catalogue tests
+        run: ctest --test-dir build/qt -R music-style-catalog --output-on-failure
+

@@ -489,6 +489,9 @@ if(VENTU_BUILD_DESKTOP)
             src/main.cpp
             src/mainwindow.cpp
             src/mainwindow.hpp
+            src/music_style_catalog_dialog.cpp
+            src/music_style_catalog_dialog.hpp
+            src/music_style_catalog.qrc
             src/control_center_dialog.cpp
             src/control_center_dialog.hpp
             src/control_center.qrc
@@ -917,6 +920,7 @@ if(VENTU_BUILD_TESTS)
             ventusample-pack-audit
             ventusample-media-preservation
             ventusample-lco-sonification
+            ventusample-music-style-catalog-tests
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         )
     endif()

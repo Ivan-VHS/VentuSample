@@ -80,6 +80,7 @@ private:
     void analyzeWavSource();
     void startGeneration();
     void startFullSongGeneration();
+    void chooseMusicStyleForFullSong();
     void setBusy(bool busy);
     void appendLog(const QString& message);
     void addChoice(QComboBox* combo, const QStringList& labels, int selected = 0,
@@ -189,5 +190,7 @@ private:
     std::optional<ventu::MusicReferenceProfile> referenceProfile_;
     bool presetShowsA_{true};
     QString lastOutputDirectory_;
+    QString fullSongStyle_;
+    QString fullSongStyleSupport_;
     QUndoStack* undoStack_{};
 };
