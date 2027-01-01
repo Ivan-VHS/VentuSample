@@ -1,16 +1,10 @@
 <!-- VentuSample README · Українська · top-tier repository identity v1 -->
+<!-- VentuSample / editorial README identity 2027 -->
 <div align="center">
-<img src="docs/design-system/ventusample-wavefield.svg" alt="VentuSample sound and beat wavefield artwork" width="70%" />
-
-# VentuSample — генератор хіп-хоп бітів і паків семплів
-
-**Створюйте завершені біти. Формуйте цілісні паки семплів. Зберігайте відтворюваність кожного рендера.**
-
-[English](README.md) · [Українська](README.uk.md) · [Русский](README.ru.md) · [简体中文](README.zh-CN.md)
-
-<img src="https://img.shields.io/badge/Engine-C%2B%2B20%20%7C%20C11-171717?style=for-the-badge" alt="C++20 and C11 engine" />
-<img src="https://img.shields.io/badge/Build-CMake-d4af37?style=for-the-badge" alt="CMake build" />
-<img src="https://img.shields.io/badge/Workflow-Local%20%7C%20Seeded-171717?style=for-the-badge" alt="Local seeded workflow" />
+<img src="docs/brand/readme-cover-2027.svg" alt="VentuSample editorial identity cover" width="100%" />
+<h1>VentuSample — генератор хіп-хоп бітів і паків семплів</h1>
+<p><strong>Створюйте завершені біти. Формуйте цілісні паки семплів. Зберігайте відтворюваність кожного рендера.</strong></p>
+<p><a href="README.md">English</a> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a> · <a href="README.zh-CN.md">简体中文</a></p>
 </div>
 
 ## Огляд
@@ -77,3 +71,11 @@ Contributions should follow [CONTRIBUTING.md](docs/CONTRIBUTING.md). Licensing t
 ---
 
 <sub>Maintained by [Ivan-VHS](https://github.com/Ivan-VHS). Beat and sample generation remains local, parameterized and auditable.</sub>
+
+## Візуальна айдентика та докази
+
+Обкладинка є редакційним елементом айдентики, а не скриншотом застосунку. Візуалізації хвиль або процесів подаються лише як концептуальні чи технічні ілюстрації. Справжні знімки продукту мають бути зроблені з робочої desktop-збірки й містити точний коміт, профіль збірки, аудіобекенд та умови захоплення; згенеровані зображення не називаються рендером біта чи живим екраном DAW.
+
+---
+
+> 声有其源，节奏有其序。
