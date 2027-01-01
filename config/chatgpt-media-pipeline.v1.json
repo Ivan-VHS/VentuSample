@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "project": "VentuSample",
+  "role": "Audio-production visualizer for beat sessions, sample packs and musical previews",
+  "asset_domains": [
+    "Hip-hop beat and sample-pack creation workflows",
+    "Waveform, spectrum and rhythm visualizations driven by actual project metadata",
+    "BPM, key, groove, sound character and deterministic generation-seed explainers"
+  ],
+  "visual_identity": "cinematic hip-hop studio visuals; premium sampler texture; high-contrast waveform and meter overlays",
+  "continuity_locks": [
+    "Preserve BPM, key, bar count, pattern timing and sample-pack naming exactly as supplied.",
+    "Never imply that a silent visual preview contains an exported or rendered audio track.",
+    "Keep audio-specific processing and DSP ownership inside VentuSample."
+  ],
+  "quality_gates": [
+    "Any waveform or spectrum display must be tied to a real source or labelled as illustrative.",
+    "Musical timing remains aligned to the stated BPM and meter.",
+    "Do not overwrite source audio; visual exports are separate deliverables."
+  ],
+  "generation": {
+    "gif": {
+      "default_duration_seconds": 4,
+      "max_duration_seconds": 8,
+      "default_fps": 12,
+      "default_aspect_ratio": "1:1",
+      "aspect_ratios": [
+        "1:1",
+        "4:5",
+        "9:16",
+        "16:9"
+      ]
+    },
+    "video": {
+      "default_duration_seconds": 30,
+      "max_duration_seconds": 180,
+      "default_fps": 24,
+      "default_aspect_ratio": "16:9",
+      "aspect_ratios": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "4:5",
+        "21:9"
+      ]
+    }
+  },
+  "limits": {
+    "max_frames": 2400,
+    "max_dimension": 4096,
+    "max_output_bytes": 1073741824
+  }
+}
