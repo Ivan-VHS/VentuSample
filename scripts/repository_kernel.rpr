@@ -116,6 +116,39 @@ export craft validate_repository_kernel() {
     yield tensor_ok and relation_count > 0 and size(axioms) == 4 and size(duties) >= 3
 }
 
+
+
+# Reaper Repository Kernel Provider v1.
+# This extends the repository's own kernel contract; it does not replace its native runtime.
+export craft reaper_provider_contract_v1() {
+    yield {
+        "schema": "reaper.repository-provider.v1",
+        "repository": "Ivan-VHS/VentuSample",
+        "repository_id": "ventusample",
+        "contract_version": 1,
+        "provider_abi": "ReaperRepositoryProviderV1",
+        "authoritative_runtime": "VentuSample C++20/C11 audio and DSP engine with Qt desktop host",
+        "native_authority_boundary": "VentuSample remains the sole owner of audio creation, DSP, sample, arrangement, mastering and audio-device output. Reaper supplies project policy and orchestration.",
+        "capabilities": ["beat-and-loop-generation","sample-and-one-shot-generation","chopping-and-arrangement","dsp-and-signal-graphs","analysis-and-mastering","offline-rendering","wav-midi-and-pack-export","playback"],
+        "operations": [["audio.project.open",["state.read"],32768],["audio.generation.run",["state.write"],32768],["audio.arrangement.apply",["state.write"],32768],["audio.dsp.render",["audio.render"],32768],["audio.analyze",["state.read","research.compute"],32768],["audio.master",["audio.render"],32768],["audio.export",["state.write","audio.render"],32768],["audio.playback.start",["audio.render"],8192]],
+        "provider_state": "contract_only",
+        "runtime_registration": "not_registered",
+        "dispatch_entrypoint": "reaper_repository_call_v1",
+        "requires_explicit_effect_grant": true,
+        "imported_source_auto_execution": false
+    }
+}
+
+export craft reaper_provider_contract_valid_v1() {
+    make contract := reaper_provider_contract_v1()
+    yield contract["schema"] == "reaper.repository-provider.v1"
+        and contract["repository"] == "Ivan-VHS/VentuSample"
+        and contract["repository_id"] == "ventusample"
+        and contract["contract_version"] == 1
+        and size(contract["operations"]) == 8
+        and contract["provider_state"] == "contract_only"
+}
+
 export craft repository_kernel() {
     yield {
         "schema": "ivhs.repository.kernel.v1",
@@ -129,6 +162,8 @@ export craft repository_kernel() {
             "required_evidence_relations": tensor_required_evidence_count(),
             "kernel_valid": validate_repository_kernel()
         },
-        "execution_boundary": "source-contract-only; repository runtime integration requires its own adapter and tests"
+        "execution_boundary": "native provider registration is required; callback execution stays with the repository owner",
+        "reaper_provider": reaper_provider_contract_v1(),
+        "reaper_provider_valid": reaper_provider_contract_valid_v1()
     }
 }
