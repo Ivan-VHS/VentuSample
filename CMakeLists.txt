@@ -156,6 +156,11 @@ add_library(ventusample_spatial_audio STATIC
 target_include_directories(ventusample_spatial_audio PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
 target_compile_features(ventusample_spatial_audio PUBLIC cxx_std_20)
 if(MSVC)
+    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+if(MSVC)
     target_compile_options(ventusample_daw PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_daw PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
@@ -204,28 +209,6 @@ if(VENTU_BUILD_VST3_HOST)
     else()
         target_compile_options(ventusample_vst3_host PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     endif()
-endif()
-
-# Shared timing contract used by the sequencer, transport and project model.
-add_library(ventusample_musical_time STATIC
-    src/musical_time.cpp
-    src/musical_time.hpp
-)
-target_include_directories(ventusample_musical_time PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_compile_features(ventusample_musical_time PUBLIC cxx_std_20)
-
-# Independent domain and runtime modules; none calls generator implementation symbols.
-add_library(ventusample_spatial_audio STATIC
-    src/spatial_audio.cpp
-    src/spatial_audio.hpp
-)
-target_include_directories(ventusample_spatial_audio PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/src
-)
-if(MSVC)
-    target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
-else()
-    target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 add_library(ventusample_occasion_planner STATIC
@@ -441,6 +424,24 @@ if(MSVC)
     target_compile_options(ventusample_core PRIVATE /W4 /permissive- /EHsc)
 else()
     target_compile_options(ventusample_core PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
+endif()
+
+# The editable .vsp package serializer is a distinct project-domain leaf.
+# It reuses the canonical generator and MIDI export implementation from core.
+add_library(ventusample_arrangement_project STATIC
+    src/arrangement_project.cpp
+    src/arrangement_project.hpp
+)
+target_include_directories(ventusample_arrangement_project PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/src
+)
+target_link_libraries(ventusample_arrangement_project PUBLIC ventusample_core)
+target_compile_features(ventusample_arrangement_project PUBLIC cxx_std_20)
+if(MSVC)
+    target_compile_options(ventusample_arrangement_project PRIVATE /W4 /permissive- /EHsc)
+else()
+    target_compile_options(ventusample_arrangement_project PRIVATE
+        -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
 add_executable(ventusample_game_audio_pack tools/generate_game_audio_pack.cpp)
@@ -740,6 +741,15 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_spatial_audio_tests tests/test_spatial_audio.cpp)
     target_link_libraries(ventusample_spatial_audio_tests PRIVATE ventusample_spatial_audio)
     add_test(NAME ventusample-spatial-audio-v1 COMMAND ventusample_spatial_audio_tests)
+
+    # End-to-end .vsp package tests are portable and do not require Qt.
+    add_executable(ventusample_arrangement_project_tests
+        tests/test_arrangement_project.cpp)
+    target_link_libraries(ventusample_arrangement_project_tests PRIVATE
+        ventusample_arrangement_project)
+    target_compile_features(ventusample_arrangement_project_tests PRIVATE cxx_std_20)
+    add_test(NAME ventusample-arrangement-project-package
+        COMMAND ventusample_arrangement_project_tests)
 
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
