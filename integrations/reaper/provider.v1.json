@@ -1,0 +1,98 @@
+{
+  "schema": "reaper.repository-provider.v1",
+  "version": 1,
+  "repository": "Ivan-VHS/VentuSample",
+  "repository_id": "ventusample",
+  "owner_role": "audio-and-dsp",
+  "authoritative_runtime": "VentuSample C++20/C11 audio and DSP engine with Qt desktop host",
+  "native_authority_boundary": "VentuSample remains the sole owner of audio creation, DSP, sample, arrangement, mastering and audio-device output. Reaper supplies project policy and orchestration.",
+  "provider_abi": {
+    "name": "ReaperRepositoryProviderV1",
+    "abi_version": 1,
+    "contract_version": 1
+  },
+  "dispatch": {
+    "register": "reaper_repository_provider_register_v1",
+    "call": "reaper_repository_call_v1",
+    "unregister": "reaper_repository_provider_unregister_v1"
+  },
+  "capabilities": [
+    "beat-and-loop-generation",
+    "sample-and-one-shot-generation",
+    "chopping-and-arrangement",
+    "dsp-and-signal-graphs",
+    "analysis-and-mastering",
+    "offline-rendering",
+    "wav-midi-and-pack-export",
+    "playback"
+  ],
+  "operations": [
+    {
+      "id": "audio.project.open",
+      "required_effects": [
+        "state.read"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.generation.run",
+      "required_effects": [
+        "state.write"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.arrangement.apply",
+      "required_effects": [
+        "state.write"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.dsp.render",
+      "required_effects": [
+        "audio.render"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.analyze",
+      "required_effects": [
+        "state.read",
+        "research.compute"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.master",
+      "required_effects": [
+        "audio.render"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.export",
+      "required_effects": [
+        "state.write",
+        "audio.render"
+      ],
+      "max_payload_bytes": 32768
+    },
+    {
+      "id": "audio.playback.start",
+      "required_effects": [
+        "audio.render"
+      ],
+      "max_payload_bytes": 8192
+    }
+  ],
+  "provider_state": "contract_only",
+  "runtime_registration": "not_registered",
+  "safety": {
+    "effects_are_allowlists_not_grants": true,
+    "explicit_grant_required": true,
+    "imported_source_is_never_auto_executed": true,
+    "provider_callback_is_trusted_native_code": true,
+    "owner_approval_required_for_mutation": true
+  }
+}
