@@ -1,4 +1,4 @@
-#include "neuro_suite.h"
+#include "pytyliki_neuro_suite.h"
 
 #include <float.h>
 #include <math.h>
