@@ -17,7 +17,12 @@ enum class Style {
     UKDrill, UKGrime, Memphis, JazzRap, Gfunk, BoomTrap, CrippleTrill,
     BillionaireGoldenEra
 };
-enum class Target { FullLoop, Melody, Drums, Bass, OneShotKit };
+// Internal lane targets let the full-beat arranger reuse the same production DSP
+// as the regular generator while keeping stems independently editable.
+enum class Target {
+    FullLoop, Melody, Drums, Bass, OneShotKit,
+    Kick, Snare, HiHat, Harmony, Lead
+};
 enum class Scale { NaturalMinor, HarmonicMinor, Dorian, Phrygian, Major, MinorPentatonic };
 enum class Sampler { Clean, MPC2500, MPC3000XL, MPC5000 };
 enum class Timbre { Keys, Bell, Pluck, Organ, Brass, Strings, Procedural };
@@ -109,6 +114,13 @@ struct MidiNoteEvent {
     MidiPart part{MidiPart::Melody};
 };
 
+struct AudioRegionEvent {
+    // Actual PCM span plus the intended span before track/section clipping.
+    std::size_t frame{0u};
+    std::size_t durationFrames{0u};
+    std::size_t requestedDurationFrames{0u};
+};
+
 struct AudioBuffer {
     int sampleRate{48000};
     int channels{2};
@@ -116,6 +128,8 @@ struct AudioBuffer {
     /* Scheduled musical onsets; not inferred from imported audio or noise. */
     std::vector<std::size_t> eventFrames;
     std::vector<MidiNoteEvent> midiNotes;
+    /* Exact per-event PCM spans, independent from MIDI note durations. */
+    std::vector<AudioRegionEvent> audioRegions;
     std::size_t frames() const noexcept { return samples.size() / static_cast<std::size_t>(channels); }
 };
 
@@ -239,6 +253,7 @@ std::string validate(const Parameters& parameters);
 AudioBuffer loadWave(const std::filesystem::path& path, std::string& error);
 AudioBuffer render(const Parameters& parameters, int variation, const std::string& oneShot = {},
                    const AudioBuffer* sourceSample = nullptr);
+void processMasterBus(AudioBuffer& audio, const Parameters& parameters);
 CadenceStats analyzeCadence(const AudioBuffer& audio, int bpm, int swingPercent,
                             double toleranceMs = 3.0);
 AudioStats measure(const AudioBuffer& audio);

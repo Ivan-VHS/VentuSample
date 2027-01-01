@@ -163,6 +163,7 @@ private:
     QPushButton* applyReferenceButton_{};
     QLabel* sourceMixValue_{};
     QPushButton* generateButton_{};
+    QPushButton* compositionButton_{};
     QPushButton* cancelButton_{};
     QPushButton* openFolderButton_{};
     QProgressBar* progress_{};

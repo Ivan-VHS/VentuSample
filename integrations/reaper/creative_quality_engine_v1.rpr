@@ -14,7 +14,7 @@ export craft generation_brief_valid(brief) {
     when kind(brief[0]) != "text" or kind(brief[6]) != "text" or kind(brief[7]) != "boolean" { yield false }
     when not integer_in_range(brief[1], 60, 190) { yield false }
     when not integer_in_range(brief[2], 1, 16) { yield false }
-    when not integer_in_range(brief[3], 1, 32) { yield false }
+    when not integer_in_range(brief[3], 1, 48) { yield false }
     when not integer_in_range(brief[4], 0, 4294967295) { yield false }
     when not contains([44100, 48000, 96000], brief[5]) { yield false }
     when brief[0] != "harlem_dip_trap" and brief[0] != "g_unit" and brief[0] != "east_coast" and brief[0] != "boom_bap" and brief[0] != "trap" { yield false }
@@ -35,7 +35,7 @@ export craft generation_recommendation(genre) {
 
 export craft quality_profile_valid(profile) {
     when kind(profile) != "list" or size(profile) != 9 { yield false }
-    when not contains([48000, 96000], profile[0]) { yield false }
+    when not contains([44100, 48000, 96000], profile[0]) { yield false }
     when profile[1] != "pcm24" and profile[1] != "float32" { yield false }
     when not integer_in_range(profile[2], 64, 8192) or profile[2] % 16 != 0 { yield false }
     when kind(profile[3]) != "number" or profile[3] < -6 or profile[3] > -0.1 { yield false }
@@ -43,6 +43,33 @@ export craft quality_profile_valid(profile) {
     when kind(profile[5]) != "boolean" or kind(profile[6]) != "boolean" or kind(profile[7]) != "boolean" or kind(profile[8]) != "boolean" { yield false }
     when profile[1] == "float32" and profile[8] == true { yield false }
     yield true
+}
+
+# The native Beat Quality Control report is supplied after offline rendering.
+# Preview permission cannot bypass structural, timing or signal-quality failures.
+export craft beat_quality_report_valid(report) {
+    when kind(report) != "list" or size(report) != 9 { yield false }
+    when report[0] != "ventusample.beat-quality.v1" { yield false }
+    when kind(report[1]) != "boolean" or kind(report[2]) != "boolean" or
+         kind(report[3]) != "boolean" or kind(report[4]) != "boolean" or
+         kind(report[5]) != "boolean" or kind(report[6]) != "boolean" or
+         kind(report[7]) != "boolean" or kind(report[8]) != "boolean" { yield false }
+    yield true
+}
+
+export craft beat_quality_admission(report, allow_preview) {
+    when kind(allow_preview) != "boolean" { yield "deny-invalid-preview-policy" }
+    when not beat_quality_report_valid(report) { yield "deny-invalid-beat-quality-report" }
+    when report[1] != true { yield "reject-beat-quality-gate" }
+    when report[2] != true { yield "reject-arrangement-coverage" }
+    when report[3] != true { yield "reject-required-musical-content" }
+    when report[4] != true { yield "reject-stem-timeline-alignment" }
+    when report[5] != true { yield "reject-event-duration-bounds" }
+    when report[6] != true { yield "reject-per-sound-pcm-region-quality" }
+    when report[7] != true { yield "reject-stem-or-master-signal-quality" }
+    when report[8] != true and allow_preview != true { yield "review-hi-fi-export-required" }
+    when report[8] != true { yield "admit-preview-with-warning" }
+    yield "admit-hi-fi-production-release"
 }
 
 # Admission contract only: no model is bundled, loaded or executed here.
@@ -108,7 +135,8 @@ export craft render_pipeline_plan(brief, quality, ai_profile, plugins) {
         "optional-stochastic-router",
         "optional-living-audio-enhancer",
         "linked-true-peak-master",
-        "measure-loudness-crest-and-stereo-phase",
+        "measure-master-loudness-crest-and-stereo-phase",
+        "admit-hi-fi-export-or-mark-preview",
         "export-audio-and-midi",
         "verify-local-render-receipt"
     ]

@@ -1027,10 +1027,20 @@ void MainWindow::buildUi() {
     tonalExportHint->setObjectName("mutedText");
     tonalExportHint->setWordWrap(true);
     exportCardLayout->addWidget(tonalExportHint);
-    auto* reworkHint = new QLabel("COMPOSITION REWORK · цельный музыкальный фрагмент на 4 / 8 / 16 тактов: гармония, мотив, бас, ударные, развитие секций и отдельные WAV-стемы. Исходный WAV можно переработать через Chop/Reorder.");
+    auto* reworkHint = new QLabel(
+        "FULL BEAT COMPOSER · полноценная 48-тактовая форма: интро, два куплета, "
+        "разгон, повторяющийся хук, брейк и аутро. Экспорт: мастер, отдельные Kick / "
+        "Snare / Hi-Hat / Bass / Harmony / Lead / Vinyl Texture stems, MIDI и карта формы.");
     reworkHint->setObjectName("mutedText");
     reworkHint->setWordWrap(true);
     exportCardLayout->addWidget(reworkHint);
+    compositionButton_ = new ventu::ui_materials::MaterialButton(
+        "СОЗДАТЬ ПОЛНОЦЕННЫЙ БИТ · 48 ТАКТОВ");
+    compositionButton_->setObjectName("primaryButton");
+    compositionButton_->setMinimumHeight(46);
+    compositionButton_->setAccessibleName(
+        "Создать полноценный 48-тактовый инструментальный бит с отдельными стемами");
+    exportCardLayout->addWidget(compositionButton_);
     auto* actionRow = new QHBoxLayout();
     generateButton_ = new ventu::ui_materials::MaterialButton("СОЗДАТЬ НАБОР СЭМПЛОВ");
     generateButton_->setObjectName("primaryButton");
@@ -1109,7 +1119,7 @@ void MainWindow::buildUi() {
         "<p>Процедурный генератор хип-хоп-сэмплов с воспроизводимыми seed-вариациями."
         " Все вычисления выполняются локально, WAV по умолчанию экспортируется в PCM24 с выбором PCM16 или Float32.</p>"
         "<h3>Профили</h3><p>Boom Bap · East Coast · Harlem Dip-Trap · G-Unit · Modern Trap · Atlanta Trap · UK Drill · UK Grime · Memphis · Jazz Rap · G-Funk · Boom Trap · Cripple Trill.</p>"
-        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Composition Rework — цельные музыкальные фрагменты с гармонией, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
+        "<h3>Что генерируется</h3><p>Полные лупы, мелодии, ударные, басовые партии, наборы одиночных сэмплов и Full Beat Composer — полноценные инструментальные аранжировки, мотивом, басом, барабанами, секционной динамикой и отдельными стемами."
         " Каждая вариация получает независимый детерминированный seed.</p>"
         "<h3>Инженерные ограничения</h3><p>Офлайн-рендеринг; фиксированные диапазоны параметров; ограничение длительности и числа вариантов;"
         " Playback Deck воспроизводит выбранные локальные файлы через Qt Multimedia; offline renderer остаётся отдельным и детерминированным. Отсутствуют запись с устройств и скрытый сетевой обмен.</p>"
@@ -1327,6 +1337,8 @@ void MainWindow::buildUi() {
         if (!integerPcm) tpdfDitherCheck_->setChecked(false);
     });
     connect(generateButton_, &QPushButton::clicked, this, &MainWindow::startGeneration);
+    connect(compositionButton_, &QPushButton::clicked,
+            this, &MainWindow::startCompositionRework);
     connect(cancelButton_, &QPushButton::clicked, this, [this] {
         if (!cancelButton_->isEnabled()) return;
         cancelRequested_.store(true, std::memory_order_relaxed);
@@ -2672,7 +2684,9 @@ void MainWindow::setBusy(bool busy) {
     generateButton_->setEnabled(!busy);
     if (compositionButton_) {
         compositionButton_->setEnabled(!busy);
-        compositionButton_->setText(busy ? "РЕНДЕР COMPOSITION REWORK…" : "ПЕРЕСОБРАТЬ В КОМПОЗИЦИЮ");
+        compositionButton_->setText(busy
+            ? "СОЗДАЁТСЯ ПОЛНОЦЕННЫЙ БИТ…"
+            : "СОЗДАТЬ ПОЛНОЦЕННЫЙ БИТ · 48 ТАКТОВ");
     }
     generateButton_->setText(busy ? "СОЗДАНИЕ НАБОРА СЭМПЛОВ…" : "СОЗДАТЬ SAMPLE PACK");
     cancelButton_->setEnabled(busy && !cancelRequested_.load(std::memory_order_relaxed));
@@ -3022,12 +3036,38 @@ void MainWindow::startCompositionRework() {
     ventu::CompositionReworkOptions options;
     options.style = p.style;
     options.scale = p.scale;
+    options.sampler = p.sampler;
+    options.timbre = p.timbre;
     options.bpm = p.bpm;
-    options.bars = p.bars <= 4 ? 4 : (p.bars <= 8 ? 8 : 16);
-    options.sampleRate = std::clamp(p.sampleRate, 22050, 48000);
+    options.bars = 48;
+    constexpr double beatCount = 48.0 * 4.0;
+    constexpr double maximumRenderFrames = 5'600'000.0;
+    const double renderDurationSeconds =
+        beatCount * 60.0 / static_cast<double>(p.bpm) + options.renderTailSeconds;
+    const int memorySafeRate = static_cast<int>(std::floor(
+        maximumRenderFrames / renderDurationSeconds));
+    const int requestedStandardRate = p.sampleRate >= 44100 ? 44100 : 22050;
+    const int memorySafeStandardRate = memorySafeRate >= 44100 ? 44100 : 22050;
+    options.sampleRate = std::min(requestedStandardRate, memorySafeStandardRate);
+    options.exportSampleFormat = p.exportSampleFormat;
     options.rootNote = p.rootNote;
     options.swingPercent = std::clamp(p.swingPercent, 50, 68);
-    options.energyPercent = std::clamp(p.densityPercent, 35, 110);
+    options.energyPercent = 100;
+    options.densityPercent = p.densityPercent;
+    options.gritPercent = p.gritPercent;
+    options.saturationPercent = p.saturationPercent;
+    options.stereoPercent = p.stereoPercent;
+    options.highPassHz = std::min(
+        p.highPassHz, static_cast<int>(options.sampleRate * 0.35));
+    options.lowPassHz = std::clamp(
+        p.lowPassHz, options.highPassHz + 100,
+        static_cast<int>(options.sampleRate * 0.49));
+    options.snareOffsetMs = p.snareOffsetMs;
+    options.busCompressionRatio = p.busCompressionRatio;
+    options.proceduralInstrumentPath = p.proceduralInstrumentPath;
+    options.tripletRolls = p.tripletRolls;
+    options.microHumanize = p.microHumanize;
+    options.vinylDust = p.vinylDust;
     options.sourceBlendPercent = p.sourceMixPercent;
     options.sourcePitchSemitones = p.sourcePitchSemitones;
     options.seed = static_cast<std::uint32_t>(std::max(0, p.seed));
@@ -3059,7 +3099,7 @@ void MainWindow::startCompositionRework() {
     }
 
     const QString parentPath = QDir::cleanPath(parentText);
-    const QString folderBase = QString("CompositionRework_%1BPM_%2")
+    const QString folderBase = QString("VentuFullBeat_%1BPM_%2")
         .arg(options.bpm).arg(options.seed);
     std::filesystem::path targetDirectory = pathFromQString(parentPath) /
         pathFromQString(folderBase);
@@ -3069,7 +3109,7 @@ void MainWindow::startCompositionRework() {
     }
     if (std::filesystem::exists(targetDirectory)) {
         QMessageBox::warning(this, "Папка занята",
-            "Не удалось подобрать свободное имя для папки Composition Rework.");
+            "Не удалось подобрать свободное имя для папки полного бита.");
         return;
     }
 
@@ -3077,10 +3117,26 @@ void MainWindow::startCompositionRework() {
     const QString keyLabel = keyBox_->currentText();
     const QString scaleLabel = q(ventu::toString(p.scale));
     const bool exportMidi = p.exportMidi;
+    ventu::WavExportOptions masterExport;
+    masterExport.sampleFormat = p.exportSampleFormat;
+    masterExport.normalizePeak = p.normalizePeak;
+    masterExport.targetPeakDbfs = p.targetPeakDbfs;
+    masterExport.tpdfDither = p.tpdfDither;
+    masterExport.ditherSeed = static_cast<std::uint32_t>(std::max(0, p.seed));
+    masterExport.normalizeIntegratedLoudness = p.normalizeIntegratedLoudness;
+    masterExport.targetIntegratedLufs = p.targetIntegratedLufs;
+    masterExport.maxLoudnessGainDb = p.maxLoudnessGainDb;
+    masterExport.truePeakCeilingDbtp = p.truePeakCeilingDbtp;
+    ventu::WavExportOptions stemExport = masterExport;
+    // Per-stem normalization destroys the relative balance of the mix.
+    stemExport.normalizePeak = false;
+    stemExport.normalizeTruePeak = false;
+    stemExport.normalizeIntegratedLoudness = false;
 
-    const auto reply = QMessageBox::question(this, "Composition Rework",
-        QString("Создать цельный %1-тактовый фрагмент · %2 BPM · %3 · %4?\n\n"
-                "Ventu напечатает общий WAV, отдельные стемы и секционную карту в:\n%5")
+    const auto reply = QMessageBox::question(this, "Ventu Full Beat Composer",
+        QString("Создать полноценный %1-тактовый инструментальный бит · %2 BPM · %3 · %4?\n\n"
+                "Будут созданы полный мастер, раздельные партии ударных, баса и мелодии, "
+                "MIDI и карта аранжировки:\n%5")
             .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel).arg(targetPath),
         QMessageBox::Yes | QMessageBox::Cancel, QMessageBox::Yes);
     if (reply != QMessageBox::Yes) return;
@@ -3090,22 +3146,28 @@ void MainWindow::startCompositionRework() {
     lastOutputDirectory_ = targetPath;
     openFolderButton_->setEnabled(false);
     setBusy(true);
-    appendLog(QString("COMPOSITION REWORK START  %1 bars · %2 BPM · %3 · %4 · seed %5")
+    appendLog(QString("FULL BEAT START  %1 bars · %2 BPM · %3 · %4 · seed %5")
         .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel).arg(options.seed));
     appendLog(sourceAudio
         ? "SOURCE  imported WAV will be phrase-sliced, reordered and blended with new harmony."
-        : "SOURCE  no imported WAV; the composition will be synthesized from the selected key and style.");
+        : "SOURCE  no imported WAV; all musical lanes will be composed from the selected key and style.");
 
     try {
         worker_ = std::thread([this, options, targetDirectory, targetPath,
                                sourceAudio = std::move(sourceAudio), exportMidi,
-                               keyLabel, scaleLabel] {
+                               masterExport, stemExport, keyLabel, scaleLabel] {
             QStringList exportedPaths;
             QString errorText;
             int stemCount = 0;
+            unsigned qualityScore = 0u;
+            bool productionReady = false;
+            QString qualitySummary;
             try {
                 const ventu::AudioBuffer* source = sourceAudio ? &*sourceAudio : nullptr;
                 auto result = ventu::renderCompositionRework(options, source);
+                qualityScore = result.quality.overallScore;
+                productionReady = result.quality.productionReady;
+                qualitySummary = q(result.quality.summary);
                 if (!result) {
                     errorText = q(result.error);
                 } else {
@@ -3117,8 +3179,8 @@ void MainWindow::startCompositionRework() {
 
                     std::string writeError;
                     if (errorText.isEmpty()) {
-                        const auto mixPath = targetDirectory / "composition_rework.wav";
-                        if (!ventu::writeWave(mixPath, result.mix, writeError)) {
+                        const auto mixPath = targetDirectory / "full_beat_master.wav";
+                        if (!ventu::writeWave(mixPath, result.mix, writeError, masterExport)) {
                             errorText = q(writeError);
                         } else {
                             exportedPaths.push_back(pathToQString(mixPath));
@@ -3130,8 +3192,16 @@ void MainWindow::startCompositionRework() {
                             std::string fileStem = stem.name;
                             std::replace(fileStem.begin(), fileStem.end(), ' ', '_');
                             const auto stemPath = targetDirectory / (fileStem + ".wav");
+                            // The stem WAVs must reconstruct the pre-master sum.
+                            // Bake the mix gain into each exported stem, without
+                            // applying individual normalisation or master processing.
+                            ventu::AudioBuffer balancedStem = stem.audio;
+                            for (float& sample : balancedStem.samples) {
+                                sample = static_cast<float>(
+                                    static_cast<double>(sample) * stem.mixGain);
+                            }
                             writeError.clear();
-                            if (!ventu::writeWave(stemPath, stem.audio, writeError)) {
+                            if (!ventu::writeWave(stemPath, balancedStem, writeError, stemExport)) {
                                 errorText = q(writeError);
                                 break;
                             }
@@ -3141,7 +3211,7 @@ void MainWindow::startCompositionRework() {
                     }
 
                     if (errorText.isEmpty() && exportMidi) {
-                        const auto midiPath = targetDirectory / "composition_rework.mid";
+                        const auto midiPath = targetDirectory / "full_beat.mid";
                         writeError.clear();
                         if (!ventu::writeMidi(midiPath, result.mix, options.bpm, writeError)) {
                             errorText = q(writeError);
@@ -3151,25 +3221,74 @@ void MainWindow::startCompositionRework() {
                     }
 
                     if (errorText.isEmpty()) {
-                        const auto manifestPath = targetDirectory / "composition_rework_manifest.json";
+                        const auto manifestPath = targetDirectory / "full_beat_manifest.json";
                         std::ofstream manifest(manifestPath, std::ios::binary | std::ios::trunc);
                         if (!manifest) {
-                            errorText = "Не удалось создать composition_rework_manifest.json";
+                            errorText = "Не удалось создать full_beat_manifest.json";
                         } else {
                             manifest << "{\n"
-                                     << "  \"schema\": \"ventusample.composition-rework.v1\",\n"
-                                     << "  \"engine\": \"composition-rework-cpp20-v1\",\n"
+                                     << "  \"schema\": \"ventusample.full-beat.v1\",\n"
+                                     << "  \"engine\": \"ventusample-production-dsp-full-beat-v3\",\n"
+                                     << "  \"render_kind\": \"complete_instrumental_beat\",\n"
+                                     << "  \"arrangement_profile\": \"48_bar_song_form\",\n"
                                      << "  \"tempo_bpm\": " << options.bpm << ",\n"
                                      << "  \"bars\": " << options.bars << ",\n"
                                      << "  \"sample_rate\": " << options.sampleRate << ",\n"
                                      << "  \"seed\": " << options.seed << ",\n"
                                      << "  \"key\": \"" << keyLabel.toUtf8().constData() << "\",\n"
                                      << "  \"scale\": \"" << scaleLabel.toUtf8().constData() << "\",\n"
-                                     << "  \"source_reworked\": " << (source != nullptr ? "true" : "false") << ",\n"
+                                     << "  \"source_reworked\": "
+                                     << (source != nullptr && options.sourceBlendPercent > 0 ? "true" : "false") << ",\n"
+                                     << "  \"quality_control\": {\n"
+                                     << "    \"schema\": \"ventusample.beat-quality.v1\",\n"
+                                     << "    \"passed\": " << (result.quality.passed ? "true" : "false") << ",\n"
+                                     << "    \"production_ready\": " << (result.quality.productionReady ? "true" : "false") << ",\n"
+                                     << "    \"overall_score\": " << result.quality.overallScore << ",\n"
+                                     << "    \"arrangement_valid\": " << (result.quality.arrangementValid ? "true" : "false") << ",\n"
+                                     << "    \"required_stems_present\": " << (result.quality.requiredStemsPresent ? "true" : "false") << ",\n"
+                                     << "    \"timeline_aligned\": " << (result.quality.timelineAligned ? "true" : "false") << ",\n"
+                                     << "    \"event_durations_valid\": " << (result.quality.eventDurationsValid ? "true" : "false") << ",\n"
+                                     << "    \"audio_regions_quality_valid\": " << (result.quality.audioRegionsQualityValid ? "true" : "false") << ",\n"
+                                     << "    \"signal_quality_valid\": " << (result.quality.signalQualityValid ? "true" : "false") << ",\n"
+                                     << "    \"master_signal_score\": " << result.quality.masterSignal.technicalScore << ",\n"
+                                     << "    \"expected_frames\": " << result.quality.expectedFrames << ",\n"
+                                     << "    \"rendered_frames\": " << result.quality.renderedFrames << ",\n"
+                                     << "    \"musical_duration_seconds\": " << (static_cast<double>(options.bars * 4) * 60.0 / options.bpm) << ",\n"
+                                     << "    \"release_tail_seconds\": " << options.renderTailSeconds << ",\n"
+                                     << "    \"stems\": [";
+                            for (std::size_t index = 0u; index < result.quality.stems.size(); ++index) {
+                                const auto& stemQuality = result.quality.stems[index];
+                                if (index != 0u) manifest << ", ";
+                                manifest << "{\"name\": \"" << stemQuality.name
+                                         << "\", \"passed\": " << (stemQuality.passed ? "true" : "false")
+                                         << ", \"technical_score\": " << stemQuality.signal.technicalScore
+                                         << ", \"event_count\": " << stemQuality.eventCount
+                                         << ", \"audio_region_count\": " << stemQuality.audioRegionCount
+                                         << ", \"audio_regions_passed\": " << stemQuality.audioRegionsPassed
+                                         << ", \"audio_regions_failed\": " << stemQuality.audioRegionsFailed
+                                         << ", \"audio_regions_quality_passed\": " << (stemQuality.audioRegionsQualityPassed ? "true" : "false")
+                                         << ", \"region_mean_rms_dbfs\": " << stemQuality.meanRegionRmsDbfs
+                                         << ", \"region_max_peak_dbfs\": " << stemQuality.maxRegionPeakDbfs
+                                         << ", \"midi_event_count\": " << stemQuality.midiEventCount
+                                         << ", \"active_bars\": " << stemQuality.activeBars
+                                         << ", \"active_bar_percent\": " << stemQuality.activeBarPercent
+                                         << ", \"timeline_aligned\": " << (stemQuality.timelineAligned ? "true" : "false")
+                                         << "}";
+                            }
+                            manifest << "], \"issues\": [";
+                            for (std::size_t index = 0u; index < result.quality.issues.size(); ++index) {
+                                if (index != 0u) manifest << ", ";
+                                manifest << "\"" << result.quality.issues[index].code << "\"";
+                            }
+                            manifest << "]\n  },\n"
                                      << "  \"stems\": [";
                             for (std::size_t index = 0u; index < result.stems.size(); ++index) {
                                 if (index != 0u) manifest << ", ";
-                                manifest << "\"" << result.stems[index].name << "\"";
+                                const auto& stem = result.stems[index];
+                                manifest << "{\"name\": \"" << stem.name
+                                         << "\", \"pre_master_gain_baked\": "
+                                         << stem.mixGain
+                                         << ", \"master_bus_processed\": false}";
                             }
                             manifest << "],\n  \"arrangement\": [";
                             for (std::size_t index = 0u; index < result.arrangement.size(); ++index) {
@@ -3183,7 +3302,7 @@ void MainWindow::startCompositionRework() {
                             manifest << "]\n}\n";
                             manifest.close();
                             if (!manifest) {
-                                errorText = "Ошибка записи composition_rework_manifest.json";
+                                errorText = "Ошибка записи full_beat_manifest.json";
                             } else {
                                 exportedPaths.push_back(pathToQString(manifestPath));
                             }
@@ -3193,7 +3312,7 @@ void MainWindow::startCompositionRework() {
             } catch (const std::exception& exception) {
                 errorText = QString::fromUtf8(exception.what());
             } catch (...) {
-                errorText = "Неизвестная ошибка Composition Rework.";
+                errorText = "Неизвестная ошибка Full Beat Composer.";
             }
 
             if (!errorText.isEmpty()) {
@@ -3204,13 +3323,13 @@ void MainWindow::startCompositionRework() {
 
             QMetaObject::invokeMethod(this,
                 [this, exportedPaths, errorText, targetPath, options,
-                 stemCount, keyLabel, scaleLabel] {
+                 stemCount, keyLabel, scaleLabel, qualityScore, productionReady, qualitySummary] {
                     if (worker_.joinable()) worker_.join();
                     setBusy(false);
                     if (!errorText.isEmpty()) {
-                        statusLabel_->setText("Composition Rework завершился с ошибкой.");
+                        statusLabel_->setText("Создание полного бита завершилось с ошибкой.");
                         appendLog("COMPOSITION REWORK ERROR  " + errorText);
-                        QMessageBox::critical(this, "Ошибка Composition Rework", errorText);
+                        QMessageBox::critical(this, "Ошибка Full Beat Composer", errorText);
                         return;
                     }
                     for (const auto& path : exportedPaths) {
@@ -3218,12 +3337,14 @@ void MainWindow::startCompositionRework() {
                         item->setData(Qt::UserRole, path);
                     }
                     summaryLabel_->setText(QString(
-                        "Composition Rework · %1 тактов · %2 BPM · %3 · %4 · %5 отдельных стемов · seed %6")
+                        "Full Beat · %1 тактов · %2 BPM · %3 · %4 · %5 раздельных стемов · seed %6")
                         .arg(options.bars).arg(options.bpm).arg(keyLabel, scaleLabel)
                         .arg(stemCount).arg(options.seed));
-                    statusLabel_->setText(QString("Готово · общий WAV, %1 стемов и карта композиции сохранены.")
-                        .arg(stemCount));
-                    appendLog(QString("COMPOSITION REWORK DONE  %1 WAV stems · mix · arrangement manifest")
+                    statusLabel_->setText(QString("Готово · полный мастер и %1 стемов сохранены · %2.")
+                        .arg(stemCount).arg(productionReady ? "HI-FI PRODUCTION READY" : "PREVIEW / REVIEW"));
+                    appendLog(QString("BQC  %1/100 · %2")
+                        .arg(qualityScore).arg(qualitySummary));
+                    appendLog(QString("FULL BEAT DONE  %1 WAV stems · mix · MIDI · arrangement manifest")
                         .arg(stemCount));
                     openFolderButton_->setEnabled(true);
                     lastOutputDirectory_ = targetPath;
@@ -3234,7 +3355,7 @@ void MainWindow::startCompositionRework() {
         setBusy(false);
         const QString message = QString::fromUtf8(exception.what());
         appendLog("COMPOSITION REWORK THREAD ERROR  " + message);
-        QMessageBox::critical(this, "Не удалось запустить Composition Rework", message);
+        QMessageBox::critical(this, "Не удалось запустить Full Beat Composer", message);
     }
 }
 

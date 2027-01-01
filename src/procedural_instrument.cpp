@@ -271,8 +271,9 @@ void addProceduralTone(AudioBuffer& audio, std::size_t startFrame, double freque
     const double sampleRate = static_cast<double>(audio.sampleRate);
     const std::size_t availableFrames = audio.frames() > startFrame
         ? audio.frames() - startFrame : 0u;
-    const std::size_t noteFrames = static_cast<std::size_t>(std::min(
-        static_cast<double>(availableFrames), std::ceil(seconds * sampleRate)));
+    const std::size_t requestedNoteFrames = static_cast<std::size_t>(
+        std::ceil(seconds * sampleRate));
+    const std::size_t noteFrames = std::min(availableFrames, requestedNoteFrames);
     if (noteFrames == 0u)
         return;
 
@@ -360,6 +361,7 @@ void addProceduralTone(AudioBuffer& audio, std::size_t startFrame, double freque
         const double finalPan = std::clamp(pan + movingPan, -1.0, 1.0);
         addStereo(audio, startFrame + frame, shaped, finalPan * std::clamp(width, 0.0, 1.0));
     }
+    audio.audioRegions.push_back({startFrame, noteFrames, requestedNoteFrames});
 }
 
 } // namespace ventu

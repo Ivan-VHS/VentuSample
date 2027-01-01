@@ -938,6 +938,13 @@ endif()
 
 
 if(VENTU_BUILD_TESTS)
+    add_executable(ventusample_composition_rework_tests
+        tests/test_composition_rework.cpp
+    )
+    target_link_libraries(ventusample_composition_rework_tests PRIVATE ventusample_core)
+    add_test(NAME ventusample-full-beat-composition-v1
+        COMMAND ventusample_composition_rework_tests)
+
     add_executable(ventusample_audio_diagnostics_tests tests/test_audio_diagnostics.cpp)
     target_link_libraries(ventusample_audio_diagnostics_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-audio-diagnostics-analysis COMMAND ventusample_audio_diagnostics_tests)
