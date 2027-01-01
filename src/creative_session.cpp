@@ -27,7 +27,8 @@ bool digest(const std::string& value) {
 }
 
 bool supportedSampleRate(std::uint32_t value) {
-    return value == 22050u || value == 44100u || value == 48000u || value == 96000u;
+    return value == 22050u || value == 44100u || value == 48000u ||
+           value == 88200u || value == 96000u || value == 176400u || value == 192000u;
 }
 
 bool eventValueValid(const std::string& value) {

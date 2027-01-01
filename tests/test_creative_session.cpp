@@ -1,6 +1,11 @@
 #include "creative_session.hpp"
+#include "creative_session_store.hpp"
 
 #include <cstdlib>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+#include <limits>
 #include <iostream>
 #include <string>
 
@@ -49,6 +54,75 @@ int main() {
         "schema identity must be explicit");
     require(first.find(std::string(64, 'a')) != std::string::npos,
         "source digest must remain in session evidence");
+
+    ventu::session::CreativeSession restoredSession;
+    require(ventu::session::fromCanonicalJson(first, restoredSession, error),
+        "valid canonical JSON must restore a CreativeSession");
+    require(ventu::session::canonicalJson(restoredSession, error) == first,
+        "JSON restoration must preserve every session field and event in canonical form");
+
+    const std::string indented = "{ \n" + first.substr(1);
+    ventu::session::CreativeSession indentedSession;
+    require(ventu::session::fromCanonicalJson(indented, indentedSession, error),
+        "JSON restoration must tolerate insignificant whitespace");
+
+    const std::string restoredBeforeFailure =
+        ventu::session::canonicalJson(restoredSession, error);
+    std::string duplicateKey = first;
+    duplicateKey.insert(1u, "\"schema\":\"ventusample.creative-session.v1\",");
+    require(!ventu::session::fromCanonicalJson(duplicateKey, restoredSession, error),
+        "duplicate JSON keys must be rejected");
+    require(ventu::session::canonicalJson(restoredSession, error) == restoredBeforeFailure,
+        "failed JSON restoration must not partially mutate the destination session");
+
+    std::string wrongVersion = first;
+    const auto versionAt = wrongVersion.find("\"version\":1");
+    require(versionAt != std::string::npos, "canonical version field must exist");
+    wrongVersion.replace(versionAt, std::string("\"version\":1").size(), "\"version\":2");
+    require(!ventu::session::fromCanonicalJson(wrongVersion, restoredSession, error),
+        "unsupported CreativeSession versions must be rejected");
+
+    std::string badSequence = first;
+    const auto sequenceAt = badSequence.find("\"sequence\":1");
+    require(sequenceAt != std::string::npos, "serialized event sequence must exist");
+    badSequence.replace(sequenceAt, std::string("\"sequence\":1").size(), "\"sequence\":2");
+    require(!ventu::session::fromCanonicalJson(badSequence, restoredSession, error),
+        "non-contiguous event sequences must be rejected during restoration");
+    require(!ventu::session::fromCanonicalJson(first + " trailing", restoredSession, error),
+        "trailing data after a JSON document must be rejected");
+
+    const auto nonce = std::chrono::steady_clock::now().time_since_epoch().count();
+    const auto directory = std::filesystem::temp_directory_path();
+    const auto sessionPath = directory /
+        ("ventusample-creative-session-" + std::to_string(nonce) + ".json");
+    const auto oversizedPath = directory /
+        ("ventusample-creative-session-oversized-" + std::to_string(nonce) + ".json");
+    require(ventu::session::saveToFile(sessionPath, session, error),
+        "session file store must atomically save a valid session");
+    ventu::session::CreativeSession fileSession;
+    require(ventu::session::loadFromFile(sessionPath, fileSession, error),
+        "session file store must restore a saved session");
+    require(ventu::session::canonicalJson(fileSession, error) == first,
+        "file round-trip must preserve the canonical session exactly");
+
+    auto replacementSession = session;
+    replacementSession.seed += 1u;
+    require(ventu::session::saveToFile(sessionPath, replacementSession, error),
+        "session file store must atomically replace an existing session");
+    require(ventu::session::loadFromFile(sessionPath, fileSession, error) &&
+            fileSession.seed == replacementSession.seed,
+        "atomic replacement must expose the complete newest session");
+
+    {
+        std::ofstream oversized(oversizedPath, std::ios::binary | std::ios::trunc);
+        oversized.seekp(static_cast<std::streamoff>(ventu::session::MaxSessionFileBytes));
+        oversized.put('x');
+    }
+    require(!ventu::session::loadFromFile(oversizedPath, fileSession, error),
+        "session file store must reject files larger than its configured bound");
+    std::error_code ignored;
+    std::filesystem::remove(sessionPath, ignored);
+    std::filesystem::remove(oversizedPath, ignored);
 
     auto invalid = sample();
     invalid.bpm = 250u;

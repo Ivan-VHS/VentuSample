@@ -1,0 +1,129 @@
+name: Native DSP and Qt validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native-validation:
+    name: Native validation (${{ matrix.label }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Linux · GCC · Qt 6
+            os: ubuntu-24.04
+          - label: Windows · MSVC · Qt 6
+            os: windows-2022
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Install Linux native and Qt runtime dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build \
+            libgl1-mesa-dev libegl1-mesa-dev libfontconfig1-dev \
+            libxkbcommon-dev libxkbcommon-x11-0 \
+            libxcb1-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev \
+            libx11-xcb-dev libxcb-cursor-dev libxcb-icccm4-dev \
+            libxcb-keysyms1-dev libxcb-randr0-dev libxcb-xinerama0-dev \
+            libxcb-xkb-dev libxcb-sync-dev libxcb-image0-dev \
+            libxcb-util-dev libxcb-xinput-dev
+
+      - name: Configure MSVC environment
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+
+      - name: Install Qt 6.8.3 for Linux
+        if: runner.os == 'Linux'
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.8.3'
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          cache: true
+
+      - name: Install Qt 6.8.3 for Windows
+        if: runner.os == 'Windows'
+        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.8.3'
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+
+      - name: Configure Linux
+        if: runner.os == 'Linux'
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DVENTU_BUILD_DESKTOP=ON \
+            -DVENTU_BUILD_TESTS=ON \
+            -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+
+      - name: Configure Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DVENTU_BUILD_DESKTOP=ON -DVENTU_BUILD_TESTS=ON -DVENTU_BUILD_CSHARP_MUSIC_ENGINE=OFF
+          if ($LASTEXITCODE -ne 0) { throw "CMake configure failed." }
+
+      - name: Build Linux native core and Qt workstation
+        if: runner.os == 'Linux'
+        run: cmake --build build --parallel 2
+
+      - name: Build Windows native core and Qt workstation
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "Native and Qt build failed." }
+
+      - name: Run focused DSP regression suite
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build -L dsp --output-on-failure
+
+      - name: Run focused DSP regression suite
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          ctest --test-dir build -C Release -L dsp --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "DSP regression suite failed." }
+
+      - name: Run complete CTest and Qt user-flow suite
+        if: runner.os == 'Linux'
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run complete CTest and Qt user-flow suite
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $env:QT_QPA_PLATFORM = "offscreen"
+          ctest --test-dir build -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "CTest or Qt user-flow suite failed." }

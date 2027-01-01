@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ivan-VHS/VentuSample/blob/main/schemas/ventusample.creative-session.v1.schema.json",
+  "title": "VentuSample Creative Session v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "session_id",
+    "seed",
+    "preset_id",
+    "preset_version",
+    "sample_rate_hz",
+    "bpm",
+    "bars",
+    "variations",
+    "swing_percent",
+    "sources",
+    "events"
+  ],
+  "properties": {
+    "schema": {
+      "const": "ventusample.creative-session.v1"
+    },
+    "version": {
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "preset_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "preset_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "sample_rate_hz": {
+      "enum": [22050, 44100, 48000, 88200, 96000, 176400, 192000]
+    },
+    "bpm": {
+      "type": "integer",
+      "minimum": 60,
+      "maximum": 190
+    },
+    "bars": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 16
+    },
+    "variations": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 32
+    },
+    "swing_percent": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 68
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset_id", "sha256", "license_id"],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "license_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "maxItems": 2048,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sequence", "kind", "target", "value"],
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 256,
+            "pattern": "^[ -~]*$"
+          }
+        }
+      }
+    }
+  }
+}

@@ -227,8 +227,10 @@ endif()
 # The canonical timing and spatial-audio libraries are declared once above.
 # Keep their compiler diagnostics next to the owning targets.
 if(MSVC)
+    target_compile_options(ventusample_musical_time PRIVATE /W4 /permissive- /EHsc)
     target_compile_options(ventusample_spatial_audio PRIVATE /W4 /permissive- /EHsc)
 else()
+    target_compile_options(ventusample_musical_time PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
     target_compile_options(ventusample_spatial_audio PRIVATE -Wall -Wextra -Wpedantic -Wconversion -Wshadow)
 endif()
 
@@ -386,6 +388,9 @@ add_library(ventusample_core STATIC
     src/daw_render.cpp
     src/daw_render.hpp
     src/creative_session.cpp
+    src/creative_session_json.cpp
+    src/creative_session_store.cpp
+    src/creative_session_store.hpp
     src/composition_rework.cpp
     src/composition_rework.hpp
     src/creative_session.hpp
@@ -778,6 +783,14 @@ if(VENTU_BUILD_TESTS)
         add_test(NAME ventusample-ui-ux-40026 COMMAND ventusample_ui_ux_tests)
         set_tests_properties(ventusample-ui-ux-40026 PROPERTIES
             ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+        add_test(NAME ventusample-qt-desktop-user-flow
+            COMMAND $<TARGET_FILE:VentuSample> --self-test
+        )
+        set_tests_properties(ventusample-qt-desktop-user-flow PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+            TIMEOUT 90
+            LABELS "qt;integration"
+        )
     endif()
     add_executable(ventusample_pytyliki_wav_boundary_tests tests/compat/test_pytyliki_wav_boundaries.c)
     target_link_libraries(ventusample_pytyliki_wav_boundary_tests PRIVATE ventusample_pytyliki_dsp)
@@ -800,6 +813,11 @@ if(VENTU_BUILD_TESTS)
     target_include_directories(ventusample_native_dsp_engine_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/native_dsp)
     target_link_libraries(ventusample_native_dsp_engine_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-native-dsp-engine COMMAND ventusample_native_dsp_engine_tests)
+    set_tests_properties(
+        ventusample-native-dsp-engine
+        ventusample-pytyliki-dsp-engine
+        PROPERTIES LABELS "dsp;native"
+    )
     add_executable(ventusample_pytyliki_audio_analysis_tests tests/compat/test_audio_dsp.c)
     target_link_libraries(ventusample_pytyliki_audio_analysis_tests PRIVATE ventusample_pytyliki_dsp)
     add_test(NAME ventusample-pytyliki-audio-analysis-v1 COMMAND ventusample_pytyliki_audio_analysis_tests)
@@ -841,6 +859,7 @@ if(VENTU_BUILD_TESTS)
     )
     target_link_libraries(ventusample_sample_workbench_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-sample-workbench COMMAND ventusample_sample_workbench_tests)
+    set_tests_properties(ventusample-sample-workbench PROPERTIES LABELS "dsp;native")
 
     add_executable(ventusample_audio_evidence_tests tests/test_audio_evidence.cpp)
     target_link_libraries(ventusample_audio_evidence_tests PRIVATE ventusample_audio_evidence)
@@ -868,6 +887,7 @@ if(VENTU_BUILD_TESTS)
     add_executable(ventusample_creative_session_tests tests/test_creative_session.cpp)
     target_link_libraries(ventusample_creative_session_tests PRIVATE ventusample_core)
     add_test(NAME ventusample-creative-session COMMAND ventusample_creative_session_tests)
+    set_tests_properties(ventusample-creative-session PROPERTIES LABELS "session;integration")
 
     add_executable(ventusample_game_audio_pack_tests tests/test_game_audio_pack.cpp)
     target_link_libraries(ventusample_game_audio_pack_tests PRIVATE ventusample_game_audio)
@@ -980,6 +1000,44 @@ if(VENTU_BUILD_TESTS)
             PROPERTIES WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         )
     endif()
+    set_tests_properties(
+        ventusample-musical-time
+        ventusample-signal-analysis-v1
+        ventusample-genre-profile-v1
+        ventusample-signal-analysis-readonly-v1
+        ventusample-audio-analysis-example-v1
+        ventusample-stereo-phase-watch
+        ventusample-pytyliki-wav-boundaries
+        ventusample-pytyliki-dsp-engine
+        ventusample-native-wav-boundaries
+        ventusample-audio-waveform-envelope
+        ventusample-native-dsp-engine
+        ventusample-pytyliki-audio-analysis-v1
+        ventusample-pytyliki-audio-genre-v1
+        ventusample-pytyliki-audio-loudness-v1
+        ventusample-pytyliki-adaa-saturation
+        ventusample-genreflow-audio-boundary
+        ventusample-pytyliki-audio-analysis-example
+        ventusample-audio-diagnostics
+        ventusample-resample
+        ventusample-sound-truth-v1
+        ventusample-midi-file
+        ventusample-offline-spectrum
+        ventusample-sample-workbench
+        ventusample-audio-evidence-v1
+        ventusample-spatial-audio-v1
+        ventusample-generator
+        ventusample-production-resampler
+        ventusample-loudness-export
+        ventusample-audio-workstation-332
+        ventusample-audio-production-ai
+        ventusample-quantum-audio
+        ventusample-quantum-audio-chain
+        ventusample-stochastic-routing
+        ventusample-realtime-spsc-queue
+        ventusample-audio-script-v1
+        PROPERTIES LABELS "dsp;native"
+    )
 endif()
 
 

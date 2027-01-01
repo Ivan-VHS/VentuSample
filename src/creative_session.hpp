@@ -70,5 +70,6 @@ bool appendEvent(CreativeSession& session, const std::string& kind,
                  const std::string& target, const std::string& value,
                  std::string& error);
 std::string canonicalJson(const CreativeSession& session, std::string& error);
+bool fromCanonicalJson(const std::string& json, CreativeSession& session, std::string& error);
 
 } // namespace ventu::session
